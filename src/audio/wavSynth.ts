@@ -1,4 +1,4 @@
-import type { BgmTrackId, SfxId } from '../game/types';
+import type { SfxId } from '../game/types';
 
 const SAMPLE_RATE = 22050;
 
@@ -112,188 +112,6 @@ function midiFreq(midi: number): number {
 
 export function synthesizeSfxWav(id: SfxId): Uint8Array {
   switch (id) {
-
-    // ---------------------------------------------------------------------
-    // Efectos de mecánicas, objetivos, secretos y habilidades (originales)
-    // ---------------------------------------------------------------------
-    case 'wind_gust':
-      return renderToneEvents(
-        [
-          { wave: 'noise', startSec: 0, durSec: 0.55, freqStart: 300, freqEnd: 1500, gain: 0.16 },
-          { wave: 'noise', startSec: 0.3, durSec: 0.5, freqStart: 1500, freqEnd: 400, gain: 0.12 },
-          { wave: 'triangle', startSec: 0, durSec: 0.7, freqStart: 180, freqEnd: 260, gain: 0.1 },
-        ],
-        0.82
-      );
-    case 'icicle_crack':
-      return renderToneEvents(
-        [
-          { wave: 'noise', startSec: 0, durSec: 0.05, freqStart: 3000, gain: 0.2 },
-          { wave: 'pulse12', startSec: 0.02, durSec: 0.12, freqStart: 1900, freqEnd: 2600, gain: 0.16 },
-          { wave: 'pulse12', startSec: 0.1, durSec: 0.1, freqStart: 2300, freqEnd: 1700, gain: 0.12 },
-        ],
-        0.22
-      );
-    case 'crumble':
-      return renderToneEvents(
-        [
-          { wave: 'noise', startSec: 0, durSec: 0.32, freqStart: 420, freqEnd: 110, gain: 0.26 },
-          { wave: 'triangle', startSec: 0, durSec: 0.3, freqStart: 140, freqEnd: 55, gain: 0.22 },
-        ],
-        0.34
-      );
-    case 'key_get':
-      return renderToneEvents(
-        [
-          { wave: 'pulse25', startSec: 0, durSec: 0.07, freqStart: midiFreq(81), gain: 0.22 },
-          { wave: 'pulse25', startSec: 0.06, durSec: 0.07, freqStart: midiFreq(86), gain: 0.22 },
-          { wave: 'pulse25', startSec: 0.12, durSec: 0.16, freqStart: midiFreq(90), gain: 0.22 },
-          { wave: 'pulse12', startSec: 0.12, durSec: 0.2, freqStart: midiFreq(98), gain: 0.1 },
-        ],
-        0.34
-      );
-    case 'vault_open':
-      return renderToneEvents(
-        [
-          { wave: 'triangle', startSec: 0, durSec: 0.26, freqStart: 98, freqEnd: 196, gain: 0.3 },
-          { wave: 'noise', startSec: 0, durSec: 0.1, freqStart: 800, gain: 0.12 },
-          { wave: 'pulse50', startSec: 0.22, durSec: 0.32, freqStart: midiFreq(62), gain: 0.14 },
-          { wave: 'pulse25', startSec: 0.22, durSec: 0.32, freqStart: midiFreq(66), gain: 0.14 },
-          { wave: 'pulse25', startSec: 0.22, durSec: 0.32, freqStart: midiFreq(69), gain: 0.14 },
-        ],
-        0.56
-      );
-    case 'treasure': {
-      const notes = [74, 78, 81, 86, 90];
-      return renderToneEvents(
-        [
-          ...notes.map((n, i) => ({
-            wave: 'pulse25' as WaveKind,
-            startSec: i * 0.07,
-            durSec: i === notes.length - 1 ? 0.3 : 0.08,
-            freqStart: midiFreq(n),
-            gain: 0.2,
-          })),
-          { wave: 'triangle', startSec: 0, durSec: 0.6, freqStart: midiFreq(50), gain: 0.22, decay: false },
-        ],
-        0.65
-      );
-    }
-    case 'portal':
-      return renderToneEvents(
-        [
-          { wave: 'pulse12', startSec: 0, durSec: 0.7, freqStart: 180, freqEnd: 1700, gain: 0.16 },
-          { wave: 'triangle', startSec: 0, durSec: 0.7, freqStart: 90, freqEnd: 720, gain: 0.2 },
-          { wave: 'pulse25', startSec: 0.5, durSec: 0.3, freqStart: midiFreq(93), freqEnd: midiFreq(81), gain: 0.12 },
-        ],
-        0.85
-      );
-    case 'wrench_throw':
-      return renderToneEvents(
-        [
-          { wave: 'noise', startSec: 0, durSec: 0.12, freqStart: 1800, freqEnd: 600, gain: 0.14 },
-          { wave: 'pulse12', startSec: 0, durSec: 0.1, freqStart: 520, freqEnd: 880, gain: 0.14 },
-        ],
-        0.14
-      );
-    case 'wrench_catch':
-      return renderToneEvents(
-        [
-          { wave: 'pulse25', startSec: 0, durSec: 0.05, freqStart: 1046, gain: 0.18 },
-          { wave: 'pulse12', startSec: 0.04, durSec: 0.08, freqStart: 1568, gain: 0.14 },
-        ],
-        0.13
-      );
-    case 'wall_jump':
-      return renderToneEvents(
-        [
-          { wave: 'noise', startSec: 0, durSec: 0.03, freqStart: 2200, gain: 0.16 },
-          { wave: 'pulse25', startSec: 0.01, durSec: 0.13, freqStart: 340, freqEnd: 980, gain: 0.3 },
-        ],
-        0.15
-      );
-    case 'slide':
-      return renderToneEvents(
-        [
-          { wave: 'noise', startSec: 0, durSec: 0.28, freqStart: 1100, freqEnd: 260, gain: 0.16 },
-          { wave: 'triangle', startSec: 0, durSec: 0.2, freqStart: 220, freqEnd: 130, gain: 0.12 },
-        ],
-        0.3
-      );
-    case 'gem':
-      return renderToneEvents(
-        [
-          { wave: 'pulse25', startSec: 0, durSec: 0.06, freqStart: midiFreq(88), gain: 0.2 },
-          { wave: 'pulse25', startSec: 0.05, durSec: 0.06, freqStart: midiFreq(93), gain: 0.2 },
-          { wave: 'pulse25', startSec: 0.1, durSec: 0.22, freqStart: midiFreq(96), gain: 0.2 },
-          { wave: 'triangle', startSec: 0.1, durSec: 0.22, freqStart: midiFreq(72), gain: 0.18 },
-        ],
-        0.34
-      );
-    case 'clock':
-      return renderToneEvents(
-        [
-          { wave: 'pulse12', startSec: 0, durSec: 0.03, freqStart: 1250, gain: 0.2 },
-          { wave: 'pulse12', startSec: 0.11, durSec: 0.03, freqStart: 940, gain: 0.2 },
-          { wave: 'pulse25', startSec: 0.2, durSec: 0.22, freqStart: midiFreq(91), gain: 0.16 },
-        ],
-        0.44
-      );
-    case 'chase_growl':
-      return renderToneEvents(
-        [
-          { wave: 'pulse50', startSec: 0, durSec: 0.6, freqStart: 78, freqEnd: 52, gain: 0.22 },
-          { wave: 'pulse25', startSec: 0, durSec: 0.6, freqStart: 82, freqEnd: 55, gain: 0.14 },
-          { wave: 'noise', startSec: 0.05, durSec: 0.45, freqStart: 260, gain: 0.1 },
-        ],
-        0.66
-      );
-    case 'lava_rise':
-      return renderToneEvents(
-        [
-          { wave: 'triangle', startSec: 0, durSec: 0.7, freqStart: 55, freqEnd: 150, gain: 0.3 },
-          { wave: 'noise', startSec: 0.1, durSec: 0.08, freqStart: 500, gain: 0.12 },
-          { wave: 'noise', startSec: 0.3, durSec: 0.08, freqStart: 650, gain: 0.12 },
-          { wave: 'noise', startSec: 0.5, durSec: 0.08, freqStart: 800, gain: 0.12 },
-        ],
-        0.74
-      );
-    case 'goal_locked':
-      return renderToneEvents(
-        [
-          { wave: 'pulse50', startSec: 0, durSec: 0.12, freqStart: 220, gain: 0.2 },
-          { wave: 'pulse50', startSec: 0.14, durSec: 0.18, freqStart: 175, gain: 0.2 },
-        ],
-        0.34
-      );
-    case 'pipe_warp':
-      return renderToneEvents(
-        [
-          { wave: 'pulse50', startSec: 0, durSec: 0.065, freqStart: 392, freqEnd: 196, gain: 0.32 },
-          { wave: 'pulse50', startSec: 0.08, durSec: 0.065, freqStart: 330, freqEnd: 165, gain: 0.32 },
-          { wave: 'pulse50', startSec: 0.16, durSec: 0.09, freqStart: 262, freqEnd: 131, gain: 0.35 },
-          { wave: 'triangle', startSec: 0, durSec: 0.25, freqStart: 130, freqEnd: 65, gain: 0.24 },
-        ],
-        0.28
-      );
-    case 'gravity_flip':
-      return renderToneEvents(
-        [
-          { wave: 'pulse12', startSec: 0, durSec: 0.18, freqStart: 220, freqEnd: 880, gain: 0.25 },
-          { wave: 'triangle', startSec: 0.06, durSec: 0.18, freqStart: 880, freqEnd: 220, gain: 0.28 },
-          { wave: 'noise', startSec: 0.02, durSec: 0.15, freqStart: 1200, freqEnd: 300, gain: 0.12 },
-        ],
-        0.26
-      );
-    case 'switch_toggle':
-      return renderToneEvents(
-        [
-          { wave: 'pulse25', startSec: 0, durSec: 0.035, freqStart: 988, gain: 0.3 },
-          { wave: 'pulse12', startSec: 0.035, durSec: 0.075, freqStart: 1318, gain: 0.28 },
-          { wave: 'noise', startSec: 0, durSec: 0.025, freqStart: 3500, gain: 0.18 },
-        ],
-        0.13
-      );
     case 'arena_wave':
       return renderToneEvents(
         [
@@ -304,206 +122,15 @@ export function synthesizeSfxWav(id: SfxId): Uint8Array {
         ],
         0.42
       );
-    case 'jump':
-      return renderToneEvents(
-        [{ wave: 'pulse25', startSec: 0, durSec: 0.17, freqStart: 220, freqEnd: 640, gain: 0.36 }],
-        0.18
-      );
-    case 'jump_big':
-      return renderToneEvents(
-        [{ wave: 'pulse50', startSec: 0, durSec: 0.2, freqStart: 165, freqEnd: 520, gain: 0.36 }],
-        0.21
-      );
-    case 'spin_jump':
+    case 'boss_defeat':
       return renderToneEvents(
         [
-          { wave: 'pulse25', startSec: 0, durSec: 0.08, freqStart: 320, freqEnd: 780, gain: 0.34 },
-          { wave: 'pulse50', startSec: 0.08, durSec: 0.1, freqStart: 420, freqEnd: 980, gain: 0.32 },
+          { wave: 'noise', startSec: 0, durSec: 0.9, freqStart: 900, freqEnd: 80, gain: 0.32 },
+          { wave: 'pulse50', startSec: 0, durSec: 0.6, freqStart: 300, freqEnd: 60, gain: 0.2 },
+          ...[67, 71, 74, 79, 83, 86].map((m, i) => ({ wave: 'pulse25' as WaveKind, startSec: 0.7 + i * 0.09, durSec: i === 5 ? 0.5 : 0.1, freqStart: midiFreq(m), gain: 0.22 })),
+          { wave: 'triangle', startSec: 0.7, durSec: 1.0, freqStart: midiFreq(43), gain: 0.25, decay: false },
         ],
-        0.19
-      );
-    case 'dragon_coin':
-      return renderToneEvents(
-        [
-          { wave: 'pulse50', startSec: 0, durSec: 0.07, freqStart: 1046.5, gain: 0.35, decay: false },
-          { wave: 'pulse50', startSec: 0.07, durSec: 0.07, freqStart: 1318.5, gain: 0.35, decay: false },
-          { wave: 'pulse25', startSec: 0.14, durSec: 0.28, freqStart: 1567.98, gain: 0.36 },
-        ],
-        0.43
-      );
-    case 'feather_get': {
-      const notes = [65, 69, 72, 77, 81, 84];
-      return renderToneEvents(
-        notes.map((m, idx) => ({
-          wave: 'pulse50' as const,
-          startSec: idx * 0.048,
-          durSec: 0.08,
-          freqStart: midiFreq(m),
-          gain: 0.34,
-        })),
-        0.38
-      );
-    }
-    case 'cape_spin':
-      return renderToneEvents(
-        [
-          { wave: 'noise', startSec: 0, durSec: 0.12, freqStart: 1100, freqEnd: 380, gain: 0.28 },
-          { wave: 'pulse25', startSec: 0, durSec: 0.11, freqStart: 540, freqEnd: 260, gain: 0.24 },
-        ],
-        0.13
-      );
-    case 'yoshi_mount':
-      return renderToneEvents(
-        [
-          { wave: 'triangle', startSec: 0, durSec: 0.09, freqStart: 380, freqEnd: 590, gain: 0.45 },
-          { wave: 'pulse50', startSec: 0.09, durSec: 0.16, freqStart: 620, freqEnd: 980, gain: 0.36 },
-        ],
-        0.26
-      );
-    case 'yoshi_tongue':
-      return renderToneEvents(
-        [
-          { wave: 'pulse50', startSec: 0, durSec: 0.08, freqStart: 280, freqEnd: 740, gain: 0.34 },
-          { wave: 'triangle', startSec: 0.06, durSec: 0.09, freqStart: 740, freqEnd: 460, gain: 0.36 },
-        ],
-        0.16
-      );
-    case 'yoshi_swallow':
-      return renderToneEvents(
-        [
-          { wave: 'triangle', startSec: 0, durSec: 0.09, freqStart: 310, freqEnd: 140, gain: 0.45 },
-          { wave: 'pulse50', startSec: 0.08, durSec: 0.1, freqStart: 220, freqEnd: 480, gain: 0.32 },
-        ],
-        0.19
-      );
-    case 'yoshi_spit':
-      return renderToneEvents(
-        [
-          { wave: 'noise', startSec: 0, durSec: 0.16, freqStart: 680, freqEnd: 210, gain: 0.38 },
-          { wave: 'pulse12', startSec: 0, durSec: 0.15, freqStart: 620, freqEnd: 180, gain: 0.32 },
-        ],
-        0.17
-      );
-    case 'skid':
-      return renderToneEvents(
-        [
-          { wave: 'noise', startSec: 0, durSec: 0.07, freqStart: 950, freqEnd: 420, gain: 0.2 },
-          { wave: 'pulse12', startSec: 0, durSec: 0.06, freqStart: 780, freqEnd: 520, gain: 0.14 },
-        ],
-        0.08
-      );
-    case 'coin':
-      return renderToneEvents(
-        [
-          { wave: 'pulse25', startSec: 0, durSec: 0.075, freqStart: 987.77, gain: 0.34, decay: false },
-          { wave: 'pulse25', startSec: 0.075, durSec: 0.28, freqStart: 1318.51, gain: 0.34 },
-        ],
-        0.36
-      );
-    case 'bump':
-      return renderToneEvents(
-        [{ wave: 'triangle', startSec: 0, durSec: 0.09, freqStart: 160, freqEnd: 65, gain: 0.48 }],
-        0.1
-      );
-    case 'break_block':
-      return renderToneEvents(
-        [
-          { wave: 'noise', startSec: 0, durSec: 0.16, freqStart: 520, freqEnd: 130, gain: 0.42 },
-          { wave: 'pulse25', startSec: 0, durSec: 0.1, freqStart: 240, freqEnd: 85, gain: 0.28 },
-        ],
-        0.17
-      );
-    case 'stomp':
-      return renderToneEvents(
-        [
-          { wave: 'triangle', startSec: 0, durSec: 0.1, freqStart: 190, freqEnd: 480, gain: 0.44 },
-          { wave: 'noise', startSec: 0, durSec: 0.04, freqStart: 700, gain: 0.22 },
-        ],
-        0.11
-      );
-    case 'kick':
-      return renderToneEvents(
-        [
-          { wave: 'pulse25', startSec: 0, durSec: 0.06, freqStart: 260, freqEnd: 680, gain: 0.36 },
-          { wave: 'pulse50', startSec: 0.05, durSec: 0.07, freqStart: 540, freqEnd: 880, gain: 0.3 },
-        ],
-        0.13
-      );
-    case 'powerup_spawn': {
-      const notes = [60, 64, 67, 72, 62, 66, 69, 74];
-      return renderToneEvents(
-        notes.map((m, idx) => ({
-          wave: 'pulse25' as const,
-          startSec: idx * 0.042,
-          durSec: 0.045,
-          freqStart: midiFreq(m),
-          gain: 0.3,
-          decay: false,
-        })),
-        0.36
-      );
-    }
-    case 'powerup_collect': {
-      const notes = [60, 64, 67, 72, 64, 67, 72, 76, 79, 84];
-      return renderToneEvents(
-        notes.map((m, idx) => ({
-          wave: 'pulse25' as const,
-          startSec: idx * 0.046,
-          durSec: 0.06,
-          freqStart: midiFreq(m),
-          gain: 0.34,
-        })),
-        0.5
-      );
-    }
-    case 'one_up': {
-      const notes = [64, 67, 76, 72, 74, 79];
-      return renderToneEvents(
-        notes.map((m, idx) => ({
-          wave: 'pulse50' as const,
-          startSec: idx * 0.075,
-          durSec: 0.095,
-          freqStart: midiFreq(m),
-          gain: 0.36,
-        })),
-        0.58
-      );
-    }
-    case 'fireball':
-      return renderToneEvents(
-        [{ wave: 'pulse12', startSec: 0, durSec: 0.085, freqStart: 760, freqEnd: 210, gain: 0.3 }],
-        0.095
-      );
-    case 'power_down': {
-      const notes = [74, 71, 67, 64, 60, 55];
-      return renderToneEvents(
-        notes.map((m, idx) => ({
-          wave: 'pulse12' as const,
-          startSec: idx * 0.055,
-          durSec: 0.065,
-          freqStart: midiFreq(m),
-          gain: 0.32,
-        })),
-        0.38
-      );
-    }
-    case 'checkpoint': {
-      const notes = [67, 72, 76, 79];
-      return renderToneEvents(
-        notes.map((m, idx) => ({
-          wave: 'pulse25' as const,
-          startSec: idx * 0.065,
-          durSec: idx === 3 ? 0.24 : 0.08,
-          freqStart: midiFreq(m),
-          gain: 0.34,
-        })),
-        0.46
-      );
-    }
-    case 'spring':
-      return renderToneEvents(
-        [{ wave: 'pulse50', startSec: 0, durSec: 0.24, freqStart: 150, freqEnd: 880, gain: 0.36 }],
-        0.25
+        1.75
       );
     case 'boss_hit':
       return renderToneEvents(
@@ -521,37 +148,115 @@ export function synthesizeSfxWav(id: SfxId): Uint8Array {
         ],
         0.3
       );
-    case 'bridge_collapse':
+    case 'boss_shot':
       return renderToneEvents(
-        [0, 1, 2, 3, 4].map((i) => ({
-          wave: 'noise' as const,
-          startSec: i * 0.09,
-          durSec: 0.085,
-          freqStart: 420 - i * 55,
-          gain: 0.38,
-        })),
-        0.48
+        [
+          { wave: 'pulse12', startSec: 0, durSec: 0.14, freqStart: 520, freqEnd: 140, gain: 0.18 },
+          { wave: 'noise', startSec: 0, durSec: 0.06, freqStart: 900, gain: 0.08 },
+        ],
+        0.15
       );
-    case 'stage_clear': {
-      const melody: Array<[number, number, number]> = [
-        [60, 0.0, 0.11],
-        [64, 0.11, 0.11],
-        [67, 0.22, 0.11],
-        [72, 0.33, 0.22],
-        [67, 0.55, 0.11],
-        [72, 0.66, 0.45],
-      ];
+    case 'bounce':
       return renderToneEvents(
-        melody.map(([m, s, d]) => ({
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.22, freqStart: 140, freqEnd: 720, gain: 0.42 },
+          { wave: 'pulse25', startSec: 0.05, durSec: 0.16, freqStart: 300, freqEnd: 900, gain: 0.16 },
+        ],
+        0.24
+      );
+    case 'break_block':
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.16, freqStart: 520, freqEnd: 130, gain: 0.42 },
+          { wave: 'pulse25', startSec: 0, durSec: 0.1, freqStart: 240, freqEnd: 85, gain: 0.28 },
+        ],
+        0.17
+      );
+    case 'bump':
+      return renderToneEvents(
+        [{ wave: 'triangle', startSec: 0, durSec: 0.09, freqStart: 160, freqEnd: 65, gain: 0.48 }],
+        0.1
+      );
+    case 'buy':
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.03, freqStart: 4000, gain: 0.16 },
+          { wave: 'pulse25', startSec: 0.02, durSec: 0.06, freqStart: midiFreq(84), gain: 0.22 },
+          { wave: 'pulse25', startSec: 0.08, durSec: 0.06, freqStart: midiFreq(88), gain: 0.22 },
+          { wave: 'pulse25', startSec: 0.14, durSec: 0.25, freqStart: midiFreq(91), gain: 0.22 },
+          { wave: 'triangle', startSec: 0.14, durSec: 0.25, freqStart: midiFreq(55), gain: 0.2 },
+        ],
+        0.42
+      );
+    case 'cape_spin':
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.12, freqStart: 1100, freqEnd: 380, gain: 0.28 },
+          { wave: 'pulse25', startSec: 0, durSec: 0.11, freqStart: 540, freqEnd: 260, gain: 0.24 },
+        ],
+        0.13
+      );
+    case 'chase_growl':
+      return renderToneEvents(
+        [
+          { wave: 'pulse50', startSec: 0, durSec: 0.6, freqStart: 78, freqEnd: 52, gain: 0.22 },
+          { wave: 'pulse25', startSec: 0, durSec: 0.6, freqStart: 82, freqEnd: 55, gain: 0.14 },
+          { wave: 'noise', startSec: 0.05, durSec: 0.45, freqStart: 260, gain: 0.1 },
+        ],
+        0.66
+      );
+    case 'checkpoint': {
+      const notes = [67, 72, 76, 79];
+      return renderToneEvents(
+        notes.map((m, idx) => ({
           wave: 'pulse25' as const,
-          startSec: s,
-          durSec: d,
+          startSec: idx * 0.065,
+          durSec: idx === 3 ? 0.24 : 0.08,
           freqStart: midiFreq(m),
-          gain: 0.36,
+          gain: 0.34,
         })),
-        1.15
+        0.46
       );
     }
+    case 'chest':
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.18, freqStart: 110, freqEnd: 170, gain: 0.3 },
+          { wave: 'noise', startSec: 0, durSec: 0.12, freqStart: 300, gain: 0.08 },
+          ...[72, 76, 79, 84, 88].map((m, i) => ({ wave: 'pulse25' as WaveKind, startSec: 0.18 + i * 0.06, durSec: i === 4 ? 0.3 : 0.07, freqStart: midiFreq(m), gain: 0.2 })),
+        ],
+        0.75
+      );
+    case 'clock':
+      return renderToneEvents(
+        [
+          { wave: 'pulse12', startSec: 0, durSec: 0.03, freqStart: 1250, gain: 0.2 },
+          { wave: 'pulse12', startSec: 0.11, durSec: 0.03, freqStart: 940, gain: 0.2 },
+          { wave: 'pulse25', startSec: 0.2, durSec: 0.22, freqStart: midiFreq(91), gain: 0.16 },
+        ],
+        0.44
+      );
+    case 'coin':
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.075, freqStart: 987.77, gain: 0.34, decay: false },
+          { wave: 'pulse25', startSec: 0.075, durSec: 0.28, freqStart: 1318.51, gain: 0.34 },
+        ],
+        0.36
+      );
+    case 'combo':
+      return renderToneEvents(
+        [76, 79, 83, 88].map((m, i) => ({ wave: 'pulse12' as WaveKind, startSec: i * 0.035, durSec: 0.05, freqStart: midiFreq(m), gain: 0.2 })),
+        0.2
+      );
+    case 'crumble':
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.32, freqStart: 420, freqEnd: 110, gain: 0.26 },
+          { wave: 'triangle', startSec: 0, durSec: 0.3, freqStart: 140, freqEnd: 55, gain: 0.22 },
+        ],
+        0.34
+      );
     case 'die': {
       // Original: caída cromática que se desinfla
       const melody: Array<[number, number, number]> = [
@@ -573,423 +278,316 @@ export function synthesizeSfxWav(id: SfxId): Uint8Array {
         1.15
       );
     }
-    case 'gameover': {
+    case 'drill':
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.07, freqStart: 1400, freqEnd: 900, gain: 0.14 },
+          { wave: 'pulse12', startSec: 0, durSec: 0.07, freqStart: 180, freqEnd: 150, gain: 0.12 },
+        ],
+        0.08
+      );
+    case 'fragment':
+      return renderToneEvents(
+        [
+          ...[79, 83, 86, 91, 95].map((m, i) => ({ wave: 'pulse50' as WaveKind, startSec: i * 0.06, durSec: i === 4 ? 0.35 : 0.07, freqStart: midiFreq(m), gain: 0.2 })),
+          { wave: 'pulse12', startSec: 0.24, durSec: 0.4, freqStart: midiFreq(103), gain: 0.06 },
+          { wave: 'triangle', startSec: 0, durSec: 0.6, freqStart: midiFreq(55), gain: 0.2, decay: false },
+        ],
+        0.7
+      );
+    case 'gem':
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.06, freqStart: midiFreq(88), gain: 0.2 },
+          { wave: 'pulse25', startSec: 0.05, durSec: 0.06, freqStart: midiFreq(93), gain: 0.2 },
+          { wave: 'pulse25', startSec: 0.1, durSec: 0.22, freqStart: midiFreq(96), gain: 0.2 },
+          { wave: 'triangle', startSec: 0.1, durSec: 0.22, freqStart: midiFreq(72), gain: 0.18 },
+        ],
+        0.34
+      );
+    case 'goal_locked':
+      return renderToneEvents(
+        [
+          { wave: 'pulse50', startSec: 0, durSec: 0.12, freqStart: 220, gain: 0.2 },
+          { wave: 'pulse50', startSec: 0.14, durSec: 0.18, freqStart: 175, gain: 0.2 },
+        ],
+        0.34
+      );
+    case 'gravity_flip':
+      return renderToneEvents(
+        [
+          { wave: 'pulse12', startSec: 0, durSec: 0.18, freqStart: 220, freqEnd: 880, gain: 0.25 },
+          { wave: 'triangle', startSec: 0.06, durSec: 0.18, freqStart: 880, freqEnd: 220, gain: 0.28 },
+          { wave: 'noise', startSec: 0.02, durSec: 0.15, freqStart: 1200, freqEnd: 300, gain: 0.12 },
+        ],
+        0.26
+      );
+    case 'grow':
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.25, freqStart: 300, freqEnd: 2200, gain: 0.08 },
+          ...[60, 64, 67, 72, 76].map((m, i) => ({ wave: 'pulse25' as WaveKind, startSec: i * 0.045, durSec: 0.06, freqStart: midiFreq(m), gain: 0.18 })),
+        ],
+        0.32
+      );
+    case 'heart':
+      return renderToneEvents(
+        [
+          { wave: 'pulse50', startSec: 0, durSec: 0.08, freqStart: midiFreq(76), gain: 0.2 },
+          { wave: 'pulse50', startSec: 0.08, durSec: 0.18, freqStart: midiFreq(84), gain: 0.2 },
+          { wave: 'triangle', startSec: 0, durSec: 0.26, freqStart: midiFreq(60), gain: 0.18 },
+        ],
+        0.3
+      );
+    case 'jump':
+      return renderToneEvents(
+        [{ wave: 'pulse25', startSec: 0, durSec: 0.17, freqStart: 220, freqEnd: 640, gain: 0.36 }],
+        0.18
+      );
+    case 'kick':
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.06, freqStart: 260, freqEnd: 680, gain: 0.36 },
+          { wave: 'pulse50', startSec: 0.05, durSec: 0.07, freqStart: 540, freqEnd: 880, gain: 0.3 },
+        ],
+        0.13
+      );
+    case 'land':
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.07, freqStart: 120, freqEnd: 60, gain: 0.3 },
+          { wave: 'noise', startSec: 0, durSec: 0.04, freqStart: 500, gain: 0.08 },
+        ],
+        0.08
+      );
+    case 'magnet_launch':
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.25, freqStart: 200, freqEnd: 1600, gain: 0.22 },
+          { wave: 'pulse12', startSec: 0.03, durSec: 0.22, freqStart: 210, freqEnd: 1700, gain: 0.12 },
+          { wave: 'noise', startSec: 0, durSec: 0.1, freqStart: 2000, gain: 0.08 },
+        ],
+        0.28
+      );
+    case 'menu_select':
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.04, freqStart: midiFreq(81), gain: 0.2 },
+          { wave: 'pulse25', startSec: 0.04, durSec: 0.08, freqStart: midiFreq(88), gain: 0.2 },
+        ],
+        0.13
+      );
+    case 'one_up': {
+      const notes = [64, 67, 76, 72, 74, 79];
+      return renderToneEvents(
+        notes.map((m, idx) => ({
+          wave: 'pulse50' as const,
+          startSec: idx * 0.075,
+          durSec: 0.095,
+          freqStart: midiFreq(m),
+          gain: 0.36,
+        })),
+        0.58
+      );
+    }
+    case 'paint':
+      return renderToneEvents(
+        [
+          { wave: 'pulse12', startSec: 0, durSec: 0.08, freqStart: 900, freqEnd: 300, gain: 0.2 },
+          { wave: 'noise', startSec: 0, durSec: 0.05, freqStart: 2400, gain: 0.06 },
+        ],
+        0.09
+      );
+    case 'portal':
+      return renderToneEvents(
+        [
+          { wave: 'pulse12', startSec: 0, durSec: 0.7, freqStart: 180, freqEnd: 1700, gain: 0.16 },
+          { wave: 'triangle', startSec: 0, durSec: 0.7, freqStart: 90, freqEnd: 720, gain: 0.2 },
+          { wave: 'pulse25', startSec: 0.5, durSec: 0.3, freqStart: midiFreq(93), freqEnd: midiFreq(81), gain: 0.12 },
+        ],
+        0.85
+      );
+    case 'power_down': {
+      const notes = [74, 71, 67, 64, 60, 55];
+      return renderToneEvents(
+        notes.map((m, idx) => ({
+          wave: 'pulse12' as const,
+          startSec: idx * 0.055,
+          durSec: 0.065,
+          freqStart: midiFreq(m),
+          gain: 0.32,
+        })),
+        0.38
+      );
+    }
+    case 'powerup':
+      return renderToneEvents(
+        [
+          ...[65, 69, 72, 77, 81, 84, 89].map((m, i) => ({ wave: 'pulse50' as WaveKind, startSec: i * 0.05, durSec: 0.08, freqStart: midiFreq(m), gain: 0.22 })),
+          { wave: 'triangle', startSec: 0.35, durSec: 0.4, freqStart: midiFreq(53), gain: 0.22, decay: false },
+        ],
+        0.8
+      );
+    case 'powerup_collect': {
+      const notes = [60, 64, 67, 72, 64, 67, 72, 76, 79, 84];
+      return renderToneEvents(
+        notes.map((m, idx) => ({
+          wave: 'pulse25' as const,
+          startSec: idx * 0.046,
+          durSec: 0.06,
+          freqStart: midiFreq(m),
+          gain: 0.34,
+        })),
+        0.5
+      );
+    }
+    case 'ring':
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.05, freqStart: midiFreq(88), gain: 0.2 },
+          { wave: 'pulse25', startSec: 0.05, durSec: 0.16, freqStart: midiFreq(95), gain: 0.2 },
+          { wave: 'triangle', startSec: 0.05, durSec: 0.16, freqStart: midiFreq(76), gain: 0.14 },
+        ],
+        0.22
+      );
+    case 'secret':
+      return renderToneEvents(
+        [74, 73, 70, 64, 63, 71, 75, 80].map((m, i) => ({ wave: 'pulse25' as WaveKind, startSec: i * 0.09, durSec: i === 7 ? 0.4 : 0.1, freqStart: midiFreq(m), gain: 0.2 })),
+        1.1
+      );
+    case 'slam':
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.2, freqStart: 160, freqEnd: 40, gain: 0.45 },
+          { wave: 'noise', startSec: 0, durSec: 0.18, freqStart: 700, freqEnd: 120, gain: 0.3 },
+        ],
+        0.22
+      );
+    case 'spin_jump':
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.08, freqStart: 320, freqEnd: 780, gain: 0.34 },
+          { wave: 'pulse50', startSec: 0.08, durSec: 0.1, freqStart: 420, freqEnd: 980, gain: 0.32 },
+        ],
+        0.19
+      );
+    case 'splash':
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.3, freqStart: 2600, freqEnd: 300, gain: 0.2 },
+          { wave: 'triangle', startSec: 0, durSec: 0.12, freqStart: 400, freqEnd: 120, gain: 0.12 },
+        ],
+        0.32
+      );
+    case 'splat':
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.07, freqStart: 900, freqEnd: 300, gain: 0.16 },
+          { wave: 'triangle', startSec: 0, durSec: 0.05, freqStart: 260, freqEnd: 120, gain: 0.14 },
+        ],
+        0.08
+      );
+    case 'spring':
+      return renderToneEvents(
+        [{ wave: 'pulse50', startSec: 0, durSec: 0.24, freqStart: 150, freqEnd: 880, gain: 0.36 }],
+        0.25
+      );
+    case 'stage_clear': {
       const melody: Array<[number, number, number]> = [
-        [67, 0.0, 0.18],
-        [64, 0.2, 0.18],
-        [60, 0.4, 0.22],
-        [59, 0.64, 0.22],
-        [57, 0.88, 0.22],
-        [55, 1.12, 0.45],
+        [60, 0.0, 0.11],
+        [64, 0.11, 0.11],
+        [67, 0.22, 0.11],
+        [72, 0.33, 0.22],
+        [67, 0.55, 0.11],
+        [72, 0.66, 0.45],
       ];
       return renderToneEvents(
         melody.map(([m, s, d]) => ({
-          wave: 'triangle' as const,
+          wave: 'pulse25' as const,
           startSec: s,
           durSec: d,
           freqStart: midiFreq(m),
-          gain: 0.44,
+          gain: 0.36,
         })),
-        1.6
+        1.15
       );
     }
-  }
-}
-
-// ============================================================================
-// LOOPING CHIPTUNE BGM TRACKS (todas composiciones propias)
-// ============================================================================
-export function synthesizeBgmWav(track: BgmTrackId): Uint8Array {
-  const events: ToneEvent[] = [];
-
-  // -------------------------------------------------------------------------
-  // Modo Expedición: dos pistas originales
-  // -------------------------------------------------------------------------
-  if (track === 'dim_core') {
-    // Original: re menor mecánico y urgente para los mundos finales (64 pasos ≈ 6,7 s)
-    const step = 0.105;
-    const lead = [
-      74, 0, 77, 0, 81, 0, 79, 77, 76, 0, 77, 0, 74, 0, 0, 0,
-      72, 0, 76, 0, 79, 0, 77, 76, 74, 0, 72, 0, 69, 0, 0, 0,
-      74, 0, 77, 81, 0, 86, 0, 84, 82, 0, 81, 0, 79, 0, 77, 0,
-      76, 0, 77, 79, 81, 0, 79, 0, 74, 0, 0, 0, 0, 0, 0, 0,
-    ];
-    const bass = [38, 38, 45, 38, 36, 36, 43, 36, 34, 34, 41, 34, 33, 33, 40, 45];
-    for (let i = 0; i < lead.length; i++) {
-      if (lead[i] > 0) {
-        events.push({ wave: 'pulse25', startSec: i * step, durSec: step * 0.85, freqStart: midiFreq(lead[i]), gain: 0.15 });
-        events.push({ wave: 'pulse12', startSec: i * step, durSec: step * 0.4, freqStart: midiFreq(lead[i] - 12), gain: 0.05 });
-      }
-      events.push({ wave: 'triangle', startSec: i * step, durSec: step * 0.9, freqStart: midiFreq(bass[(i >> 2) % bass.length] + (i % 2 ? 12 : 0)), gain: 0.22 });
-      if (i % 4 === 0) events.push({ wave: 'noise', startSec: i * step, durSec: 0.05, freqStart: 700, gain: 0.07 });
-      if (i % 2 === 1) events.push({ wave: 'noise', startSec: i * step, durSec: 0.015, freqStart: 3200, gain: 0.03 });
+    case 'stomp':
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.1, freqStart: 190, freqEnd: 480, gain: 0.44 },
+          { wave: 'noise', startSec: 0, durSec: 0.04, freqStart: 700, gain: 0.22 },
+        ],
+        0.11
+      );
+    case 'swim':
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.12, freqStart: 300, freqEnd: 600, gain: 0.22 },
+          { wave: 'pulse12', startSec: 0.06, durSec: 0.06, freqStart: 900, freqEnd: 1300, gain: 0.08 },
+        ],
+        0.14
+      );
+    case 'switch_toggle':
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.035, freqStart: 988, gain: 0.3 },
+          { wave: 'pulse12', startSec: 0.035, durSec: 0.075, freqStart: 1318, gain: 0.28 },
+          { wave: 'noise', startSec: 0, durSec: 0.025, freqStart: 3500, gain: 0.18 },
+        ],
+        0.13
+      );
+    case 'talk':
+      return renderToneEvents(
+        [
+          { wave: 'pulse50', startSec: 0, durSec: 0.03, freqStart: 620, gain: 0.14 },
+          { wave: 'pulse50', startSec: 0.045, durSec: 0.03, freqStart: 740, gain: 0.12 },
+          { wave: 'pulse50', startSec: 0.09, durSec: 0.035, freqStart: 560, gain: 0.12 },
+        ],
+        0.14
+      );
+    case 'treasure': {
+      const notes = [74, 78, 81, 86, 90];
+      return renderToneEvents(
+        [
+          ...notes.map((n, i) => ({
+            wave: 'pulse25' as WaveKind,
+            startSec: i * 0.07,
+            durSec: i === notes.length - 1 ? 0.3 : 0.08,
+            freqStart: midiFreq(n),
+            gain: 0.2,
+          })),
+          { wave: 'triangle', startSec: 0, durSec: 0.6, freqStart: midiFreq(50), gain: 0.22, decay: false },
+        ],
+        0.65
+      );
     }
-    return renderToneEvents(events, lead.length * step);
+    case 'vault_open':
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.26, freqStart: 98, freqEnd: 196, gain: 0.3 },
+          { wave: 'noise', startSec: 0, durSec: 0.1, freqStart: 800, gain: 0.12 },
+          { wave: 'pulse50', startSec: 0.22, durSec: 0.32, freqStart: midiFreq(62), gain: 0.14 },
+          { wave: 'pulse25', startSec: 0.22, durSec: 0.32, freqStart: midiFreq(66), gain: 0.14 },
+          { wave: 'pulse25', startSec: 0.22, durSec: 0.32, freqStart: midiFreq(69), gain: 0.14 },
+        ],
+        0.56
+      );
+    case 'wall_jump':
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.03, freqStart: 2200, gain: 0.16 },
+          { wave: 'pulse25', startSec: 0.01, durSec: 0.13, freqStart: 340, freqEnd: 980, gain: 0.3 },
+        ],
+        0.15
+      );
+    case 'wrench_throw':
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.12, freqStart: 1800, freqEnd: 600, gain: 0.14 },
+          { wave: 'pulse12', startSec: 0, durSec: 0.1, freqStart: 520, freqEnd: 880, gain: 0.14 },
+        ],
+        0.14
+      );
   }
-
-  if (track === 'dim_theme') {
-    // Original: fa mayor espacioso, acordes abiertos y campanas (64 pasos ≈ 9 s)
-    const step = 0.14;
-    const lead = [
-      77, 0, 0, 81, 0, 84, 0, 0, 82, 0, 81, 0, 79, 0, 0, 0,
-      77, 0, 79, 0, 81, 0, 0, 77, 0, 74, 0, 0, 72, 0, 0, 0,
-      77, 0, 0, 81, 0, 84, 0, 0, 89, 0, 88, 0, 86, 0, 84, 0,
-      82, 0, 81, 0, 79, 0, 0, 81, 77, 0, 0, 0, 0, 0, 0, 0,
-    ];
-    const chords = [53, 50, 46, 48];
-    for (let i = 0; i < lead.length; i++) {
-      if (lead[i] > 0) {
-        events.push({ wave: 'triangle', startSec: i * step, durSec: step * 2.2, freqStart: midiFreq(lead[i]), gain: 0.2 });
-        events.push({ wave: 'pulse12', startSec: i * step, durSec: step * 0.5, freqStart: midiFreq(lead[i] + 12), gain: 0.05 });
-      }
-      if (i % 16 === 0) {
-        const root = chords[(i / 16) % chords.length];
-        for (const iv of [0, 7, 12, 16]) {
-          events.push({ wave: 'pulse50', startSec: i * step, durSec: step * 15, freqStart: midiFreq(root + iv), gain: 0.035, decay: false });
-        }
-        events.push({ wave: 'triangle', startSec: i * step, durSec: step * 15, freqStart: midiFreq(root - 12), gain: 0.24, decay: false });
-      }
-      if (i % 8 === 4) events.push({ wave: 'noise', startSec: i * step, durSec: 0.05, freqStart: 2600, gain: 0.04 });
-    }
-    return renderToneEvents(events, lead.length * step);
-  }
-
-  if (track === 'exp_overworld') {
-    // Re lidio, sincopado y luminoso (64 pasos ≈ 7,7 s en bucle)
-    const step = 0.12;
-    const lead = [
-      74, 0, 76, 78, 0, 81, 0, 78, 80, 0, 81, 0, 0, 0, 76, 0,
-      74, 0, 71, 0, 73, 74, 0, 76, 0, 0, 0, 0, 69, 0, 71, 73,
-      74, 0, 76, 78, 0, 83, 0, 81, 80, 0, 78, 0, 76, 0, 78, 0,
-      81, 0, 0, 80, 78, 0, 76, 0, 74, 0, 0, 0, 0, 0, 0, 0,
-    ];
-    const bass = [50, 57, 62, 57, 52, 59, 64, 59, 47, 54, 59, 54, 45, 52, 57, 52];
-    for (let i = 0; i < lead.length; i++) {
-      if (lead[i] > 0) {
-        events.push({ wave: 'pulse25', startSec: i * step, durSec: step * 0.9, freqStart: midiFreq(lead[i]), gain: 0.16 });
-        events.push({ wave: 'pulse12', startSec: i * step + step * 0.5, durSec: step * 0.6, freqStart: midiFreq(lead[i] + 12), gain: 0.04 });
-      }
-      if (i % 2 === 0) {
-        events.push({ wave: 'triangle', startSec: i * step, durSec: step * 1.8, freqStart: midiFreq(bass[(i >> 1) % bass.length]), gain: 0.25, decay: false });
-      }
-      if (i % 4 === 0) events.push({ wave: 'noise', startSec: i * step, durSec: 0.04, freqStart: 900, gain: 0.06 });
-      if (i % 4 === 2) events.push({ wave: 'noise', startSec: i * step, durSec: 0.02, freqStart: 2400, gain: 0.04 });
-    }
-    return renderToneEvents(events, lead.length * step);
-  }
-
-  if (track === 'exp_cave') {
-    // La menor misterioso con arpegios que caen (48 pasos ≈ 7,7 s en bucle)
-    const step = 0.16;
-    const arp = [
-      69, 72, 76, 81, 76, 72, 67, 71, 74, 79, 74, 71,
-      65, 69, 72, 77, 72, 69, 64, 68, 71, 76, 71, 68,
-      69, 72, 76, 81, 84, 81, 67, 71, 74, 79, 83, 79,
-      65, 69, 72, 77, 81, 77, 64, 68, 71, 76, 0, 0,
-    ];
-    const roots = [45, 43, 41, 40];
-    for (let i = 0; i < arp.length; i++) {
-      if (arp[i] > 0) {
-        events.push({ wave: 'pulse12', startSec: i * step, durSec: step * 0.85, freqStart: midiFreq(arp[i]), gain: 0.12 });
-        events.push({ wave: 'pulse12', startSec: i * step + step * 0.5, durSec: step * 0.5, freqStart: midiFreq(arp[i]), gain: 0.04 });
-      }
-      if (i % 6 === 0) {
-        events.push({ wave: 'triangle', startSec: i * step, durSec: step * 5.6, freqStart: midiFreq(roots[(i / 6) % roots.length]), gain: 0.27, decay: false });
-      }
-      if (i % 12 === 9) events.push({ wave: 'noise', startSec: i * step, durSec: 0.06, freqStart: 300, gain: 0.05 });
-    }
-    return renderToneEvents(events, arp.length * step);
-  }
-
-  if (track === 'overworld') {
-    // Original: sol mayor saltarín con respuesta en la segunda frase (64 pasos ≈ 8,3 s)
-    const step = 0.13;
-    const lead = [
-      67, 0, 71, 74, 0, 72, 71, 0, 69, 0, 67, 0, 64, 0, 66, 67,
-      0, 0, 69, 71, 72, 0, 74, 0, 71, 0, 69, 0, 0, 0, 0, 0,
-      67, 0, 71, 74, 0, 79, 78, 0, 76, 0, 74, 0, 71, 0, 72, 74,
-      76, 0, 74, 72, 71, 0, 69, 0, 67, 0, 0, 0, 0, 0, 0, 0,
-    ];
-    const bass = [
-      43, 0, 50, 0, 47, 0, 50, 0, 48, 0, 55, 0, 52, 0, 55, 0,
-      50, 0, 57, 0, 54, 0, 57, 0, 43, 0, 50, 0, 47, 0, 50, 0,
-      43, 0, 50, 0, 47, 0, 50, 0, 48, 0, 55, 0, 52, 0, 55, 0,
-      50, 0, 57, 0, 54, 0, 50, 0, 43, 0, 47, 0, 50, 0, 43, 0,
-    ];
-    for (let i = 0; i < lead.length; i++) {
-      if (lead[i] > 0) {
-        events.push({
-          wave: 'pulse25',
-          startSec: i * step,
-          durSec: step * 0.88,
-          freqStart: midiFreq(lead[i]),
-          gain: 0.17,
-        });
-      }
-      if (bass[i] > 0) {
-        events.push({
-          wave: 'triangle',
-          startSec: i * step,
-          durSec: step * 1.6,
-          freqStart: midiFreq(bass[i]),
-          gain: 0.25,
-          decay: false,
-        });
-      }
-      if (i % 4 === 2) {
-        events.push({
-          wave: 'noise',
-          startSec: i * step,
-          durSec: 0.035,
-          freqStart: 1200,
-          gain: 0.07,
-        });
-      }
-    }
-    return renderToneEvents(events, lead.length * step);
-  }
-
-  if (track === 'underground') {
-    const step = 0.14;
-    // Original: mi menor sincopado, eco de cueva (32 pasos)
-    const motif = [
-      64, 0, 67, 0, 71, 70, 0, 67, 0, 64, 0, 62, 64, 0, 0, 0,
-      59, 0, 62, 0, 66, 65, 0, 62, 0, 59, 0, 57, 59, 0, 0, 0,
-    ];
-    for (let i = 0; i < motif.length; i++) {
-      if (motif[i] > 0) {
-        events.push({
-          wave: 'triangle',
-          startSec: i * step,
-          durSec: step * 0.85,
-          freqStart: midiFreq(motif[i] - 12),
-          gain: 0.3,
-        });
-        events.push({
-          wave: 'pulse50',
-          startSec: i * step,
-          durSec: step * 0.72,
-          freqStart: midiFreq(motif[i]),
-          gain: 0.13,
-        });
-      }
-      if (i % 8 === 4) {
-        events.push({
-          wave: 'noise',
-          startSec: i * step,
-          durSec: 0.04,
-          freqStart: 850,
-          gain: 0.06,
-        });
-      }
-    }
-    return renderToneEvents(events, motif.length * step);
-  }
-
-  if (track === 'athletic') {
-    const step = 0.125;
-    const lead = [
-      74, 0, 78, 0, 81, 0, 86, 85, 81, 0, 78, 0, 74, 0, 0, 0,
-      76, 0, 79, 0, 83, 0, 88, 86, 85, 0, 81, 0, 79, 0, 76, 0,
-      74, 0, 78, 0, 81, 0, 86, 0, 88, 0, 86, 0, 85, 0, 81, 0,
-      79, 78, 76, 0, 74, 0, 81, 0, 74, 0, 0, 0, 0, 0, 0, 0,
-    ];
-    const bass = [
-      50, 57, 54, 57, 50, 57, 54, 57, 52, 59, 55, 59, 45, 52, 49, 52,
-    ];
-    for (let i = 0; i < lead.length; i++) {
-      if (lead[i] > 0) {
-        events.push({
-          wave: 'pulse25',
-          startSec: i * step,
-          durSec: step * 0.86,
-          freqStart: midiFreq(lead[i]),
-          gain: 0.16,
-        });
-      }
-      if (i % 2 === 0) {
-        const bNote = bass[(i >> 1) % bass.length];
-        events.push({
-          wave: 'triangle',
-          startSec: i * step,
-          durSec: step * 1.7,
-          freqStart: midiFreq(bNote),
-          gain: 0.25,
-          decay: false,
-        });
-      }
-      if (i % 4 === 2) {
-        events.push({
-          wave: 'noise',
-          startSec: i * step,
-          durSec: 0.03,
-          freqStart: 1400,
-          gain: 0.07,
-        });
-      }
-    }
-    return renderToneEvents(events, lead.length * step);
-  }
-
-  if (track === 'fortress') {
-    const step = 0.11; // Tense fast castle ostinato
-    const arp = [
-      62, 65, 68, 65, 62, 65, 69, 65, 62, 65, 70, 65, 62, 65, 69, 65,
-      61, 64, 67, 64, 61, 64, 69, 64, 62, 65, 68, 65, 61, 64, 67, 64,
-    ];
-    const bass = [38, 38, 41, 44, 37, 37, 40, 45];
-    for (let i = 0; i < arp.length; i++) {
-      events.push({
-        wave: 'pulse12',
-        startSec: i * step,
-        durSec: step * 0.85,
-        freqStart: midiFreq(arp[i]),
-        gain: 0.15,
-      });
-      if (i % 4 === 0) {
-        events.push({
-          wave: 'triangle',
-          startSec: i * step,
-          durSec: step * 3.6,
-          freqStart: midiFreq(bass[(i >> 2) % bass.length]),
-          gain: 0.28,
-          decay: false,
-        });
-        events.push({
-          wave: 'noise',
-          startSec: i * step,
-          durSec: 0.055,
-          freqStart: 320,
-          gain: 0.11,
-        });
-      }
-    }
-    return renderToneEvents(events, arp.length * step);
-  }
-
-  if (track === 'smw_overworld') {
-    // Bouncy 16-bit Dinosaur Island Calypso / Ragtime with Yoshi Bongo Percussion!
-    const step = 0.125;
-    const lead = [
-      72, 0, 69, 0, 65, 0, 69, 72, 77, 0, 76, 74, 72, 0, 0, 0,
-      74, 0, 71, 0, 67, 0, 71, 74, 79, 0, 77, 76, 74, 0, 72, 0,
-      69, 0, 72, 0, 77, 0, 81, 0, 79, 0, 76, 0, 72, 0, 69, 0,
-      70, 0, 74, 0, 72, 0, 69, 0, 65, 0, 69, 72, 65, 0, 0, 0,
-    ];
-    const bass = [
-      53, 60, 57, 60, 53, 60, 57, 60, 55, 62, 59, 62, 48, 55, 52, 55,
-      53, 60, 57, 60, 52, 59, 55, 59, 46, 53, 48, 55, 53, 60, 53, 48,
-    ];
-    for (let i = 0; i < lead.length; i++) {
-      if (lead[i] > 0) {
-        events.push({
-          wave: 'pulse50',
-          startSec: i * step,
-          durSec: step * 0.85,
-          freqStart: midiFreq(lead[i]),
-          gain: 0.17,
-        });
-      }
-      if (i % 2 === 0) {
-        events.push({
-          wave: 'triangle',
-          startSec: i * step,
-          durSec: step * 1.55,
-          freqStart: midiFreq(bass[(i >> 1) % bass.length]),
-          gain: 0.25,
-          decay: false,
-        });
-      }
-      // Syncopated Yoshi Bongo tom hits!
-      if (i % 4 === 1 || i % 8 === 6) {
-        events.push({
-          wave: 'triangle',
-          startSec: i * step,
-          durSec: 0.045,
-          freqStart: i % 8 === 6 ? 410 : 290,
-          freqEnd: 160,
-          gain: 0.16,
-        });
-      }
-    }
-    return renderToneEvents(events, lead.length * step);
-  }
-
-  if (track === 'smw_athletic') {
-    const step = 0.112;
-    const lead = [
-      76, 0, 79, 81, 84, 0, 81, 0, 79, 0, 76, 74, 72, 0, 0, 0,
-      74, 0, 77, 79, 83, 0, 79, 0, 77, 0, 74, 71, 72, 0, 76, 0,
-      79, 0, 84, 0, 86, 84, 81, 0, 79, 0, 76, 0, 72, 0, 74, 0,
-      76, 0, 74, 0, 72, 0, 79, 0, 72, 0, 0, 0, 0, 0, 0, 0,
-    ];
-    const bass = [48, 55, 52, 55, 50, 57, 55, 59];
-    for (let i = 0; i < lead.length; i++) {
-      if (lead[i] > 0) {
-        events.push({
-          wave: 'pulse25',
-          startSec: i * step,
-          durSec: step * 0.82,
-          freqStart: midiFreq(lead[i]),
-          gain: 0.17,
-        });
-      }
-      if (i % 2 === 0) {
-        events.push({
-          wave: 'triangle',
-          startSec: i * step,
-          durSec: step * 1.6,
-          freqStart: midiFreq(bass[(i >> 1) % bass.length]),
-          gain: 0.25,
-          decay: false,
-        });
-      }
-      if (i % 4 === 2) {
-        events.push({
-          wave: 'noise',
-          startSec: i * step,
-          durSec: 0.03,
-          freqStart: 1350,
-          gain: 0.08,
-        });
-      }
-    }
-    return renderToneEvents(events, lead.length * step);
-  }
-
-  // Starman Invincibility Rush!
-  const step = 0.095;
-  const starLead = [
-    72, 72, 72, 0, 72, 0, 72, 72, 71, 71, 71, 0, 71, 0, 71, 71,
-  ];
-  const starBass = [48, 55, 60, 55, 47, 53, 59, 53];
-  for (let i = 0; i < starLead.length; i++) {
-    if (starLead[i] > 0) {
-      events.push({
-        wave: 'pulse25',
-        startSec: i * step,
-        durSec: step * 0.8,
-        freqStart: midiFreq(starLead[i]),
-        gain: 0.19,
-      });
-    }
-    if (i % 2 === 0) {
-      events.push({
-        wave: 'triangle',
-        startSec: i * step,
-        durSec: step * 1.7,
-        freqStart: midiFreq(starBass[(i >> 1) % starBass.length]),
-        gain: 0.27,
-        decay: false,
-      });
-      events.push({
-        wave: 'noise',
-        startSec: i * step,
-        durSec: 0.03,
-        freqStart: 1300,
-        gain: 0.08,
-      });
-    }
-  }
-  return renderToneEvents(events, starLead.length * step);
 }

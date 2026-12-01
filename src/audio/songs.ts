@@ -1,0 +1,389 @@
+// ============================================================================
+// Banda sonora original de Reinos Abiertos (composiciones propias).
+// Cada compás tiene 16 pasos (semicorcheas). Ver chiptune.ts para la notación.
+// ============================================================================
+
+import { noteToMidi, seq, type Instrument, type Song } from './chiptune';
+import type { BgmTrackId } from '../game/types';
+
+const STEPS = 16;
+
+/** Valida y concatena compases de 16 pasos. */
+function bars(...src: string[]): string[] {
+  const out: string[] = [];
+  src.forEach((b, i) => {
+    const t = seq(b);
+    if (t.length !== STEPS) throw new Error(`compás ${i} con ${t.length} pasos: ${b}`);
+    out.push(...t);
+  });
+  return out;
+}
+
+function midiName(m: number): string {
+  const names = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  return names[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
+}
+
+const QUALITY: Record<string, number[]> = {
+  '': [0, 4, 7],
+  m: [0, 3, 7],
+  '7': [0, 4, 7, 10],
+  m7: [0, 3, 7, 10],
+  maj7: [0, 4, 7, 11],
+  dim: [0, 3, 6],
+  sus4: [0, 5, 7],
+  add9: [0, 4, 7, 14],
+};
+
+/** "F#m7" -> notas MIDI del acorde a partir de la octava dada. */
+function chord(name: string, octave: number): number[] {
+  const m = /^([A-G][#b]?)(.*)$/.exec(name)!;
+  const root = noteToMidi(m[1] + octave)!;
+  return (QUALITY[m[2]] ?? QUALITY['']).map((i) => root + i);
+}
+
+/** Bajo: R raíz, 5 quinta, 8 octava, 3 tercera, b7 séptima; '.' y '-' como siempre. */
+function bassLine(chords: string[], pattern: string, octave = 2): string[] {
+  const pat = seq(pattern);
+  if (pat.length !== STEPS) throw new Error('patrón de bajo debe tener 16 pasos');
+  const out: string[] = [];
+  for (const ch of chords) {
+    const notes = chord(ch, octave);
+    const root = notes[0];
+    for (const p of pat) {
+      if (p === '.' || p === '-') out.push(p);
+      else if (p === 'R') out.push(midiName(root));
+      else if (p === '5') out.push(midiName(root + 7));
+      else if (p === '8') out.push(midiName(root + 12));
+      else if (p === '3') out.push(midiName(notes[1]));
+      else if (p === 'b7') out.push(midiName(root + 10));
+      else out.push('-');
+    }
+  }
+  return out;
+}
+
+/** Arpegio: los dígitos indexan notas del acorde (0 = grave); '+' sube una octava. */
+function arp(chords: string[], pattern: string, octave = 4): string[] {
+  const pat = seq(pattern);
+  if (pat.length !== STEPS) throw new Error('patrón de arpegio debe tener 16 pasos');
+  const out: string[] = [];
+  for (const ch of chords) {
+    const notes = chord(ch, octave);
+    for (const p of pat) {
+      if (p === '.' || p === '-') {
+        out.push(p);
+        continue;
+      }
+      const up = p.endsWith('+');
+      const idx = parseInt(p, 10) % notes.length;
+      out.push(midiName(notes[idx] + (up ? 12 : 0)));
+    }
+  }
+  return out;
+}
+
+function drumLoop(pattern: string, barsN: number, fill?: string): string[] {
+  const p = seq(pattern);
+  const f = fill ? seq(fill) : p;
+  const out: string[] = [];
+  for (let i = 0; i < barsN; i++) out.push(...(i % 8 === 7 ? f : p));
+  return out;
+}
+
+// Instrumentos
+const LEAD: Instrument = { duty: 0.25, gain: 0.2, attack: 0.004, decay: 0.12, sustain: 0.7, release: 0.06, vibrato: 0.35, vibratoRate: 5.5 };
+const LEAD_SOFT: Instrument = { duty: 0.5, gain: 0.15, attack: 0.01, decay: 0.2, sustain: 0.6, release: 0.18, vibrato: 0.3, vibratoRate: 4.5, echo: 0.3 };
+const LEAD_BRIGHT: Instrument = { duty: 0.125, gain: 0.17, attack: 0.003, decay: 0.08, sustain: 0.65, release: 0.05, vibrato: 0.25, slide: 0.6 };
+const ARP: Instrument = { duty: 0.125, gain: 0.075, attack: 0.002, decay: 0.06, sustain: 0.35, release: 0.03 };
+const ARP_ECHO: Instrument = { duty: 0.125, gain: 0.07, attack: 0.002, decay: 0.08, sustain: 0.3, release: 0.05, echo: 0.45 };
+const PAD: Instrument = { duty: 0.5, gain: 0.06, attack: 0.08, decay: 0.3, sustain: 0.8, release: 0.3 };
+const BASS: Instrument = { duty: 'tri', gain: 0.32, attack: 0.002, decay: 0.05, sustain: 0.85, release: 0.03 };
+const BASS_LONG: Instrument = { duty: 'tri', gain: 0.3, attack: 0.01, decay: 0.2, sustain: 0.8, release: 0.2 };
+
+// ---------------------------------------------------------------------------
+// TÍTULO — "Reinos Abiertos" (re mayor, heroico)
+// ---------------------------------------------------------------------------
+function titleSong(): Song {
+  const chA = ['D', 'A', 'Bm', 'G', 'D', 'A', 'G', 'D'];
+  const chB = ['G', 'A', 'F#m', 'Bm', 'G', 'A', 'Bm', 'D'];
+  const lead = bars(
+    'D5 . . . A4 . D5 . F#5 . . . E5 . D5 .',
+    'E5 . . . C#5 . A4 . E5 . F#5 . E5 . C#5 .',
+    'D5 . . . B4 . D5 . F#5 . . . A5 . . .',
+    'G5 . F#5 . E5 . D5 . E5 . . . - . . .',
+    'D5 . . . A4 . D5 . F#5 . . . A5 . F#5 .',
+    'A5 . . . G5 . F#5 . E5 . . . C#5 . E5 .',
+    'D5 . B4 . D5 . G5 . F#5 . E5 . A5 . . .',
+    'D6 . . . . . . . A5 . F#5 . D5 . - .',
+    'B5 . . . A5 . G5 . A5 . B5 . D6 . . .',
+    'C#6 . . . B5 . A5 . E5 . . . A5 . . .',
+    'A5 . G5 . F#5 . E5 . F#5 . . . C#5 . . .',
+    'D5 . E5 . F#5 . B5 . A5 . . . F#5 . . .',
+    'G5 . . . B5 . D6 . B5 . G5 . D5 . . .',
+    'E5 . F#5 . G5 . A5 . C#6 . . . E6 . . .',
+    'D6 . . . C#6 . B5 . A5 . . . G5 . F#5 .',
+    'D5 . . . . . . . - . . . - . . .'
+  );
+  const chords = [...chA, ...chB];
+  return {
+    bpm: 140,
+    stepsPerBeat: 4,
+    lead: { inst: LEAD, steps: lead },
+    harmony: { inst: ARP, steps: arp(chords, '0 1 2 0+ 2 1 0 1 0 1 2 0+ 2 1 2 1') },
+    bass: { inst: BASS, steps: bassLine(chords, 'R . . 8 R . 5 . R . . 8 5 . 8 .') },
+    drums: { steps: drumLoop('K . H . S . H . K . K H S . H .', 16, 'K . H . S . H . K S K S S S S S'), gain: 0.16 },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// R-1 DÍA — "Pradera de Raíces" (sol mayor, pastoral y saltarín)
+// ---------------------------------------------------------------------------
+function rootsDaySong(): Song {
+  const chA = ['G', 'C', 'G', 'D', 'G', 'C', 'Am', 'G'];
+  const chB = ['Em', 'C', 'G', 'D', 'Em', 'C', 'Am', 'D'];
+  const lead = bars(
+    'B4 . D5 . G5 . . . F#5 . E5 . D5 . . .',
+    'E5 . G5 . C6 . . . B5 . A5 . G5 . . .',
+    'D5 . G5 . B5 . A5 . G5 . D5 . B4 . D5 .',
+    'A4 . . . D5 . F#5 . A5 . . . - . . .',
+    'B4 . D5 . G5 . . . A5 . B5 . G5 . . .',
+    'C6 . B5 . A5 . G5 . E5 . . . C5 . E5 .',
+    'A5 . G5 . E5 . C5 . D5 . F#5 . A5 . C6 .',
+    'B5 . . . G5 . . . G4 . . . - . . .',
+    'E5 . . . B4 . E5 . G5 . . . F#5 . E5 .',
+    'E5 . . . C5 . E5 . G5 . A5 . G5 . E5 .',
+    'D5 . . . B4 . D5 . G5 . . . A5 . B5 .',
+    'A5 . . . F#5 . D5 . A4 . . . D5 . F#5 .',
+    'G5 . . . E5 . G5 . B5 . . . A5 . G5 .',
+    'E5 . G5 . C6 . . . B5 . G5 . E5 . . .',
+    'C5 . E5 . A5 . . . G5 . E5 . C5 . . .',
+    'D5 . . . F#5 . . . A5 . . . C6 . . .'
+  );
+  const chords = [...chA, ...chB];
+  return {
+    bpm: 128,
+    stepsPerBeat: 4,
+    lead: { inst: LEAD, steps: lead },
+    harmony: { inst: ARP, steps: arp(chords, '0 . 2 . 1 . 2 . 0 . 2 . 1 . 2 .') },
+    bass: { inst: BASS, steps: bassLine(chords, 'R . 8 . 5 . 8 . R . 8 . 5 . 8 .') },
+    drums: { steps: drumLoop('K . H . S . H . K . H K S . H H', 16, 'K . H . S . H . K . S . S T T T'), gain: 0.14 },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// R-1 NOCHE — "Luciérnagas" (mi menor, sereno)
+// ---------------------------------------------------------------------------
+function rootsNightSong(): Song {
+  const ch = ['Em', 'C', 'Am', 'B7', 'Em', 'C', 'Am', 'B7'];
+  const lead = bars(
+    'B4 . . . . . E5 . G5 . . . F#5 . E5 .',
+    'E5 . . . . . G5 . C5 . . . . . - .',
+    'C5 . . . E5 . A5 . G5 . . . E5 . . .',
+    'D#5 . . . F#5 . . . B4 . . . - . . .',
+    'G5 . . . F#5 . E5 . B4 . . . E5 . G5 .',
+    'A5 . . . G5 . E5 . C5 . . . E5 . . .',
+    'A4 . C5 . E5 . A5 . B5 . A5 . G5 . E5 .',
+    'F#5 . . . D#5 . . . B4 . . . . . . .'
+  );
+  return {
+    bpm: 92,
+    stepsPerBeat: 4,
+    lead: { inst: LEAD_SOFT, steps: lead },
+    harmony: { inst: ARP_ECHO, steps: arp(ch, '0 1 2 1+ 2 1 0 1 0 1 2 1+ 2 1 0 1') },
+    bass: { inst: BASS_LONG, steps: bassLine(ch, 'R . . . . . . . 5 . . . . . . .') },
+    drums: { steps: drumLoop('- . . . . . . . H . . . . . H .', 8), gain: 0.07 },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// CUEVAS — "Ecos de Cristal" (la menor, misterioso con eco)
+// ---------------------------------------------------------------------------
+function cavesSong(): Song {
+  const ch = ['Am', 'Am', 'F', 'G', 'Am', 'Am', 'Dm', 'E'];
+  const lead = bars(
+    'A5 . . . . . . . E5 . . . . . . .',
+    'C6 . . . B5 . . . A5 . . . . . . .',
+    'F5 . . . . . A5 . C6 . . . . . . .',
+    'B5 . . . G5 . . . D5 . . . . . . .',
+    'A5 . . . . . . . E6 . . . D6 . C6 .',
+    'B5 . . . A5 . . . G5 . . . E5 . . .',
+    'F5 . . . A5 . . . D6 . . . C6 . . .',
+    'B5 . . . G#5 . . . E5 . . . . . . .'
+  );
+  return {
+    bpm: 104,
+    stepsPerBeat: 4,
+    lead: { inst: { ...LEAD_SOFT, duty: 0.25, echo: 0.42 }, steps: lead },
+    harmony: { inst: ARP_ECHO, steps: arp(ch, '0 - 2 - 1+ - 2 - 0 - 2 - 1 - 2 -', 4) },
+    bass: { inst: BASS_LONG, steps: bassLine(ch, 'R . . . R . . . R . . . 5 . . .') },
+    drums: { steps: drumLoop('K . . . . . H . . . K . S . . .', 8), gain: 0.1 },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// R-2 — "Calipso de Tinta" (fa mayor, tropical y sincopado)
+// ---------------------------------------------------------------------------
+function inkSong(): Song {
+  const chA = ['F', 'Bb', 'C', 'F', 'F', 'Bb', 'C', 'F'];
+  const chB = ['Dm', 'Gm', 'C', 'F', 'Dm', 'Gm', 'C7', 'F'];
+  const lead = bars(
+    'C5 . F5 . A5 . . F5 . A5 . C6 . A5 . .',
+    'D6 . . Bb5 . . F5 . D5 . F5 . Bb5 . . .',
+    'C6 . . G5 . . E5 . C5 . E5 . G5 . Bb5 .',
+    'A5 . . . F5 . . . - . . . C5 . . .',
+    'C5 . F5 . A5 . . F5 . A5 . C6 . A5 . .',
+    'D6 . . C6 . . Bb5 . A5 . . G5 . F5 . .',
+    'E5 . G5 . C6 . . Bb5 . A5 . G5 . E5 . .',
+    'F5 . . . . . . . - . . . - . . .',
+    'A5 . . F5 . . D5 . F5 . A5 . D6 . . .',
+    'Bb5 . . G5 . . D5 . G5 . Bb5 . D6 . . .',
+    'C6 . . G5 . . E5 . G5 . C6 . E6 . . .',
+    'F6 . . . C6 . . . A5 . . . F5 . . .',
+    'A5 . . F5 . . D5 . F5 . A5 . D6 . . .',
+    'Bb5 . D6 . F6 . . D6 . Bb5 . G5 . . . .',
+    'E5 . G5 . Bb5 . C6 . E6 . . . G6 . . .',
+    'F6 . . . . . . . F5 . . . - . . .'
+  );
+  const chords = [...chA, ...chB];
+  return {
+    bpm: 120,
+    stepsPerBeat: 4,
+    lead: { inst: LEAD, steps: lead },
+    harmony: { inst: ARP, steps: arp(chords, '- . 0+ . - 1+ . 2 - . 0+ . - 1+ . 2') },
+    bass: { inst: BASS, steps: bassLine(chords, 'R . . 5 . . R . 8 . . 5 . . R .') },
+    drums: { steps: drumLoop('K . T . S T . T K . T . S . T T', 16, 'K . T . S T . T K T T T S S S S'), gain: 0.13 },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// CIELO — "Vuelo de Nubes" (si bemol lidio, aéreo)
+// ---------------------------------------------------------------------------
+function skySong(): Song {
+  const ch = ['Bb', 'C', 'Dm', 'C', 'Bb', 'C', 'F', 'F'];
+  const lead = bars(
+    'F5 . . . Bb5 . . . D6 . . . C6 . . .',
+    'E6 . . . D6 . C6 . G5 . . . . . . .',
+    'A5 . . . F5 . A5 . D6 . . . F6 . . .',
+    'E6 . . . . . . . C6 . . . . . . .',
+    'D6 . . . C6 . Bb5 . F5 . . . Bb5 . D6 .',
+    'G6 . . . E6 . . . C6 . . . E6 . . .',
+    'F6 . . . . . . . C6 . . . A5 . . .',
+    'F5 . . . . . . . - . . . - . . .'
+  );
+  return {
+    bpm: 108,
+    stepsPerBeat: 4,
+    lead: { inst: { ...LEAD_SOFT, duty: 0.125, echo: 0.35 }, steps: lead },
+    harmony: { inst: ARP_ECHO, steps: arp(ch, '0 2 1+ 2 0+ 2 1+ 2 0 2 1+ 2 0+ 2 1+ 2') },
+    bass: { inst: BASS_LONG, steps: bassLine(ch, 'R . . . . . 5 . 8 . . . . . 5 .') },
+    drums: { steps: drumLoop('K . . . H . . . S . . . H . . H', 8), gain: 0.09 },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// R-3 — "Fosa Industrial" (mi menor, motor a toda máquina)
+// ---------------------------------------------------------------------------
+function magnetSong(): Song {
+  const ch = ['Em', 'Em', 'C', 'D', 'Em', 'Em', 'C', 'B', 'Am', 'Em', 'C', 'D', 'Am', 'Em', 'C', 'B7'];
+  const lead = bars(
+    'E5 . . E5 . . G5 . . . A5 . B5 . . .',
+    'D6 . . B5 . . G5 . A5 . . . - . . .',
+    'C6 . . G5 . . E5 . G5 . C6 . E6 . . .',
+    'D6 . . A5 . . F#5 . A5 . D6 . F#6 . . .',
+    'E6 . . . B5 . . . G5 . . . E5 . . .',
+    'G5 . A5 . B5 . . . D6 . . . B5 . . .',
+    'C6 . . . B5 . . . G5 . . . E5 . G5 .',
+    'F#5 . . . D#5 . . . B4 . . . . . . .',
+    'A5 . . . C6 . . . E6 . . . D6 . C6 .',
+    'B5 . . . G5 . . . E5 . . . G5 . B5 .',
+    'C6 . . . E6 . . . G6 . . . E6 . C6 .',
+    'D6 . . . F#6 . . . A6 . . . F#6 . D6 .',
+    'C6 . B5 . A5 . . . E5 . . . A5 . C6 .',
+    'B5 . A5 . G5 . . . E5 . . . G5 . B5 .',
+    'E6 . . . D6 . C6 . B5 . . . A5 . G5 .',
+    'F#5 . . . . . . . B5 . . . - . . .'
+  );
+  return {
+    bpm: 150,
+    stepsPerBeat: 4,
+    lead: { inst: LEAD_BRIGHT, steps: lead },
+    harmony: { inst: PAD, steps: arp(ch, '0 . . . . . . . 1 . . . . . . .') },
+    bass: { inst: BASS, steps: bassLine(ch, 'R R 8 R R 8 R R R R 8 R 5 R 8 R') },
+    drums: { steps: drumLoop('K . H . S . H K K . H . S . H H', 16, 'K . S . S . S S K S S S S S S S'), gain: 0.15 },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// ABISMO — "Bajo la Fosa" (do menor, lento y profundo)
+// ---------------------------------------------------------------------------
+function abyssSong(): Song {
+  const ch = ['Cm', 'Ab', 'Fm', 'G', 'Cm', 'Ab', 'Fm', 'G7'];
+  const lead = bars(
+    'G5 . . . . . . . Eb5 . . . . . . .',
+    'Ab5 . . . G5 . . . Eb5 . . . C5 . . .',
+    'F5 . . . . . Ab5 . C6 . . . . . . .',
+    'B5 . . . . . . . G5 . . . . . . .',
+    'C6 . . . . . Bb5 . G5 . . . . . . .',
+    'Ab5 . . . Bb5 . . . C6 . . . Eb6 . . .',
+    'D6 . . . C6 . . . Ab5 . . . F5 . . .',
+    'G5 . . . . . . . - . . . . . . .'
+  );
+  return {
+    bpm: 76,
+    stepsPerBeat: 4,
+    lead: { inst: { ...LEAD_SOFT, gain: 0.13, echo: 0.5 }, steps: lead },
+    harmony: { inst: PAD, steps: arp(ch, '0 . . . 1 . . . 2 . . . 1 . . .', 3) },
+    bass: { inst: BASS_LONG, steps: bassLine(ch, 'R . . . . . . . . . . . 5 . . .', 1) },
+    drums: { steps: drumLoop('K . . . . . . . . . . . . . . .', 8), gain: 0.08 },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// JEFE — "Guardián Despierto" (re menor, frenético)
+// ---------------------------------------------------------------------------
+function bossSong(): Song {
+  const ch = ['Dm', 'Dm', 'Bb', 'C', 'Dm', 'Dm', 'Bb', 'A', 'Gm', 'Dm', 'Bb', 'C', 'Gm', 'Dm', 'Bb', 'A7'];
+  const lead = bars(
+    'D5 . D5 . F5 . D5 . A5 . . . G5 . F5 .',
+    'E5 . F5 . G5 . A5 . D6 . . . C6 . A5 .',
+    'Bb5 . . . A5 . . . G5 . . . F5 . D5 .',
+    'C5 . E5 . G5 . C6 . E6 . . . - . . .',
+    'D6 . . . A5 . . . F5 . . . D5 . F5 .',
+    'A5 . G5 . F5 . E5 . D5 . . . A4 . . .',
+    'Bb4 . D5 . F5 . Bb5 . D6 . . . Bb5 . F5 .',
+    'A5 . C#6 . E6 . A6 . G6 . F6 . E6 . C#6 .',
+    'G5 . . . Bb5 . . . D6 . . . C6 . Bb5 .',
+    'A5 . . . F5 . . . D5 . . . F5 . A5 .',
+    'Bb5 . . . D6 . . . F6 . . . D6 . Bb5 .',
+    'C6 . . . E6 . . . G6 . . . E6 . C6 .',
+    'D6 . C6 . Bb5 . A5 . G5 . . . Bb5 . D6 .',
+    'F6 . E6 . D6 . C6 . A5 . . . F5 . A5 .',
+    'Bb5 . . . A5 . . . G5 . . . F5 . . .',
+    'E5 . . . C#5 . . . A4 . . . . . . .'
+  );
+  return {
+    bpm: 168,
+    stepsPerBeat: 4,
+    lead: { inst: LEAD, steps: lead },
+    harmony: { inst: ARP, steps: arp(ch, '0 1 2 1 0 1 2 1 0+ 2 1 2 0+ 2 1 2') },
+    bass: { inst: BASS, steps: bassLine(ch, 'R . R 8 R . R 8 R . R 8 5 . 8 .') },
+    drums: { steps: drumLoop('K . H K S . H . K . H K S . H H', 16, 'K K S K S S S S K K S S S S S S'), gain: 0.16 },
+  };
+}
+
+const BUILDERS: Record<BgmTrackId, () => Song> = {
+  title: titleSong,
+  roots_day: rootsDaySong,
+  roots_night: rootsNightSong,
+  caves: cavesSong,
+  ink: inkSong,
+  sky: skySong,
+  magnet: magnetSong,
+  abyss: abyssSong,
+  boss: bossSong,
+};
+
+export function getSong(track: BgmTrackId): Song {
+  return BUILDERS[track]();
+}
