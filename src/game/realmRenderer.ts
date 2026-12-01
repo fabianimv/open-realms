@@ -170,6 +170,32 @@ export function drawRealmWorld(
   rect(canvas, 0, 0, viewW, viewH * 0.55, skyTop);
   rect(canvas, 0, viewH * 0.55, viewW, viewH * 0.45, skyBot);
 
+  // Capas de fondo Parallax por Reino
+  if (w.realm === 'roots') {
+    const hillCol = w.isNight ? '#0f172a' : '#0284c7';
+    const treeCol = w.isNight ? '#1e293b' : '#15803d';
+    for (let i = -1; i < Math.ceil(viewW / 140) + 2; i++) {
+      const hx = ((i * 140 - w.cameraX * 0.18) % (viewW + 280) + (viewW + 280)) % (viewW + 280) - 140;
+      circle(canvas, hx + 70, viewH * 0.86, 86 + (Math.abs(i) % 3) * 16, hillCol);
+      const tx = ((i * 110 - w.cameraX * 0.32) % (viewW + 220) + (viewW + 220)) % (viewW + 220) - 110;
+      rect(canvas, tx + 32, viewH * 0.72, 10, 48, '#451a03');
+      circle(canvas, tx + 37, viewH * 0.68, 26, treeCol);
+    }
+  } else if (w.realm === 'ink') {
+    for (let i = -1; i < Math.ceil(viewW / 160) + 2; i++) {
+      const cx = ((i * 160 - w.cameraX * 0.15 + w.frame * 0.2) % (viewW + 320) + (viewW + 320)) % (viewW + 320) - 160;
+      rrect(canvas, cx, 36 + (Math.abs(i) % 3) * 28, 72, 20, 10, 'rgba(255, 255, 255, 0.22)');
+      const ix = ((i * 190 - w.cameraX * 0.25) % (viewW + 380) + (viewW + 380)) % (viewW + 380) - 190;
+      rrect(canvas, ix, viewH * 0.64 + (Math.abs(i) % 2) * 22, 68, 16, 6, 'rgba(88, 28, 135, 0.45)');
+    }
+  } else {
+    for (let i = -1; i < Math.ceil(viewW / 150) + 2; i++) {
+      const px = ((i * 150 - w.cameraX * 0.22) % (viewW + 300) + (viewW + 300)) % (viewW + 300) - 150;
+      rect(canvas, px + 40, 0, 22, viewH, 'rgba(30, 41, 59, 0.45)');
+      circle(canvas, px + 51, 90 + (Math.abs(i) % 3) * 55, 6, i % 2 === 0 ? 'rgba(239, 68, 68, 0.4)' : 'rgba(59, 130, 246, 0.4)');
+    }
+  }
+
   if (w.realm === 'roots' && w.isNight) {
     for (let i = 0; i < 24; i++) {
       const sx = ((i * 97 - w.cameraX * 0.15) % viewW + viewW) % viewW;
@@ -534,6 +560,19 @@ export function drawRealmWorld(
     w.engineBackend === 'rust' ? '#fb923c' : '#7dd3fc',
     0.42
   );
+
+  // Barra superior de Jefe Guardián cuando está activo
+  if (w.guardian && w.guardian.active && !w.guardian.defeated) {
+    const bw = 220;
+    const bx = (viewW - bw) * 0.5;
+    const by = 42;
+    rrect(canvas, bx - 6, by - 4, bw + 12, 26, 8, 'rgba(2, 6, 23, 0.88)');
+    const gTitle = `👑 ${w.guardian.name}  (${w.guardian.hp}/${w.guardian.maxHp})`;
+    drawText(canvas, font, gTitle, bx + 4, by + 8, '#fde047', 0.44);
+    rrect(canvas, bx, by + 12, bw, 7, 3, '#1e293b');
+    const ratio = Math.max(0, Math.min(1, w.guardian.hp / w.guardian.maxHp));
+    rrect(canvas, bx, by + 12, bw * ratio, 7, 3, w.guardian.phase === 2 ? '#ef4444' : '#f97316');
+  }
 
   // Banner de pista activa
   if (w.hintTimer > 0 && w.hint) {

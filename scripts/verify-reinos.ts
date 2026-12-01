@@ -70,17 +70,50 @@ run(r1, {}, 1);
 check(fragmentsCollected(r1) === 6, 'R-1: 6/6 fragmentos');
 check(r1.guardian?.active === true, 'R-1: Topo Rey Taladro despierta al reunir 6 fragmentos');
 
-// Derrotar al Guardián manualmente y cruzar portal
+// Derrotar al Guardián con pisotón real y comprobar apertura de portal
 if (r1.guardian) {
-  r1.guardian.defeated = true;
-  r1.guardian.active = false;
-  r1.portal.open = true;
+  r1.guardian.hp = 1;
+  r1.player.dashTimer = 0;
+  r1.player.x = r1.guardian.x;
+  r1.player.y = r1.guardian.y - r1.player.h - 2;
+  r1.player.vy = 5;
 }
+run(r1, {}, 2);
+check(r1.guardian?.defeated === true, 'R-1: pisotón real derrota al Topo Rey Taladro');
+check(r1.portal.open === true, 'R-1: derrotar al Guardián abre el portal automáticamente');
+
 r1.player.x = r1.portal.x - 5;
 r1.player.y = r1.portal.y - 20;
 const clearEvents = run(r1, {}, 2);
 check(r1.cleared, 'R-1: cruzar portal marca reino completado');
 check(clearEvents.some((e) => e.type === 'realm_cleared'), 'R-1: emite evento realm_cleared');
+
+// Verificar pintura + encendido de faro en R-2
+const r2 = buildFallbackRealmWorld(1);
+run(r2, {}, 20);
+const blueBeacon = r2.beacons.find((b) => b.color === 1)!;
+r2.player.x = blueBeacon.x - 50;
+r2.player.y = blueBeacon.y - 20;
+r2.player.facing = 1;
+r2.player.paintColor = 1;
+run(r2, { fire: true, right: true }, 1);
+run(r2, {}, 20);
+check(blueBeacon.lit === true, 'R-2: disparo de pintura azul enciende el faro azul');
+
+// Verificar Pisotón Sísmico (▼ en aire) en R-1
+const r1Slam = buildFallbackRealmWorld(0);
+run(r1Slam, {}, 20);
+r1Slam.player.y -= 60;
+r1Slam.player.onGround = false;
+r1Slam.player.vy = 1;
+run(r1Slam, { down: true }, 12);
+check(r1Slam.projectiles.some((p) => p.kind === 'shockwave') || r1Slam.shake > 0, 'R-1: Pisotón Sísmico genera onda de choque');
+
+// Verificar Polaridad en R-3
+const r3 = buildFallbackRealmWorld(2);
+const pol0 = r3.player.polarity;
+run(r3, { spin: true }, 1);
+check(r3.player.polarity === -pol0, 'R-3: botón Y invierte polaridad magnética');
 
 if (failures > 0) {
   console.error(`\n✗ Fallaron ${failures} comprobaciones.`);

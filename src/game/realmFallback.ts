@@ -667,6 +667,304 @@ function onFragment(w: RealmWorld, events: GameEvent[]): void {
   }
 }
 
+function splashPaint(w: RealmWorld, c: number, r: number, color: PaintColor): void {
+  for (let dr = -1; dr <= 1; dr++) {
+    for (let dc = -1; dc <= 1; dc++) {
+      const nc = c + dc;
+      const nr = r + dr;
+      if (nc < 0 || nr < 0 || nc >= w.cols || nr >= w.rows) continue;
+      const t = w.tiles[nr * w.cols + nc];
+      if (isSolidTile(t) && t !== T.SPIKES && t !== T.BEDROCK) {
+        w.paint[nr * w.cols + nc] = color;
+      }
+    }
+  }
+}
+
+function isMagnetTile(t: number): number {
+  return t === T.MAGNET_RED ? 1 : t === T.MAGNET_BLUE ? -1 : 0;
+}
+
+function magnetField(w: RealmWorld): { ax: number; ay: number } {
+  const p = w.player;
+  const range = w.upgrades.magnetBoots ? 8 : 6;
+  const gain = w.upgrades.magnetBoots ? 1.45 : 1.0;
+  const cap = w.upgrades.magnetBoots ? 1.9 : 1.35;
+  const cx = (p.x + p.w / 2) / TS;
+  const cy = (p.y + p.h / 2) / TS;
+  const c0 = Math.max(0, Math.floor(cx - range));
+  const c1 = Math.min(w.cols - 1, Math.floor(cx + range));
+  const r0 = Math.max(0, Math.floor(cy - range));
+  const r1 = Math.min(w.rows - 1, Math.floor(cy + range));
+  let ax = 0;
+  let ay = 0;
+  for (let r = r0; r <= r1; r++) {
+    for (let c = c0; c <= c1; c++) {
+      const pol = isMagnetTile(w.tiles[r * w.cols + c]);
+      if (pol === 0) continue;
+      const dx = c + 0.5 - cx;
+      const dy = r + 0.5 - cy;
+      const d = Math.hypot(dx, dy);
+      if (d > range || d < 0.01) continue;
+      const sign = pol === p.polarity ? -0.3 : 1;
+      const mag = (gain * 0.55) / Math.pow(Math.max(1, d), 1.25);
+      ax += (dx / d) * mag * sign;
+      ay += (dy / d) * mag * sign;
+    }
+  }
+  const len = Math.hypot(ax, ay);
+  if (len > cap) { ax = (ax / len) * cap; ay = (ay / len) * cap; }
+  return { ax, ay };
+}
+
+function touchingMagnet(w: RealmWorld): { pol: number; side: 'down' | 'up' | 'left' | 'right' } | null {
+  const p = w.player;
+  const l = Math.floor((p.x + 2) / TS);
+  const rr = Math.floor((p.x + p.w - 2) / TS);
+  const below = Math.floor((p.y + p.h + 2) / TS);
+  const above = Math.floor((p.y - 2) / TS);
+  for (let c = l; c <= rr; c++) {
+    const pb = isMagnetTile(tileAt(w, c, below));
+    if (pb) return { pol: pb, side: 'down' };
+    const pa = isMagnetTile(tileAt(w, c, above));
+    if (pa) return { pol: pa, side: 'up' };
+  }
+  const t0 = Math.floor((p.y + 2) / TS);
+  const t1 = Math.floor((p.y + p.h - 2) / TS);
+  const lc = Math.floor((p.x - 2) / TS);
+  const rc = Math.floor((p.x + p.w + 2) / TS);
+  for (let r = t0; r <= t1; r++) {
+    const pl = isMagnetTile(tileAt(w, lc, r));
+    if (pl) return { pol: pl, side: 'left' };
+    const pr = isMagnetTile(tileAt(w, rc, r));
+    if (pr) return { pol: pr, side: 'right' };
+  }
+  return null;
+}
+
+function executeSlamImpact(w: RealmWorld, events: GameEvent[]): void {
+  const p = w.player;
+  p.slamming = false;
+  const cx = p.x + p.w / 2;
+  const fy = p.y + p.h;
+  w.projectiles.push({
+    id: w.nextId++,
+    kind: 'shockwave',
+    x: cx,
+    y: fy - 6,
+    vx: 0,
+    vy: 0,
+    color: w.realm === 'ink' ? p.paintColor : 2,
+    life: 16,
+    owner: 'player',
+  });
+  w.shake = Math.max(w.shake, 6);
+  events.push({ type: 'sfx', id: 'break_block' }, { type: 'haptic', kind: 'heavy' });
+  const fc = Math.floor(cx / TS);
+  const fr = Math.floor((fy + 3) / TS);
+  if (w.realm === 'roots') {
+    for (let dc = -1; dc <= 1; dc++) {
+      const t = tileAt(w, fc + dc, fr);
+      if (Number.isFinite(tileHardness(t, w.upgrades.diamondDrill))) {
+        w.tiles[fr * w.cols + (fc + dc)] = T.AIR;
+        w.tileVersion++;
+      }
+    }
+    burst(w, cx, fy, '#a16207', 16, 4, 0.2);
+  } else if (w.realm === 'ink') {
+    splashPaint(w, fc, fr, p.paintColor);
+    burst(w, cx, fy, PAINT_HEX[p.paintColor], 18, 4.2, 0.14);
+  } else {
+    burst(w, cx, fy, '#60a5fa', 18, 4.5, 0.05);
+  }
+  for (const en of w.enemies) {
+    if (!en.alive) continue;
+    const ex = en.x + en.w / 2;
+    const ey = en.y + en.h / 2;
+    if (Math.hypot(ex - cx, ey - fy) < 96) {
+      damageEnemy(w, events, en, 2, ex >= cx ? 1 : -1);
+      en.vy = -6;
+    }
+  }
+  if (w.guardian?.active && !w.guardian.defeated) {
+    if (Math.hypot(w.guardian.x + w.guardian.w / 2 - cx, w.guardian.y + w.guardian.h / 2 - fy) < 104) {
+      damageGuardian(w, events, 2, w.realm === 'ink' ? p.paintColor : undefined);
+    }
+  }
+}
+
+function stepEnemiesFallback(w: RealmWorld, events: GameEvent[]): void {
+  const p = w.player;
+  const px = p.x + p.w / 2;
+  const py = p.y + p.h / 2;
+  for (const en of w.enemies) {
+    if (!en.alive) continue;
+    if (en.nightOnly && !w.isNight) { en.alive = false; continue; }
+    if (en.hurtTimer > 0) en.hurtTimer--;
+    en.tick++;
+    const dx = px - (en.x + en.w / 2);
+    const dy = py - (en.y + en.h / 2);
+    if (Math.abs(dx) > 750) continue;
+    if (en.kind === 'mole' || en.kind === 'eraser' || en.kind === 'crab') {
+      const spd = en.kind === 'eraser' ? 1.6 : 1.3;
+      if (en.hurtTimer === 0) en.vx = en.dir * spd;
+      en.vy = Math.min(8, en.vy + 0.45);
+      const nx = en.x + en.vx;
+      const cEdge = Math.floor((nx + (en.dir > 0 ? en.w : 0)) / TS);
+      const rMid = Math.floor((en.y + en.h / 2) / TS);
+      const rFoot = Math.floor((en.y + en.h + 2) / TS);
+      if (solidAt(w, cEdge, rMid) || !solidAt(w, cEdge, rFoot)) en.dir *= -1;
+      else en.x = nx;
+      en.y += en.vy;
+      const cBot = Math.floor((en.x + en.w / 2) / TS);
+      const rBot = Math.floor((en.y + en.h) / TS);
+      if (solidAt(w, cBot, rBot)) { en.y = rBot * TS - en.h; en.vy = 0; }
+      if (en.kind === 'eraser' && rBot >= 0 && rBot < w.rows && cBot >= 0 && cBot < w.cols) {
+        w.paint[rBot * w.cols + cBot] = PAINT.NONE;
+      }
+    } else {
+      if (en.kind === 'shade' && Math.hypot(dx, dy) < 260) {
+        const d = Math.hypot(dx, dy) || 1;
+        en.x += (dx / d) * 1.5;
+        en.y += (dy / d) * 1.5;
+      } else {
+        en.x += en.dir * 1.2;
+        en.y = en.homeY + Math.sin(en.tick * 0.06) * 24;
+        if (Math.abs(en.x - en.homeX) > 140) en.dir *= -1;
+      }
+    }
+    if (en.alive && p.x + p.w > en.x && p.x < en.x + en.w && p.y + p.h > en.y && p.y < en.y + en.h) {
+      const stomp = p.vy > 0 && p.y + p.h - p.vy <= en.y + en.h * 0.55;
+      if (stomp || p.dashTimer > 0 || p.slamming) {
+        damageEnemy(w, events, en, 2, p.facing);
+        if (stomp) { p.vy = -8.6; p.airJumps = w.upgrades.doubleJump ? 1 : 0; }
+      } else {
+        hurtPlayer(w, events, en.x + en.w / 2);
+      }
+    }
+  }
+}
+
+function stepGuardianFallback(w: RealmWorld, events: GameEvent[]): void {
+  const g = w.guardian;
+  if (!g || !g.active || g.defeated) return;
+  const p = w.player;
+  const px = p.x + p.w / 2;
+  const py = p.y + p.h / 2;
+  if (g.hurtTimer > 0) g.hurtTimer--;
+  g.stateTimer++;
+  const speedMul = g.phase === 2 ? 1.45 : 1.0;
+  const homeX = w.realm === 'roots' ? 94 * TS : w.realm === 'ink' ? 126 * TS : 16 * TS;
+  const homeY = w.realm === 'ink' ? 32 * TS : 25 * TS;
+
+  if (g.kind === 'king_mole') {
+    g.x += g.vx * speedMul;
+    if (Math.abs(g.x - homeX) > 150) g.vx = -g.vx;
+    if (g.stateTimer % 95 === 0) {
+      const gx = g.x + g.w / 2; const gy = g.y + g.h / 2;
+      const d = Math.hypot(px - gx, py - gy) || 1;
+      w.projectiles.push({ id: w.nextId++, kind: 'boss_orb', x: gx, y: gy, vx: ((px - gx) / d) * 4.2, vy: -3.5, color: 2, life: 140, owner: 'enemy' });
+    }
+  } else if (g.kind === 'chroma_kraken') {
+    const t = g.stateTimer * 0.04 * speedMul;
+    g.x = homeX + Math.sin(t) * 140;
+    g.y = homeY + Math.cos(t * 2) * 44;
+    if (g.stateTimer % 85 === 0) {
+      const gx = g.x + g.w / 2; const gy = g.y + g.h / 2;
+      const d = Math.hypot(px - gx, py - gy) || 1;
+      w.projectiles.push({ id: w.nextId++, kind: 'boss_orb', x: gx, y: gy, vx: ((px - gx) / d) * 4.5, vy: ((py - gy) / d) * 4.5, color: g.neededColor, life: 140, owner: 'enemy' });
+    }
+  } else {
+    const t = g.stateTimer * 0.045 * speedMul;
+    g.x = homeX + Math.cos(t) * 140;
+    g.y = homeY + Math.sin(t * 1.5) * 48;
+    if (g.stateTimer % 160 === 0) g.polarity = g.polarity === 1 ? -1 : 1;
+    if (g.stateTimer % 80 === 0) {
+      const gx = g.x + g.w / 2; const gy = g.y + g.h / 2;
+      const d = Math.hypot(px - gx, py - gy) || 1;
+      w.projectiles.push({ id: w.nextId++, kind: 'boss_orb', x: gx, y: gy, vx: ((px - gx) / d) * 4.8, vy: ((py - gy) / d) * 4.8, color: g.polarity === 1 ? 2 : 1, life: 140, owner: 'enemy' });
+    }
+  }
+  if (p.x + p.w > g.x && p.x < g.x + g.w && p.y + p.h > g.y && p.y < g.y + g.h) {
+    const stomp = p.vy > 0 && p.y + p.h - p.vy <= g.y + g.h * 0.5;
+    if (stomp || p.slamming) {
+      p.vy = -10;
+      p.slamming = false;
+      damageGuardian(w, events, 2);
+    } else {
+      hurtPlayer(w, events, g.x + g.w / 2);
+    }
+  }
+}
+
+function stepProjectilesFallback(w: RealmWorld, events: GameEvent[]): void {
+  const p = w.player;
+  const keep = [];
+  for (const pr of w.projectiles) {
+    pr.life--;
+    if (pr.kind === 'pulse' || pr.kind === 'shockwave') {
+      if (pr.life > 0) keep.push(pr);
+      continue;
+    }
+    if (pr.kind === 'paint') pr.vy += 0.30;
+    pr.x += pr.vx;
+    pr.y += pr.vy;
+    if (pr.owner === 'enemy') {
+      if (Math.abs(pr.x - (p.x + p.w / 2)) < 16 && Math.abs(pr.y - (p.y + p.h / 2)) < 18) {
+        hurtPlayer(w, events, pr.x);
+        pr.life = 0;
+      }
+      if (pr.life > 0) keep.push(pr);
+      continue;
+    }
+    for (const b of w.beacons) {
+      if (!b.lit && Math.abs(pr.x - b.x) < 24 && Math.abs(pr.y - b.y) < 28) {
+        pr.life = 0;
+        if (b.color === pr.color) {
+          b.lit = true;
+          w.score += 2500;
+          burst(w, b.x, b.y, PAINT_HEX[pr.color], 28, 4.5, 0.02);
+          events.push({ type: 'sfx', id: 'dragon_coin' }, { type: 'haptic', kind: 'success' });
+          onFragment(w, events);
+        } else {
+          floatText(w, b.x, b.y - 26, 'OTRO COLOR', PAINT_HEX[b.color]);
+          events.push({ type: 'sfx', id: 'goal_locked' });
+        }
+        break;
+      }
+    }
+    if (pr.life <= 0) continue;
+    for (const en of w.enemies) {
+      if (en.alive && pr.x > en.x && pr.x < en.x + en.w && pr.y > en.y && pr.y < en.y + en.h) {
+        damageEnemy(w, events, en, 1, pr.vx >= 0 ? 1 : -1);
+        pr.life = 0;
+        burst(w, pr.x, pr.y, PAINT_HEX[pr.color], 8, 2);
+        break;
+      }
+    }
+    if (pr.life <= 0) continue;
+    if (w.guardian?.active && !w.guardian.defeated && pr.x > w.guardian.x && pr.x < w.guardian.x + w.guardian.w && pr.y > w.guardian.y && pr.y < w.guardian.y + w.guardian.h) {
+      damageGuardian(w, events, 1, pr.color);
+      pr.life = 0;
+      burst(w, pr.x, pr.y, PAINT_HEX[pr.color], 10, 2.4);
+      continue;
+    }
+    const c = Math.floor(pr.x / TS);
+    const r = Math.floor(pr.y / TS);
+    const t = tileAt(w, c, r);
+    if (isSolidTile(t)) {
+      splashPaint(w, c, r, pr.color);
+      burst(w, pr.x, pr.y, PAINT_HEX[pr.color], 10, 2.4);
+      pr.life = 0;
+      events.push({ type: 'sfx', id: 'stomp' });
+    } else if (t === T.INK_SEA) {
+      pr.life = 0;
+    }
+    if (pr.life > 0) keep.push(pr);
+  }
+  w.projectiles = keep;
+}
+
 export function stepFallbackRealmWorld(w: RealmWorld, input: InputState, viewW: number, viewH: number): GameEvent[] {
   const events: GameEvent[] = [];
   w.frame++;
@@ -849,47 +1147,185 @@ export function stepFallbackRealmWorld(w: RealmWorld, input: InputState, viewW: 
     if (spinPressed && p.polarityCooldown <= 0) {
       p.polarity = p.polarity === 1 ? -1 : 1;
       p.polarityCooldown = 10;
-      events.push({ type: 'sfx', id: 'switch_toggle' });
+      events.push({ type: 'sfx', id: 'switch_toggle' }, { type: 'haptic', kind: 'tick' });
+      burst(w, p.x + p.w / 2, p.y + p.h / 2, p.polarity === 1 ? '#ef4444' : '#3b82f6', 10, 2.5, 0);
+      const touch = touchingMagnet(w);
+      if (touch && touch.pol === p.polarity) {
+        const boost = w.upgrades.magnetBoots ? MAGNET_LAUNCH + 3 : MAGNET_LAUNCH;
+        if (touch.side === 'down') p.vy = -boost;
+        if (touch.side === 'up') p.vy = boost * 0.6;
+        if (touch.side === 'left') p.vx = boost * 0.7;
+        if (touch.side === 'right') p.vx = -boost * 0.7;
+        p.magnetCling = false;
+        events.push({ type: 'sfx', id: 'spring' });
+      }
     }
   }
 
-  const inWater = tileAt(w, Math.floor((p.x + p.w / 2) / TS), Math.floor((p.y + p.h / 2) / TS)) === T.WATER;
+  const cc = Math.floor((p.x + p.w / 2) / TS);
+  const cr = Math.floor((p.y + p.h / 2) / TS);
+  const hr = Math.floor((p.y + 4) / TS);
+  const inWater = tileAt(w, cc, cr) === T.WATER;
+  const headInWater = tileAt(w, cc, hr) === T.WATER;
   p.swimming = inWater;
+
+  let onVine = false;
+  for (let r = Math.floor((p.y + 4) / TS); r <= Math.floor((p.y + p.h - 4) / TS); r++) {
+    for (let c = Math.floor((p.x + 5) / TS); c <= Math.floor((p.x + p.w - 5) / TS); c++) {
+      if (tileAt(w, c, r) === T.VINE) onVine = true;
+    }
+  }
+  if (!onVine) p.climbing = false;
+  else if ((input.up || (input.down && !p.onGround)) && !p.climbing) p.climbing = true;
+
+  if (headInWater) {
+    p.oxygen = Math.max(0, p.oxygen - 1);
+    if (p.oxygen === 0 && w.frame % 80 === 0) {
+      p.invuln = 0;
+      hurtPlayer(w, events, p.x + p.w / 2);
+      w.hint = '¡SIN AIRE! Busca burbujas';
+      w.hintTimer = 120;
+    }
+  } else {
+    p.oxygen = Math.min(p.maxOxygen, p.oxygen + 12);
+  }
+
+  let updraft = 0;
+  for (const z of w.zones) {
+    if (p.x + p.w > z.x && p.x < z.x + z.w && p.y + p.h > z.y && p.y < z.y + z.h) {
+      if (z.kind === 'bubbles') { p.oxygen = Math.min(p.maxOxygen, p.oxygen + 14); updraft = Math.max(updraft, z.force * 0.5); }
+      else updraft = Math.max(updraft, z.force);
+    }
+  }
+
   const dirX = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   if (dirX !== 0 && p.stuck === 'none') p.facing = dirX;
-  const maxSpd = inWater ? 3.2 : input.run ? RUN : WALK;
-  if (p.dashTimer <= 0) {
-    p.vx += Math.max(-0.4, Math.min(0.4, dirX * maxSpd - p.vx));
-    p.vy = inWater
-      ? Math.max(-6.5, Math.min(4.8, p.vy + 0.12 + (input.up ? -0.45 : 0) + (input.down ? 0.35 : 0)))
-      : Math.min(MAX_FALL, p.vy + GRAVITY);
+  const fc0 = Math.floor((p.x + 2) / TS);
+  const fc1 = Math.floor((p.x + p.w - 2) / TS);
+  const fr = Math.floor((p.y + p.h + 1) / TS);
+  const floorPaint = p.onGround ? (w.paint[fr * w.cols + fc0] || w.paint[fr * w.cols + fc1] || 0) : 0;
+  let maxSpd = floorPaint === PAINT.ORANGE ? ORANGE_RUN : input.run ? RUN : WALK;
+  if (inWater) maxSpd = input.run ? 3.7 : 2.7;
+
+  if (p.climbing) {
+    p.vx = dirX * 2.5;
+    p.vy = ((input.down ? 1 : 0) - (input.up ? 1 : 0)) * 3.1;
+    p.airJumps = w.upgrades.doubleJump ? 1 : 0;
+    if (jumpPressed) { p.climbing = false; p.vy = -JUMP_V * 0.9; p.jumpRising = true; events.push({ type: 'sfx', id: 'jump' }); }
+  } else if (p.stuck !== 'none') {
+    p.vx = p.stuck === 'ceiling' ? dirX * 2.7 : 0;
+    p.vy = p.stuck === 'ceiling' ? 0 : ((input.down ? 1 : 0) - (input.up ? 1 : 0)) * 2.7;
+    const rel = (p.stuck === 'ceiling' && input.down) || (p.stuck === 'wall_left' && input.right) || (p.stuck === 'wall_right' && input.left);
+    if (jumpPressed || rel) {
+      const prev = p.stuck;
+      p.stuck = 'none';
+      p.vy = prev === 'ceiling' ? 2 : -JUMP_V * 0.92;
+      if (prev === 'wall_left') p.vx = 5.5;
+      else if (prev === 'wall_right') p.vx = -5.5;
+      events.push({ type: 'sfx', id: 'wall_jump' });
+    }
+  } else if (p.dashTimer > 0) {
+    p.vy = Math.min(2, p.vy + 0.1);
+  } else {
+    const accel = p.onGround ? 0.42 : 0.28;
+    p.vx += Math.max(-accel, Math.min(accel, dirX * maxSpd - p.vx));
+    if (w.realm === 'magnet') {
+      const mf = magnetField(w);
+      p.vx += mf.ax * 0.5;
+      p.vy += mf.ay * 0.5;
+    }
+    if (inWater) {
+      p.vy = Math.max(-6.5, Math.min(4.8, p.vy + 0.12 + (input.up ? -0.45 : 0) + (input.down ? 0.35 : 0)));
+      if (jumpPressed) { p.vy = -5.8; events.push({ type: 'sfx', id: 'jump' }); }
+    } else {
+      p.gliding = !p.onGround && p.vy > 0 && input.jump && w.realm === 'ink';
+      p.vy = p.gliding ? Math.min(2.0, p.vy + 0.15) - updraft * 0.55 : Math.min(MAX_FALL, p.vy + GRAVITY - updraft);
+    }
   }
+
   if (p.onGround) { p.coyote = COYOTE; p.airJumps = w.upgrades.doubleJump ? 1 : 0; }
   else if (p.coyote > 0) p.coyote--;
   if (jumpPressed) p.jumpBuffer = BUFFER;
   else if (p.jumpBuffer > 0) p.jumpBuffer--;
-  if (p.jumpBuffer > 0 && !p.swimming) {
-    if (p.coyote > 0) { p.vy = -(input.run ? RUN_JUMP_V : JUMP_V); p.onGround = false; p.coyote = 0; p.jumpBuffer = 0; p.slamming = false; events.push({ type: 'sfx', id: 'jump' }); }
-    else if (p.airJumps > 0) { p.airJumps--; p.vy = -DOUBLE_JUMP_V; p.jumpBuffer = 0; events.push({ type: 'sfx', id: 'spin_jump' }); }
+  if (p.jumpBuffer > 0 && !p.swimming && !p.climbing && p.stuck === 'none') {
+    if (p.coyote > 0) { p.vy = -(input.run ? RUN_JUMP_V : JUMP_V); p.onGround = false; p.coyote = 0; p.jumpBuffer = 0; p.jumpRising = true; p.slamming = false; events.push({ type: 'sfx', id: 'jump' }); }
+    else if (p.airJumps > 0) { p.airJumps--; p.vy = -DOUBLE_JUMP_V; p.jumpBuffer = 0; p.jumpRising = true; p.slamming = false; burst(w, p.x + p.w / 2, p.y + p.h, '#e0f2fe', 10, 2.5, 0.06); events.push({ type: 'sfx', id: 'spin_jump' }); }
   }
+  if (!input.jump && p.jumpRising && p.vy < -3.5) { p.vy *= 0.55; p.jumpRising = false; }
+  if (p.vy >= 0) p.jumpRising = false;
 
   p.x += p.vx;
-  if (p.vx > 0 && solidAt(w, Math.floor((p.x + p.w) / TS), Math.floor((p.y + p.h * 0.5) / TS))) {
-    p.x = Math.floor((p.x + p.w) / TS) * TS - p.w; p.vx = 0;
-  } else if (p.vx < 0 && solidAt(w, Math.floor(p.x / TS), Math.floor((p.y + p.h * 0.5) / TS))) {
-    p.x = (Math.floor(p.x / TS) + 1) * TS; p.vx = 0;
+  const t0 = Math.floor((p.y + 2) / TS);
+  const b0 = Math.floor((p.y + p.h - 2) / TS);
+  if (p.vx > 0) {
+    const rc = Math.floor((p.x + p.w) / TS);
+    for (let r = t0; r <= b0; r++) {
+      if (solidAt(w, rc, r)) {
+        p.x = rc * TS - p.w; p.vx = 0;
+        if (w.paint[r * w.cols + rc] === PAINT.GREEN && !p.onGround) p.stuck = 'wall_right';
+        break;
+      }
+    }
+  } else if (p.vx < 0) {
+    const lc = Math.floor(p.x / TS);
+    for (let r = t0; r <= b0; r++) {
+      if (solidAt(w, lc, r)) {
+        p.x = (lc + 1) * TS; p.vx = 0;
+        if (w.paint[r * w.cols + lc] === PAINT.GREEN && !p.onGround) p.stuck = 'wall_left';
+        break;
+      }
+    }
   }
+
   const prevBot = p.y + p.h;
   p.y += p.vy;
   p.onGround = false;
+  const l0 = Math.floor((p.x + 2) / TS);
+  const r0 = Math.floor((p.x + p.w - 2) / TS);
   if (p.vy >= 0) {
     const bc = Math.floor((p.y + p.h) / TS);
-    for (let c = Math.floor((p.x + 2) / TS); c <= Math.floor((p.x + p.w - 2) / TS); c++) {
+    for (let c = l0; c <= r0; c++) {
       const t = tileAt(w, c, bc);
-      if (isSolidTile(t) || (isOneWay(w, t) && !input.down && prevBot <= bc * TS + 6)) {
+      const hitOneWay = isOneWay(w, t) && !input.down && prevBot <= bc * TS + 6;
+      if (isSolidTile(t) || hitOneWay) {
         p.y = bc * TS - p.h;
-        if (w.paint[bc * w.cols + c] === PAINT.BLUE && !input.down) { p.vy = -14.2; events.push({ type: 'sfx', id: 'spring' }); }
-        else { p.vy = 0; p.onGround = true; p.slamming = false; }
+        if (p.slamming) {
+          p.vy = 0;
+          executeSlamImpact(w, events);
+        } else if (w.paint[bc * w.cols + c] === PAINT.BLUE && !input.down) {
+          p.vy = -14.2;
+          burst(w, c * TS + 16, bc * TS, '#60a5fa', 12, 3, 0.1);
+          events.push({ type: 'sfx', id: 'spring' }, { type: 'haptic', kind: 'medium' });
+        } else {
+          p.vy = 0; p.onGround = true;
+          if (!hitOneWay && tileAt(w, c, bc - 1) === T.AIR) { p.lastSafeX = p.x; p.lastSafeY = p.y; }
+        }
+        break;
+      }
+    }
+  } else {
+    const tc = Math.floor(p.y / TS);
+    for (let c = l0; c <= r0; c++) {
+      if (solidAt(w, c, tc)) {
+        p.y = (tc + 1) * TS; p.vy = 0;
+        if (w.paint[tc * w.cols + c] === PAINT.GREEN) p.stuck = 'ceiling';
+        break;
+      }
+    }
+  }
+
+  // Pinchos, Mar de Tinta y Girasoles
+  const centerT = tileAt(w, Math.floor((p.x + p.w / 2) / TS), Math.floor((p.y + p.h - 2) / TS));
+  if (centerT === T.SPIKES || centerT === T.INK_SEA) {
+    hurtPlayer(w, events, p.x + p.w / 2);
+    if (centerT === T.INK_SEA && p.hp > 0) { p.x = p.lastSafeX; p.y = p.lastSafeY; p.vx = 0; p.vy = 0; }
+  }
+  if (!w.isNight) {
+    for (const sf of w.sunflowers) {
+      if (Math.abs(p.x + p.w / 2 - sf.x) < 22 && Math.abs(p.y + p.h - sf.y) < 22 && p.vy >= -2) {
+        p.vy = -14.8; p.onGround = false; p.slamming = false;
+        burst(w, sf.x, sf.y - 10, '#fde047', 14, 3.2, 0.08);
+        events.push({ type: 'sfx', id: 'spring' }, { type: 'haptic', kind: 'medium' });
         break;
       }
     }
@@ -898,31 +1334,43 @@ export function stepFallbackRealmWorld(w: RealmWorld, input: InputState, viewW: 
   for (const s of w.shrines) {
     if (Math.abs(p.x + p.w / 2 - s.x) < 28 && Math.abs(p.y + p.h - s.y) < 36) {
       w.respawnShrine = s.id;
-      if (!s.active) { s.active = true; events.push({ type: 'sfx', id: 'checkpoint' }); }
+      if (!s.active) { s.active = true; w.hint = `Santuario ${s.name} activado • Toca MAPA para viajar`; w.hintTimer = 240; events.push({ type: 'sfx', id: 'checkpoint' }, { type: 'haptic', kind: 'success' }); }
     }
   }
   for (const f of w.fragments) {
     if (!f.taken && Math.abs(p.x + p.w / 2 - f.x) < 22 && Math.abs(p.y + p.h / 2 - f.y) < 22) {
-      f.taken = true; w.score += 2000; onFragment(w, events);
+      f.taken = true; w.score += 2000; burst(w, f.x, f.y, '#fef08a', 26, 4.5, 0.04); events.push({ type: 'sfx', id: 'dragon_coin' }, { type: 'haptic', kind: 'success' }); onFragment(w, events);
     }
   }
   for (const pk of w.pickups) {
-    if (!pk.taken && Math.abs(p.x + p.w / 2 - pk.x) < 22 && Math.abs(p.y + p.h / 2 - pk.y) < 22) {
+    if (pk.taken) {
+      if (pk.respawn > 0) { pk.respawnTimer--; if (pk.respawnTimer <= 0) pk.taken = false; }
+      continue;
+    }
+    if (Math.abs(p.x + p.w / 2 - pk.x) < 22 && Math.abs(p.y + p.h / 2 - pk.y) < 22) {
+      if (pk.kind === 'heart' && p.hp >= p.maxHp) continue;
       pk.taken = true;
-      if (pk.kind === 'orb') { w.orbs++; w.score += 10; }
-      else if (pk.kind === 'relic') { w.relicsCollected++; w.score += 1500; }
-      else if (pk.kind === 'up_double_jump') w.upgrades.doubleJump = true;
-      else if (pk.kind === 'up_diamond_drill') w.upgrades.diamondDrill = true;
-      else if (pk.kind === 'up_paint_orange') { w.upgrades.paintOrange = true; p.paintColor = 2; }
-      else if (pk.kind === 'up_paint_green') { w.upgrades.paintGreen = true; p.paintColor = 3; }
-      else if (pk.kind === 'up_oxygen') { w.upgrades.oxygenTank = true; p.maxOxygen = 2400; p.oxygen = 2400; }
-      else if (pk.kind === 'up_magnet_boots') w.upgrades.magnetBoots = true;
-      events.push({ type: 'sfx', id: 'coin' });
+      pk.respawnTimer = pk.respawn;
+      if (pk.kind === 'orb') { w.orbs++; w.score += 10; events.push({ type: 'sfx', id: 'coin' }); }
+      else if (pk.kind === 'heart') { p.hp = Math.min(p.maxHp, p.hp + 2); floatText(w, pk.x, pk.y - 10, '+♥', '#fca5a5'); events.push({ type: 'sfx', id: 'powerup_collect' }); }
+      else if (pk.kind === 'seed') { p.seeds = Math.min(9, p.seeds + 2); floatText(w, pk.x, pk.y - 10, '+2 SEMILLAS', '#bbf7d0'); events.push({ type: 'sfx', id: 'powerup_collect' }); }
+      else if (pk.kind === 'relic') { w.relicsCollected++; w.score += 1500; floatText(w, pk.x, pk.y - 14, `RELIQUIA ${w.relicsCollected}/${w.relicsTotal}`, '#facc15'); burst(w, pk.x, pk.y, '#fde047', 24, 4.5, 0.05); events.push({ type: 'sfx', id: 'treasure' }, { type: 'haptic', kind: 'success' }); }
+      else {
+        if (pk.kind === 'up_double_jump') w.upgrades.doubleJump = true;
+        else if (pk.kind === 'up_diamond_drill') w.upgrades.diamondDrill = true;
+        else if (pk.kind === 'up_paint_orange') { w.upgrades.paintOrange = true; p.paintColor = 2; }
+        else if (pk.kind === 'up_paint_green') { w.upgrades.paintGreen = true; p.paintColor = 3; }
+        else if (pk.kind === 'up_oxygen') { w.upgrades.oxygenTank = true; p.maxOxygen = 2400; p.oxygen = 2400; }
+        else if (pk.kind === 'up_magnet_boots') w.upgrades.magnetBoots = true;
+        p.maxHp += 1; p.hp = p.maxHp; w.score += 1000;
+        burst(w, pk.x, pk.y, '#fde047', 22, 4, 0.05);
+        events.push({ type: 'sfx', id: 'treasure' }, { type: 'haptic', kind: 'success' });
+      }
     }
   }
   if (w.portal.open && Math.abs(p.x + p.w / 2 - w.portal.x) < 34 && Math.abs(p.y + p.h - w.portal.y) < 44) {
     w.cleared = true;
-    events.push({ type: 'sfx', id: 'stage_clear' }, {
+    events.push({ type: 'sfx', id: 'stage_clear' }, { type: 'haptic', kind: 'success' }, {
       type: 'realm_cleared',
       realmIndex: w.levelIndex,
       score: w.score + 5000,
@@ -931,7 +1379,12 @@ export function stepFallbackRealmWorld(w: RealmWorld, input: InputState, viewW: 
       exploredPct: exploredPercent(w),
       timeFrames: w.frame,
     });
+    return events;
   }
+
+  stepEnemiesFallback(w, events);
+  stepGuardianFallback(w, events);
+  stepProjectilesFallback(w, events);
   const ec = Math.floor((p.x + p.w / 2) / TS / EXPLORE_CELL);
   const er = Math.floor((p.y + p.h / 2) / TS / EXPLORE_CELL);
   for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) {
