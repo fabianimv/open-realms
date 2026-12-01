@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { GameSettings, SaveProgress } from '../game/types';
 
-const PROGRESS_KEY = '@reinos_abiertos_rust_progress_v2';
+const PROGRESS_KEY = '@reinos_abiertos_rust_progress_v3';
 const SETTINGS_KEY = '@reinos_abiertos_rust_settings_v2';
 
 export const DEFAULT_PROGRESS: SaveProgress = {
@@ -9,9 +9,9 @@ export const DEFAULT_PROGRESS: SaveProgress = {
   totalOrbs: 0,
   lastRealmIndex: 0,
   realms: {
-    0: { cleared: false, bestScore: 0, bestTimeFrames: null, bestExploredPct: 0, bestRelics: 0 },
-    1: { cleared: false, bestScore: 0, bestTimeFrames: null, bestExploredPct: 0, bestRelics: 0 },
-    2: { cleared: false, bestScore: 0, bestTimeFrames: null, bestExploredPct: 0, bestRelics: 0 },
+    0: { cleared: false, bestScore: 0, bestTimeFrames: null, bestExploredPct: 0, bestRelics: 0, bestSecrets: 0 },
+    1: { cleared: false, bestScore: 0, bestTimeFrames: null, bestExploredPct: 0, bestRelics: 0, bestSecrets: 0 },
+    2: { cleared: false, bestScore: 0, bestTimeFrames: null, bestExploredPct: 0, bestRelics: 0, bestSecrets: 0 },
   },
 };
 
@@ -34,6 +34,7 @@ export function sanitizeProgress(parsed: Partial<SaveProgress> = {}): SaveProgre
         bestTimeFrames: typeof r.bestTimeFrames === 'number' ? r.bestTimeFrames : null,
         bestExploredPct: typeof r.bestExploredPct === 'number' ? r.bestExploredPct : 0,
         bestRelics: typeof r.bestRelics === 'number' ? r.bestRelics : 0,
+        bestSecrets: typeof r.bestSecrets === 'number' ? r.bestSecrets : 0,
       };
     }
   }
@@ -55,7 +56,8 @@ export function recordRealmClear(
   orbs: number,
   relics: number,
   exploredPct: number,
-  timeFrames: number
+  timeFrames: number,
+  secrets = 0
 ): SaveProgress {
   const prev = prog.realms[realmIndex] ?? DEFAULT_PROGRESS.realms[0];
   return {
@@ -70,6 +72,7 @@ export function recordRealmClear(
         bestTimeFrames: prev.bestTimeFrames == null ? timeFrames : Math.min(prev.bestTimeFrames, timeFrames),
         bestExploredPct: Math.max(prev.bestExploredPct, exploredPct),
         bestRelics: Math.max(prev.bestRelics, relics),
+        bestSecrets: Math.max(prev.bestSecrets ?? 0, secrets),
       },
     },
   };

@@ -45,7 +45,10 @@
     "rust:build:ios": "bash scripts/build-rust-ios.sh",
     "eas-build-pre-install": "bash scripts/build-rust-ios.sh",
     "verify": "tsx scripts/verify-reinos.ts",
-    "engine:build": "node scripts/build-engine-js.mjs"
+    "engine:build": "node scripts/build-engine-js.mjs",
+    "preview:frames": "bash scripts/preview/build.sh",
+    "preview:atlas": "tsx scripts/preview-atlas.ts",
+    "preview:sprites": "tsx scripts/preview-sprites.ts"
   },
   "private": true
 }

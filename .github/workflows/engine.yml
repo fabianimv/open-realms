@@ -1,0 +1,39 @@
+name: Motor Rust
+
+# Compila el motor Rust (tests nativos), lo recompila a JavaScript con wasm2js
+# y juega los tres reinos con ese build fresco para que nada se desincronice.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Tests del motor (cargo test)
+        working-directory: rust/plomero-engine
+        run: cargo test
+
+      - name: Recompilar motor a JavaScript (wasm2js)
+        run: npm run engine:build
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Verificar los reinos con el motor recién compilado
+        run: npm run verify

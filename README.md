@@ -1,111 +1,82 @@
-# Super Plomero Bros — Edición 16-Bit para Expo Go (iPhone 12)
+# Super Plomero Bros — Reinos Abiertos 3.0 🦀
 
-Plataformero 2D a **60 FPS determinísticos** construido desde cero para **Expo Go (SDK 57)** con **React Native Skia**, **Reanimated 4**, **Taptic Engine (`expo-haptics`)** y un **sintetizador chiptune PCM de 16 bits (`expo-audio`)** diseñado y calibrado para jugar en horizontal en **iPhone 12**.
+Plataformas 2D de mundo abierto en pixel-art para **Expo (SDK 58)** en horizontal (pensado para iPhone 12). Toda la simulación vive en un **único motor escrito en Rust** que corre en todas partes:
 
-> **Referencia histórica:** El prototipo web original se conserva íntegro en [`super_plomero_bros_2d.html`](./super_plomero_bros_2d.html) en la raíz del repositorio.
+- **Expo Go:** el motor Rust se compila a `wasm32` y luego a JavaScript puro con `wasm2js` (`src/engine/generated/plomeroEngine.js`). Simula ~0,3 ms por frame sin JIT.
+- **Build nativo (EAS / dev build):** el mismo crate se enlaza como `staticlib` vía el módulo Expo `PlomeroRust`.
+
+Ya no existe un motor “espejo” en TypeScript: lo que se prueba con `cargo test` es exactamente lo que se juega.
 
 ---
 
-## Cómo jugarlo en tu iPhone 12 (Expo Go)
-
-1. Instala **Expo Go** desde el App Store en tu iPhone 12 y asegúrate de estar en la misma red Wi-Fi que tu Mac (o usa `--tunnel`).
-2. En tu Mac, abre la terminal en este repositorio e inicia el servidor de desarrollo:
+## Cómo jugar en tu iPhone (Expo Go)
 
 ```bash
-cd ~/Documents/fmrepos/super-mario-bros-clone
-npx expo start
+npm install
+npx expo start          # o: npx expo start --tunnel
 ```
 
-> Si tu Wi-Fi bloquea conexiones locales entre dispositivos, ejecuta `npx expo start --tunnel`.
+Escanea el QR con la cámara del iPhone y ábrelo en **Expo Go**. El juego se bloquea en horizontal.
 
-3. Abre la app **Cámara** de tu iPhone 12, apunta al **código QR** de la terminal y toca **Abrir en Expo Go**.
-4. El juego bloqueará automáticamente la pantalla en **modo horizontal (Landscape)** con márgenes seguros para el notch y la barra inferior del iPhone 12.
+## Controles
 
----
-
-## Controles Táctiles (iPhone 12)
-
-El mando multitáctil lee todos los toques activos en paralelo (`onTouchStart` / `onTouchMove` / `onTouchEnd`) para permitir deslizamiento continuo y acordes de botones como en una consola portátil real:
-
-- **Cruceta D-Pad (pulgar izquierdo):** Desliza el pulgar entre **Izquierda (`◀`)**, **Derecha (`▶`)** y **Abajo (`▼`, agacharse)** sin despegar el dedo de la pantalla.
-- **Botón `B` (Correr / Fuego):** Mantén presionado para esprintar a máxima velocidad (lo que incrementa la altura máxima de salto por inercia) y lanzar bolas de fuego.
-- **Botón `A` (Saltar):** Salto sensible al tiempo de pulsación, con *Coyote Time* (6 frames), *Jump Buffer* (7 frames) y corrección de esquinas en bloques superiores.
-- **Acorde `B + A` (Sprint + Salto con un solo pulgar):** La zona diagonal entre `B` y `A` activa **ambos botones simultáneamente** para correr a tope y saltar con la articulación del pulgar derecho sin soltar el sprint.
-- **Botón `X` (Fuego / Turbo):** Disparo directo de bolas de fuego cuando tienes la Flor de Fuego.
-
-### Modo 3: Plomero Expedición (nuevo, original)
-
-Tercer modo con 5 mundos propios y 20 niveles, cada uno con su mecánica:
-
-| Mundo | Mecánica |
+| Botón | Acción |
 |---|---|
-| **A • Arrecife Coral** | Gravedad baja sobre los fosos (saltos flotantes) |
-| **S • Selva Neón** | Plataformas de luciérnagas que se apagan |
-| **E • Ciudad Engranaje** | Puentes frágiles que se desmoronan |
-| **N • Reino de Algodón** | Ráfagas de viento |
-| **C • Volcán Cristal** | Carámbanos de cristal que caen |
+| ◀ ▶ | Moverse |
+| ▲ | Trepar enredaderas/cadenas, **hablar con aldeanos**, **comprar** en la tienda, apuntar hacia arriba |
+| ▼ | Agacharse / bajar; **en el aire: Pisotón Sísmico** (rompe grietas y suelos agrietados) |
+| A | Saltar, nadar, doble salto, **planear** (R-2, mantener) |
+| B | **Dash** (atraviesa enemigos y rompe muros agrietados) |
+| X | Herramienta del reino: Taladro / Tinta / Pulso EMP |
+| Y | Secundaria: Semilla / Cambiar color / Invertir polo — **mantener: volver al santuario** |
 
-Usa champiñón y flor de fuego (como el clásico), enemigos de ambos modos, dos pistas de música originales y todas las fases: objetivos, bóvedas, portales secretos, chimeneas y habilidades.
+## Los tres Reinos
 
-### Modo 4: Plomero Dimensión 3D (nuevo, original)
+| Reino | Tamaño | Qué hay |
+|---|---|---|
+| **R-1 Raíces Hondas** | 384×112 | Aldea con aldeanos y el Búho mercader, bosque de hongos rebotadores, árbol gigante de tres pisos, ruinas con sala secreta, estanque, acantilado, cuevas, Caverna de Cristal, lago subterráneo, laberinto de raíces de piedra, bóveda sellada (Taladro de Diamante), ciclo día/noche con lluvia y luciérnagas. Jefe: **Topo Rey Taladro** (salta y provoca sismos). |
+| **R-2 Archipiélago Tinta** | 400×96 | Puerto con faro, cadena de islas sobre un mar de tinta, torre de tinta verde, barco naufragado con bodega secreta, islas del cielo y senderos de nubes con corrientes de aire. Tinta azul rebota, naranja acelera, verde pega. Jefe: **Kraken Cromático** (sólo le duele el color de su aura). |
+| **R-3 Fosa Magnética** | 352×128 | Muelles industriales, bóveda magnética en el cielo, fábrica con pisos y sala secreta en el techo, mar abisal con arrecifes, bosques de algas, laboratorio hundido con bolsa de aire y la fosa más profunda. Jefe: **Núcleo Leviatán** (cambia de polaridad y dispara anillos). |
 
-Cuarto modo con **arte 3D low-poly** (three.js sobre `expo-gl`): bloques con volumen, luces, colinas en profundidad y cámara en perspectiva, con el mismo movimiento lateral y la misma física que el resto del juego. 8 mundos y 32 niveles:
+### Cosas para hacer en cada reino
 
-| Mundo | Mecánica |
-|---|---|
-| **J • Jardín Estelar** | Gravedad baja |
-| **T • Taller de Juguetes** | Hongos trampolín |
-| **P • Polo Aurora** | Viento sobre hielo resbaladizo |
-| **F • Fragua Lunar** | Puentes frágiles |
-| **G • Galería Prisma** | Luces que se apagan |
-| **H • Hongar Nevado** | Carámbanos sobre hielo |
-| **R • Relojería Flotante** | Mixto: luces, puentes frágiles y gravedad baja |
-| **N • Núcleo Cósmico** | Mixto final: carámbanos, viento y hongos trampolín |
+- **6 objetivos** (fragmentos o faros) que despiertan al guardián.
+- **5 reliquias**: 3 escondidas + 2 de los **Desafíos de anillos** (tótem → cruza todos los anillos antes de que se acabe el tiempo).
+- **8 cofres** (orbes, semillas o **corazón extra**) y **3–4 salas secretas** tras grietas.
+- **Aldeanos** con pistas y una **tienda** para gastar orbes: Mapa del Tesoro, Imán de Orbes, Dash Turbo, Corazón Extra, Bolsa de Semillas, Tinta Rápida, Pulso Amplificado.
+- **Santuarios** con viaje rápido (botón MAPA) y regeneración de vida.
+- **11 tipos de enemigos** (topos, escarabajos acorazados, murciélagos que se lanzan, sombras nocturnas, gaviotas, borradores de tinta, saltarines, cangrejos que embisten, drones, medusas y peces globo con púas) que reaparecen con el tiempo, y **combos** al encadenar pisotones.
 
-Si el 3D no puede iniciar en un equipo, el modo se juega automáticamente con el renderer 2D; los otros modos no dependen del 3D.
+## Arte y sonido
 
-### 🌍 Modo Reinos Abiertos (nuevo, motor propio)
+- **Pixel-art real**: atlas de 512×256 generado al iniciar (personaje con 18 animaciones, enemigos, jefes, aldeanos, objetos, íconos) + texturas de tiles procedurales (piedra tipo Voronoi, vetas de madera, agua y tinta animadas) y decoración (casas, faro, grúa, mástil, árboles, estatuas). Todo se dibuja por lotes con `drawAtlas` a 2x con filtrado Nearest.
+- **Fondos parallax** por reino, iluminación con linterna en cuevas/noche/abismo, lluvia, luciérnagas, aurora y partículas.
+- **Banda sonora chiptune original**: secuenciador tipo *tracker* de 4 canales (2 pulsos con vibrato, triángulo, ruido) con 9 temas — título, pradera de día, noche, cuevas, calipso de tinta, cielo, fosa industrial, abismo y jefe. La música cambia sola según la zona donde estés. Se sintetiza una vez y queda en caché.
 
-Es el modo destacado del título. Tiene su propio motor (`src/realms/`) con **3 mundos abiertos enormes** (240–260 columnas × 70–90 filas) que se recorren libremente en las cuatro direcciones, con cámara libre, mapa con niebla de guerra, santuarios con viaje rápido y mejoras que abren zonas nuevas.
+## Arquitectura
 
-| Reino | Herramienta (X) | Acción (Y) | Mecánicas nuevas |
-|---|---|---|---|
-| **R-1 • Raíces Hondas** | Taladro: excava tierra, mineral y cristal (con el *Taladro de Diamante* también la piedra) | Plantar semilla: crece una enredadera trepable; desde su punta puedes plantar otra | Terreno 100 % destructible, ciclo día/noche (de noche aparecen plataformas de luciérnagas y sombras cazadoras; de día los girasoles te impulsan), oscuridad con linterna bajo tierra |
-| **R-2 • Archipiélago Tinta** | Pintar: lanzas tinta que cubre las superficies | Cambiar color | **Azul** rebota, **naranja** te hace correr al doble, **verde** te pega a paredes y techos. Planeo manteniendo A, corrientes ascendentes, mar de tinta y borradores que limpian tu pintura. Los 6 objetivos son faros que se encienden con su color |
-| **R-3 • Fosa Magnética** | Pulso magnético (daño en área) | Invertir polaridad (rojo/azul) | Los polos opuestos te atraen y te cuelgan de techos y paredes imantadas; los iguales te lanzan por los aires. Nado libre con oxígeno, columnas de burbujas, fosa abisal y tanque de O₂ |
+```
+rust/plomero-engine/        Motor Rust (fuente de verdad)
+  src/gen/                  Generadores de los 3 reinos
+  src/sim/                  Física, herramientas, actores, interacción
+  src/json.rs               Serializador JSON manual (rápido también en JS)
+  src/tests.rs              Tests: alcanzabilidad de objetivos, fuzzing, mecánicas
+src/engine/                 Backends: nativo (PlomeroRust) o JS (wasm2js)
+src/game/realmBridge.ts     Aplica los deltas del motor a la vista
+src/game/render/            Renderer Skia (atlas, fondos, HUD, minimapa)
+src/game/sprites/           Arte pixel (ASCII + procedural)
+src/audio/                  Tracker chiptune, canciones y efectos
+```
 
-**Comunes a los tres:** 6 fragmentos por reino abren el portal del santuario inicial; ▲ sobre un santuario viaja al siguiente; mantener **Y** te devuelve al último santuario; al morir reapareces en el santuario (sin *game over*) perdiendo parte de los orbes. Al restaurar un reino se abre el siguiente automáticamente. En el título, un piloto automático recorre Raíces Hondas de fondo.
-
-### Habilidades del plomero
-
-- **Llave inglesa (`X` sin flor ni capa; en el modo clásico también `Y`):** se lanza como bumerán y vuelve a tu mano. Derriba enemigos, golpea bloques, junta monedas y trae de vuelta gemas, relojes o llaves que estén lejos. Al jefe le quita 1 de vida por lanzamiento.
-- **Salto en pared:** en el aire, empuja contra una pared para deslizarte lento por ella y pulsa `A` para rebotar hacia el lado contrario. Las **chimeneas** (dos paredes flotantes con monedas) esconden un cofre arriba que solo se alcanza así.
-- **Deslizarse:** corriendo, pulsa `▼` para barrerte por el suelo. Pasas por huecos bajos y derribas a los enemigos comunes (goombas, koopas, rex). Los Spinies y las plantas siguen haciendo daño.
-
----
-
-## Características Principales
-
-- **Motor Gráfico GPU (`@shopify/react-native-skia`):** 171 sprites pixel-art hechos a mano compilados en un único `SkImage` atlas (`256×512`) con filtrado *Nearest-Neighbor* y extrusión de bordes de 1 px (cero costuras entre bloques) renderizado mediante `SkPictureRecorder` en un `SharedValue` sin re-renders de React.
-- **24 Niveles en 6 Mundos (`1-1` a `6-4`):**
-  1. **Mundo 1 — Pradera Sol** (Overworld clásico)
-  2. **Mundo 2 — Caverna Cristal** (Subterráneo azul y tuberías con Plantas Piraña)
-  3. **Mundo 3 — Dunas Doradas** (Desierto con plataformas móviles y Koopas Rojos)
-  4. **Mundo 4 — Bosque Estelar** (Noche estrellada con Paratroopas alados y trampolines)
-  5. **Mundo 5 — Cumbre Glaciar** (Picos nevados y Spinies acorazados)
-  6. **Mundo 6 — Fortaleza Magma** (Castillos volcánicos con fosos de lava)
-- **Batallas contra Jefes (`X-4`):** Cada cuarto nivel culmina frente al **Rey Koopa** escupiendo fuego sobre un puente colgante. Esquiva o derrótalo con bolas de fuego y toca el **Hacha Dorada** para colapsar el puente hacia la lava.
-- **Mecánicas Auténticas:** Caparazones de Koopa pateables con combos en cadena (`200 → 400 → 800 → 1000 → 2000 → 5000 → 1-UP`), bloques ocultos de `1-UP`, banderines de *Checkpoint* a mitad de fase, Super Champiñón, Flor de Fuego, Super Estrella arcoíris, y selector de niveles con opción **Modo Libre** para probar cualquier mundo al instante.
-- **Audio Chiptune & Háptica Nativa:** Sintetizador PCM de 16 bits (`22.05 kHz`) en memoria que genera 21 efectos NES (pulsos, triángulo y ruido LFSR) y 5 temas musicales en bucle, configurado con `playsInSilentMode: true` para sonar incluso con el interruptor lateral de silencio activo en iOS, acompañado de vibración háptica calibrada con `expo-haptics`.
-
----
-
-## Scripts de Verificación
+## Scripts
 
 ```bash
-# Chequeo estricto de tipos TypeScript
-npm run typecheck
-
-# Suite automatizada: sprites, niveles, física 60 Hz, audio WAV y rutas de los 3 Reinos Abiertos
-npm run verify
+npm run typecheck        # TypeScript estricto
+npm run verify           # Juega los 3 reinos con el motor Rust compilado a JS
+npm run rust:test        # cargo test (alcanzabilidad, fuzzing, mecánicas)
+npm run engine:build     # Recompila Rust -> wasm -> JS (requiere rustup target wasm32-unknown-unknown)
+npm run preview:frames   # Capturas reales del juego en preview/*.png (Skia headless)
+npm run preview:atlas    # Exporta el atlas de sprites a preview/atlas.png
 ```
+
+Después de cambiar código Rust, ejecuta `npm run engine:build` y versiona `src/engine/generated/plomeroEngine.js`.
