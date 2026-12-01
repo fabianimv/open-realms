@@ -1,0 +1,92 @@
+// ============================================================================
+// Minimapa con niebla de guerra: imagen de 1 px por tile, regenerada sólo
+// cuando cambian los tiles o lo explorado (y como máximo cada medio segundo).
+// ============================================================================
+
+import { AlphaType, ColorType, Skia, type SkImage } from '@shopify/react-native-skia';
+import { EXPLORE_CELL, T, type RealmView } from '../types';
+
+const TILE_RGB: Record<number, [number, number, number]> = {
+  [T.DIRT]: [120, 78, 40],
+  [T.GRASS]: [76, 196, 90],
+  [T.STONE]: [110, 118, 132],
+  [T.BEDROCK]: [40, 44, 58],
+  [T.ORE]: [200, 160, 60],
+  [T.CRYSTAL]: [168, 101, 240],
+  [T.NIGHT_PLAT]: [200, 180, 80],
+  [T.VINE]: [60, 160, 70],
+  [T.CLOUD]: [230, 238, 248],
+  [T.ROCK]: [110, 92, 140],
+  [T.WATER]: [40, 120, 210],
+  [T.MAGNET_RED]: [232, 67, 63],
+  [T.MAGNET_BLUE]: [63, 123, 230],
+  [T.SPIKES]: [200, 200, 210],
+  [T.METAL]: [90, 104, 130],
+  [T.PLANK]: [200, 140, 80],
+  [T.CORAL]: [217, 70, 122],
+  [T.INK_SEA]: [122, 31, 134],
+  [T.ROOT]: [130, 80, 40],
+  [T.MUSHROOM]: [232, 67, 63],
+  [T.CRACKED]: [140, 148, 160],
+  [T.LEAVES]: [50, 140, 60],
+  [T.SAND]: [233, 196, 143],
+  [T.BRICK]: [160, 88, 58],
+  [T.GLASS]: [160, 230, 250],
+  [T.PIPE]: [47, 143, 111],
+  [T.KELP]: [40, 130, 120],
+};
+
+interface Cache {
+  key: string;
+  image: SkImage | null;
+  frame: number;
+  pixels: Uint8Array;
+}
+let cache: Cache | null = null;
+
+export function minimapPixels(w: RealmView, out?: Uint8Array): Uint8Array {
+  const px = out ?? new Uint8Array(w.cols * w.rows * 4);
+  for (let r = 0; r < w.rows; r++) {
+    const er = Math.floor(r / EXPLORE_CELL);
+    for (let c = 0; c < w.cols; c++) {
+      const i = (r * w.cols + c) * 4;
+      const seen = w.explored[er * w.exploredCols + Math.floor(c / EXPLORE_CELL)] > 0;
+      if (!seen) {
+        px[i] = 8;
+        px[i + 1] = 10;
+        px[i + 2] = 20;
+        px[i + 3] = 235;
+        continue;
+      }
+      const t = w.tiles[r * w.cols + c];
+      const rgb = TILE_RGB[t];
+      if (rgb) {
+        px[i] = rgb[0];
+        px[i + 1] = rgb[1];
+        px[i + 2] = rgb[2];
+        px[i + 3] = 255;
+      } else {
+        const under = r > w.surface[c];
+        px[i] = under ? 46 : 30;
+        px[i + 1] = under ? 32 : 52;
+        px[i + 2] = under ? 22 : 90;
+        px[i + 3] = 230;
+      }
+    }
+  }
+  return px;
+}
+
+export function getMinimap(w: RealmView): SkImage | null {
+  const key = `${w.realm}:${w.cols}:${w.tileVersion}:${w.exploredVersion}`;
+  if (cache && cache.key === key) return cache.image;
+  if (cache && cache.image && w.frame - cache.frame < 30 && cache.key.startsWith(`${w.realm}:${w.cols}:`)) return cache.image;
+  const pixels = minimapPixels(w, cache?.pixels.length === w.cols * w.rows * 4 ? cache.pixels : undefined);
+  const image = Skia.Image.MakeImage(
+    { width: w.cols, height: w.rows, colorType: ColorType.RGBA_8888, alphaType: AlphaType.Unpremul },
+    Skia.Data.fromBytes(pixels),
+    w.cols * 4
+  );
+  cache = { key, image, frame: w.frame, pixels };
+  return image;
+}

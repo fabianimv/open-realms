@@ -1,45 +1,73 @@
 // ============================================================================
-// Bridge Nativo Rust (PlomeroRust Expo Module) <-> Expo Go Fallback TS
-// - En Build Nativo / EAS Dev Build: simula en Rust (plomero-engine) a 60Hz
-// - En Expo Go: usa automáticamente realmFallback.ts sin latencia de puente
+// Puente TS <-> motor Rust. Crea una sesión, aplica los deltas JSON de cada
+// frame sobre una RealmView y dispara partículas/textos del lado cliente.
 // ============================================================================
 
-import { getPlomeroRustModule, isRustNativeAvailable } from '../../modules/plomero-rust';
-import { buildFallbackRealmWorld, stepFallbackRealmWorld, teleportFallbackShrine } from './realmFallback';
-import type {
-  GameEvent,
-  InputState,
-  PaintColor,
-  RealmEnemyKind,
-  RealmGuardianKind,
-  RealmPickupKind,
-  RealmProjectileKind,
-  RealmWorld,
+import type { EngineBackend } from '../engine/jsEngine';
+import { spawnFx, spawnText, stepFx } from './fx';
+import {
+  EXPLORE_CELL,
+  REALM_METAS,
+  type BgmTrackId,
+  type DecorKind,
+  type EnemyKind,
+  type GameEvent,
+  type GuardianView,
+  type InputState,
+  type NpcKind,
+  type PaintColor,
+  type PickupKind,
+  type PlayerView,
+  type ProjectileKind,
+  type RealmId,
+  type RealmView,
+  type UpgradesView,
 } from './types';
 
 export interface RealmSession {
-  world: RealmWorld;
-  rustHandle: number | null;
+  world: RealmView;
+  handle: number;
+  engine: EngineBackend;
+  alive: boolean;
 }
 
-interface RustSnapshot {
+interface Snapshot {
+  realm: RealmId;
+  levelIndex: number;
   cols: number;
   rows: number;
   dayLength: number;
   hasDayNight: boolean;
+  waterRow: number;
   portalX: number;
   portalY: number;
-  tiles: number[];
-  paint: number[];
-  backdropRow: number[];
+  fragmentsNeeded: number;
+  relicsTotal: number;
+  guardianName: string;
+  tiles: string;
+  paint: string;
+  surface: number[];
   shrines: Array<{ id: number; x: number; y: number; active: boolean; name: string }>;
-  fragments: Array<{ id: number; x: number; y: number; taken: boolean; hint: string }>;
-  beacons: Array<{ id: number; x: number; y: number; color: PaintColor; lit: boolean }>;
-  zones: Array<{ x: number; y: number; w: number; h: number; kind: 'updraft' | 'bubbles'; force: number }>;
-  sunflowers: Array<{ id: number; x: number; y: number }>;
+  fragments: Array<{ id: number; x: number; y: number; hint: string }>;
+  beacons: Array<{ id: number; x: number; y: number; color: PaintColor }>;
+  zones: Array<{ x: number; y: number; w: number; h: number; kind: 'updraft' | 'bubbles' }>;
+  sunflowers: Array<[number, number]>;
+  pickups: Array<[number, PickupKind, number, number, number]>;
+  chests: Array<[number, number, number, number]>;
+  npcs: Array<{
+    kind: NpcKind;
+    name: string;
+    x: number;
+    y: number;
+    lines: string[];
+    shop: Array<{ kind: string; label: string; price: number }>;
+  }>;
+  trials: Array<{ name: string; x: number; y: number; time: number; rings: Array<[number, number]> }>;
+  secrets: Array<[number, number, number, number]>;
+  decor: Array<[DecorKind, number, number]>;
 }
 
-interface RustStepDelta {
+interface StepDelta {
   frame: number;
   clock: number;
   isNight: boolean;
@@ -49,6 +77,8 @@ interface RustStepDelta {
   orbs: number;
   score: number;
   relics: number;
+  secretsFound: number;
+  chestsOpened: number;
   portalOpen: boolean;
   respawnShrine: number;
   cleared: boolean;
@@ -56,71 +86,30 @@ interface RustStepDelta {
   requestNext: boolean;
   returnHold: number;
   hintTimer: number;
-  hint: string;
-  player: {
-    x: number;
-    y: number;
-    vx: number;
-    vy: number;
-    facing: number;
-    onGround: boolean;
-    hp: number;
-    maxHp: number;
-    invuln: number;
-    climbing: boolean;
-    swimming: boolean;
-    gliding: boolean;
-    stuck: 'none' | 'wall_left' | 'wall_right' | 'ceiling';
-    oxygen: number;
-    maxOxygen: number;
-    polarity: 1 | -1;
-    paintColor: PaintColor;
-    seeds: number;
-    drilling: number;
-    dashTimer: number;
-    slamming: boolean;
-    anim: number;
-    deathTimer: number;
-  };
-  upgrades: RealmWorld['upgrades'];
-  guardian: {
-    kind: RealmGuardianKind;
-    name: string;
-    x: number;
-    y: number;
-    w: number;
-    h: number;
-    hp: number;
-    maxHp: number;
-    active: boolean;
-    defeated: boolean;
-    phase: 1 | 2;
-    hurtTimer: number;
-    polarity: 1 | -1;
-    neededColor: PaintColor;
-  } | null;
-  enemies: Array<{
-    id: number;
-    kind: RealmEnemyKind;
-    x: number;
-    y: number;
-    w: number;
-    h: number;
-    hp: number;
-    alive: boolean;
-    dir: number;
-    hurtTimer: number;
-  }>;
-  pickups: Array<{ id: number; kind: RealmPickupKind; x: number; y: number; taken: boolean; bob: number }>;
-  fragmentsTaken: number[];
-  beaconsLit: number[];
-  shrinesActive: number[];
-  projectiles: Array<{ id: number; kind: RealmProjectileKind; x: number; y: number; color: PaintColor; life: number }>;
-  particles: Array<{ x: number; y: number; color: string; size: number; life: number; maxLife: number }>;
-  floatTexts: Array<{ x: number; y: number; text: string; color: string; life: number }>;
-  dirtyTiles: Array<[number, number, number]>;
-  dirtyPaint: Array<[number, number, number]>;
-  dirtyExplore: number[];
+  hint?: string;
+  music: BgmTrackId;
+  combo: number;
+  talk: number;
+  player: Omit<PlayerView, 'w' | 'h'>;
+  upgrades: UpgradesView;
+  guardian: GuardianView | null;
+  enemies: Array<[number, EnemyKind, number, number, number, number, number, number, number, number]>;
+  pk: Array<[number, number]>;
+  frag: string;
+  beac: string;
+  shr: string;
+  chs: string;
+  sec: string;
+  trd: string;
+  npcLines: number[];
+  sold: number[];
+  trial: [number, number, number] | null;
+  proj: Array<[number, ProjectileKind, number, number, number, number, number, number, number]>;
+  fx: Array<[number, number, number, number, number]>;
+  ft: Array<[number, number, number, string]>;
+  dt: Array<[number, number, number]>;
+  dp: Array<[number, number, number]>;
+  de: number[];
   events: GameEvent[];
 }
 
@@ -137,62 +126,129 @@ export function packInputBits(input: InputState): number {
   return bits;
 }
 
-export function createRealmSession(levelIndex: number): RealmSession {
-  const world = buildFallbackRealmWorld(levelIndex);
-  const rust = getPlomeroRustModule();
-  if (rust && isRustNativeAvailable()) {
-    try {
-      const handle = rust.realmCreate(levelIndex);
-      if (handle > 0) {
-        const snap = JSON.parse(rust.realmSnapshot(handle)) as RustSnapshot;
-        if (snap && Array.isArray(snap.tiles) && snap.tiles.length === snap.cols * snap.rows) {
-          world.cols = snap.cols;
-          world.rows = snap.rows;
-          world.tiles = Uint8Array.from(snap.tiles);
-          world.paint = Uint8Array.from(snap.paint);
-          world.backdropRow = snap.backdropRow.length > 0 ? Int16Array.from(snap.backdropRow) : null;
-          world.shrines = snap.shrines;
-          world.fragments = snap.fragments;
-          world.beacons = snap.beacons;
-          world.zones = snap.zones;
-          world.sunflowers = snap.sunflowers;
-          world.portal = { x: snap.portalX, y: snap.portalY, open: false };
-          world.engineBackend = 'rust';
-          return { world, rustHandle: handle };
-        }
-      }
-    } catch {
-      // Fallback silencioso a Expo Go TS
-    }
-  }
-  world.engineBackend = 'ts';
-  return { world, rustHandle: null };
+function decodeTiles(s: string): Uint8Array {
+  const out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i) - 48;
+  return out;
 }
 
-export function destroyRealmSession(session: RealmSession | null): void {
-  if (!session || session.rustHandle == null) return;
-  const rust = getPlomeroRustModule();
-  if (rust) {
-    try {
-      rust.realmDestroy(session.rustHandle);
-    } catch {
-      // Ignore cleanup errors
-    }
-  }
-  session.rustHandle = null;
+function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
+  const meta = REALM_METAS[snap.levelIndex % REALM_METAS.length];
+  const ec = Math.ceil(snap.cols / EXPLORE_CELL);
+  const er = Math.ceil(snap.rows / EXPLORE_CELL);
+  return {
+    realm: snap.realm,
+    levelIndex: snap.levelIndex,
+    name: meta.name,
+    code: meta.code,
+    cols: snap.cols,
+    rows: snap.rows,
+    tiles: decodeTiles(snap.tiles),
+    paint: decodeTiles(snap.paint),
+    surface: Int16Array.from(snap.surface),
+    waterRow: snap.waterRow,
+    dayLength: snap.dayLength,
+    hasDayNight: snap.hasDayNight,
+    explored: new Uint8Array(ec * er),
+    exploredCols: ec,
+    exploredRows: er,
+    exploredVersion: 0,
+    tileVersion: 0,
+    shrines: snap.shrines.map((s) => ({ ...s })),
+    fragments: snap.fragments.map((f) => ({ ...f, taken: false })),
+    beacons: snap.beacons.map((b) => ({ ...b, lit: false })),
+    zones: snap.zones,
+    sunflowers: snap.sunflowers.map(([x, y]) => ({ x, y })),
+    pickups: snap.pickups.map(([id, kind, x, y, bob]) => ({ id, kind, x, y, bob, taken: false })),
+    chests: snap.chests.map(([x, y, hidden, heart]) => ({ x, y, hidden: hidden === 1, heart: heart === 1, opened: false })),
+    npcs: snap.npcs.map((n) => ({ ...n, line: 0, soldMask: 0 })),
+    trials: snap.trials.map((t) => ({ ...t, done: false })),
+    secrets: snap.secrets.map(([x, y, w, h]) => ({ x, y, w, h, found: false })),
+    decor: snap.decor.map(([kind, x, y]) => ({ kind, x, y })),
+    portal: { x: snap.portalX, y: snap.portalY, open: false },
+    fragmentsNeeded: snap.fragmentsNeeded,
+    relicsTotal: snap.relicsTotal,
+    guardianName: snap.guardianName,
+    frame: 0,
+    clock: 0,
+    isNight: false,
+    cameraX: 0,
+    cameraY: 0,
+    shake: 0,
+    orbs: 0,
+    score: 0,
+    relics: 0,
+    secretsFound: 0,
+    chestsOpened: 0,
+    respawnShrine: 0,
+    cleared: false,
+    clearTimer: 0,
+    requestNext: false,
+    returnHold: 0,
+    hint: '',
+    hintTimer: 0,
+    music: 'roots_day',
+    combo: 0,
+    talk: -1,
+    player: {
+      x: 0,
+      y: 0,
+      w: 20,
+      h: 28,
+      vx: 0,
+      vy: 0,
+      facing: 1,
+      onGround: false,
+      hp: 6,
+      maxHp: 6,
+      invuln: 0,
+      climbing: false,
+      swimming: false,
+      gliding: false,
+      stuck: 'none',
+      oxygen: 1200,
+      maxOxygen: 1200,
+      polarity: 1,
+      paintColor: 1,
+      seeds: 5,
+      maxSeeds: 9,
+      drilling: 0,
+      shooting: 0,
+      dashTimer: 0,
+      dashCooldown: 0,
+      slamming: false,
+      anim: 0,
+      landTimer: 0,
+      deathTimer: 0,
+    },
+    upgrades: {
+      doubleJump: false,
+      diamondDrill: false,
+      paintOrange: false,
+      paintGreen: false,
+      oxygenTank: false,
+      magnetBoots: false,
+      treasureMap: false,
+      orbMagnet: false,
+      dashTurbo: false,
+      rapidInk: false,
+      pulseAmp: false,
+    },
+    guardian: null,
+    enemies: [],
+    projectiles: [],
+    activeTrial: null,
+    particles: [],
+    floatTexts: [],
+    engineBackend: backend,
+  };
 }
 
-export function teleportRealmSession(session: RealmSession, shrineIndex: number): boolean {
-  if (session.rustHandle != null) {
-    const rust = getPlomeroRustModule();
-    if (rust) {
-      return rust.realmTeleport(session.rustHandle, shrineIndex);
-    }
-  }
-  return teleportFallbackShrine(session.world, shrineIndex);
+function applyFlags(s: string, n: number, set: (i: number, v: boolean) => void): void {
+  for (let i = 0; i < s.length && i < n; i++) set(i, s.charCodeAt(i) === 49);
 }
 
-function applyRustDelta(w: RealmWorld, d: RustStepDelta): void {
+export function applyDelta(w: RealmView, d: StepDelta): void {
   w.frame = d.frame;
   w.clock = d.clock;
   w.isNight = d.isNight;
@@ -201,7 +257,9 @@ function applyRustDelta(w: RealmWorld, d: RustStepDelta): void {
   w.shake = d.shake;
   w.orbs = d.orbs;
   w.score = d.score;
-  w.relicsCollected = d.relics;
+  w.relics = d.relics;
+  w.secretsFound = d.secretsFound;
+  w.chestsOpened = d.chestsOpened;
   w.portal.open = d.portalOpen;
   w.respawnShrine = d.respawnShrine;
   w.cleared = d.cleared;
@@ -209,64 +267,115 @@ function applyRustDelta(w: RealmWorld, d: RustStepDelta): void {
   w.requestNext = d.requestNext;
   w.returnHold = d.returnHold;
   w.hintTimer = d.hintTimer;
-  w.hint = d.hint;
-
+  if (d.hint !== undefined) w.hint = d.hint;
+  w.music = d.music;
+  w.combo = d.combo;
+  w.talk = d.talk;
   Object.assign(w.player, d.player);
   w.upgrades = d.upgrades;
+  w.guardian = d.guardian;
 
-  if (d.guardian) {
-    w.guardian = { ...d.guardian, vx: 0, vy: 0, stateTimer: d.frame };
-  } else {
-    w.guardian = null;
+  const en = w.enemies;
+  en.length = d.enemies.length;
+  for (let i = 0; i < d.enemies.length; i++) {
+    const [idx, kind, x, y, ew, eh, dir, hurt, state, tick] = d.enemies[i];
+    const e = en[i];
+    if (e) {
+      e.idx = idx;
+      e.kind = kind;
+      e.x = x;
+      e.y = y;
+      e.w = ew;
+      e.h = eh;
+      e.dir = dir;
+      e.hurt = hurt;
+      e.state = state;
+      e.tick = tick;
+    } else {
+      en[i] = { idx, kind, x, y, w: ew, h: eh, dir, hurt, state, tick };
+    }
   }
 
-  w.enemies = d.enemies.map((e) => ({
-    ...e,
-    vx: 0,
-    vy: 0,
-    homeX: e.x,
-    homeY: e.y,
-    tick: d.frame,
-    nightOnly: e.kind === 'shade',
+  for (const [idx, taken] of d.pk) {
+    const p = w.pickups[idx];
+    if (p) p.taken = taken === 1;
+  }
+  applyFlags(d.frag, w.fragments.length, (i, v) => (w.fragments[i].taken = v));
+  applyFlags(d.beac, w.beacons.length, (i, v) => (w.beacons[i].lit = v));
+  applyFlags(d.shr, w.shrines.length, (i, v) => (w.shrines[i].active = v));
+  applyFlags(d.chs, w.chests.length, (i, v) => (w.chests[i].opened = v));
+  applyFlags(d.sec, w.secrets.length, (i, v) => (w.secrets[i].found = v));
+  applyFlags(d.trd, w.trials.length, (i, v) => (w.trials[i].done = v));
+  for (let i = 0; i < w.npcs.length; i++) {
+    w.npcs[i].line = d.npcLines[i] ?? 0;
+    w.npcs[i].soldMask = d.sold[i] ?? 0;
+  }
+  w.activeTrial = d.trial ? { idx: d.trial[0], timer: d.trial[1], mask: d.trial[2] } : null;
+
+  w.projectiles = d.proj.map(([id, kind, x, y, color, life, maxLife, radius, vx]) => ({
+    id,
+    kind,
+    x,
+    y,
+    color,
+    life,
+    maxLife,
+    radius,
+    vx,
   }));
-  w.pickups = d.pickups.map((pk) => ({ ...pk, respawn: 0, respawnTimer: 0 }));
 
-  for (let i = 0; i < d.fragmentsTaken.length && i < w.fragments.length; i++) {
-    w.fragments[i].taken = d.fragmentsTaken[i] === 1;
-  }
-  for (let i = 0; i < d.beaconsLit.length && i < w.beacons.length; i++) {
-    w.beacons[i].lit = d.beaconsLit[i] === 1;
-  }
-  for (let i = 0; i < d.shrinesActive.length && i < w.shrines.length; i++) {
-    w.shrines[i].active = d.shrinesActive[i] === 1;
-  }
+  stepFx(w);
+  for (const [k, x, y, c, n] of d.fx) spawnFx(w, k, x, y, c, n);
+  for (const [x, y, c, text] of d.ft) spawnText(w, x, y, c, text);
 
-  w.projectiles = d.projectiles.map((pr) => ({ ...pr, vx: 0, vy: 0, owner: pr.kind === 'boss_orb' ? 'enemy' : 'player' }));
-  w.particles = d.particles.map((pa) => ({ ...pa, vx: 0, vy: 0, gravity: 0 }));
-  w.floatTexts = d.floatTexts;
-
-  if (d.dirtyTiles.length > 0) {
-    for (const [c, r, t] of d.dirtyTiles) w.tiles[r * w.cols + c] = t;
+  if (d.dt.length > 0) {
+    for (const [c, r, t] of d.dt) w.tiles[r * w.cols + c] = t;
     w.tileVersion++;
   }
-  for (const [c, r, p] of d.dirtyPaint) w.paint[r * w.cols + c] = p;
-  if (d.dirtyExplore.length > 0) {
-    for (const idx of d.dirtyExplore) w.explored[idx] = 1;
+  for (const [c, r, p] of d.dp) w.paint[r * w.cols + c] = p;
+  if (d.de.length > 0) {
+    for (const idx of d.de) w.explored[idx] = 1;
     w.exploredVersion++;
   }
 }
 
-export function stepRealmSession(session: RealmSession, input: InputState, viewW: number, viewH: number): GameEvent[] {
-  if (session.rustHandle != null) {
-    const rust = getPlomeroRustModule();
-    if (rust) {
-      const raw = rust.realmStep(session.rustHandle, packInputBits(input), viewW, viewH);
-      const delta = JSON.parse(raw) as RustStepDelta;
-      if (delta && typeof delta.frame === 'number') {
-        applyRustDelta(session.world, delta);
-        return delta.events ?? [];
-      }
-    }
+export function createRealmSession(levelIndex: number, engine: EngineBackend): RealmSession {
+  const idx = ((levelIndex % REALM_METAS.length) + REALM_METAS.length) % REALM_METAS.length;
+  const handle = engine.create(idx);
+  const snap = JSON.parse(engine.snapshot(handle)) as Snapshot;
+  const world = buildView(snap, engine.kind);
+  // Primer paso para tener jugador/cámara listos antes del primer render
+  applyDelta(world, JSON.parse(engine.step(handle, 0, 640, 360)) as StepDelta);
+  return { world, handle, engine, alive: true };
+}
+
+export function destroyRealmSession(session: RealmSession | null): void {
+  if (!session || !session.alive) return;
+  session.alive = false;
+  try {
+    session.engine.destroy(session.handle);
+  } catch {
+    // Ignorar errores al liberar
   }
-  return stepFallbackRealmWorld(session.world, input, viewW, viewH);
+}
+
+export function teleportRealmSession(session: RealmSession, shrineIndex: number): boolean {
+  if (!session.alive) return false;
+  return session.engine.teleport(session.handle, shrineIndex);
+}
+
+export function stepRealmSession(session: RealmSession, input: InputState, viewW: number, viewH: number): GameEvent[] {
+  if (!session.alive) return [];
+  const raw = session.engine.step(session.handle, packInputBits(input), viewW, viewH);
+  const d = JSON.parse(raw) as StepDelta;
+  if (typeof d.frame !== 'number') return [];
+  applyDelta(session.world, d);
+  return d.events;
+}
+
+export function fragmentsCollected(w: RealmView): number {
+  let n = 0;
+  for (const f of w.fragments) if (f.taken) n++;
+  for (const b of w.beacons) if (b.lit) n++;
+  return n;
 }

@@ -1,9 +1,11 @@
 // ============================================================================
-// REINOS ABIERTOS 2.0 (Rust Native 60Hz Engine) - Core Types
+// REINOS ABIERTOS 3.0 (Rust) - Tipos del motor
+// Un único motor Rust que corre nativo (iOS staticlib) y en Expo Go (wasm2js).
 // ============================================================================
 
 pub const TS: f32 = 32.0;
 pub const EXPLORE_CELL: usize = 4;
+pub const MAX_HP_CAP: i32 = 12;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum RealmId {
@@ -14,7 +16,7 @@ pub enum RealmId {
 
 impl RealmId {
     pub fn from_index(idx: usize) -> Self {
-        match idx {
+        match idx % 3 {
             0 => RealmId::Roots,
             1 => RealmId::Ink,
             _ => RealmId::Magnet,
@@ -51,6 +53,84 @@ pub mod tile {
     pub const CORAL: u8 = 17;
     pub const INK_SEA: u8 = 18;
     pub const ROOT: u8 = 19;
+    pub const MUSHROOM: u8 = 20;
+    pub const CRACKED: u8 = 21;
+    pub const LEAVES: u8 = 22;
+    pub const SAND: u8 = 23;
+    pub const BRICK: u8 = 24;
+    pub const GLASS: u8 = 25;
+    pub const PIPE: u8 = 26;
+    pub const KELP: u8 = 27;
+    pub const COUNT: u8 = 28;
+}
+
+pub fn is_solid(t: u8) -> bool {
+    !matches!(
+        t,
+        tile::AIR
+            | tile::VINE
+            | tile::WATER
+            | tile::KELP
+            | tile::CLOUD
+            | tile::PLANK
+            | tile::NIGHT_PLAT
+            | tile::SPIKES
+            | tile::INK_SEA
+            | tile::LEAVES
+    )
+}
+
+pub fn is_one_way(t: u8, is_night: bool) -> bool {
+    t == tile::CLOUD || t == tile::PLANK || t == tile::LEAVES || (t == tile::NIGHT_PLAT && is_night)
+}
+
+pub fn is_water(t: u8) -> bool {
+    t == tile::WATER || t == tile::KELP
+}
+
+pub fn magnet_polarity(t: u8) -> i8 {
+    match t {
+        tile::MAGNET_RED => 1,
+        tile::MAGNET_BLUE => -1,
+        _ => 0,
+    }
+}
+
+/// Dureza para el taladro (golpes necesarios). i32::MAX = indestructible.
+pub fn tile_hardness(t: u8, diamond: bool) -> i32 {
+    match t {
+        tile::DIRT | tile::GRASS | tile::ROOT | tile::SAND | tile::LEAVES => {
+            if diamond {
+                1
+            } else {
+                2
+            }
+        }
+        tile::CRACKED => 1,
+        tile::MUSHROOM => 2,
+        tile::ORE => {
+            if diamond {
+                2
+            } else {
+                3
+            }
+        }
+        tile::CRYSTAL => {
+            if diamond {
+                2
+            } else {
+                4
+            }
+        }
+        tile::STONE | tile::BRICK => {
+            if diamond {
+                3
+            } else {
+                i32::MAX
+            }
+        }
+        _ => i32::MAX,
+    }
 }
 
 pub mod paint {
@@ -58,6 +138,40 @@ pub mod paint {
     pub const BLUE: u8 = 1;
     pub const ORANGE: u8 = 2;
     pub const GREEN: u8 = 3;
+}
+
+/// Índices de color compartidos con el renderer (partículas, textos flotantes).
+pub mod fxc {
+    pub const WHITE: u8 = 0;
+    pub const YELLOW: u8 = 1;
+    pub const GOLD: u8 = 2;
+    pub const RED: u8 = 3;
+    pub const BLUE: u8 = 4;
+    pub const SKY: u8 = 5;
+    pub const GREEN: u8 = 6;
+    pub const ORANGE: u8 = 7;
+    pub const BROWN: u8 = 8;
+    pub const DIRT: u8 = 9;
+    pub const STONE: u8 = 10;
+    pub const PURPLE: u8 = 11;
+    pub const PINK: u8 = 12;
+    pub const CYAN: u8 = 13;
+    pub const PAINT_BLUE: u8 = 14;
+    pub const PAINT_GREEN: u8 = 15;
+    pub const CREAM: u8 = 16;
+    pub const MINT: u8 = 17;
+    pub const ICE: u8 = 18;
+    pub const MAGENTA: u8 = 19;
+}
+
+/// Tipos de efecto visual (el cliente simula las partículas).
+pub mod fxk {
+    pub const BURST: u8 = 0;
+    pub const SPARKLE: u8 = 1;
+    pub const DUST: u8 = 2;
+    pub const SPLASH: u8 = 3;
+    pub const RING: u8 = 4;
+    pub const DEBRIS: u8 = 5;
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -96,6 +210,10 @@ pub enum EnemyKind {
     Jelly,
     Crab,
     Drone,
+    Bat,
+    Beetle,
+    Puffer,
+    Inkling,
 }
 
 impl EnemyKind {
@@ -108,19 +226,35 @@ impl EnemyKind {
             EnemyKind::Jelly => "jelly",
             EnemyKind::Crab => "crab",
             EnemyKind::Drone => "drone",
+            EnemyKind::Bat => "bat",
+            EnemyKind::Beetle => "beetle",
+            EnemyKind::Puffer => "puffer",
+            EnemyKind::Inkling => "inkling",
         }
     }
 
+    /// (ancho, alto, vida)
     pub fn stats(&self) -> (f32, f32, i32) {
         match self {
-            EnemyKind::Mole => (24.0, 20.0, 1),
-            EnemyKind::Shade => (22.0, 22.0, 1),
-            EnemyKind::Gull => (26.0, 16.0, 2),
+            EnemyKind::Mole => (24.0, 22.0, 2),
+            EnemyKind::Shade => (24.0, 24.0, 1),
+            EnemyKind::Gull => (26.0, 18.0, 2),
             EnemyKind::Eraser => (26.0, 22.0, 2),
-            EnemyKind::Jelly => (22.0, 24.0, 2),
-            EnemyKind::Crab => (28.0, 18.0, 2),
-            EnemyKind::Drone => (24.0, 18.0, 1),
+            EnemyKind::Jelly => (22.0, 26.0, 2),
+            EnemyKind::Crab => (28.0, 20.0, 2),
+            EnemyKind::Drone => (24.0, 20.0, 1),
+            EnemyKind::Bat => (24.0, 18.0, 1),
+            EnemyKind::Beetle => (28.0, 22.0, 3),
+            EnemyKind::Puffer => (24.0, 24.0, 2),
+            EnemyKind::Inkling => (22.0, 20.0, 2),
         }
+    }
+
+    pub fn is_walker(&self) -> bool {
+        matches!(
+            self,
+            EnemyKind::Mole | EnemyKind::Eraser | EnemyKind::Crab | EnemyKind::Beetle
+        )
     }
 }
 
@@ -135,13 +269,18 @@ pub struct Enemy {
     pub vx: f32,
     pub vy: f32,
     pub hp: i32,
+    pub max_hp: i32,
     pub alive: bool,
     pub dir: f32,
     pub home_x: f32,
     pub home_y: f32,
     pub tick: u32,
     pub hurt_timer: i32,
+    pub state: u8,
+    pub timer: i32,
+    pub on_ground: bool,
     pub night_only: bool,
+    pub respawn_timer: i32,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -176,20 +315,24 @@ pub struct Guardian {
     pub active: bool,
     pub defeated: bool,
     pub phase: u8,
+    pub state: u8,
     pub state_timer: i32,
     pub hurt_timer: i32,
     pub polarity: i8,
     pub needed_color: u8,
     pub home_x: f32,
     pub home_y: f32,
+    pub on_ground: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum PickupKind {
     Orb,
+    BigOrb,
     Heart,
     Seed,
     Relic,
+    HeartContainer,
     UpDoubleJump,
     UpDiamondDrill,
     UpPaintOrange,
@@ -202,9 +345,11 @@ impl PickupKind {
     pub fn as_str(&self) -> &'static str {
         match self {
             PickupKind::Orb => "orb",
+            PickupKind::BigOrb => "big_orb",
             PickupKind::Heart => "heart",
             PickupKind::Seed => "seed",
             PickupKind::Relic => "relic",
+            PickupKind::HeartContainer => "heart_container",
             PickupKind::UpDoubleJump => "up_double_jump",
             PickupKind::UpDiamondDrill => "up_diamond_drill",
             PickupKind::UpPaintOrange => "up_paint_orange",
@@ -212,6 +357,18 @@ impl PickupKind {
             PickupKind::UpOxygen => "up_oxygen",
             PickupKind::UpMagnetBoots => "up_magnet_boots",
         }
+    }
+
+    pub fn is_upgrade(&self) -> bool {
+        matches!(
+            self,
+            PickupKind::UpDoubleJump
+                | PickupKind::UpDiamondDrill
+                | PickupKind::UpPaintOrange
+                | PickupKind::UpPaintGreen
+                | PickupKind::UpOxygen
+                | PickupKind::UpMagnetBoots
+        )
     }
 }
 
@@ -278,11 +435,197 @@ pub struct Sunflower {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ChestLoot {
+    Orbs(i32),
+    HeartContainer,
+    Seeds(i32),
+}
+
+#[derive(Clone, Debug)]
+pub struct Chest {
+    pub id: u32,
+    pub x: f32,
+    pub y: f32,
+    pub opened: bool,
+    pub loot: ChestLoot,
+    pub hidden: bool,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum NpcKind {
+    Elder,
+    Kid,
+    Merchant,
+    Sailor,
+    Robot,
+    Sage,
+}
+
+impl NpcKind {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            NpcKind::Elder => "elder",
+            NpcKind::Kid => "kid",
+            NpcKind::Merchant => "merchant",
+            NpcKind::Sailor => "sailor",
+            NpcKind::Robot => "robot",
+            NpcKind::Sage => "sage",
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ShopKind {
+    HeartContainer,
+    TreasureMap,
+    OrbMagnet,
+    DashTurbo,
+    SeedPouch,
+    RapidInk,
+    PulseAmp,
+}
+
+impl ShopKind {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            ShopKind::HeartContainer => "heart_container",
+            ShopKind::TreasureMap => "treasure_map",
+            ShopKind::OrbMagnet => "orb_magnet",
+            ShopKind::DashTurbo => "dash_turbo",
+            ShopKind::SeedPouch => "seed_pouch",
+            ShopKind::RapidInk => "rapid_ink",
+            ShopKind::PulseAmp => "pulse_amp",
+        }
+    }
+
+    pub fn label(&self) -> &'static str {
+        match self {
+            ShopKind::HeartContainer => "CORAZÓN EXTRA",
+            ShopKind::TreasureMap => "MAPA DEL TESORO",
+            ShopKind::OrbMagnet => "IMÁN DE ORBES",
+            ShopKind::DashTurbo => "DASH TURBO",
+            ShopKind::SeedPouch => "BOLSA DE SEMILLAS",
+            ShopKind::RapidInk => "TINTA RÁPIDA",
+            ShopKind::PulseAmp => "PULSO AMPLIFICADO",
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct ShopItem {
+    pub kind: ShopKind,
+    pub price: i32,
+    pub sold: bool,
+}
+
+#[derive(Clone, Debug)]
+pub struct Npc {
+    pub id: u32,
+    pub kind: NpcKind,
+    pub name: &'static str,
+    pub x: f32,
+    pub y: f32,
+    pub lines: Vec<&'static str>,
+    pub line: usize,
+    pub shop: Vec<ShopItem>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum TrialState {
+    Idle,
+    Running,
+    Done,
+}
+
+#[derive(Clone, Debug)]
+pub struct Trial {
+    pub id: u32,
+    pub name: &'static str,
+    pub x: f32,
+    pub y: f32,
+    pub rings: Vec<(f32, f32)>,
+    pub time_limit: i32,
+    pub timer: i32,
+    pub mask: u32,
+    pub state: TrialState,
+    pub cooldown: i32,
+}
+
+#[derive(Clone, Debug)]
+pub struct Secret {
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+    pub found: bool,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum DecorKind {
+    HouseA,
+    HouseB,
+    Lamp,
+    Sign,
+    Fence,
+    Crate,
+    Barrel,
+    Bush,
+    BigTree,
+    Crane,
+    Chimney,
+    Lighthouse,
+    Mast,
+    Statue,
+    Rock,
+    Flowers,
+    Tent,
+    Pillar,
+    Anchor,
+    Antenna,
+}
+
+impl DecorKind {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            DecorKind::HouseA => "house_a",
+            DecorKind::HouseB => "house_b",
+            DecorKind::Lamp => "lamp",
+            DecorKind::Sign => "sign",
+            DecorKind::Fence => "fence",
+            DecorKind::Crate => "crate",
+            DecorKind::Barrel => "barrel",
+            DecorKind::Bush => "bush",
+            DecorKind::BigTree => "big_tree",
+            DecorKind::Crane => "crane",
+            DecorKind::Chimney => "chimney",
+            DecorKind::Lighthouse => "lighthouse",
+            DecorKind::Mast => "mast",
+            DecorKind::Statue => "statue",
+            DecorKind::Rock => "rock",
+            DecorKind::Flowers => "flowers",
+            DecorKind::Tent => "tent",
+            DecorKind::Pillar => "pillar",
+            DecorKind::Anchor => "anchor",
+            DecorKind::Antenna => "antenna",
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Decor {
+    pub kind: DecorKind,
+    /// Centro horizontal y pie (y del suelo) en píxeles lógicos.
+    pub x: f32,
+    pub y: f32,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum ProjectileKind {
     Paint,
     Pulse,
     Shockwave,
     BossOrb,
+    Rock,
 }
 
 impl ProjectileKind {
@@ -292,6 +635,7 @@ impl ProjectileKind {
             ProjectileKind::Pulse => "pulse",
             ProjectileKind::Shockwave => "shockwave",
             ProjectileKind::BossOrb => "boss_orb",
+            ProjectileKind::Rock => "rock",
         }
     }
 }
@@ -306,29 +650,9 @@ pub struct Projectile {
     pub vy: f32,
     pub color: u8,
     pub life: i32,
-    pub player_owned: bool,
-}
-
-#[derive(Clone, Debug)]
-pub struct Particle {
-    pub x: f32,
-    pub y: f32,
-    pub vx: f32,
-    pub vy: f32,
-    pub life: i32,
     pub max_life: i32,
-    pub color: &'static str,
-    pub size: f32,
-    pub gravity: f32,
-}
-
-#[derive(Clone, Debug)]
-pub struct FloatText {
-    pub x: f32,
-    pub y: f32,
-    pub text: String,
-    pub color: &'static str,
-    pub life: i32,
+    pub player_owned: bool,
+    pub radius: f32,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -339,6 +663,11 @@ pub struct Upgrades {
     pub paint_green: bool,
     pub oxygen_tank: bool,
     pub magnet_boots: bool,
+    pub treasure_map: bool,
+    pub orb_magnet: bool,
+    pub dash_turbo: bool,
+    pub rapid_ink: bool,
+    pub pulse_amp: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -381,19 +710,21 @@ pub struct Player {
     pub swimming: bool,
     pub gliding: bool,
     pub stuck: StuckState,
-    pub magnet_cling: bool,
     pub oxygen: i32,
     pub max_oxygen: i32,
     pub polarity: i8,
     pub polarity_cooldown: i32,
     pub paint_color: u8,
     pub seeds: i32,
+    pub max_seeds: i32,
     pub tool_cooldown: i32,
     pub drilling: i32,
+    pub shooting: i32,
     pub dash_timer: i32,
     pub dash_cooldown: i32,
     pub slamming: bool,
     pub anim: u32,
+    pub land_timer: i32,
     pub last_safe_x: f32,
     pub last_safe_y: f32,
     pub death_timer: i32,
@@ -402,7 +733,6 @@ pub struct Player {
 #[derive(Clone, Debug)]
 pub enum RealmEvent {
     Sfx(&'static str),
-    Bgm(&'static str),
     Haptic(&'static str),
     Cleared {
         realm_index: usize,
@@ -411,7 +741,26 @@ pub enum RealmEvent {
         relics: i32,
         explored_pct: u32,
         time_frames: u64,
+        secrets: i32,
+        chests: i32,
     },
+}
+
+#[derive(Clone, Debug)]
+pub struct FxEvent {
+    pub kind: u8,
+    pub x: f32,
+    pub y: f32,
+    pub color: u8,
+    pub n: u8,
+}
+
+#[derive(Clone, Debug)]
+pub struct TextEvent {
+    pub x: f32,
+    pub y: f32,
+    pub color: u8,
+    pub text: String,
 }
 
 pub struct RealmWorld {
@@ -425,8 +774,10 @@ pub struct RealmWorld {
     pub explored: Vec<u8>,
     pub explored_cols: usize,
     pub explored_rows: usize,
-    pub tile_version: u32,
-    pub explored_version: u32,
+    /// Fila de superficie por columna (cielo arriba, subsuelo abajo).
+    pub surface_row: Vec<i16>,
+    /// Fila donde empieza el mar (-1 si no hay).
+    pub water_row: i32,
     pub player: Player,
     pub upgrades: Upgrades,
     pub enemies: Vec<Enemy>,
@@ -440,9 +791,12 @@ pub struct RealmWorld {
     pub beacons: Vec<Beacon>,
     pub zones: Vec<Zone>,
     pub sunflowers: Vec<Sunflower>,
+    pub chests: Vec<Chest>,
+    pub npcs: Vec<Npc>,
+    pub trials: Vec<Trial>,
+    pub secrets: Vec<Secret>,
+    pub decor: Vec<Decor>,
     pub projectiles: Vec<Projectile>,
-    pub particles: Vec<Particle>,
-    pub float_texts: Vec<FloatText>,
     pub portal_x: f32,
     pub portal_y: f32,
     pub portal_open: bool,
@@ -459,6 +813,8 @@ pub struct RealmWorld {
     pub frame: u64,
     pub hint: String,
     pub hint_timer: i32,
+    pub hint_seq: u32,
+    pub hint_sent_seq: u32,
     pub cleared: bool,
     pub clear_timer: i32,
     pub request_next: bool,
@@ -470,9 +826,20 @@ pub struct RealmWorld {
     pub next_id: u32,
     pub deaths: u32,
     pub return_hold: i32,
-    pub backdrop_row: Vec<i16>,
-    // Track incremental changes so FFI JSON stays fast at 60Hz
+    pub music: &'static str,
+    pub music_candidate: &'static str,
+    pub music_hold: i32,
+    pub active_trial: Option<usize>,
+    pub secrets_found: i32,
+    pub chests_opened: i32,
+    pub talk_npc: i32,
+    pub combo: i32,
+    pub combo_timer: i32,
+    // Cambios incrementales para que el puente JSON sea liviano a 60 Hz
     pub dirty_tiles: Vec<(usize, usize, u8)>,
     pub dirty_paint: Vec<(usize, usize, u8)>,
     pub dirty_explore: Vec<usize>,
+    pub dirty_pickups: Vec<usize>,
+    pub fx: Vec<FxEvent>,
+    pub texts: Vec<TextEvent>,
 }

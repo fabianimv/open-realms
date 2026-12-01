@@ -51,6 +51,11 @@ export const PauseModal: React.FC<Props> = ({
               </Pressable>
             </View>
 
+            <Text style={styles.help}>
+              A saltar/nadar/planear • B dash • X herramienta • Y secundaria (mantén: volver al santuario) • ▲ hablar y
+              comprar • ▼ en el aire: pisotón sísmico (rompe grietas)
+            </Text>
+
             <Text style={styles.sectionLabel}>CAMBIAR DE REINO AL INSTANTE</Text>
             <View style={styles.realmRow}>
               {REALM_METAS.map((m, idx) => (
@@ -105,6 +110,7 @@ export const PauseModal: React.FC<Props> = ({
 };
 
 const styles = StyleSheet.create({
+  help: { color: '#94a3b8', fontSize: 9.5, lineHeight: 13, marginTop: 8, textAlign: 'center' },
   backdrop: {
     ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(2, 6, 23, 0.8)',

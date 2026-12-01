@@ -1,21 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  AppState,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import { AppState, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Canvas, Picture, createPicture, useFont } from '@shopify/react-native-skia';
 import { PressStart2P_400Regular, useFonts } from '@expo-google-fonts/press-start-2p';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useSharedValue } from 'react-native-reanimated';
 
-import { isRustNativeAvailable } from '../modules/plomero-rust';
 import { soundManager } from './audio/soundManager';
 import { ArcadeTouchControls } from './controls/ArcadeTouchControls';
+import { getEngine } from './engine/engine';
 import {
   createRealmSession,
   destroyRealmSession,
@@ -23,10 +16,11 @@ import {
   teleportRealmSession,
   type RealmSession,
 } from './game/realmBridge';
-import { drawRealmWorld } from './game/realmRenderer';
+import { drawRealm } from './game/render/renderer';
 import {
   LOGICAL_HEIGHT,
   REALM_METAS,
+  type BgmTrackId,
   type GameEvent,
   type GameSettings,
   type InputState,
@@ -47,13 +41,29 @@ import { TitleScreen } from './ui/TitleScreen';
 import { WorldMapModal } from './ui/WorldMapModal';
 
 const FIXED_DT = 1 / 60;
+const engine = getEngine();
+
+function emptyInput(): InputState {
+  return { left: false, right: false, up: false, down: false, jump: false, run: false, fire: false, spin: false };
+}
+
+/** Piloto automático para la demo de la pantalla de título. */
+function demoInput(frame: number): InputState {
+  const phase = frame % 600;
+  return {
+    ...emptyInput(),
+    right: phase < 420,
+    left: phase >= 460 && phase < 560,
+    jump: frame % 75 < 16,
+    run: frame % 160 < 3,
+  };
+}
 
 export const GameView: React.FC = () => {
   useKeepAwake();
   const { width, height } = useWindowDimensions();
-  const [fontsLoaded] = useFonts({ PressStart2P_400Regular });
-  const skiaPixelFont = useFont(PressStart2P_400Regular, 16);
-  const rustNative = isRustNativeAvailable();
+  useFonts({ PressStart2P_400Regular });
+  const pixelFont = useFont(PressStart2P_400Regular, 16);
 
   const [progress, setProgress] = useState<SaveProgress>(DEFAULT_PROGRESS);
   const [settings, setSettings] = useState<GameSettings>(DEFAULT_SETTINGS);
@@ -68,39 +78,40 @@ export const GameView: React.FC = () => {
   const pausedRef = useRef(false);
   const mapOpenRef = useRef(false);
   const realmIndexRef = useRef(0);
-
-  const inputRef = useRef<InputState>({
-    left: false,
-    right: false,
-    up: false,
-    down: false,
-    jump: false,
-    run: false,
-    fire: false,
-    spin: false,
-  });
-
-  const sessionRef = useRef<RealmSession>(createRealmSession(0));
+  const musicRef = useRef<BgmTrackId | null>(null);
+  const inputRef = useRef<InputState>(emptyInput());
+  const sessionRef = useRef<RealmSession>(createRealmSession(0, engine));
   const framePicture = useSharedValue(createPicture(() => {}));
+
+  const playMusic = useCallback((track: BgmTrackId | null) => {
+    if (musicRef.current === track) return;
+    musicRef.current = track;
+    soundManager.playBgm(track);
+  }, []);
 
   useEffect(() => {
     void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
-    void soundManager.init();
+    void soundManager.init().then(() => {
+      if (inTitleRef.current) {
+        musicRef.current = null;
+        playMusic('title');
+      }
+    });
     return () => {
       destroyRealmSession(sessionRef.current);
       soundManager.setPaused(true);
     };
-  }, []);
+  }, [playMusic]);
 
   useEffect(() => {
     void (async () => {
-      const [loadedProg, loadedSet] = await Promise.all([loadProgress(), loadSettings()]);
-      progressRef.current = loadedProg;
-      settingsRef.current = loadedSet;
-      soundManager.setPreferences(loadedSet.soundEnabled, loadedSet.musicEnabled);
-      haptics.setEnabled(loadedSet.hapticsEnabled);
-      setProgress(loadedProg);
-      setSettings(loadedSet);
+      const [p, s] = await Promise.all([loadProgress(), loadSettings()]);
+      progressRef.current = p;
+      settingsRef.current = s;
+      soundManager.setPreferences(s.soundEnabled, s.musicEnabled);
+      haptics.setEnabled(s.hapticsEnabled);
+      setProgress(p);
+      setSettings(s);
     })();
   }, []);
 
@@ -121,13 +132,9 @@ export const GameView: React.FC = () => {
 
   const handleEvents = useCallback((events: GameEvent[]) => {
     for (const ev of events) {
-      if (ev.type === 'sfx') {
-        soundManager.playSfx(ev.id);
-      } else if (ev.type === 'bgm') {
-        soundManager.playBgm(ev.track);
-      } else if (ev.type === 'haptic') {
-        haptics.trigger(ev.kind);
-      } else if (ev.type === 'realm_cleared') {
+      if (ev.type === 'sfx') soundManager.playSfx(ev.id);
+      else if (ev.type === 'haptic') haptics.trigger(ev.kind);
+      else if (ev.type === 'realm_cleared') {
         const updated = recordRealmClear(
           progressRef.current,
           ev.realmIndex,
@@ -135,7 +142,8 @@ export const GameView: React.FC = () => {
           ev.orbs,
           ev.relics,
           ev.exploredPct,
-          ev.timeFrames
+          ev.timeFrames,
+          ev.secrets
         );
         progressRef.current = updated;
         setProgress(updated);
@@ -144,64 +152,52 @@ export const GameView: React.FC = () => {
     }
   }, []);
 
-  const launchRealm = useCallback((idx: number) => {
-    const safeIdx = ((idx % REALM_METAS.length) + REALM_METAS.length) % REALM_METAS.length;
-    destroyRealmSession(sessionRef.current);
-    sessionRef.current = createRealmSession(safeIdx);
-    realmIndexRef.current = safeIdx;
-    setRealmIndex(safeIdx);
-    inTitleRef.current = false;
-    pausedRef.current = false;
-    mapOpenRef.current = false;
-    setInTitle(false);
-    setModalMode('none');
-    setMapOpen(false);
-    soundManager.setPaused(false);
-    soundManager.playBgm(REALM_METAS[safeIdx].bgmDay);
-  }, []);
-
+  const launchRealm = useCallback(
+    (idx: number) => {
+      const safe = ((idx % REALM_METAS.length) + REALM_METAS.length) % REALM_METAS.length;
+      destroyRealmSession(sessionRef.current);
+      sessionRef.current = createRealmSession(safe, engine);
+      realmIndexRef.current = safe;
+      inputRef.current = emptyInput();
+      setRealmIndex(safe);
+      inTitleRef.current = false;
+      pausedRef.current = false;
+      mapOpenRef.current = false;
+      setInTitle(false);
+      setModalMode('none');
+      setMapOpen(false);
+      soundManager.setPaused(false);
+      soundManager.playSfx('portal');
+      playMusic(sessionRef.current.world.music);
+    },
+    [playMusic]
+  );
   const launchRealmRef = useRef(launchRealm);
   launchRealmRef.current = launchRealm;
 
   useEffect(() => {
-    let rafId = 0;
-    let lastMs = performance.now();
-    let accumulator = 0;
-
-    const tick = (nowMs: number) => {
-      const elapsed = Math.min(0.05, Math.max(0, (nowMs - lastMs) / 1000));
-      lastMs = nowMs;
-
+    let raf = 0;
+    let last = performance.now();
+    let acc = 0;
+    const tick = (now: number) => {
+      const elapsed = Math.min(0.05, Math.max(0, (now - last) / 1000));
+      last = now;
       const scale = Math.max(0.1, height / LOGICAL_HEIGHT);
       const viewW = width / scale;
       const sess = sessionRef.current;
 
       if (!pausedRef.current && !mapOpenRef.current) {
-        accumulator += elapsed;
+        acc += elapsed;
         let steps = 0;
-        while (accumulator >= FIXED_DT && steps < 3) {
-          accumulator -= FIXED_DT;
-          steps += 1;
+        while (acc >= FIXED_DT && steps < 3) {
+          acc -= FIXED_DT;
+          steps++;
           if (inTitleRef.current) {
-            const f = sess.world.frame;
-            stepRealmSession(
-              sess,
-              {
-                left: false,
-                right: true,
-                up: false,
-                down: false,
-                jump: f % 70 < 18,
-                run: f % 140 < 40,
-                fire: false,
-                spin: false,
-              },
-              viewW,
-              LOGICAL_HEIGHT
-            );
+            stepRealmSession(sess, demoInput(sess.world.frame), viewW, LOGICAL_HEIGHT);
           } else {
             const evs = stepRealmSession(sess, inputRef.current, viewW, LOGICAL_HEIGHT);
             if (evs.length > 0) handleEvents(evs);
+            if (sess.world.music !== musicRef.current && !sess.world.cleared) playMusic(sess.world.music);
             if (sess.world.requestNext) {
               sess.world.requestNext = false;
               launchRealmRef.current((realmIndexRef.current + 1) % REALM_METAS.length);
@@ -209,13 +205,15 @@ export const GameView: React.FC = () => {
             }
           }
         }
+        if (acc > FIXED_DT * 3) acc = 0;
       }
 
+      const world = sessionRef.current.world;
       framePicture.value = createPicture(
         (canvas) => {
           canvas.save();
           canvas.scale(scale, scale);
-          drawRealmWorld(canvas, sess.world, viewW, LOGICAL_HEIGHT, skiaPixelFont, {
+          drawRealm(canvas, world, viewW, LOGICAL_HEIGHT, pixelFont, {
             hud: !inTitleRef.current,
             showCompass: settingsRef.current.showCompass,
           });
@@ -223,38 +221,37 @@ export const GameView: React.FC = () => {
         },
         { width, height }
       );
-
-      rafId = requestAnimationFrame(tick);
+      raf = requestAnimationFrame(tick);
     };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [width, height, framePicture, pixelFont, handleEvents, playMusic]);
 
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [width, height, framePicture, skiaPixelFont, handleEvents]);
-
-  const handleOpenPause = useCallback(() => {
+  const openPause = useCallback(() => {
     haptics.trigger('light');
     pausedRef.current = true;
     soundManager.setPaused(true);
     setModalMode('pause');
   }, []);
 
-  const handleOpenMap = useCallback(() => {
+  const openMap = useCallback(() => {
     haptics.trigger('light');
+    soundManager.playSfx('menu_select');
     pausedRef.current = true;
     mapOpenRef.current = true;
     setModalMode('none');
     setMapOpen(true);
   }, []);
 
-  const handleCloseMap = useCallback(() => {
+  const closeMap = useCallback(() => {
     pausedRef.current = false;
     mapOpenRef.current = false;
     soundManager.setPaused(false);
     setMapOpen(false);
   }, []);
 
-  const handleTeleport = useCallback((shrineIdx: number) => {
-    if (teleportRealmSession(sessionRef.current, shrineIdx)) {
+  const teleport = useCallback((idx: number) => {
+    if (teleportRealmSession(sessionRef.current, idx)) {
       soundManager.playSfx('portal');
       haptics.trigger('success');
       pausedRef.current = false;
@@ -264,27 +261,28 @@ export const GameView: React.FC = () => {
     }
   }, []);
 
-  const handleResume = useCallback(() => {
+  const resume = useCallback(() => {
     haptics.trigger('light');
     pausedRef.current = false;
     soundManager.setPaused(false);
     setModalMode('none');
   }, []);
 
-  const handleQuitToTitle = useCallback(() => {
+  const quitToTitle = useCallback(() => {
     haptics.trigger('light');
     destroyRealmSession(sessionRef.current);
-    sessionRef.current = createRealmSession(realmIndexRef.current);
+    sessionRef.current = createRealmSession(realmIndexRef.current, engine);
     inTitleRef.current = true;
     pausedRef.current = false;
     mapOpenRef.current = false;
     setInTitle(true);
     setModalMode('none');
     setMapOpen(false);
-    soundManager.playBgm(null);
-  }, []);
+    soundManager.setPaused(false);
+    playMusic('title');
+  }, [playMusic]);
 
-  const handleUpdateSettings = useCallback((patch: Partial<GameSettings>) => {
+  const updateSettings = useCallback((patch: Partial<GameSettings>) => {
     haptics.trigger('tick');
     const next: GameSettings = { ...settingsRef.current, ...patch };
     settingsRef.current = next;
@@ -304,11 +302,11 @@ export const GameView: React.FC = () => {
 
       {!inTitle && (
         <>
-          <Pressable style={styles.pauseBtn} onPress={handleOpenPause}>
-            <Text style={styles.iconBtnTxt}>⏸</Text>
+          <Pressable style={styles.pauseBtn} onPress={openPause} hitSlop={6}>
+            <Text style={styles.iconTxt}>II</Text>
           </Pressable>
-          <Pressable style={styles.mapBtn} onPress={handleOpenMap}>
-            <Text style={styles.iconBtnTxt}>🗺 MAPA</Text>
+          <Pressable style={styles.mapBtn} onPress={openMap} hitSlop={6}>
+            <Text style={styles.iconTxt}>MAPA</Text>
           </Pressable>
         </>
       )}
@@ -323,7 +321,7 @@ export const GameView: React.FC = () => {
       <TitleScreen
         visible={inTitle && modalMode === 'none'}
         progress={progress}
-        rustNative={rustNative}
+        engineKind={engine.kind}
         onStartRealm={(idx) => launchRealm(idx)}
         onOpenSettings={() => {
           pausedRef.current = true;
@@ -331,27 +329,25 @@ export const GameView: React.FC = () => {
         }}
       />
 
-      <WorldMapModal
-        visible={mapOpen}
-        world={sessionRef.current.world}
-        onTeleport={handleTeleport}
-        onClose={handleCloseMap}
-      />
+      <WorldMapModal visible={mapOpen} world={sessionRef.current.world} onTeleport={teleport} onClose={closeMap} />
 
       <PauseModal
         visible={modalMode !== 'none'}
         mode={modalMode === 'settings' ? 'settings' : 'pause'}
         realmIndex={realmIndex}
         settings={settings}
-        onResume={handleResume}
+        onResume={() => {
+          if (inTitleRef.current) {
+            pausedRef.current = false;
+            setModalMode('none');
+          } else resume();
+        }}
         onRestart={() => launchRealm(realmIndex)}
-        onOpenMap={handleOpenMap}
+        onOpenMap={openMap}
         onSelectRealm={(idx) => launchRealm(idx)}
-        onUpdateSettings={handleUpdateSettings}
-        onQuitToTitle={handleQuitToTitle}
+        onUpdateSettings={updateSettings}
+        onQuitToTitle={quitToTitle}
       />
-
-      {!fontsLoaded && null}
     </View>
   );
 };
@@ -363,7 +359,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 8,
     left: 10,
-    width: 32,
+    width: 34,
     height: 28,
     borderRadius: 8,
     backgroundColor: 'rgba(15, 23, 42, 0.85)',
@@ -376,14 +372,14 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 40,
     left: 10,
-    paddingHorizontal: 8,
+    width: 34,
     height: 24,
     borderRadius: 7,
-    backgroundColor: 'rgba(12, 74, 110, 0.88)',
+    backgroundColor: 'rgba(12, 74, 110, 0.9)',
     borderWidth: 1,
     borderColor: '#38bdf8',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  iconBtnTxt: { color: '#f8fafc', fontSize: 10, fontWeight: '900' },
+  iconTxt: { color: '#f8fafc', fontSize: 8, fontWeight: '900' },
 });

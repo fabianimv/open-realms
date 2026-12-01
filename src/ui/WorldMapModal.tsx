@@ -1,100 +1,115 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { REALM_TILE, type RealmWorld } from '../game/types';
+import {
+  AlphaType,
+  Canvas,
+  ColorType,
+  FilterMode,
+  MipmapMode,
+  PaintStyle,
+  Picture,
+  Skia,
+  createPicture,
+} from '@shopify/react-native-skia';
+import { fragmentsCollected } from '../game/realmBridge';
+import { minimapPixels } from '../game/render/minimap';
+import { REALM_TILE, type RealmView } from '../game/types';
 
 interface Props {
   visible: boolean;
-  world: RealmWorld;
+  world: RealmView;
   onTeleport: (shrineIndex: number) => void;
   onClose: () => void;
 }
 
+const MAP_W = 360;
+
 export const WorldMapModal: React.FC<Props> = ({ visible, world, onTeleport, onClose }) => {
-  if (!visible) return null;
+  const mapH = Math.round((world.rows / world.cols) * MAP_W);
+  const W = world.cols * REALM_TILE;
+  const H = world.rows * REALM_TILE;
 
-  const mapW = 300;
-  const mapH = Math.round((world.rows / world.cols) * mapW);
-  const pxPctX = ((world.player.x + world.player.w * 0.5) / (world.cols * REALM_TILE)) * mapW;
-  const pxPctY = ((world.player.y + world.player.h * 0.5) / (world.rows * REALM_TILE)) * mapH;
+  const picture = useMemo(() => {
+    if (!visible) return null;
+    const px = minimapPixels(world);
+    const img = Skia.Image.MakeImage(
+      { width: world.cols, height: world.rows, colorType: ColorType.RGBA_8888, alphaType: AlphaType.Unpremul },
+      Skia.Data.fromBytes(px),
+      world.cols * 4
+    );
+    return createPicture((c) => {
+      const paint = Skia.Paint();
+      if (img) {
+        c.drawImageRectOptions(img, Skia.XYWHRect(0, 0, world.cols, world.rows), Skia.XYWHRect(0, 0, MAP_W, mapH), FilterMode.Nearest, MipmapMode.None, paint);
+      }
+      const dot = (x: number, y: number, r: number, hex: string, ring?: string) => {
+        paint.setColor(Skia.Color(hex));
+        c.drawCircle((x / W) * MAP_W, (y / H) * mapH, r, paint);
+        if (ring) {
+          const st = Skia.Paint();
+          st.setStyle(PaintStyle.Stroke);
+          st.setStrokeWidth(1.2);
+          st.setColor(Skia.Color(ring));
+          c.drawCircle((x / W) * MAP_W, (y / H) * mapH, r + 1, st);
+        }
+      };
+      for (const f of world.fragments) if (!f.taken) dot(f.x, f.y, 3.5, '#f472b6', '#ffffff');
+      for (const b of world.beacons) if (!b.lit) dot(b.x, b.y - 30, 3.5, b.color === 1 ? '#3b82f6' : b.color === 2 ? '#f97316' : '#22c55e', '#ffffff');
+      if (world.upgrades.treasureMap) {
+        for (const ch of world.chests) if (!ch.opened) dot(ch.x, ch.y - 10, 2.5, '#f59e0b');
+        for (const pk of world.pickups) if (pk.kind === 'relic' && !pk.taken) dot(pk.x, pk.y, 2.5, '#fde047');
+      }
+      for (const t of world.trials) dot(t.x, t.y - 20, 2.5, t.done ? '#fde047' : '#a3e635');
+      for (const n of world.npcs) dot(n.x, n.y - 20, 2, n.kind === 'merchant' ? '#fb923c' : '#e2e8f0');
+      if (world.portal.open) dot(world.portal.x, world.portal.y - 60, 4, '#38bdf8', '#ffffff');
+      dot(world.player.x + 10, world.player.y + 14, 4, '#4ade80', '#ffffff');
+    });
+    // world se muta en sitio; el modal se recalcula al abrirse
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, world, world.exploredVersion, mapH]);
 
-  const fragsGot =
-    world.fragments.filter((f) => f.taken).length + world.beacons.filter((b) => b.lit).length;
+  if (!visible || !picture) return null;
+  const got = fragmentsCollected(world);
+  const explored = Math.round((world.explored.reduce((a, v) => a + (v > 0 ? 1 : 0), 0) / world.explored.length) * 100);
 
   return (
     <View style={styles.backdrop}>
       <View style={styles.card}>
         <View style={styles.header}>
-          <View>
-            <Text style={styles.title}>MAPA DE {world.name}</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.title}>MAPA • {world.name}</Text>
             <Text style={styles.sub}>
-              Objetivo: {fragsGot}/{world.fragmentsNeeded} • Reliquias: {world.relicsCollected}/{world.relicsTotal} •{' '}
-              {world.engineBackend === 'rust' ? '🦀 Rust Nativo' : '⚡ Expo Go'}
+              ★ {got}/{world.fragmentsNeeded} • Reliquias {world.relics}/{world.relicsTotal} • Secretos {world.secretsFound}/
+              {world.secrets.length} • Cofres {world.chestsOpened}/{world.chests.length} • Explorado {explored}%
             </Text>
           </View>
           <Pressable style={styles.closeBtn} onPress={onClose}>
             <Text style={styles.closeTxt}>✕</Text>
           </Pressable>
         </View>
-
         <View style={styles.body}>
-          {/* Mapa visual con santuarios interactivos */}
-          <View style={[styles.mapBox, { width: mapW, height: mapH }]}>
-            {world.shrines.map((s) => {
-              const sx = (s.x / (world.cols * REALM_TILE)) * mapW;
-              const sy = (s.y / (world.rows * REALM_TILE)) * mapH;
-              return (
-                <Pressable
-                  key={s.id}
-                  disabled={!s.active}
-                  onPress={() => onTeleport(s.id)}
-                  style={[
-                    styles.shrineDot,
-                    s.active ? styles.shrineActive : styles.shrineLocked,
-                    { left: sx - 8, top: sy - 8 },
-                  ]}
-                >
-                  <Text style={styles.shrineNum}>{s.id + 1}</Text>
-                </Pressable>
-              );
-            })}
-
-            {world.fragments
-              .filter((f) => !f.taken)
-              .map((f) => (
-                <View
-                  key={f.id}
-                  style={[
-                    styles.fragDot,
-                    {
-                      left: (f.x / (world.cols * REALM_TILE)) * mapW - 4,
-                      top: (f.y / (world.rows * REALM_TILE)) * mapH - 4,
-                    },
-                  ]}
-                />
-              ))}
-
-            {world.beacons
-              .filter((b) => !b.lit)
-              .map((b) => (
-                <View
-                  key={b.id}
-                  style={[
-                    styles.fragDot,
-                    {
-                      backgroundColor: b.color === 1 ? '#3b82f6' : b.color === 2 ? '#f97316' : '#22c55e',
-                      left: (b.x / (world.cols * REALM_TILE)) * mapW - 4,
-                      top: (b.y / (world.rows * REALM_TILE)) * mapH - 4,
-                    },
-                  ]}
-                />
-              ))}
-
-            <View style={[styles.playerDot, { left: pxPctX - 5, top: pxPctY - 5 }]} />
+          <View style={[styles.mapBox, { width: MAP_W, height: mapH }]}>
+            <Canvas style={{ width: MAP_W, height: mapH }}>
+              <Picture picture={picture} />
+            </Canvas>
+            {world.shrines.map((s) => (
+              <Pressable
+                key={s.id}
+                disabled={!s.active}
+                onPress={() => onTeleport(s.id)}
+                hitSlop={8}
+                style={[
+                  styles.shrineDot,
+                  s.active ? styles.shrineActive : styles.shrineLocked,
+                  { left: (s.x / W) * MAP_W - 8, top: (s.y / H) * mapH - 14 },
+                ]}
+              >
+                <Text style={styles.shrineNum}>{s.id + 1}</Text>
+              </Pressable>
+            ))}
           </View>
-
-          {/* Lista rápida de santuarios para viajar con 1 toque */}
           <ScrollView style={styles.shrineList} showsVerticalScrollIndicator={false}>
-            <Text style={styles.listHeader}>VIAJE RÁPIDO A SANTUARIOS</Text>
+            <Text style={styles.listHeader}>VIAJE RÁPIDO</Text>
             {world.shrines.map((s) => (
               <Pressable
                 key={s.id}
@@ -102,13 +117,15 @@ export const WorldMapModal: React.FC<Props> = ({ visible, world, onTeleport, onC
                 onPress={() => onTeleport(s.id)}
                 style={[styles.shrineRow, s.active ? styles.shrineRowActive : styles.shrineRowDisabled]}
               >
-                <Text style={styles.shrineRowTitle}>
+                <Text style={styles.shrineRowTitle} numberOfLines={1}>
                   {s.active ? '✦ ' : '🔒 '}
                   {s.id + 1}. {s.name}
                 </Text>
-                <Text style={styles.shrineRowAction}>{s.active ? 'IR ▶' : 'SIN ACTIVAR'}</Text>
+                <Text style={styles.shrineRowAction}>{s.active ? 'IR ▶' : '—'}</Text>
               </Pressable>
             ))}
+            <Text style={styles.legend}>● rosa: fragmento • ● color: faro • ● verde: tú • ● lima: desafío</Text>
+            {world.upgrades.treasureMap && <Text style={styles.legend}>● ámbar: cofre • ● oro: reliquia</Text>}
           </ScrollView>
         </View>
       </View>
@@ -119,28 +136,23 @@ export const WorldMapModal: React.FC<Props> = ({ visible, world, onTeleport, onC
 const styles = StyleSheet.create({
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(2, 6, 23, 0.82)',
+    backgroundColor: 'rgba(2, 6, 23, 0.86)',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 16,
+    padding: 12,
   },
   card: {
-    width: '94%',
-    maxWidth: 680,
+    width: '96%',
+    maxWidth: 760,
     backgroundColor: '#0f172a',
     borderRadius: 16,
     borderWidth: 2,
     borderColor: '#38bdf8',
-    padding: 14,
+    padding: 12,
   },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  title: { color: '#f8fafc', fontSize: 16, fontWeight: '900' },
-  sub: { color: '#94a3b8', fontSize: 11, marginTop: 2 },
+  header: { flexDirection: 'row', alignItems: 'center', marginBottom: 8, gap: 8 },
+  title: { color: '#f8fafc', fontSize: 15, fontWeight: '900' },
+  sub: { color: '#94a3b8', fontSize: 10, marginTop: 2 },
   closeBtn: {
     width: 32,
     height: 32,
@@ -150,13 +162,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   closeTxt: { color: '#f8fafc', fontSize: 15, fontWeight: '900' },
-  body: { flexDirection: 'row', gap: 14, alignItems: 'center' },
+  body: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   mapBox: {
     backgroundColor: '#020617',
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: 1.5,
     borderColor: '#334155',
-    position: 'relative',
     overflow: 'hidden',
   },
   shrineDot: {
@@ -170,37 +181,20 @@ const styles = StyleSheet.create({
   shrineActive: { backgroundColor: '#eab308', borderWidth: 1.5, borderColor: '#fef9c3' },
   shrineLocked: { backgroundColor: '#334155', borderWidth: 1, borderColor: '#64748b' },
   shrineNum: { color: '#020617', fontSize: 9, fontWeight: '900' },
-  fragDot: {
-    position: 'absolute',
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#f472b6',
-    borderWidth: 1,
-    borderColor: '#ffffff',
-  },
-  playerDot: {
-    position: 'absolute',
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: '#4ade80',
-    borderWidth: 1.5,
-    borderColor: '#ffffff',
-  },
-  shrineList: { flex: 1, maxHeight: 180 },
+  shrineList: { flex: 1, maxHeight: 220 },
   listHeader: { color: '#38bdf8', fontSize: 10, fontWeight: '900', marginBottom: 6, letterSpacing: 1 },
   shrineRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
     borderRadius: 8,
-    marginBottom: 5,
+    marginBottom: 4,
   },
   shrineRowActive: { backgroundColor: '#1e293b', borderWidth: 1, borderColor: '#eab308' },
   shrineRowDisabled: { backgroundColor: '#090f1d', opacity: 0.55 },
-  shrineRowTitle: { color: '#f8fafc', fontSize: 11, fontWeight: '800' },
-  shrineRowAction: { color: '#fde047', fontSize: 10, fontWeight: '900' },
+  shrineRowTitle: { color: '#f8fafc', fontSize: 10, fontWeight: '800', flex: 1 },
+  shrineRowAction: { color: '#fde047', fontSize: 10, fontWeight: '900', marginLeft: 6 },
+  legend: { color: '#64748b', fontSize: 9, marginTop: 6 },
 });

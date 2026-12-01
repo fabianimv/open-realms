@@ -1,234 +1,215 @@
+// ============================================================================
+// Audio: efectos chiptune pre-sintetizados y música por zona.
+// La música se sintetiza la primera vez (en segundo plano, una pista a la vez)
+// y queda en caché como WAV, así los siguientes arranques son instantáneos.
+// ============================================================================
+
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import { Directory, File, Paths } from 'expo-file-system';
-import type { BgmTrackId, SfxId } from '../game/types';
-import { synthesizeBgmWav, synthesizeSfxWav } from './wavSynth';
+import { ALL_BGM, ALL_SFX, type BgmTrackId, type SfxId } from '../game/types';
+import { encodeWav, renderSong } from './chiptune';
+import { getSong } from './songs';
+import { synthesizeSfxWav } from './wavSynth';
 
-const ALL_SFX: SfxId[] = [
-  'jump',
-  'jump_big',
-  'spin_jump',
-  'skid',
-  'coin',
-  'dragon_coin',
-  'bump',
-  'break_block',
-  'stomp',
-  'kick',
-  'powerup_spawn',
-  'powerup_collect',
-  'feather_get',
-  'cape_spin',
-  'yoshi_mount',
-  'yoshi_tongue',
-  'yoshi_swallow',
-  'yoshi_spit',
-  'one_up',
-  'fireball',
-  'power_down',
-  'checkpoint',
-  'spring',
-  'boss_hit',
-  'boss_roar',
-  'bridge_collapse',
-  'stage_clear',
-  'die',
-  'gameover',
-  'wind_gust',
-  'icicle_crack',
-  'crumble',
-  'key_get',
-  'vault_open',
-  'treasure',
-  'portal',
-  'wrench_throw',
-  'wrench_catch',
-  'wall_jump',
-  'slide',
-  'gem',
-  'clock',
-  'chase_growl',
-  'lava_rise',
-  'goal_locked',
-  'pipe_warp',
-  'gravity_flip',
-  'switch_toggle',
-  'arena_wave',
-];
+const CACHE_DIR = 'reinos_audio_v6';
 
-const ALL_BGM: BgmTrackId[] = [
-  'overworld',
-  'underground',
-  'athletic',
-  'fortress',
-  'starman',
-  'smw_overworld',
-  'smw_athletic',
-  'exp_overworld',
-  'exp_cave',
-  'dim_theme',
-  'dim_core',
-];
-
-// Rapid-fire sound effects use a small round-robin player pool to prevent cutoffs
+// Efectos frecuentes usan varios reproductores en ronda para no cortarse
 const POOL_SIZES: Partial<Record<SfxId, number>> = {
-  coin: 3,
-  dragon_coin: 2,
+  coin: 4,
   jump: 2,
-  jump_big: 2,
-  spin_jump: 2,
-  cape_spin: 2,
-  yoshi_tongue: 2,
   stomp: 2,
-  bump: 2,
-  break_block: 2,
-  fireball: 2,
   kick: 2,
-  wrench_throw: 2,
-  wrench_catch: 2,
-  wall_jump: 2,
+  drill: 3,
+  paint: 3,
+  splat: 2,
+  ring: 2,
+  talk: 2,
+  land: 2,
   gem: 2,
-  clock: 2,
-  pipe_warp: 2,
-  gravity_flip: 2,
+  break_block: 2,
+  bump: 2,
+  spring: 2,
+  bounce: 2,
+  boss_shot: 2,
   switch_toggle: 2,
-  arena_wave: 2,
+};
+
+const SFX_VOLUME: Partial<Record<SfxId, number>> = {
+  drill: 0.45,
+  land: 0.5,
+  talk: 0.55,
+  splat: 0.5,
+  paint: 0.55,
+  coin: 0.6,
 };
 
 class RetroSoundManager {
   private initialized = false;
   private initPromise: Promise<void> | null = null;
+  private dir: Directory | null = null;
   private sfxPools = new Map<SfxId, { players: AudioPlayer[]; cursor: number }>();
   private bgmPlayers = new Map<BgmTrackId, AudioPlayer>();
+  private pending: BgmTrackId[] = [];
+  private synthBusy = false;
   private currentBgm: BgmTrackId | null = null;
   private soundEnabled = true;
   private musicEnabled = true;
   private paused = false;
+  private lastSfxAt = new Map<SfxId, number>();
 
   async init(): Promise<void> {
     if (this.initialized) return;
     if (this.initPromise) return this.initPromise;
-
     this.initPromise = (async () => {
       try {
-        await setAudioModeAsync({
-          playsInSilentMode: true,
-          interruptionMode: 'mixWithOthers',
-        });
-
-        const cacheDir = new Directory(Paths.cache, 'super_plomero_audio_v4');
-        if (!cacheDir.exists) {
-          cacheDir.create({ idempotent: true });
-        }
+        await setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'mixWithOthers' });
+        const dir = new Directory(Paths.cache, CACHE_DIR);
+        if (!dir.exists) dir.create({ idempotent: true });
+        this.dir = dir;
 
         for (const id of ALL_SFX) {
-          const wavFile = new File(cacheDir, `sfx_${id}.wav`);
-          if (!wavFile.exists) {
-            wavFile.create({ overwrite: true });
-            wavFile.write(synthesizeSfxWav(id));
+          const f = new File(dir, `sfx_${id}.wav`);
+          if (!f.exists) {
+            f.create({ overwrite: true });
+            f.write(synthesizeSfxWav(id));
           }
-          const poolCount = POOL_SIZES[id] ?? 1;
+          const n = POOL_SIZES[id] ?? 1;
           const players: AudioPlayer[] = [];
-          for (let i = 0; i < poolCount; i++) {
-            const p = createAudioPlayer(
-              { uri: wavFile.uri },
-              { keepAudioSessionActive: true, updateInterval: 1000 }
-            );
-            p.volume = 0.72;
+          for (let i = 0; i < n; i++) {
+            const p = createAudioPlayer({ uri: f.uri }, { keepAudioSessionActive: true, updateInterval: 1000 });
+            p.volume = SFX_VOLUME[id] ?? 0.72;
             players.push(p);
           }
           this.sfxPools.set(id, { players, cursor: 0 });
         }
 
+        // Música ya cacheada: lista al instante. La que falta se sintetiza en cola.
         for (const track of ALL_BGM) {
-          const bgmFile = new File(cacheDir, `bgm_${track}.wav`);
-          if (!bgmFile.exists) {
-            bgmFile.create({ overwrite: true });
-            bgmFile.write(synthesizeBgmWav(track));
-          }
-          const p = createAudioPlayer(
-            { uri: bgmFile.uri },
-            { keepAudioSessionActive: true, updateInterval: 1000 }
-          );
-          p.loop = true;
-          p.volume = 0.42;
-          this.bgmPlayers.set(track, p);
+          const f = new File(dir, `bgm_${track}.wav`);
+          if (f.exists) this.attachBgm(track, f);
+          else this.pending.push(track);
         }
-
         this.initialized = true;
+        if (this.currentBgm) this.prioritize(this.currentBgm);
+        this.pumpSynth();
       } catch {
-        // Gracefully ignore audio init errors on unsupported simulators/environments
+        // Simuladores sin audio: el juego sigue en silencio
       }
     })();
-
     return this.initPromise;
+  }
+
+  private attachBgm(track: BgmTrackId, f: File): void {
+    const p = createAudioPlayer({ uri: f.uri }, { keepAudioSessionActive: true, updateInterval: 1000 });
+    p.loop = true;
+    p.volume = track === 'boss' ? 0.5 : 0.42;
+    this.bgmPlayers.set(track, p);
+  }
+
+  private prioritize(track: BgmTrackId): void {
+    const i = this.pending.indexOf(track);
+    if (i > 0) {
+      this.pending.splice(i, 1);
+      this.pending.unshift(track);
+    }
+  }
+
+  /** Sintetiza la siguiente pista pendiente sin bloquear varios frames seguidos. */
+  private pumpSynth(): void {
+    if (this.synthBusy || this.pending.length === 0 || !this.dir) return;
+    this.synthBusy = true;
+    setTimeout(() => {
+      const track = this.pending.shift();
+      try {
+        if (track && this.dir) {
+          const f = new File(this.dir, `bgm_${track}.wav`);
+          f.create({ overwrite: true });
+          f.write(encodeWav(renderSong(getSong(track))));
+          this.attachBgm(track, f);
+          if (this.currentBgm === track && !this.paused && this.musicEnabled) this.startBgm(track);
+        }
+      } catch {
+        // Si falla una pista seguimos con las demás
+      }
+      this.synthBusy = false;
+      setTimeout(() => this.pumpSynth(), 350);
+    }, 60);
   }
 
   setPreferences(soundEnabled: boolean, musicEnabled: boolean): void {
     this.soundEnabled = soundEnabled;
     this.musicEnabled = musicEnabled;
-    if (!musicEnabled) {
-      this.stopAllBgmPlayers();
-    } else if (this.currentBgm && !this.paused) {
-      this.playBgm(this.currentBgm);
-    }
+    if (!musicEnabled) this.stopAll();
+    else if (this.currentBgm && !this.paused) this.startBgm(this.currentBgm);
   }
 
   playSfx(id: SfxId): void {
     if (!this.soundEnabled || !this.initialized) return;
+    // Evita amontonar el mismo efecto en el mismo instante
+    const now = Date.now();
+    if (now - (this.lastSfxAt.get(id) ?? 0) < 35) return;
+    this.lastSfxAt.set(id, now);
     const pool = this.sfxPools.get(id);
     if (!pool || pool.players.length === 0) return;
-
     const player = pool.players[pool.cursor];
     pool.cursor = (pool.cursor + 1) % pool.players.length;
-
     try {
-      void player.seekTo(0).then(() => {
-        player.play();
-      });
+      void player.seekTo(0).then(() => player.play());
     } catch {
-      // Ignore transient playback race
+      // Ignorar carreras transitorias
     }
   }
 
   playBgm(track: BgmTrackId | null): void {
+    if (track === this.currentBgm) {
+      const p = track ? this.bgmPlayers.get(track) : null;
+      if (!p || p.playing || this.paused || !this.musicEnabled) return;
+    }
     this.currentBgm = track;
-    this.stopAllBgmPlayers();
-    if (!track || !this.musicEnabled || !this.initialized || this.paused) return;
+    this.stopAll();
+    if (!track) return;
+    if (!this.bgmPlayers.has(track)) {
+      this.prioritize(track);
+      this.pumpSynth();
+      return;
+    }
+    if (this.musicEnabled && !this.paused) this.startBgm(track);
+  }
 
-    const player = this.bgmPlayers.get(track);
-    if (!player) return;
+  private startBgm(track: BgmTrackId): void {
+    const p = this.bgmPlayers.get(track);
+    if (!p) return;
+    this.stopAll();
     try {
-      void player.seekTo(0).then(() => {
-        player.loop = true;
-        player.play();
+      void p.seekTo(0).then(() => {
+        if (this.currentBgm !== track) return;
+        p.loop = true;
+        p.play();
       });
     } catch {
-      // Ignore transient playback race
+      // Ignorar
     }
   }
 
   setPaused(paused: boolean): void {
     this.paused = paused;
-    if (!this.initialized || !this.currentBgm) return;
-    const player = this.bgmPlayers.get(this.currentBgm);
-    if (!player) return;
+    if (!this.currentBgm) return;
+    const p = this.bgmPlayers.get(this.currentBgm);
+    if (!p) return;
     try {
-      if (paused) {
-        player.pause();
-      } else if (this.musicEnabled) {
-        player.play();
-      }
+      if (paused) p.pause();
+      else if (this.musicEnabled) p.play();
     } catch {
-      // Ignore
+      // Ignorar
     }
   }
 
-  private stopAllBgmPlayers(): void {
+  private stopAll(): void {
     for (const p of this.bgmPlayers.values()) {
       try {
         if (p.playing) p.pause();
       } catch {
-        // Ignore
+        // Ignorar
       }
     }
   }

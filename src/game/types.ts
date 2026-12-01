@@ -1,5 +1,5 @@
 // ============================================================================
-// REINOS ABIERTOS 2.0 (Rust Edition) - Tipos Compartidos
+// REINOS ABIERTOS 3.0 — Tipos compartidos (vista del mundo que simula Rust)
 // ============================================================================
 
 export type RealmId = 'roots' | 'ink' | 'magnet';
@@ -11,91 +11,87 @@ export const EXPLORE_CELL = 4;
 export interface InputState {
   left: boolean;
   right: boolean;
-  up: boolean;
+  up: boolean; // ▲: trepar / conversar / comprar / apuntar
   down: boolean;
   jump: boolean; // A: Saltar / Nadar / Planear / Doble Salto
-  run: boolean;  // B: Correr / Dash Táctico (tap)
-  fire: boolean; // X: Herramienta (Taladro / Pintar / Pulso)
-  spin: boolean; // Y: Secundaria (Semilla / Color / Polo) — mantener: volver al santuario
+  run: boolean; // B: Correr / Dash
+  fire: boolean; // X: Herramienta (Taladro / Tinta / Pulso)
+  spin: boolean; // Y: Semilla / Color / Polo — mantener: volver al santuario
 }
 
 export type BgmTrackId =
-  | 'overworld'
-  | 'underground'
-  | 'athletic'
-  | 'fortress'
-  | 'starman'
-  | 'smw_overworld'
-  | 'smw_athletic'
-  | 'exp_overworld'
-  | 'exp_cave'
-  | 'dim_theme'
-  | 'dim_core';
+  | 'title'
+  | 'roots_day'
+  | 'roots_night'
+  | 'caves'
+  | 'ink'
+  | 'sky'
+  | 'magnet'
+  | 'abyss'
+  | 'boss';
 
-export type SfxId =
-  | 'jump'
-  | 'jump_big'
-  | 'spin_jump'
-  | 'skid'
-  | 'coin'
-  | 'dragon_coin'
-  | 'bump'
-  | 'break_block'
-  | 'stomp'
-  | 'kick'
-  | 'powerup_spawn'
-  | 'powerup_collect'
-  | 'feather_get'
-  | 'cape_spin'
-  | 'yoshi_mount'
-  | 'yoshi_tongue'
-  | 'yoshi_swallow'
-  | 'yoshi_spit'
-  | 'one_up'
-  | 'fireball'
-  | 'power_down'
-  | 'checkpoint'
-  | 'spring'
-  | 'boss_hit'
-  | 'boss_roar'
-  | 'bridge_collapse'
-  | 'stage_clear'
-  | 'die'
-  | 'gameover'
-  | 'wind_gust'
-  | 'icicle_crack'
-  | 'crumble'
-  | 'key_get'
-  | 'vault_open'
-  | 'treasure'
-  | 'portal'
-  | 'wrench_throw'
-  | 'wrench_catch'
-  | 'wall_jump'
-  | 'slide'
-  | 'gem'
-  | 'clock'
-  | 'chase_growl'
-  | 'lava_rise'
-  | 'goal_locked'
-  | 'pipe_warp'
-  | 'gravity_flip'
-  | 'switch_toggle'
-  | 'arena_wave';
+export const ALL_BGM: BgmTrackId[] = ['title', 'roots_day', 'roots_night', 'caves', 'ink', 'sky', 'magnet', 'abyss', 'boss'];
 
-export type HapticKind =
-  | 'tick'
-  | 'light'
-  | 'medium'
-  | 'heavy'
-  | 'rigid'
-  | 'success'
-  | 'warning'
-  | 'error';
+export const ALL_SFX = [
+  'arena_wave',
+  'boss_defeat',
+  'boss_hit',
+  'boss_roar',
+  'boss_shot',
+  'bounce',
+  'break_block',
+  'bump',
+  'buy',
+  'cape_spin',
+  'chase_growl',
+  'checkpoint',
+  'chest',
+  'clock',
+  'coin',
+  'combo',
+  'crumble',
+  'die',
+  'drill',
+  'fragment',
+  'gem',
+  'goal_locked',
+  'gravity_flip',
+  'grow',
+  'heart',
+  'jump',
+  'kick',
+  'land',
+  'magnet_launch',
+  'menu_select',
+  'one_up',
+  'paint',
+  'portal',
+  'power_down',
+  'powerup',
+  'powerup_collect',
+  'ring',
+  'secret',
+  'slam',
+  'spin_jump',
+  'splash',
+  'splat',
+  'spring',
+  'stage_clear',
+  'stomp',
+  'swim',
+  'switch_toggle',
+  'talk',
+  'treasure',
+  'vault_open',
+  'wall_jump',
+  'wrench_throw',
+] as const;
+export type SfxId = (typeof ALL_SFX)[number];
+
+export type HapticKind = 'tick' | 'light' | 'medium' | 'heavy' | 'rigid' | 'success' | 'warning' | 'error';
 
 export type GameEvent =
   | { type: 'sfx'; id: SfxId }
-  | { type: 'bgm'; track: BgmTrackId | null }
   | { type: 'haptic'; kind: HapticKind }
   | {
       type: 'realm_cleared';
@@ -105,6 +101,8 @@ export type GameEvent =
       relics: number;
       exploredPct: number;
       timeFrames: number;
+      secrets: number;
+      chests: number;
     };
 
 export const T = {
@@ -128,72 +126,83 @@ export const T = {
   CORAL: 17,
   INK_SEA: 18,
   ROOT: 19,
+  MUSHROOM: 20,
+  CRACKED: 21,
+  LEAVES: 22,
+  SAND: 23,
+  BRICK: 24,
+  GLASS: 25,
+  PIPE: 26,
+  KELP: 27,
 } as const;
-export type TileCode = (typeof T)[keyof typeof T];
+export const TILE_COUNT = 28;
 
-export const PAINT = {
-  NONE: 0,
-  BLUE: 1,
-  ORANGE: 2,
-  GREEN: 3,
-} as const;
+export function isSolidTile(t: number): boolean {
+  return !(
+    t === T.AIR ||
+    t === T.VINE ||
+    t === T.WATER ||
+    t === T.KELP ||
+    t === T.CLOUD ||
+    t === T.PLANK ||
+    t === T.NIGHT_PLAT ||
+    t === T.SPIKES ||
+    t === T.INK_SEA ||
+    t === T.LEAVES
+  );
+}
+
+export const PAINT = { NONE: 0, BLUE: 1, ORANGE: 2, GREEN: 3 } as const;
 export type PaintColor = 1 | 2 | 3;
 
-export type RealmEnemyKind =
+/** Colores de efectos (mismo orden que `fxc` en Rust). */
+export const FX_COLORS = [
+  '#ffffff',
+  '#fde047',
+  '#facc15',
+  '#f87171',
+  '#60a5fa',
+  '#38bdf8',
+  '#4ade80',
+  '#f97316',
+  '#a16207',
+  '#8b5a2b',
+  '#9ca3af',
+  '#c084fc',
+  '#f472b6',
+  '#67e8f9',
+  '#3b82f6',
+  '#22c55e',
+  '#fef9c3',
+  '#bbf7d0',
+  '#e0f2fe',
+  '#e879f9',
+];
+
+export const FX_KIND = { BURST: 0, SPARKLE: 1, DUST: 2, SPLASH: 3, RING: 4, DEBRIS: 5 } as const;
+
+export type EnemyKind =
   | 'mole'
   | 'shade'
   | 'gull'
   | 'eraser'
   | 'jelly'
   | 'crab'
-  | 'drone';
+  | 'drone'
+  | 'bat'
+  | 'beetle'
+  | 'puffer'
+  | 'inkling';
 
-export interface RealmEnemy {
-  id: number;
-  kind: RealmEnemyKind;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  vx: number;
-  vy: number;
-  hp: number;
-  alive: boolean;
-  dir: number;
-  homeX: number;
-  homeY: number;
-  tick: number;
-  hurtTimer: number;
-  nightOnly?: boolean;
-}
+export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan';
 
-export type RealmGuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan';
-
-export interface RealmGuardian {
-  kind: RealmGuardianKind;
-  name: string;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  vx: number;
-  vy: number;
-  hp: number;
-  maxHp: number;
-  active: boolean;
-  defeated: boolean;
-  phase: 1 | 2;
-  stateTimer: number;
-  hurtTimer: number;
-  polarity: 1 | -1; // para Leviatán
-  neededColor: PaintColor; // para Kraken Cromático
-}
-
-export type RealmPickupKind =
+export type PickupKind =
   | 'orb'
+  | 'big_orb'
   | 'heart'
   | 'seed'
   | 'relic'
+  | 'heart_container'
   | 'up_double_jump'
   | 'up_diamond_drill'
   | 'up_paint_orange'
@@ -201,26 +210,120 @@ export type RealmPickupKind =
   | 'up_oxygen'
   | 'up_magnet_boots';
 
-export interface RealmPickup {
-  id: number;
-  kind: RealmPickupKind;
+export type NpcKind = 'elder' | 'kid' | 'merchant' | 'sailor' | 'robot' | 'sage';
+
+export type DecorKind =
+  | 'house_a'
+  | 'house_b'
+  | 'lamp'
+  | 'sign'
+  | 'fence'
+  | 'crate'
+  | 'barrel'
+  | 'bush'
+  | 'big_tree'
+  | 'crane'
+  | 'chimney'
+  | 'lighthouse'
+  | 'mast'
+  | 'statue'
+  | 'rock'
+  | 'flowers'
+  | 'tent'
+  | 'pillar'
+  | 'anchor'
+  | 'antenna';
+
+export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock';
+
+export interface PlayerView {
   x: number;
   y: number;
-  taken: boolean;
-  respawn: number;
-  respawnTimer: number;
+  w: number;
+  h: number;
+  vx: number;
+  vy: number;
+  facing: number;
+  onGround: boolean;
+  hp: number;
+  maxHp: number;
+  invuln: number;
+  climbing: boolean;
+  swimming: boolean;
+  gliding: boolean;
+  stuck: 'none' | 'wall_left' | 'wall_right' | 'ceiling';
+  oxygen: number;
+  maxOxygen: number;
+  polarity: number;
+  paintColor: PaintColor;
+  seeds: number;
+  maxSeeds: number;
+  drilling: number;
+  shooting: number;
+  dashTimer: number;
+  dashCooldown: number;
+  slamming: boolean;
+  anim: number;
+  landTimer: number;
+  deathTimer: number;
+}
+
+export interface UpgradesView {
+  doubleJump: boolean;
+  diamondDrill: boolean;
+  paintOrange: boolean;
+  paintGreen: boolean;
+  oxygenTank: boolean;
+  magnetBoots: boolean;
+  treasureMap: boolean;
+  orbMagnet: boolean;
+  dashTurbo: boolean;
+  rapidInk: boolean;
+  pulseAmp: boolean;
+}
+
+export interface GuardianView {
+  kind: GuardianKind;
+  name: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  hp: number;
+  maxHp: number;
+  active: boolean;
+  defeated: boolean;
+  phase: number;
+  state: number;
+  hurtTimer: number;
+  polarity: number;
+  neededColor: PaintColor;
+  onGround: boolean;
+}
+
+export interface EnemyView {
+  idx: number;
+  kind: EnemyKind;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  dir: number;
+  hurt: number;
+  state: number;
+  tick: number;
+}
+
+export interface PickupView {
+  id: number;
+  kind: PickupKind;
+  x: number;
+  y: number;
   bob: number;
-}
-
-export interface RealmFragment {
-  id: number;
-  x: number;
-  y: number;
   taken: boolean;
-  hint: string;
 }
 
-export interface RealmShrine {
+export interface ShrineView {
   id: number;
   x: number;
   y: number;
@@ -228,7 +331,15 @@ export interface RealmShrine {
   name: string;
 }
 
-export interface RealmBeacon {
+export interface FragmentView {
+  id: number;
+  x: number;
+  y: number;
+  hint: string;
+  taken: boolean;
+}
+
+export interface BeaconView {
   id: number;
   x: number;
   y: number;
@@ -236,36 +347,75 @@ export interface RealmBeacon {
   lit: boolean;
 }
 
-export interface RealmZone {
+export interface ZoneView {
   x: number;
   y: number;
   w: number;
   h: number;
   kind: 'updraft' | 'bubbles';
-  force: number;
 }
 
-export interface RealmSunflower {
-  id: number;
+export interface ChestView {
+  x: number;
+  y: number;
+  hidden: boolean;
+  heart: boolean;
+  opened: boolean;
+}
+
+export interface ShopItemView {
+  kind: string;
+  label: string;
+  price: number;
+}
+
+export interface NpcView {
+  kind: NpcKind;
+  name: string;
+  x: number;
+  y: number;
+  lines: string[];
+  shop: ShopItemView[];
+  line: number;
+  soldMask: number;
+}
+
+export interface TrialView {
+  name: string;
+  x: number;
+  y: number;
+  time: number;
+  rings: Array<[number, number]>;
+  done: boolean;
+}
+
+export interface SecretView {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  found: boolean;
+}
+
+export interface DecorView {
+  kind: DecorKind;
   x: number;
   y: number;
 }
 
-export type RealmProjectileKind = 'paint' | 'pulse' | 'spark' | 'shockwave' | 'boss_orb';
-
-export interface RealmProjectile {
+export interface ProjectileView {
   id: number;
-  kind: RealmProjectileKind;
+  kind: ProjectileKind;
   x: number;
   y: number;
-  vx: number;
-  vy: number;
-  color: PaintColor;
+  color: number;
   life: number;
-  owner: 'player' | 'enemy';
+  maxLife: number;
+  radius: number;
+  vx: number;
 }
 
-export interface RealmParticle {
+export interface Particle {
   x: number;
   y: number;
   vx: number;
@@ -275,9 +425,10 @@ export interface RealmParticle {
   color: string;
   size: number;
   gravity: number;
+  shape: 0 | 1 | 2; // 0 cuadrado, 1 destello, 2 anillo
 }
 
-export interface RealmFloatText {
+export interface FloatText {
   x: number;
   y: number;
   text: string;
@@ -285,112 +436,69 @@ export interface RealmFloatText {
   life: number;
 }
 
-export interface RealmUpgrades {
-  doubleJump: boolean;
-  diamondDrill: boolean;
-  paintOrange: boolean;
-  paintGreen: boolean;
-  oxygenTank: boolean;
-  magnetBoots: boolean;
-}
-
-export interface RealmPlayer {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  vx: number;
-  vy: number;
-  facing: number;
-  onGround: boolean;
-  coyote: number;
-  jumpBuffer: number;
-  airJumps: number;
-  jumpRising: boolean;
-  hp: number;
-  maxHp: number;
-  invuln: number;
-  climbing: boolean;
-  swimming: boolean;
-  gliding: boolean;
-  stuck: 'none' | 'wall_left' | 'wall_right' | 'ceiling';
-  magnetCling: boolean;
-  oxygen: number;
-  maxOxygen: number;
-  polarity: 1 | -1;
-  polarityCooldown: number;
-  paintColor: PaintColor;
-  seeds: number;
-  toolCooldown: number;
-  drilling: number;
-  dashTimer: number;
-  dashCooldown: number;
-  slamming: boolean;
-  anim: number;
-  lastSafeX: number;
-  lastSafeY: number;
-  deathTimer: number;
-}
-
-export interface RealmWorld {
+export interface RealmView {
   realm: RealmId;
   levelIndex: number;
   name: string;
   code: string;
-  tileSize: number;
   cols: number;
   rows: number;
   tiles: Uint8Array;
   paint: Uint8Array;
-  damage: Map<number, number>;
+  surface: Int16Array;
+  waterRow: number;
+  dayLength: number;
+  hasDayNight: boolean;
   explored: Uint8Array;
   exploredCols: number;
   exploredRows: number;
   exploredVersion: number;
-  player: RealmPlayer;
-  upgrades: RealmUpgrades;
-  enemies: RealmEnemy[];
-  guardian: RealmGuardian | null;
-  pickups: RealmPickup[];
-  fragments: RealmFragment[];
+  tileVersion: number;
+  shrines: ShrineView[];
+  fragments: FragmentView[];
+  beacons: BeaconView[];
+  zones: ZoneView[];
+  sunflowers: Array<{ x: number; y: number }>;
+  pickups: PickupView[];
+  chests: ChestView[];
+  npcs: NpcView[];
+  trials: TrialView[];
+  secrets: SecretView[];
+  decor: DecorView[];
+  portal: { x: number; y: number; open: boolean };
   fragmentsNeeded: number;
   relicsTotal: number;
-  relicsCollected: number;
-  shrines: RealmShrine[];
-  beacons: RealmBeacon[];
-  zones: RealmZone[];
-  sunflowers: RealmSunflower[];
-  projectiles: RealmProjectile[];
-  particles: RealmParticle[];
-  floatTexts: RealmFloatText[];
-  portal: { x: number; y: number; open: boolean };
-  respawnShrine: number;
-  orbs: number;
-  score: number;
+  guardianName: string;
+  frame: number;
   clock: number;
-  dayLength: number;
-  hasDayNight: boolean;
   isNight: boolean;
   cameraX: number;
   cameraY: number;
   shake: number;
-  frame: number;
-  hint: string;
-  hintTimer: number;
+  orbs: number;
+  score: number;
+  relics: number;
+  secretsFound: number;
+  chestsOpened: number;
+  respawnShrine: number;
   cleared: boolean;
   clearTimer: number;
   requestNext: boolean;
-  prevJump: boolean;
-  prevFire: boolean;
-  prevSpin: boolean;
-  prevUp: boolean;
-  prevRun: boolean;
-  nextId: number;
-  tileVersion: number;
-  deaths: number;
-  backdropRow: Int16Array | null;
   returnHold: number;
-  engineBackend: 'rust' | 'ts';
+  hint: string;
+  hintTimer: number;
+  music: BgmTrackId;
+  combo: number;
+  talk: number;
+  player: PlayerView;
+  upgrades: UpgradesView;
+  guardian: GuardianView | null;
+  enemies: EnemyView[];
+  projectiles: ProjectileView[];
+  activeTrial: { idx: number; timer: number; mask: number } | null;
+  particles: Particle[];
+  floatTexts: FloatText[];
+  engineBackend: 'native' | 'js';
 }
 
 export interface RealmMeta {
@@ -402,52 +510,40 @@ export interface RealmMeta {
   toolX: string;
   toolY: string;
   accent: string;
-  bgmDay: BgmTrackId;
-  bgmNight: BgmTrackId;
 }
-
-export const REALM_ORDER: RealmId[] = ['roots', 'ink', 'magnet'];
 
 export const REALM_METAS: RealmMeta[] = [
   {
     id: 'roots',
     code: 'R-1',
     name: 'RAÍCES HONDAS',
-    tagline: 'Excava cuevas con el taladro, planta enredaderas y vence al Topo Rey',
+    tagline: 'Aldea, árbol gigante, cuevas de cristal, laberinto y el Topo Rey',
     guardianName: 'TOPO REY TALADRO',
     toolX: 'TALADRO',
     toolY: 'SEMILLA',
     accent: '#65a30d',
-    bgmDay: 'exp_overworld',
-    bgmNight: 'exp_cave',
   },
   {
     id: 'ink',
     code: 'R-2',
     name: 'ARCHIPIÉLAGO TINTA',
-    tagline: 'Pinta el mundo (azul rebota, naranja acelera, verde trepa) vs Kraken',
+    tagline: 'Puerto, barco hundido, islas del cielo y el Kraken Cromático',
     guardianName: 'KRAKEN CROMÁTICO',
-    toolX: 'PINTAR',
+    toolX: 'TINTA',
     toolY: 'COLOR',
     accent: '#db2777',
-    bgmDay: 'smw_athletic',
-    bgmNight: 'smw_athletic',
   },
   {
     id: 'magnet',
     code: 'R-3',
     name: 'FOSA MAGNÉTICA',
-    tagline: 'Vuela entre imanes, bucea por la fosa abisal y derrota al Leviatán',
+    tagline: 'Muelles, fábrica, laboratorio hundido y el Núcleo Leviatán',
     guardianName: 'NÚCLEO LEVIATÁN',
     toolX: 'PULSO',
     toolY: 'POLO',
     accent: '#2563eb',
-    bgmDay: 'dim_core',
-    bgmNight: 'dim_core',
   },
 ];
-
-export const REALMS_TOTAL_LEVELS = REALM_METAS.length;
 
 export interface RealmRecord {
   cleared: boolean;
@@ -455,6 +551,7 @@ export interface RealmRecord {
   bestTimeFrames: number | null;
   bestExploredPct: number;
   bestRelics: number;
+  bestSecrets: number;
 }
 
 export interface SaveProgress {

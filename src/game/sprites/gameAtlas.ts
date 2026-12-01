@@ -1,0 +1,30 @@
+// ============================================================================
+// Atlas completo del juego: personajes, enemigos, jefes, aldeanos, objetos,
+// HUD, tiles y decoración. Se construye una sola vez al iniciar (~25 ms).
+// ============================================================================
+
+import { BOSSES, ENEMIES, HUD, NPCS, OBJECTS, PLAYER, TOOLS } from './art';
+import { AtlasBuilder, fromAscii, type AtlasData } from './atlas';
+import { buildDecorArt } from './decor';
+import { buildTileArt } from './tiles';
+
+let cached: AtlasData | null = null;
+
+export function buildGameAtlas(): AtlasData {
+  if (cached) return cached;
+  const b = new AtlasBuilder();
+  for (const [name, rows] of Object.entries(PLAYER)) b.addMirrored('p_' + name, fromAscii(rows));
+  for (const [name, rows] of Object.entries(TOOLS)) b.addMirrored('tool_' + name, fromAscii(rows));
+  for (const [name, rows] of Object.entries(ENEMIES)) b.addMirrored('e_' + name, fromAscii(rows));
+  for (const [name, rows] of Object.entries(BOSSES)) b.addMirrored('b_' + name, fromAscii(rows));
+  for (const [name, rows] of Object.entries(NPCS)) b.addMirrored('n_' + name, fromAscii(rows));
+  for (const [name, rows] of Object.entries(OBJECTS)) b.add('o_' + name, fromAscii(rows));
+  for (const [name, rows] of Object.entries(HUD)) b.add('h_' + name, fromAscii(rows));
+  for (const t of buildTileArt()) b.add(t.name, t.pc);
+  for (const d of buildDecorArt()) {
+    if (d.name.startsWith('leviathan')) b.add('b_' + d.name, d.pc);
+    else b.add(d.name, d.pc);
+  }
+  cached = b.build(512);
+  return cached;
+}
