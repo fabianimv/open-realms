@@ -71,10 +71,13 @@ import {
 import { PauseModal, StageStatusOverlay } from './ui/PauseModal';
 import { TitleScreen } from './ui/TitleScreen';
 import { WorldSelectModal } from './ui/WorldSelectModal';
-import { buildCityWorld } from './city/cityBuilder';
-import { stepCityWorld } from './city/cityPhysics';
+import {
+  createCitySession,
+  destroyCitySession,
+  stepCitySession,
+  type CitySession,
+} from './city/cityRustBridge';
 import { drawCityWorld } from './city/cityRenderer';
-import type { CityWorld } from './city/cityTypes';
 import { buildRealmWorld } from './realms/realmBuilder';
 import { solidAt, stepRealmWorld } from './realms/realmPhysics';
 import { drawRealmWorld } from './realms/realmRenderer';
@@ -210,13 +213,20 @@ export const GameView: React.FC = () => {
   });
 
   const worldRef = useRef<WorldState>(createAttractWorld('smw', DEFAULT_PROGRESS));
-  const cityWorldRef = useRef<CityWorld | null>(null);
+  const citySessionRef = useRef<CitySession | null>(null);
   const cityDrivingRef = useRef(false);
   const [cityDriving, setCityDriving] = useState(false);
   const realmWorldRef = useRef<RealmWorld | null>(null);
   const titleRealmRef = useRef<RealmWorld | null>(null);
   const realmAdvanceRef = useRef<() => void>(() => {});
   const [realmIdx, setRealmIdx] = useState(0);
+
+  useEffect(() => {
+    return () => {
+      destroyCitySession(citySessionRef.current);
+      citySessionRef.current = null;
+    };
+  }, []);
   const renderer = useMemo(() => new SkiaWorldRenderer(), []);
   const framePicture = useSharedValue(createPicture(() => {}));
 
@@ -375,9 +385,9 @@ export const GameView: React.FC = () => {
               rw.requestNext = false;
               realmAdvanceRef.current();
             }
-          } else if (partitionRef.current === 'city_chaos' && cityWorldRef.current) {
-            const events = stepCityWorld(
-              cityWorldRef.current,
+          } else if (partitionRef.current === 'city_chaos' && citySessionRef.current) {
+            const events = stepCitySession(
+              citySessionRef.current,
               inputRef.current,
               viewportWorldW,
               LOGICAL_HEIGHT
@@ -413,8 +423,8 @@ export const GameView: React.FC = () => {
           },
           { width, height }
         );
-      } else if (!inTitleRef.current && partitionRef.current === 'city_chaos' && cityWorldRef.current) {
-        const cw = cityWorldRef.current;
+      } else if (!inTitleRef.current && partitionRef.current === 'city_chaos' && citySessionRef.current) {
+        const cw = citySessionRef.current.world;
         framePicture.value = createPicture(
           (canvas) => {
             canvas.save();
@@ -601,7 +611,8 @@ export const GameView: React.FC = () => {
     const isCity = activePart === 'city_chaos';
     const isRealm = activePart === 'realms';
     if (isCity) {
-      cityWorldRef.current = buildCityWorld();
+      destroyCitySession(citySessionRef.current);
+      citySessionRef.current = createCitySession();
       cityDrivingRef.current = false;
       setCityDriving(false);
     }
@@ -677,7 +688,8 @@ export const GameView: React.FC = () => {
     const idx = worldRef.current.levelIndex;
     const activePart = partitionRef.current;
     if (activePart === 'city_chaos') {
-      cityWorldRef.current = buildCityWorld();
+      destroyCitySession(citySessionRef.current);
+      citySessionRef.current = createCitySession();
       cityDrivingRef.current = false;
       setCityDriving(false);
     }
