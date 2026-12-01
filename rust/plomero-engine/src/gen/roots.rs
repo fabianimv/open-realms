@@ -26,7 +26,13 @@ fn flatten(surf: &mut [i32], c0: usize, c1: usize, h: i32, margin: usize) {
 fn root_maze(g: &mut Gen, c0: i32, r0: i32, nx: i32, ny: i32) {
     const CW: i32 = 4; // ancho interior de celda
     const CH: i32 = 3; // alto interior de celda
-    g.rect(c0 - 1, r0 - 1, nx * (CW + 1) + 1, ny * (CH + 1) + 1, tile::STONE);
+    g.rect(
+        c0 - 1,
+        r0 - 1,
+        nx * (CW + 1) + 1,
+        ny * (CH + 1) + 1,
+        tile::STONE,
+    );
     for j in 0..ny {
         for i in 0..nx {
             g.rect(c0 + i * (CW + 1), r0 + j * (CH + 1), CW, CH, tile::AIR);
@@ -76,7 +82,8 @@ pub fn build() -> RealmWorld {
     g.w.has_day_night = true;
     g.w.day_length = 5400;
     g.w.clock = 300;
-    g.w.hint = "Aldea Raíz • X taladra, Y planta enredaderas, B Dash, ▲ habla con los aldeanos".to_string();
+    g.w.hint = "Aldea Raíz • X taladra, Y planta enredaderas, B Dash, ▲ habla con los aldeanos"
+        .to_string();
 
     // ------------------------------------------------------------------
     // 1. Relieve de superficie
@@ -84,7 +91,10 @@ pub fn build() -> RealmWorld {
     let mut surf = vec![40i32; COLS];
     for (c, s) in surf.iter_mut().enumerate() {
         let cf = c as f32;
-        let h = 40.0 + (cf * 0.045).sin() * 3.0 + (cf * 0.11).cos() * 1.6 + (cf * 0.017 + 1.0).sin() * 2.4;
+        let h = 40.0
+            + (cf * 0.045).sin() * 3.0
+            + (cf * 0.11).cos() * 1.6
+            + (cf * 0.017 + 1.0).sin() * 2.4;
         *s = (h.round() as i32).clamp(34, 46);
     }
     flatten(&mut surf, 38, 80, 38, 6); // Aldea Raíz
@@ -218,9 +228,18 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // 3. Cielo: plataformas de luciérnagas, islas y nubes
     // ------------------------------------------------------------------
-    for (i, (c, r)) in [(12, 34), (18, 32), (24, 29), (30, 27), (36, 24), (42, 22), (48, 19), (54, 17)]
-        .iter()
-        .enumerate()
+    for (i, (c, r)) in [
+        (12, 34),
+        (18, 32),
+        (24, 29),
+        (30, 27),
+        (36, 24),
+        (42, 22),
+        (48, 19),
+        (54, 17),
+    ]
+    .iter()
+    .enumerate()
     {
         g.rect(*c, *r, 4 + (i as i32 % 2), 1, tile::NIGHT_PLAT);
     }
@@ -345,7 +364,14 @@ pub fn build() -> RealmWorld {
     g.shrine(340, 27, "ACANTILADO ESTE", tile::GRASS);
     g.shrine(292, surf[292], "BOSQUE ESTE", tile::GRASS);
     g.portal_at_shrine(1);
-    g.guardian(GuardianKind::KingMole, "TOPO REY TALADRO", 176, 38, 56.0, 14);
+    g.guardian(
+        GuardianKind::KingMole,
+        "TOPO REY TALADRO",
+        176,
+        38,
+        56.0,
+        14,
+    );
 
     // ------------------------------------------------------------------
     // 6. Habitantes, tienda y desafíos
@@ -550,21 +576,54 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // 8. Enemigos
     // ------------------------------------------------------------------
-    for (c, dir) in [(20, 1.0), (90, -1.0), (112, 1.0), (158, -1.0), (196, 1.0), (262, -1.0), (306, 1.0)] {
+    for (c, dir) in [
+        (20, 1.0),
+        (90, -1.0),
+        (112, 1.0),
+        (158, -1.0),
+        (196, 1.0),
+        (262, -1.0),
+        (306, 1.0),
+    ] {
         g.enemy(EnemyKind::Mole, c, surf[c as usize], dir);
     }
     for (c, dir) in [(150, 1.0), (230, -1.0), (290, 1.0), (338, -1.0), (362, 1.0)] {
         g.enemy(EnemyKind::Beetle, c, surf[c as usize], dir);
     }
-    for (c, r) in [(30, 54), (196, 54), (245, 56), (342, 56), (140, 74), (160, 74)] {
+    for (c, r) in [
+        (30, 54),
+        (196, 54),
+        (245, 56),
+        (342, 56),
+        (140, 74),
+        (160, 74),
+    ] {
         g.walker(EnemyKind::Mole, c, r, -1.0);
     }
     g.walker(EnemyKind::Beetle, 92, 53, 1.0);
     g.walker(EnemyKind::Beetle, 210, 97, -1.0);
-    for (c, r) in [(66, 56), (108, 52), (152, 55), (200, 53), (286, 53), (130, 70), (150, 70), (230, 72), (206, 96)] {
+    for (c, r) in [
+        (66, 56),
+        (108, 52),
+        (152, 55),
+        (200, 53),
+        (286, 53),
+        (130, 70),
+        (150, 70),
+        (230, 72),
+        (206, 96),
+    ] {
         g.bat(c, r);
     }
-    for (c, r) in [(40, 26), (80, 22), (150, 20), (230, 22), (300, 18), (350, 16), (60, 12)] {
+    for (c, r) in [
+        (40, 26),
+        (80, 22),
+        (150, 20),
+        (230, 22),
+        (300, 18),
+        (350, 16),
+        (60, 12),
+    ] {
         g.enemy(EnemyKind::Shade, c, r, 1.0);
     }
 

@@ -350,7 +350,11 @@ impl Gen {
     /// Arco de orbes que sugiere un salto.
     pub fn orb_arc(&mut self, c0: i32, base_row: i32, count: i32, height: f32) {
         for i in 0..count {
-            let t = if count > 1 { i as f32 / (count - 1) as f32 } else { 0.5 };
+            let t = if count > 1 {
+                i as f32 / (count - 1) as f32
+            } else {
+                0.5
+            };
             let lift = (t * std::f32::consts::PI).sin() * height;
             let r = base_row - lift.round() as i32;
             let c = c0 + i;
@@ -432,12 +436,23 @@ impl Gen {
             line: 0,
             shop: shop
                 .iter()
-                .map(|&(kind, price)| ShopItem { kind, price, sold: false })
+                .map(|&(kind, price)| ShopItem {
+                    kind,
+                    price,
+                    sold: false,
+                })
                 .collect(),
         });
     }
 
-    pub fn trial(&mut self, name: &'static str, c: i32, foot_row: i32, rings: &[(i32, i32)], seconds: i32) {
+    pub fn trial(
+        &mut self,
+        name: &'static str,
+        c: i32,
+        foot_row: i32,
+        rings: &[(i32, i32)],
+        seconds: i32,
+    ) {
         let id = self.id();
         self.w.trials.push(Trial {
             id,
@@ -508,7 +523,15 @@ impl Gen {
         });
     }
 
-    pub fn guardian(&mut self, kind: GuardianKind, name: &'static str, c: i32, foot_row: i32, size: f32, hp: i32) {
+    pub fn guardian(
+        &mut self,
+        kind: GuardianKind,
+        name: &'static str,
+        c: i32,
+        foot_row: i32,
+        size: f32,
+        hp: i32,
+    ) {
         let x = tc(c) - size * 0.5;
         let y = foot_row as f32 * TS - size;
         self.w.guardian = Some(Guardian {

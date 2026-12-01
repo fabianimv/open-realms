@@ -116,7 +116,13 @@ impl RealmWorld {
 
     pub fn fx(&mut self, kind: u8, x: f32, y: f32, color: u8, n: u8) {
         if self.fx.len() < 48 {
-            self.fx.push(FxEvent { kind, x, y, color, n });
+            self.fx.push(FxEvent {
+                kind,
+                x,
+                y,
+                color,
+                n,
+            });
         }
     }
 
@@ -204,12 +210,19 @@ impl RealmWorld {
         let lost = (self.orbs / 10).min(15);
         if lost > 0 {
             self.orbs -= lost;
-            self.show_hint(&format!("Despiertas en el santuario • perdiste {} orbes", lost), 200);
+            self.show_hint(
+                &format!("Despiertas en el santuario • perdiste {} orbes", lost),
+                200,
+            );
         }
     }
 
     pub fn hurt_player(&mut self, events: &mut Vec<RealmEvent>, src_x: f32) {
-        if self.player.invuln > 0 || self.player.death_timer > 0 || self.player.dash_timer > 0 || self.cleared {
+        if self.player.invuln > 0
+            || self.player.death_timer > 0
+            || self.player.dash_timer > 0
+            || self.cleared
+        {
             return;
         }
         self.player.hp -= 1;
@@ -264,7 +277,8 @@ impl RealmWorld {
         if self.cleared {
             self.clear_timer += 1;
             if self.clear_timer % 10 == 0 {
-                let c = [fxc::PINK, fxc::SKY, fxc::YELLOW, fxc::GREEN][(self.clear_timer as usize / 10) % 4];
+                let c = [fxc::PINK, fxc::SKY, fxc::YELLOW, fxc::GREEN]
+                    [(self.clear_timer as usize / 10) % 4];
                 let sx = self.portal_x + ((self.clear_timer as f32) * 0.7).sin() * 90.0;
                 let sy = self.portal_y - 90.0 - ((self.clear_timer as f32) * 0.3).cos() * 30.0;
                 self.fx(fxk::BURST, sx, sy, c, 16);
@@ -291,7 +305,11 @@ impl RealmWorld {
                     },
                     240,
                 );
-                events.push(RealmEvent::Sfx(if night { "chase_growl" } else { "checkpoint" }));
+                events.push(RealmEvent::Sfx(if night {
+                    "chase_growl"
+                } else {
+                    "checkpoint"
+                }));
             }
         }
 
@@ -456,7 +474,10 @@ impl RealmWorld {
                 self.player.invuln = 0;
                 let px = self.pcx();
                 self.hurt_player(events, px);
-                self.show_hint("¡SIN AIRE! Busca columnas de burbujas o sal a la superficie", 140);
+                self.show_hint(
+                    "¡SIN AIRE! Busca columnas de burbujas o sal a la superficie",
+                    140,
+                );
             }
         } else {
             self.player.oxygen = (self.player.oxygen + 14).min(self.player.max_oxygen);
@@ -530,7 +551,11 @@ impl RealmWorld {
             if jump_pressed || release {
                 let prev = self.player.stuck;
                 self.player.stuck = StuckState::None;
-                self.player.vy = if prev == StuckState::Ceiling { 2.0 } else { -JUMP_V * 0.92 };
+                self.player.vy = if prev == StuckState::Ceiling {
+                    2.0
+                } else {
+                    -JUMP_V * 0.92
+                };
                 if prev == StuckState::WallLeft {
                     self.player.vx = 5.5;
                 } else if prev == StuckState::WallRight {
@@ -582,7 +607,11 @@ impl RealmWorld {
                 p.vy = p.vy.clamp(-6.5, 4.8);
             } else {
                 let p = &mut self.player;
-                p.gliding = !p.on_ground && p.vy > 0.0 && input.jump && self.realm == RealmId::Ink && !p.slamming;
+                p.gliding = !p.on_ground
+                    && p.vy > 0.0
+                    && input.jump
+                    && self.realm == RealmId::Ink
+                    && !p.slamming;
                 if p.gliding {
                     p.vy = (p.vy + 0.15).min(2.0) - updraft * 0.55;
                 } else {
@@ -606,7 +635,11 @@ impl RealmWorld {
         }
         if p.jump_buffer > 0 && !p.swimming && !p.climbing && p.stuck == StuckState::None {
             if p.coyote > 0 {
-                p.vy = -(if input.run || p.vx.abs() > RUN { RUN_JUMP_V } else { JUMP_V });
+                p.vy = -(if input.run || p.vx.abs() > RUN {
+                    RUN_JUMP_V
+                } else {
+                    JUMP_V
+                });
                 p.on_ground = false;
                 p.coyote = 0;
                 p.jump_buffer = 0;
@@ -638,7 +671,11 @@ impl RealmWorld {
         // Dash contra muros agrietados: ¡crac!
         if self.player.dash_timer > 0 {
             let p = &self.player;
-            let ahead = if p.facing > 0.0 { p.x + p.w + 6.0 } else { p.x - 6.0 };
+            let ahead = if p.facing > 0.0 {
+                p.x + p.w + 6.0
+            } else {
+                p.x - 6.0
+            };
             let ac = (ahead / TS).floor() as i32;
             let t0 = ((p.y + 2.0) / TS).floor() as i32;
             let b0 = ((p.y + p.h - 2.0) / TS).floor() as i32;
@@ -659,7 +696,10 @@ impl RealmWorld {
                 if self.solid_at(rc, r) {
                     self.player.x = rc as f32 * TS - self.player.w;
                     self.player.vx = 0.0;
-                    if self.paint_at(rc, r) == paint::GREEN && !self.player.on_ground && !self.player.swimming {
+                    if self.paint_at(rc, r) == paint::GREEN
+                        && !self.player.on_ground
+                        && !self.player.swimming
+                    {
                         self.player.stuck = StuckState::WallRight;
                         self.player.facing = 1.0;
                     }
@@ -672,7 +712,10 @@ impl RealmWorld {
                 if self.solid_at(lc, r) {
                     self.player.x = (lc + 1) as f32 * TS;
                     self.player.vx = 0.0;
-                    if self.paint_at(lc, r) == paint::GREEN && !self.player.on_ground && !self.player.swimming {
+                    if self.paint_at(lc, r) == paint::GREEN
+                        && !self.player.on_ground
+                        && !self.player.swimming
+                    {
                         self.player.stuck = StuckState::WallLeft;
                         self.player.facing = -1.0;
                     }
@@ -693,7 +736,9 @@ impl RealmWorld {
             let bc = ((self.player.y + self.player.h) / TS).floor() as i32;
             for c in l0..=r0 {
                 let t = self.tile_at(c, bc);
-                let hit_one_way = is_one_way(t, self.is_night) && !input.down && prev_bottom <= bc as f32 * TS + 6.0;
+                let hit_one_way = is_one_way(t, self.is_night)
+                    && !input.down
+                    && prev_bottom <= bc as f32 * TS + 6.0;
                 if is_solid(t) || hit_one_way {
                     self.player.y = bc as f32 * TS - self.player.h;
                     if self.player.slamming {
@@ -701,7 +746,11 @@ impl RealmWorld {
                         self.player.on_ground = true;
                         self.execute_slam_impact(events);
                     } else if t == tile::MUSHROOM && !input.down {
-                        self.player.vy = -(if input.jump { MUSHROOM_BOUNCE + 1.8 } else { MUSHROOM_BOUNCE });
+                        self.player.vy = -(if input.jump {
+                            MUSHROOM_BOUNCE + 1.8
+                        } else {
+                            MUSHROOM_BOUNCE
+                        });
                         self.player.air_jumps = if self.upgrades.double_jump { 1 } else { 0 };
                         let x = c as f32 * TS + 16.0;
                         let y = bc as f32 * TS;
@@ -722,7 +771,10 @@ impl RealmWorld {
                             self.fx(fxk::DUST, x, y, fxc::CREAM, 6);
                             events.push(RealmEvent::Sfx("land"));
                         }
-                        if !hit_one_way && !is_solid(self.tile_at(c, bc - 1)) && !is_water(self.tile_at(c, bc - 1)) {
+                        if !hit_one_way
+                            && !is_solid(self.tile_at(c, bc - 1))
+                            && !is_water(self.tile_at(c, bc - 1))
+                        {
                             self.player.last_safe_x = self.player.x;
                             self.player.last_safe_y = self.player.y;
                         }
@@ -807,7 +859,10 @@ impl RealmWorld {
         if !self.is_night {
             let mut boost: Option<(f32, f32)> = None;
             for sf in &self.sunflowers {
-                if (self.pcx() - sf.x).abs() < 22.0 && (self.player.y + self.player.h - sf.y).abs() < 24.0 && self.player.vy >= -2.0 {
+                if (self.pcx() - sf.x).abs() < 22.0
+                    && (self.player.y + self.player.h - sf.y).abs() < 24.0
+                    && self.player.vy >= -2.0
+                {
                     boost = Some((sf.x, sf.y));
                     break;
                 }
@@ -832,7 +887,10 @@ impl RealmWorld {
                 if !self.shrines[idx].active {
                     self.shrines[idx].active = true;
                     let name = self.shrines[idx].name;
-                    self.show_hint(&format!("Santuario {} activado • abre el MAPA para viajar", name), 240);
+                    self.show_hint(
+                        &format!("Santuario {} activado • abre el MAPA para viajar", name),
+                        240,
+                    );
                     self.fx(fxk::SPARKLE, sx, sy - 30.0, fxc::YELLOW, 22);
                     self.score += 300;
                     events.extend([RealmEvent::Sfx("checkpoint"), RealmEvent::Haptic("success")]);
@@ -848,7 +906,10 @@ impl RealmWorld {
             self.clear_timer = 0;
             self.score += 5000 + self.relics_collected * 1000 + self.secrets_found * 500;
             self.fail_trial();
-            events.extend([RealmEvent::Sfx("stage_clear"), RealmEvent::Haptic("success")]);
+            events.extend([
+                RealmEvent::Sfx("stage_clear"),
+                RealmEvent::Haptic("success"),
+            ]);
             events.push(RealmEvent::Cleared {
                 realm_index: self.level_index,
                 score: self.score,
@@ -871,7 +932,11 @@ impl RealmWorld {
             for dc in -3..=3 {
                 let x = ec + dc;
                 let y = er + dr;
-                if x >= 0 && y >= 0 && (x as usize) < self.explored_cols && (y as usize) < self.explored_rows {
+                if x >= 0
+                    && y >= 0
+                    && (x as usize) < self.explored_cols
+                    && (y as usize) < self.explored_rows
+                {
                     let idx = y as usize * self.explored_cols + x as usize;
                     if self.explored[idx] == 0 {
                         self.explored[idx] = 1;

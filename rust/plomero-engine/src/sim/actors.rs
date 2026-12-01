@@ -12,8 +12,15 @@ impl RealmWorld {
         self.enemies[idx].night_only && !self.is_night
     }
 
-    pub fn damage_enemy(&mut self, events: &mut Vec<RealmEvent>, idx: usize, amount: i32, dir: f32) {
-        if idx >= self.enemies.len() || !self.enemies[idx].alive || self.enemies[idx].hurt_timer > 0 {
+    pub fn damage_enemy(
+        &mut self,
+        events: &mut Vec<RealmEvent>,
+        idx: usize,
+        amount: i32,
+        dir: f32,
+    ) {
+        if idx >= self.enemies.len() || !self.enemies[idx].alive || self.enemies[idx].hurt_timer > 0
+        {
             return;
         }
         let e = &mut self.enemies[idx];
@@ -32,8 +39,17 @@ impl RealmWorld {
             let pts = 200 * mult;
             self.score += pts;
             self.orbs += 1;
-            let label = if mult > 1 { format!("+{} x{}", pts, mult) } else { format!("+{}", pts) };
-            self.text(ex, ey - 12.0, &label, if mult > 1 { fxc::ORANGE } else { fxc::YELLOW });
+            let label = if mult > 1 {
+                format!("+{} x{}", pts, mult)
+            } else {
+                format!("+{}", pts)
+            };
+            self.text(
+                ex,
+                ey - 12.0,
+                &label,
+                if mult > 1 { fxc::ORANGE } else { fxc::YELLOW },
+            );
             self.fx(fxk::BURST, ex, ey, fxc::CREAM, 12);
             if self.realm == RealmId::Roots && kind != EnemyKind::Shade && self.frame % 3 == 0 {
                 self.player.seeds = (self.player.seeds + 1).min(self.player.max_seeds);
@@ -62,7 +78,8 @@ impl RealmWorld {
         let r_mid = ((y + h * 0.5) / TS).floor() as i32;
         let r_foot = ((y + h + 2.0) / TS).floor() as i32;
         let wall = self.solid_at(c_edge, r_mid);
-        let ledge = !self.solid_at(c_edge, r_foot) && !is_one_way(self.tile_at(c_edge, r_foot), self.is_night);
+        let ledge = !self.solid_at(c_edge, r_foot)
+            && !is_one_way(self.tile_at(c_edge, r_foot), self.is_night);
         let grounded = self.enemies[idx].on_ground;
         let e = &mut self.enemies[idx];
         if wall || (ledge && grounded) {
@@ -299,13 +316,21 @@ impl RealmWorld {
                 continue;
             }
             let p = &self.player;
-            if p.x + p.w > e.x + 2.0 && p.x < e.x + e.w - 2.0 && p.y + p.h > e.y + 2.0 && p.y < e.y + e.h {
+            if p.x + p.w > e.x + 2.0
+                && p.x < e.x + e.w - 2.0
+                && p.y + p.h > e.y + 2.0
+                && p.y < e.y + e.h
+            {
                 let spiky = e.kind == EnemyKind::Puffer && e.state == 1;
                 let stomp = p.vy > 0.0 && p.y + p.h - p.vy <= e.y + e.h * 0.55 && !spiky;
                 let ex = e.x + e.w * 0.5;
                 if stomp || p.dash_timer > 0 || p.slamming {
                     let dir = self.player.facing;
-                    let dmg = if stomp && e.kind == EnemyKind::Beetle { 1 } else { 2 };
+                    let dmg = if stomp && e.kind == EnemyKind::Beetle {
+                        1
+                    } else {
+                        2
+                    };
                     self.damage_enemy(events, idx, dmg, dir);
                     if stomp {
                         self.player.vy = if self.prev_jump { -11.0 } else { -8.6 };
@@ -320,7 +345,12 @@ impl RealmWorld {
         }
     }
 
-    pub fn damage_guardian(&mut self, events: &mut Vec<RealmEvent>, amount: i32, color_hit: Option<u8>) {
+    pub fn damage_guardian(
+        &mut self,
+        events: &mut Vec<RealmEvent>,
+        amount: i32,
+        color_hit: Option<u8>,
+    ) {
         let pol = self.player.polarity;
         let Some(ref mut g) = self.guardian else {
             return;
@@ -377,11 +407,22 @@ impl RealmWorld {
             self.fx(fxk::RING, gx, gy, fxc::YELLOW, 24);
             self.shake = 12.0;
             self.show_hint("¡GUARDIÁN DERROTADO! Entra al portal del santuario", 400);
-            events.extend([RealmEvent::Sfx("boss_defeat"), RealmEvent::Haptic("success")]);
+            events.extend([
+                RealmEvent::Sfx("boss_defeat"),
+                RealmEvent::Haptic("success"),
+            ]);
         }
     }
 
-    fn spawn_enemy_shot(&mut self, kind: ProjectileKind, x: f32, y: f32, vx: f32, vy: f32, color: u8) {
+    fn spawn_enemy_shot(
+        &mut self,
+        kind: ProjectileKind,
+        x: f32,
+        y: f32,
+        vx: f32,
+        vy: f32,
+        color: u8,
+    ) {
         let id = self.next_id;
         self.next_id += 1;
         self.projectiles.push(Projectile {
@@ -395,12 +436,19 @@ impl RealmWorld {
             life: 160,
             max_life: 160,
             player_owned: false,
-            radius: if kind == ProjectileKind::Rock { 9.0 } else { 8.0 },
+            radius: if kind == ProjectileKind::Rock {
+                9.0
+            } else {
+                8.0
+            },
         });
     }
 
     pub(super) fn step_guardian(&mut self, events: &mut Vec<RealmEvent>) {
-        let active = self.guardian.as_ref().is_some_and(|g| g.active && !g.defeated);
+        let active = self
+            .guardian
+            .as_ref()
+            .is_some_and(|g| g.active && !g.defeated);
         if !active {
             return;
         }
@@ -445,7 +493,14 @@ impl RealmWorld {
                                 g.vx = ((px - gx) / 40.0).clamp(-4.0, 4.0);
                                 g.on_ground = false;
                             } else if g.phase == 2 && g.state_timer % 70 == 35 {
-                                shots.push((ProjectileKind::Rock, gx, g.y + 10.0, ((px - gx) / d) * 4.5, -5.0, paint::ORANGE));
+                                shots.push((
+                                    ProjectileKind::Rock,
+                                    gx,
+                                    g.y + 10.0,
+                                    ((px - gx) / d) * 4.5,
+                                    -5.0,
+                                    paint::ORANGE,
+                                ));
                             }
                         }
                         _ => {
@@ -465,15 +520,29 @@ impl RealmWorld {
                 GuardianKind::ChromaKraken => {
                     let t = g.state_timer as f32 * 0.035 * rage;
                     g.x = g.home_x + t.sin() * 190.0;
-                    g.y = g.home_y - 40.0 + (t * 2.0).cos() * 50.0;
+                    g.y = g.home_y + (t * 2.0).cos() * 40.0;
                     let period = if g.phase == 2 { 70 } else { 90 };
                     if g.state_timer % period == 0 {
                         let (ux, uy) = ((px - gx) / d, (py - gy) / d);
-                        shots.push((ProjectileKind::BossOrb, gx, gy, ux * 4.4, uy * 4.4, g.needed_color));
+                        shots.push((
+                            ProjectileKind::BossOrb,
+                            gx,
+                            gy,
+                            ux * 4.4,
+                            uy * 4.4,
+                            g.needed_color,
+                        ));
                         if g.phase == 2 {
                             for a in [-0.35f32, 0.35] {
                                 let (s, c) = a.sin_cos();
-                                shots.push((ProjectileKind::BossOrb, gx, gy, (ux * c - uy * s) * 4.0, (ux * s + uy * c) * 4.0, g.needed_color));
+                                shots.push((
+                                    ProjectileKind::BossOrb,
+                                    gx,
+                                    gy,
+                                    (ux * c - uy * s) * 4.0,
+                                    (ux * s + uy * c) * 4.0,
+                                    g.needed_color,
+                                ));
                             }
                         }
                     }
@@ -485,14 +554,32 @@ impl RealmWorld {
                     if g.state_timer % 180 == 0 {
                         g.polarity = -g.polarity;
                     }
-                    let col = if g.polarity == 1 { paint::ORANGE } else { paint::BLUE };
+                    let col = if g.polarity == 1 {
+                        paint::ORANGE
+                    } else {
+                        paint::BLUE
+                    };
                     if g.state_timer % 80 == 0 {
-                        shots.push((ProjectileKind::BossOrb, gx, gy, ((px - gx) / d) * 4.6, ((py - gy) / d) * 4.6, col));
+                        shots.push((
+                            ProjectileKind::BossOrb,
+                            gx,
+                            gy,
+                            ((px - gx) / d) * 4.6,
+                            ((py - gy) / d) * 4.6,
+                            col,
+                        ));
                     }
                     if g.phase == 2 && g.state_timer % 150 == 75 {
                         for k in 0..8 {
                             let a = k as f32 * std::f32::consts::TAU / 8.0;
-                            shots.push((ProjectileKind::BossOrb, gx, gy, a.cos() * 3.2, a.sin() * 3.2, col));
+                            shots.push((
+                                ProjectileKind::BossOrb,
+                                gx,
+                                gy,
+                                a.cos() * 3.2,
+                                a.sin() * 3.2,
+                                col,
+                            ));
                         }
                     }
                 }
@@ -525,7 +612,11 @@ impl RealmWorld {
             return;
         };
         let p = &self.player;
-        if p.x + p.w > g.x + 4.0 && p.x < g.x + g.w - 4.0 && p.y + p.h > g.y + 4.0 && p.y < g.y + g.h {
+        if p.x + p.w > g.x + 4.0
+            && p.x < g.x + g.w - 4.0
+            && p.y + p.h > g.y + 4.0
+            && p.y < g.y + g.h
+        {
             let stomp = p.vy > 0.0 && p.y + p.h - p.vy <= g.y + g.h * 0.5;
             let gx = g.x + g.w * 0.5;
             if stomp || p.slamming {
@@ -615,7 +706,11 @@ impl RealmWorld {
                     continue;
                 }
                 let en = &self.enemies[e_idx];
-                if pr.x > en.x - 4.0 && pr.x < en.x + en.w + 4.0 && pr.y > en.y - 4.0 && pr.y < en.y + en.h + 4.0 {
+                if pr.x > en.x - 4.0
+                    && pr.x < en.x + en.w + 4.0
+                    && pr.y > en.y - 4.0
+                    && pr.y < en.y + en.h + 4.0
+                {
                     self.damage_enemy(events, e_idx, 1, if pr.vx >= 0.0 { 1.0 } else { -1.0 });
                     pr.life = 0;
                     self.fx(fxk::BURST, pr.x, pr.y, paint_fx(pr.color), 8);
@@ -627,7 +722,13 @@ impl RealmWorld {
             }
 
             if let Some(ref g) = self.guardian {
-                if g.active && !g.defeated && pr.x > g.x && pr.x < g.x + g.w && pr.y > g.y && pr.y < g.y + g.h {
+                if g.active
+                    && !g.defeated
+                    && pr.x > g.x
+                    && pr.x < g.x + g.w
+                    && pr.y > g.y
+                    && pr.y < g.y + g.h
+                {
                     self.damage_guardian(events, 1, Some(pr.color));
                     self.fx(fxk::BURST, pr.x, pr.y, paint_fx(pr.color), 10);
                     continue;

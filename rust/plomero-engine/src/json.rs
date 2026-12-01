@@ -11,7 +11,9 @@ pub struct Json {
 
 impl Json {
     pub fn with_capacity(n: usize) -> Self {
-        Self { s: String::with_capacity(n) }
+        Self {
+            s: String::with_capacity(n),
+        }
     }
 
     #[inline]
@@ -147,7 +149,10 @@ impl RealmWorld {
         j.kf("portalY", self.portal_y);
         j.kint("fragmentsNeeded", self.fragments_needed as i64);
         j.kint("relicsTotal", self.relics_total as i64);
-        j.ks("guardianName", self.guardian.as_ref().map(|g| g.name).unwrap_or(""));
+        j.ks(
+            "guardianName",
+            self.guardian.as_ref().map(|g| g.name).unwrap_or(""),
+        );
 
         // Tiles y pintura como texto compacto: chr(48 + valor)
         j.key("tiles");
@@ -223,7 +228,14 @@ impl RealmWorld {
             j.kf("y", z.y);
             j.kf("w", z.w);
             j.kf("h", z.h);
-            j.ks("kind", if z.kind == ZoneKind::Updraft { "updraft" } else { "bubbles" });
+            j.ks(
+                "kind",
+                if z.kind == ZoneKind::Updraft {
+                    "updraft"
+                } else {
+                    "bubbles"
+                },
+            );
             j.close('}');
             j.ch(',');
         }
@@ -471,7 +483,10 @@ impl RealmWorld {
 
         // Enemigos visibles (cerca de la cámara)
         let (cx0, cy0) = (self.camera_x - 260.0, self.camera_y - 260.0);
-        let (cx1, cy1) = (self.camera_x + view_w + 260.0, self.camera_y + view_h + 260.0);
+        let (cx1, cy1) = (
+            self.camera_x + view_w + 260.0,
+            self.camera_y + view_h + 260.0,
+        );
         j.key("enemies");
         j.ch('[');
         for (i, e) in self.enemies.iter().enumerate() {
@@ -523,7 +538,10 @@ impl RealmWorld {
         j.flags("shr", self.shrines.iter().map(|s| s.active));
         j.flags("chs", self.chests.iter().map(|c| c.opened));
         j.flags("sec", self.secrets.iter().map(|s| s.found));
-        j.flags("trd", self.trials.iter().map(|t| t.state == TrialState::Done));
+        j.flags(
+            "trd",
+            self.trials.iter().map(|t| t.state == TrialState::Done),
+        );
 
         j.key("npcLines");
         j.ch('[');

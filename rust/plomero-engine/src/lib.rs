@@ -120,7 +120,12 @@ pub extern "C" fn plomero_realm_snapshot(handle: u64) -> *mut c_char {
 
 #[cfg(not(target_arch = "wasm32"))]
 #[no_mangle]
-pub extern "C" fn plomero_realm_step(handle: u64, input_bits: u32, view_w: f32, view_h: f32) -> *mut c_char {
+pub extern "C" fn plomero_realm_step(
+    handle: u64,
+    input_bits: u32,
+    view_w: f32,
+    view_h: f32,
+) -> *mut c_char {
     to_c(step(handle as u32, input_bits, view_w, view_h))
 }
 
@@ -131,6 +136,7 @@ pub extern "C" fn plomero_realm_teleport(handle: u64, shrine_index: u32) -> i32 
 }
 
 #[cfg(not(target_arch = "wasm32"))]
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[no_mangle]
 pub extern "C" fn plomero_string_free(ptr: *mut c_char) {
     if ptr.is_null() {
@@ -194,4 +200,43 @@ pub extern "C" fn pe_step(handle: u32, input_bits: u32, view_w: f32, view_h: f32
 #[no_mangle]
 pub extern "C" fn pe_teleport(handle: u32, shrine_index: u32) -> u32 {
     teleport(handle, shrine_index) as u32
+}
+
+/// Utilidades de depuración para vistas previas y pruebas automáticas.
+/// cmd 1: activa todos los santuarios. cmd 2: fija el reloj (día/noche) a `arg`.
+/// cmd 3: despierta al guardián. cmd 4: fija los orbes a `arg`.
+#[no_mangle]
+pub extern "C" fn pe_debug(handle: u32, cmd: u32, arg: u32) -> u32 {
+    if let Ok(mut map) = worlds().lock() {
+        if let Some(w) = map.get_mut(&handle) {
+            match cmd {
+                1 => {
+                    for s in &mut w.shrines {
+                        s.active = true;
+                    }
+                }
+                2 => w.clock = arg,
+                3 => {
+                    // Despierta al guardián (como si se hubieran reunido los objetivos)
+                    for f in &mut w.fragments {
+                        f.taken = true;
+                    }
+                    for b in &mut w.beacons {
+                        b.lit = true;
+                    }
+                    let mut evs = Vec::new();
+                    w.on_fragment_collected(&mut evs);
+                    if let Some(g) = &w.guardian {
+                        let (gx, gy) = (g.home_x, g.home_y + g.h);
+                        w.player.x = gx - 160.0;
+                        w.player.y = gy - w.player.h;
+                    }
+                }
+                4 => w.orbs = arg as i32,
+                _ => return 0,
+            }
+            return 1;
+        }
+    }
+    0
 }

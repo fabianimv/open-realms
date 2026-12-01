@@ -21,7 +21,13 @@ fn tile_fx(t: u8) -> u8 {
 }
 
 impl RealmWorld {
-    pub(super) fn use_tools(&mut self, events: &mut Vec<RealmEvent>, input: RealmInput, fire_pressed: bool, spin_pressed: bool) {
+    pub(super) fn use_tools(
+        &mut self,
+        events: &mut Vec<RealmEvent>,
+        input: RealmInput,
+        fire_pressed: bool,
+        spin_pressed: bool,
+    ) {
         match self.realm {
             RealmId::Roots => {
                 if input.fire && self.player.tool_cooldown <= 0 {
@@ -111,13 +117,20 @@ impl RealmWorld {
         let hy = trow as f32 * TS + TS * 0.5;
         for idx in 0..self.enemies.len() {
             let en = &self.enemies[idx];
-            if en.alive && (hx - (en.x + en.w * 0.5)).abs() < 28.0 && (hy - (en.y + en.h * 0.5)).abs() < 28.0 {
+            if en.alive
+                && (hx - (en.x + en.w * 0.5)).abs() < 28.0
+                && (hy - (en.y + en.h * 0.5)).abs() < 28.0
+            {
                 let dir = self.player.facing;
                 self.damage_enemy(events, idx, 2, dir);
             }
         }
         if let Some(ref g) = self.guardian {
-            if g.active && !g.defeated && (hx - (g.x + g.w * 0.5)).abs() < 48.0 && (hy - (g.y + g.h * 0.5)).abs() < 48.0 {
+            if g.active
+                && !g.defeated
+                && (hx - (g.x + g.w * 0.5)).abs() < 48.0
+                && (hy - (g.y + g.h * 0.5)).abs() < 48.0
+            {
                 self.damage_guardian(events, 1, None);
             }
         }
@@ -125,7 +138,10 @@ impl RealmWorld {
         let t = self.tile_at(tcol, trow);
         let hard = tile_hardness(t, self.upgrades.diamond_drill);
         if hard == i32::MAX {
-            if (t == tile::STONE || t == tile::BRICK) && !self.upgrades.diamond_drill && self.frame % 4 == 0 {
+            if (t == tile::STONE || t == tile::BRICK)
+                && !self.upgrades.diamond_drill
+                && self.frame % 4 == 0
+            {
                 self.text(hx, trow as f32 * TS, "¡NECESITA DIAMANTE!", fxc::STONE);
                 events.push(RealmEvent::Sfx("bump"));
             }
@@ -147,8 +163,19 @@ impl RealmWorld {
                 let crystal = t == tile::CRYSTAL;
                 self.orbs += if crystal { 3 } else { 1 };
                 self.score += if crystal { 150 } else { 80 };
-                self.text(hx, trow as f32 * TS, if crystal { "+3 ●" } else { "+1 ●" }, fxc::GOLD);
-                self.fx(fxk::SPARKLE, hx, hy, if crystal { fxc::PURPLE } else { fxc::GOLD }, 8);
+                self.text(
+                    hx,
+                    trow as f32 * TS,
+                    if crystal { "+3 ●" } else { "+1 ●" },
+                    fxc::GOLD,
+                );
+                self.fx(
+                    fxk::SPARKLE,
+                    hx,
+                    hy,
+                    if crystal { fxc::PURPLE } else { fxc::GOLD },
+                    8,
+                );
                 events.push(RealmEvent::Sfx("gem"));
             }
             events.extend([RealmEvent::Sfx("break_block"), RealmEvent::Haptic("light")]);
@@ -160,7 +187,10 @@ impl RealmWorld {
 
     fn plant_seed(&mut self, events: &mut Vec<RealmEvent>) {
         if self.player.seeds <= 0 {
-            self.show_hint("Sin semillas • recoge brotes verdes o compra una Bolsa de Semillas", 150);
+            self.show_hint(
+                "Sin semillas • recoge brotes verdes o compra una Bolsa de Semillas",
+                150,
+            );
             events.push(RealmEvent::Sfx("goal_locked"));
             return;
         }
@@ -221,11 +251,17 @@ impl RealmWorld {
             avail.push(paint::GREEN);
         }
         if avail.len() <= 1 {
-            self.show_hint("Sólo tienes tinta AZUL • busca las mejoras naranja y verde", 160);
+            self.show_hint(
+                "Sólo tienes tinta AZUL • busca las mejoras naranja y verde",
+                160,
+            );
             events.push(RealmEvent::Sfx("bump"));
             return;
         }
-        let pos = avail.iter().position(|&c| c == self.player.paint_color).unwrap_or(0);
+        let pos = avail
+            .iter()
+            .position(|&c| c == self.player.paint_color)
+            .unwrap_or(0);
         let next = avail[(pos + 1) % avail.len()];
         self.player.paint_color = next;
         let name = match next {
@@ -254,11 +290,19 @@ impl RealmWorld {
         self.player.polarity = -self.player.polarity;
         self.player.polarity_cooldown = 10;
         events.extend([RealmEvent::Sfx("switch_toggle"), RealmEvent::Haptic("tick")]);
-        let pol_col = if self.player.polarity == 1 { fxc::RED } else { fxc::BLUE };
+        let pol_col = if self.player.polarity == 1 {
+            fxc::RED
+        } else {
+            fxc::BLUE
+        };
         self.fx(fxk::RING, self.pcx(), self.pcy(), pol_col, 12);
         if let Some((tpol, side)) = self.touching_magnet() {
             if tpol == self.player.polarity {
-                let boost = if self.upgrades.magnet_boots { MAGNET_LAUNCH + 3.0 } else { MAGNET_LAUNCH };
+                let boost = if self.upgrades.magnet_boots {
+                    MAGNET_LAUNCH + 3.0
+                } else {
+                    MAGNET_LAUNCH
+                };
                 match side {
                     0 => self.player.vy = -boost,
                     1 => self.player.vy = boost * 0.6,
@@ -275,7 +319,11 @@ impl RealmWorld {
     fn magnet_pulse(&mut self, events: &mut Vec<RealmEvent>) {
         let cx = self.pcx();
         let cy = self.pcy();
-        let radius = if self.upgrades.pulse_amp { 170.0 } else { 112.0 };
+        let radius = if self.upgrades.pulse_amp {
+            170.0
+        } else {
+            112.0
+        };
         let id = self.next_id;
         self.next_id += 1;
         self.projectiles.push(Projectile {
@@ -327,7 +375,10 @@ impl RealmWorld {
             }
         }
         self.shake = self.shake.max(3.5);
-        events.extend([RealmEvent::Sfx("gravity_flip"), RealmEvent::Haptic("medium")]);
+        events.extend([
+            RealmEvent::Sfx("gravity_flip"),
+            RealmEvent::Haptic("medium"),
+        ]);
     }
 
     pub(super) fn execute_slam_impact(&mut self, events: &mut Vec<RealmEvent>) {
@@ -336,7 +387,11 @@ impl RealmWorld {
         let fy = self.player.y + self.player.h;
         let id = self.next_id;
         self.next_id += 1;
-        let color = if self.realm == RealmId::Ink { self.player.paint_color } else { paint::ORANGE };
+        let color = if self.realm == RealmId::Ink {
+            self.player.paint_color
+        } else {
+            paint::ORANGE
+        };
         self.projectiles.push(Projectile {
             id,
             kind: ProjectileKind::Shockwave,
@@ -394,8 +449,13 @@ impl RealmWorld {
             }
         }
         if let Some(ref g) = self.guardian {
-            if g.active && !g.defeated && (g.x + g.w * 0.5 - cx).hypot(g.y + g.h * 0.5 - fy) < 110.0 {
-                let color_opt = if self.realm == RealmId::Ink { Some(self.player.paint_color) } else { None };
+            if g.active && !g.defeated && (g.x + g.w * 0.5 - cx).hypot(g.y + g.h * 0.5 - fy) < 110.0
+            {
+                let color_opt = if self.realm == RealmId::Ink {
+                    Some(self.player.paint_color)
+                } else {
+                    None
+                };
                 self.damage_guardian(events, 2, color_opt);
             }
         }
@@ -403,8 +463,16 @@ impl RealmWorld {
 
     pub(super) fn magnet_field(&self) -> (f32, f32) {
         let range = if self.upgrades.magnet_boots { 8 } else { 6 };
-        let gain = if self.upgrades.magnet_boots { 1.45 } else { 1.0 };
-        let cap = if self.upgrades.magnet_boots { 1.9 } else { 1.35 };
+        let gain = if self.upgrades.magnet_boots {
+            1.45
+        } else {
+            1.0
+        };
+        let cap = if self.upgrades.magnet_boots {
+            1.9
+        } else {
+            1.35
+        };
         let cx = self.pcx() / TS;
         let cy = self.pcy() / TS;
         let c0 = (cx.floor() as i32 - range).max(0);
@@ -426,7 +494,11 @@ impl RealmWorld {
                 if d > range as f32 || d < 0.01 {
                     continue;
                 }
-                let sign = if pol == self.player.polarity { -0.3 } else { 1.0 };
+                let sign = if pol == self.player.polarity {
+                    -0.3
+                } else {
+                    1.0
+                };
                 let mag = (gain * 0.55) / d.max(1.0).powf(1.25);
                 ax += (dx / d) * mag * sign;
                 ay += (dy / d) * mag * sign;

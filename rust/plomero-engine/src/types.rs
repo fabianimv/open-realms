@@ -251,7 +251,10 @@ impl EnemyKind {
     }
 
     pub fn is_walker(&self) -> bool {
-        matches!(self, EnemyKind::Mole | EnemyKind::Eraser | EnemyKind::Crab | EnemyKind::Beetle)
+        matches!(
+            self,
+            EnemyKind::Mole | EnemyKind::Eraser | EnemyKind::Crab | EnemyKind::Beetle
+        )
     }
 }
 

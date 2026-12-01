@@ -40,7 +40,12 @@ impl RealmWorld {
 
     fn buy_from(&mut self, events: &mut Vec<RealmEvent>, idx: usize) {
         let Some(item_idx) = self.npcs[idx].shop.iter().position(|s| !s.sold) else {
-            self.text(self.npcs[idx].x, self.npcs[idx].y - 60.0, "¡AGOTADO!", fxc::STONE);
+            self.text(
+                self.npcs[idx].x,
+                self.npcs[idx].y - 60.0,
+                "¡AGOTADO!",
+                fxc::STONE,
+            );
             events.push(RealmEvent::Sfx("goal_locked"));
             return;
         };
@@ -49,7 +54,10 @@ impl RealmWorld {
         if self.orbs < item.price {
             let missing = item.price - self.orbs;
             self.text(nx, ny - 60.0, &format!("FALTAN {} ●", missing), fxc::RED);
-            events.extend([RealmEvent::Sfx("goal_locked"), RealmEvent::Haptic("warning")]);
+            events.extend([
+                RealmEvent::Sfx("goal_locked"),
+                RealmEvent::Haptic("warning"),
+            ]);
             return;
         }
         self.orbs -= item.price;
@@ -117,8 +125,9 @@ impl RealmWorld {
             let y = self.pickups[idx].y;
             let kind = self.pickups[idx].kind;
             let in_box = x >= px0 && x <= px1 && y >= py0 && y <= py1;
-            let magnetized =
-                magnet && matches!(kind, PickupKind::Orb | PickupKind::BigOrb) && (x - pcx).hypot(y - pcy) < 76.0;
+            let magnetized = magnet
+                && matches!(kind, PickupKind::Orb | PickupKind::BigOrb)
+                && (x - pcx).hypot(y - pcy) < 76.0;
             if !in_box && !magnetized {
                 continue;
             }
@@ -249,7 +258,10 @@ impl RealmWorld {
                 }
                 let name = self.guardian.as_ref().map(|g| g.name).unwrap_or("GUARDIÁN");
                 let shrine = self.shrines.get(1).map(|s| s.name).unwrap_or("ALTAR");
-                self.show_hint(&format!("¡OBJETIVOS COMPLETOS! {} despertó en {}", name, shrine), 420);
+                self.show_hint(
+                    &format!("¡OBJETIVOS COMPLETOS! {} despertó en {}", name, shrine),
+                    420,
+                );
                 if let Some(s) = self.shrines.get_mut(1) {
                     s.active = true;
                 }
@@ -262,7 +274,13 @@ impl RealmWorld {
             }
         } else {
             let left = self.fragments_needed - got;
-            self.show_hint(&format!("Objetivo {}/{} • faltan {}", got, self.fragments_needed, left), 220);
+            self.show_hint(
+                &format!(
+                    "Objetivo {}/{} • faltan {}",
+                    got, self.fragments_needed, left
+                ),
+                220,
+            );
         }
     }
 
@@ -312,7 +330,10 @@ impl RealmWorld {
             self.secrets_found += 1;
             self.score += 1000;
             let total = self.secrets.len();
-            self.show_hint(&format!("¡SECRETO DESCUBIERTO! ({}/{})", self.secrets_found, total), 240);
+            self.show_hint(
+                &format!("¡SECRETO DESCUBIERTO! ({}/{})", self.secrets_found, total),
+                240,
+            );
             self.fx(fxk::SPARKLE, cx, cy, fxc::CYAN, 20);
             events.extend([RealmEvent::Sfx("secret"), RealmEvent::Haptic("success")]);
         }
@@ -340,7 +361,10 @@ impl RealmWorld {
                 TrialState::Done => {}
                 TrialState::Idle => {
                     let (tx, ty) = (self.trials[idx].x, self.trials[idx].y);
-                    if self.active_trial.is_none() && self.trials[idx].cooldown == 0 && self.near(tx, ty, 24.0, 34.0) {
+                    if self.active_trial.is_none()
+                        && self.trials[idx].cooldown == 0
+                        && self.near(tx, ty, 24.0, 34.0)
+                    {
                         let t = &mut self.trials[idx];
                         t.state = TrialState::Running;
                         t.timer = t.time_limit;
@@ -349,8 +373,12 @@ impl RealmWorld {
                         let secs = t.time_limit / 60;
                         let name = t.name;
                         self.active_trial = Some(idx);
-                        self.show_hint(&format!("¡{}! Cruza {} anillos en {} s", name, n, secs), 240);
-                        events.extend([RealmEvent::Sfx("arena_wave"), RealmEvent::Haptic("medium")]);
+                        self.show_hint(
+                            &format!("¡{}! Cruza {} anillos en {} s", name, n, secs),
+                            240,
+                        );
+                        events
+                            .extend([RealmEvent::Sfx("arena_wave"), RealmEvent::Haptic("medium")]);
                     }
                 }
                 TrialState::Running => {
@@ -382,7 +410,10 @@ impl RealmWorld {
                         self.score += 3000;
                         let left = self.trials[idx].timer / 60;
                         self.show_hint(
-                            &format!("¡DESAFÍO SUPERADO con {} s de sobra! +1 Reliquia ({}/{})", left, self.relics_collected, self.relics_total),
+                            &format!(
+                                "¡DESAFÍO SUPERADO con {} s de sobra! +1 Reliquia ({}/{})",
+                                left, self.relics_collected, self.relics_total
+                            ),
                             300,
                         );
                         self.fx(fxk::SPARKLE, cx, cy, fxc::GOLD, 30);
@@ -390,7 +421,8 @@ impl RealmWorld {
                     } else if timeout {
                         self.fail_trial();
                         self.show_hint("¡Se acabó el tiempo! Vuelve al tótem para reintentar", 220);
-                        events.extend([RealmEvent::Sfx("goal_locked"), RealmEvent::Haptic("error")]);
+                        events
+                            .extend([RealmEvent::Sfx("goal_locked"), RealmEvent::Haptic("error")]);
                     } else if tick {
                         events.push(RealmEvent::Sfx("clock"));
                     }

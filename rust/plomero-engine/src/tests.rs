@@ -27,7 +27,8 @@ fn run(w: &mut RealmWorld, bits: u32, frames: usize) -> Vec<RealmEvent> {
 }
 
 fn has_sfx(evs: &[RealmEvent], id: &str) -> bool {
-    evs.iter().any(|e| matches!(e, RealmEvent::Sfx(s) if *s == id))
+    evs.iter()
+        .any(|e| matches!(e, RealmEvent::Sfx(s) if *s == id))
 }
 
 fn place_on(w: &mut RealmWorld, x: f32, foot_y: f32) {
@@ -104,7 +105,11 @@ fn fuzz_inputs_never_panic_and_stay_in_bounds() {
         let mut seed = 12345u32 + lvl as u32;
         for f in 0..6000 {
             seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12345);
-            let bits = if f % 90 < 45 { (seed >> 8) & 0xFF } else { R | (seed >> 12) & (A | B | X) };
+            let bits = if f % 90 < 45 {
+                (seed >> 8) & 0xFF
+            } else {
+                R | (seed >> 12) & (A | B | X)
+            };
             let evs = w.step(input(bits), 640.0, 360.0);
             let _ = w.to_step_json(&evs, 640.0, 360.0);
             assert!(w.player.x.is_finite() && w.player.y.is_finite());
@@ -171,33 +176,69 @@ fn every_objective_and_treasure_is_reachable_and_not_buried() {
             assert!(ok(f.x, f.y), "{realm}: fragmento '{}' inalcanzable", f.hint);
         }
         for b in &w.beacons {
-            assert!(ok(b.x, b.y - 16.0), "{realm}: faro inalcanzable en {},{}", b.x / TS, b.y / TS);
+            assert!(
+                ok(b.x, b.y - 16.0),
+                "{realm}: faro inalcanzable en {},{}",
+                b.x / TS,
+                b.y / TS
+            );
         }
         for s in &w.shrines {
-            assert!(ok(s.x, s.y - 16.0), "{realm}: santuario {} inalcanzable", s.name);
+            assert!(
+                ok(s.x, s.y - 16.0),
+                "{realm}: santuario {} inalcanzable",
+                s.name
+            );
             let c = (s.x / TS) as i32;
             let r = (s.y / TS) as i32;
-            assert!(is_solid(w.tile_at(c, r)), "{realm}: santuario {} sin suelo", s.name);
+            assert!(
+                is_solid(w.tile_at(c, r)),
+                "{realm}: santuario {} sin suelo",
+                s.name
+            );
         }
         for c in &w.chests {
-            assert!(ok(c.x, c.y - 16.0), "{realm}: cofre inalcanzable en {},{}", c.x / TS, c.y / TS);
+            assert!(
+                ok(c.x, c.y - 16.0),
+                "{realm}: cofre inalcanzable en {},{}",
+                c.x / TS,
+                c.y / TS
+            );
         }
         for p in &w.pickups {
             if matches!(p.kind, PickupKind::Relic | PickupKind::BigOrb) || p.kind.is_upgrade() {
-                assert!(ok(p.x, p.y), "{realm}: {} inalcanzable en {},{}", p.kind.as_str(), p.x / TS, p.y / TS);
+                assert!(
+                    ok(p.x, p.y),
+                    "{realm}: {} inalcanzable en {},{}",
+                    p.kind.as_str(),
+                    p.x / TS,
+                    p.y / TS
+                );
             }
         }
         for t in &w.trials {
-            assert!(ok(t.x, t.y - 16.0), "{realm}: tótem {} inalcanzable", t.name);
+            assert!(
+                ok(t.x, t.y - 16.0),
+                "{realm}: tótem {} inalcanzable",
+                t.name
+            );
             for (i, &(rx, ry)) in t.rings.iter().enumerate() {
-                assert!(ok(rx, ry), "{realm}: anillo {} de {} inalcanzable", i, t.name);
+                assert!(
+                    ok(rx, ry),
+                    "{realm}: anillo {} de {} inalcanzable",
+                    i,
+                    t.name
+                );
             }
         }
         for n in &w.npcs {
             assert!(ok(n.x, n.y - 16.0), "{realm}: NPC {} enterrado", n.name);
         }
         assert!(w.relics_total >= 5, "{realm}: al menos 5 reliquias");
-        assert_eq!(w.fragments.len() + w.beacons.len(), w.fragments_needed as usize);
+        assert_eq!(
+            w.fragments.len() + w.beacons.len(),
+            w.fragments_needed as usize
+        );
         assert!(w.secrets.len() >= 3, "{realm}: al menos 3 secretos");
     }
 }
@@ -220,7 +261,11 @@ fn roots_drill_seed_dash_slam_cracked_and_secret() {
     let pr = ((w.player.y + w.player.h + 2.0) / TS) as i32;
     w.tiles[pr as usize * w.cols + pc as usize] = tile::DIRT;
     run(&mut w, DOWN | X, 30);
-    assert_eq!(w.tile_at(pc, pr), tile::AIR, "el taladro excava hacia abajo");
+    assert_eq!(
+        w.tile_at(pc, pr),
+        tile::AIR,
+        "el taladro excava hacia abajo"
+    );
 
     let mut w = build_realm_world(0);
     run(&mut w, 0, 40);
@@ -242,10 +287,17 @@ fn roots_drill_seed_dash_slam_cracked_and_secret() {
     w.player.on_ground = false;
     run(&mut w, DOWN, 3);
     let evs = run(&mut w, DOWN, 40);
-    assert_eq!(w.tile_at(75, 47), tile::AIR, "el pisotón rompe el suelo agrietado");
+    assert_eq!(
+        w.tile_at(75, 47),
+        tile::AIR,
+        "el pisotón rompe el suelo agrietado"
+    );
     let evs2 = run(&mut w, 0, 60);
     assert!(has_sfx(&evs, "crumble"));
-    assert!(w.secrets_found >= 1 || has_sfx(&evs2, "secret"), "descubre la sala secreta");
+    assert!(
+        w.secrets_found >= 1 || has_sfx(&evs2, "secret"),
+        "descubre la sala secreta"
+    );
 }
 
 #[test]
@@ -260,7 +312,11 @@ fn chest_merchant_npc_and_trial() {
     assert!(w.orbs >= 15);
 
     // Comprar en la tienda del Búho
-    let mi = w.npcs.iter().position(|n| n.kind == NpcKind::Merchant).unwrap();
+    let mi = w
+        .npcs
+        .iter()
+        .position(|n| n.kind == NpcKind::Merchant)
+        .unwrap();
     let (mx, my) = (w.npcs[mi].x, w.npcs[mi].y);
     place_on(&mut w, mx + 10.0, my);
     w.orbs = 200;
@@ -272,7 +328,11 @@ fn chest_merchant_npc_and_trial() {
     assert!(w.orbs < 200);
 
     // Charla con el abuelo: ▲ avanza la línea
-    let ei = w.npcs.iter().position(|n| n.kind == NpcKind::Elder).unwrap();
+    let ei = w
+        .npcs
+        .iter()
+        .position(|n| n.kind == NpcKind::Elder)
+        .unwrap();
     let (ex, ey) = (w.npcs[ei].x, w.npcs[ei].y);
     place_on(&mut w, ex, ey);
     run(&mut w, 0, 2);
@@ -333,7 +393,10 @@ fn guardian_wakes_and_portal_clears_realm() {
     w.player.vy = 6.0;
     w.player.invuln = 30;
     run(&mut w, 0, 1);
-    assert!(w.guardian.as_ref().unwrap().defeated, "pisotón derrota al guardián");
+    assert!(
+        w.guardian.as_ref().unwrap().defeated,
+        "pisotón derrota al guardián"
+    );
     assert!(w.portal_open);
 
     let (portal_x, portal_y) = (w.portal_x, w.portal_y);
@@ -380,7 +443,10 @@ fn magnet_polarity_flip_and_launch() {
     w.player.polarity_cooldown = 0;
     w.prev_spin = false;
     let evs = run(&mut w, Y, 1);
-    assert!(has_sfx(&evs, "magnet_launch"), "polaridad igual lanza al jugador");
+    assert!(
+        has_sfx(&evs, "magnet_launch"),
+        "polaridad igual lanza al jugador"
+    );
     assert!(w.player.vy < -10.0);
 }
 
@@ -390,7 +456,9 @@ fn mushroom_bounces_player() {
     run(&mut w, 0, 10);
     // Seta rebotadora en la superficie (col 84)
     let c = 84;
-    let r = (0..w.rows as i32).find(|&r| w.tile_at(c, r) == tile::MUSHROOM).unwrap();
+    let r = (0..w.rows as i32)
+        .find(|&r| w.tile_at(c, r) == tile::MUSHROOM)
+        .unwrap();
     place_on(&mut w, c as f32 * TS + 16.0, r as f32 * TS - 40.0);
     w.player.on_ground = false;
     let evs = run(&mut w, 0, 20);
@@ -415,18 +483,4 @@ fn music_changes_by_zone() {
     w.player.y += 120.0;
     run(&mut w, 0, 60);
     assert_eq!(w.music, "abyss");
-}
-
-#[test]
-#[ignore]
-fn debug_dump_tiles() {
-    let w = build_realm_world(1);
-    for r in 64..84 {
-        let mut line = String::new();
-        for c in 170..218 {
-            let t = w.tile_at(c, r);
-            line.push(match t { 0 => '.', 10 => 'R', 19 => 'W', 16 => '=', 21 => 'X', 23 => 's', _ => '#' });
-        }
-        println!("{:3} {}", r, line);
-    }
 }

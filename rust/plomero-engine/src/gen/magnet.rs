@@ -12,7 +12,17 @@ const ROWS: usize = 128;
 const SEA: i32 = 52;
 
 fn magnet_block(g: &mut Gen, c: i32, r: i32, w: i32, h: i32, red: bool) {
-    g.rect(c, r, w, h, if red { tile::MAGNET_RED } else { tile::MAGNET_BLUE });
+    g.rect(
+        c,
+        r,
+        w,
+        h,
+        if red {
+            tile::MAGNET_RED
+        } else {
+            tile::MAGNET_BLUE
+        },
+    );
 }
 
 fn kelp(g: &mut Gen, c: i32, floor: i32, height: i32) {
@@ -26,7 +36,8 @@ fn kelp(g: &mut Gen, c: i32, floor: i32, height: i32) {
 pub fn build() -> RealmWorld {
     let mut g = Gen::new(RealmId::Magnet, COLS, ROWS, 314_159);
     g.w.water_row = SEA;
-    g.w.hint = "Muelle Oeste • Y invierte polo (opuestos atraen), X pulso, ▼ en el aire: sismo".to_string();
+    g.w.hint = "Muelle Oeste • Y invierte polo (opuestos atraen), X pulso, ▼ en el aire: sismo"
+        .to_string();
 
     for r in 0..(ROWS as i32) {
         g.w.tiles[r as usize * COLS] = tile::BEDROCK;
@@ -143,7 +154,15 @@ pub fn build() -> RealmWorld {
     g.rect(118, 6, 12, 1, tile::METAL); // Bóveda Magnética
     g.rect(226, 5, 10, 1, tile::METAL);
     for c in 76..=90 {
-        g.set(c, 36, if c % 2 == 0 { tile::MAGNET_RED } else { tile::MAGNET_BLUE });
+        g.set(
+            c,
+            36,
+            if c % 2 == 0 {
+                tile::MAGNET_RED
+            } else {
+                tile::MAGNET_BLUE
+            },
+        );
     }
 
     // ------------------------------------------------------------------
@@ -189,14 +208,26 @@ pub fn build() -> RealmWorld {
     }
 
     // Columnas de burbujas
-    for (c, r, h) in [(30, 54, 56), (90, 54, 58), (144, 56, 66), (200, 54, 58), (276, 54, 56), (330, 54, 40)] {
+    for (c, r, h) in [
+        (30, 54, 56),
+        (90, 54, 58),
+        (144, 56, 66),
+        (200, 54, 58),
+        (276, 54, 56),
+        (330, 54, 40),
+    ] {
         g.zone(ZoneKind::Bubbles, c, r, 3, h, 0.45);
     }
 
-    g.compute_surface();
+    // Superficie = el mar, salvo dentro de la fábrica (paredes de fondo bajo el techo)
     for c in 0..COLS {
-        let s = g.w.surface_row[c] as i32;
-        g.w.surface_row[c] = s.min(SEA) as i16;
+        g.w.surface_row[c] = SEA as i16;
+    }
+    for c in 147..201 {
+        g.w.surface_row[c] = 18;
+    }
+    for c in 187..199 {
+        g.w.surface_row[c] = 13;
     }
 
     // ------------------------------------------------------------------
@@ -210,7 +241,14 @@ pub fn build() -> RealmWorld {
     g.shrine(258, 97, "LABORATORIO HUNDIDO", tile::METAL);
     g.shrine(124, 6, "BÓVEDA MAGNÉTICA", tile::METAL);
     g.portal_at_shrine(1);
-    g.guardian(GuardianKind::MagnetLeviathan, "NÚCLEO LEVIATÁN", 114, 36, 58.0, 16);
+    g.guardian(
+        GuardianKind::MagnetLeviathan,
+        "NÚCLEO LEVIATÁN",
+        114,
+        41,
+        58.0,
+        16,
+    );
 
     // ------------------------------------------------------------------
     // Habitantes y desafíos
@@ -287,14 +325,32 @@ pub fn build() -> RealmWorld {
         "RALLY MAGNÉTICO",
         48,
         44,
-        &[(32, 27), (46, 21), (60, 15), (76, 11), (92, 17), (108, 11), (124, 7), (140, 13)],
+        &[
+            (32, 27),
+            (46, 21),
+            (60, 15),
+            (76, 11),
+            (92, 17),
+            (108, 11),
+            (124, 7),
+            (140, 13),
+        ],
         34,
     );
     g.trial(
         "INMERSIÓN ABISAL",
         308,
         44,
-        &[(300, 58), (290, 70), (276, 82), (262, 88), (246, 98), (230, 104), (210, 96), (196, 84)],
+        &[
+            (300, 58),
+            (290, 70),
+            (276, 82),
+            (262, 88),
+            (246, 98),
+            (230, 104),
+            (210, 96),
+            (196, 84),
+        ],
         34,
     );
 
@@ -347,23 +403,61 @@ pub fn build() -> RealmWorld {
     g.pickup(PickupKind::BigOrb, 328, 98, 0);
     g.pickup(PickupKind::BigOrb, 240, 95, 0);
 
-    for (c, r) in [(18, 43), (110, 41), (180, 33), (310, 43), (244, 100), (64, 69)] {
+    for (c, r) in [
+        (18, 43),
+        (110, 41),
+        (180, 33),
+        (310, 43),
+        (244, 100),
+        (64, 69),
+    ] {
         g.pickup(PickupKind::Heart, c, r, 420);
     }
 
     // ------------------------------------------------------------------
     // Enemigos
     // ------------------------------------------------------------------
-    for (c, r) in [(50, 44), (110, 42), (160, 46), (188, 34), (300, 44), (324, 44), (244, 40)] {
+    for (c, r) in [
+        (50, 44),
+        (110, 42),
+        (160, 46),
+        (188, 34),
+        (300, 44),
+        (324, 44),
+        (244, 40),
+    ] {
         g.enemy(EnemyKind::Crab, c, r, 1.0);
     }
-    for (c, r) in [(60, 26), (100, 28), (150, 12), (220, 34), (264, 26), (310, 30), (180, 40)] {
+    for (c, r) in [
+        (60, 26),
+        (100, 28),
+        (150, 12),
+        (220, 34),
+        (264, 26),
+        (310, 30),
+        (180, 40),
+    ] {
         g.enemy(EnemyKind::Drone, c, r, -1.0);
     }
-    for (c, r) in [(44, 64), (88, 78), (138, 90), (196, 74), (248, 84), (310, 78), (150, 104)] {
+    for (c, r) in [
+        (44, 64),
+        (88, 78),
+        (138, 90),
+        (196, 74),
+        (248, 84),
+        (310, 78),
+        (150, 104),
+    ] {
         g.enemy(EnemyKind::Jelly, c, r, 1.0);
     }
-    for (c, r) in [(70, 88), (140, 116), (156, 100), (210, 102), (300, 96), (334, 70)] {
+    for (c, r) in [
+        (70, 88),
+        (140, 116),
+        (156, 100),
+        (210, 102),
+        (300, 96),
+        (334, 70),
+    ] {
         g.enemy(EnemyKind::Puffer, c, r, 1.0);
     }
 
