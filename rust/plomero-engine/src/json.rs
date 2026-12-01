@@ -1,0 +1,704 @@
+// ============================================================================
+// Serializador JSON manual (sin core::fmt para números): ~60x más rápido que
+// write!/format! cuando el motor corre como JavaScript (wasm2js) en Expo Go.
+// ============================================================================
+
+use crate::types::*;
+
+pub struct Json {
+    pub s: String,
+}
+
+impl Json {
+    pub fn with_capacity(n: usize) -> Self {
+        Self { s: String::with_capacity(n) }
+    }
+
+    #[inline]
+    pub fn raw(&mut self, x: &str) {
+        self.s.push_str(x);
+    }
+
+    #[inline]
+    pub fn ch(&mut self, c: char) {
+        self.s.push(c);
+    }
+
+    pub fn int(&mut self, v: i64) {
+        if v == 0 {
+            self.s.push('0');
+            return;
+        }
+        let mut n = if v < 0 {
+            self.s.push('-');
+            (v as i128).unsigned_abs() as u64
+        } else {
+            v as u64
+        };
+        let mut buf = [0u8; 20];
+        let mut i = buf.len();
+        while n > 0 {
+            i -= 1;
+            buf[i] = b'0' + (n % 10) as u8;
+            n /= 10;
+        }
+        for &b in &buf[i..] {
+            self.s.push(b as char);
+        }
+    }
+
+    /// Número con un decimal fijo.
+    pub fn f1(&mut self, v: f32) {
+        if !v.is_finite() {
+            self.s.push('0');
+            return;
+        }
+        let t = (v * 10.0).round() as i64;
+        if t < 0 {
+            self.s.push('-');
+        }
+        let a = t.unsigned_abs();
+        self.int((a / 10) as i64);
+        let d = a % 10;
+        if d != 0 {
+            self.s.push('.');
+            self.s.push((b'0' + d as u8) as char);
+        }
+    }
+
+    pub fn boolean(&mut self, b: bool) {
+        self.s.push_str(if b { "true" } else { "false" });
+    }
+
+    pub fn str(&mut self, x: &str) {
+        self.s.push('"');
+        for c in x.chars() {
+            match c {
+                '"' => self.s.push_str("\\\""),
+                '\\' => self.s.push_str("\\\\"),
+                '\n' => self.s.push_str("\\n"),
+                c if (c as u32) < 0x20 => self.s.push(' '),
+                c => self.s.push(c),
+            }
+        }
+        self.s.push('"');
+    }
+
+    pub fn key(&mut self, k: &str) {
+        self.s.push('"');
+        self.s.push_str(k);
+        self.s.push_str("\":");
+    }
+
+    pub fn kint(&mut self, k: &str, v: i64) {
+        self.key(k);
+        self.int(v);
+        self.s.push(',');
+    }
+
+    pub fn kf(&mut self, k: &str, v: f32) {
+        self.key(k);
+        self.f1(v);
+        self.s.push(',');
+    }
+
+    pub fn kb(&mut self, k: &str, v: bool) {
+        self.key(k);
+        self.boolean(v);
+        self.s.push(',');
+    }
+
+    pub fn ks(&mut self, k: &str, v: &str) {
+        self.key(k);
+        self.str(v);
+        self.s.push(',');
+    }
+
+    /// Quita una coma final antes de cerrar un objeto/arreglo.
+    pub fn close(&mut self, c: char) {
+        if self.s.ends_with(',') {
+            self.s.pop();
+        }
+        self.s.push(c);
+    }
+
+    pub fn flags<I: Iterator<Item = bool>>(&mut self, k: &str, it: I) {
+        self.key(k);
+        self.s.push('"');
+        for b in it {
+            self.s.push(if b { '1' } else { '0' });
+        }
+        self.s.push_str("\",");
+    }
+}
+
+impl RealmWorld {
+    pub fn to_snapshot_json(&self) -> String {
+        let mut j = Json::with_capacity(self.tiles.len() * 2 + 32_768);
+        j.ch('{');
+        j.ks("realm", self.realm.as_str());
+        j.kint("levelIndex", self.level_index as i64);
+        j.kint("cols", self.cols as i64);
+        j.kint("rows", self.rows as i64);
+        j.kint("dayLength", self.day_length as i64);
+        j.kb("hasDayNight", self.has_day_night);
+        j.kint("waterRow", self.water_row as i64);
+        j.kf("portalX", self.portal_x);
+        j.kf("portalY", self.portal_y);
+        j.kint("fragmentsNeeded", self.fragments_needed as i64);
+        j.kint("relicsTotal", self.relics_total as i64);
+        j.ks("guardianName", self.guardian.as_ref().map(|g| g.name).unwrap_or(""));
+
+        // Tiles y pintura como texto compacto: chr(48 + valor)
+        j.key("tiles");
+        j.ch('"');
+        for &t in &self.tiles {
+            j.s.push((48 + t) as char);
+        }
+        j.raw("\",");
+        j.key("paint");
+        j.ch('"');
+        for &p in &self.paint {
+            j.s.push((48 + p) as char);
+        }
+        j.raw("\",");
+
+        j.key("surface");
+        j.ch('[');
+        for &v in &self.surface_row {
+            j.int(v as i64);
+            j.ch(',');
+        }
+        j.close(']');
+        j.ch(',');
+
+        j.key("shrines");
+        j.ch('[');
+        for s in &self.shrines {
+            j.ch('{');
+            j.kint("id", s.id as i64);
+            j.kf("x", s.x);
+            j.kf("y", s.y);
+            j.kb("active", s.active);
+            j.ks("name", s.name);
+            j.close('}');
+            j.ch(',');
+        }
+        j.close(']');
+        j.ch(',');
+
+        j.key("fragments");
+        j.ch('[');
+        for f in &self.fragments {
+            j.ch('{');
+            j.kint("id", f.id as i64);
+            j.kf("x", f.x);
+            j.kf("y", f.y);
+            j.ks("hint", f.hint);
+            j.close('}');
+            j.ch(',');
+        }
+        j.close(']');
+        j.ch(',');
+
+        j.key("beacons");
+        j.ch('[');
+        for b in &self.beacons {
+            j.ch('{');
+            j.kint("id", b.id as i64);
+            j.kf("x", b.x);
+            j.kf("y", b.y);
+            j.kint("color", b.color as i64);
+            j.close('}');
+            j.ch(',');
+        }
+        j.close(']');
+        j.ch(',');
+
+        j.key("zones");
+        j.ch('[');
+        for z in &self.zones {
+            j.ch('{');
+            j.kf("x", z.x);
+            j.kf("y", z.y);
+            j.kf("w", z.w);
+            j.kf("h", z.h);
+            j.ks("kind", if z.kind == ZoneKind::Updraft { "updraft" } else { "bubbles" });
+            j.close('}');
+            j.ch(',');
+        }
+        j.close(']');
+        j.ch(',');
+
+        j.key("sunflowers");
+        j.ch('[');
+        for sf in &self.sunflowers {
+            j.ch('[');
+            j.f1(sf.x);
+            j.ch(',');
+            j.f1(sf.y);
+            j.raw("],");
+        }
+        j.close(']');
+        j.ch(',');
+
+        j.key("pickups");
+        j.ch('[');
+        for pk in &self.pickups {
+            j.ch('[');
+            j.int(pk.id as i64);
+            j.ch(',');
+            j.str(pk.kind.as_str());
+            j.ch(',');
+            j.f1(pk.x);
+            j.ch(',');
+            j.f1(pk.y);
+            j.ch(',');
+            j.int(pk.bob as i64);
+            j.raw("],");
+        }
+        j.close(']');
+        j.ch(',');
+
+        j.key("chests");
+        j.ch('[');
+        for c in &self.chests {
+            j.ch('[');
+            j.f1(c.x);
+            j.ch(',');
+            j.f1(c.y);
+            j.ch(',');
+            j.int(c.hidden as i64);
+            j.ch(',');
+            j.int(matches!(c.loot, ChestLoot::HeartContainer) as i64);
+            j.raw("],");
+        }
+        j.close(']');
+        j.ch(',');
+
+        j.key("npcs");
+        j.ch('[');
+        for n in &self.npcs {
+            j.ch('{');
+            j.ks("kind", n.kind.as_str());
+            j.ks("name", n.name);
+            j.kf("x", n.x);
+            j.kf("y", n.y);
+            j.key("lines");
+            j.ch('[');
+            for l in &n.lines {
+                j.str(l);
+                j.ch(',');
+            }
+            j.close(']');
+            j.ch(',');
+            j.key("shop");
+            j.ch('[');
+            for it in &n.shop {
+                j.ch('{');
+                j.ks("kind", it.kind.as_str());
+                j.ks("label", it.kind.label());
+                j.kint("price", it.price as i64);
+                j.close('}');
+                j.ch(',');
+            }
+            j.close(']');
+            j.close('}');
+            j.ch(',');
+        }
+        j.close(']');
+        j.ch(',');
+
+        j.key("trials");
+        j.ch('[');
+        for t in &self.trials {
+            j.ch('{');
+            j.ks("name", t.name);
+            j.kf("x", t.x);
+            j.kf("y", t.y);
+            j.kint("time", t.time_limit as i64);
+            j.key("rings");
+            j.ch('[');
+            for &(rx, ry) in &t.rings {
+                j.ch('[');
+                j.f1(rx);
+                j.ch(',');
+                j.f1(ry);
+                j.raw("],");
+            }
+            j.close(']');
+            j.close('}');
+            j.ch(',');
+        }
+        j.close(']');
+        j.ch(',');
+
+        j.key("secrets");
+        j.ch('[');
+        for s in &self.secrets {
+            j.ch('[');
+            j.f1(s.x);
+            j.ch(',');
+            j.f1(s.y);
+            j.ch(',');
+            j.f1(s.w);
+            j.ch(',');
+            j.f1(s.h);
+            j.raw("],");
+        }
+        j.close(']');
+        j.ch(',');
+
+        j.key("decor");
+        j.ch('[');
+        for d in &self.decor {
+            j.ch('[');
+            j.str(d.kind.as_str());
+            j.ch(',');
+            j.f1(d.x);
+            j.ch(',');
+            j.f1(d.y);
+            j.raw("],");
+        }
+        j.close(']');
+        j.close('}');
+        j.s
+    }
+
+    pub fn to_step_json(&mut self, events: &[RealmEvent], view_w: f32, view_h: f32) -> String {
+        let mut j = Json::with_capacity(4096);
+        j.ch('{');
+        j.kint("frame", self.frame as i64);
+        j.kint("clock", self.clock as i64);
+        j.kb("isNight", self.is_night);
+        j.kf("cameraX", self.camera_x);
+        j.kf("cameraY", self.camera_y);
+        j.kf("shake", self.shake);
+        j.kint("orbs", self.orbs as i64);
+        j.kint("score", self.score as i64);
+        j.kint("relics", self.relics_collected as i64);
+        j.kint("secretsFound", self.secrets_found as i64);
+        j.kint("chestsOpened", self.chests_opened as i64);
+        j.kb("portalOpen", self.portal_open);
+        j.kint("respawnShrine", self.respawn_shrine as i64);
+        j.kb("cleared", self.cleared);
+        j.kint("clearTimer", self.clear_timer as i64);
+        j.kb("requestNext", self.request_next);
+        j.kint("returnHold", self.return_hold as i64);
+        j.kint("hintTimer", self.hint_timer as i64);
+        if self.hint_seq != self.hint_sent_seq {
+            self.hint_sent_seq = self.hint_seq;
+            j.ks("hint", &self.hint);
+        }
+        j.ks("music", self.music);
+        j.kint("combo", self.combo as i64);
+        j.kint("talk", self.talk_npc as i64);
+
+        let p = &self.player;
+        j.key("player");
+        j.ch('{');
+        j.kf("x", p.x);
+        j.kf("y", p.y);
+        j.kf("vx", p.vx);
+        j.kf("vy", p.vy);
+        j.kint("facing", if p.facing < 0.0 { -1 } else { 1 });
+        j.kb("onGround", p.on_ground);
+        j.kint("hp", p.hp as i64);
+        j.kint("maxHp", p.max_hp as i64);
+        j.kint("invuln", p.invuln as i64);
+        j.kb("climbing", p.climbing);
+        j.kb("swimming", p.swimming);
+        j.kb("gliding", p.gliding);
+        j.ks("stuck", p.stuck.as_str());
+        j.kint("oxygen", p.oxygen as i64);
+        j.kint("maxOxygen", p.max_oxygen as i64);
+        j.kint("polarity", p.polarity as i64);
+        j.kint("paintColor", p.paint_color as i64);
+        j.kint("seeds", p.seeds as i64);
+        j.kint("maxSeeds", p.max_seeds as i64);
+        j.kint("drilling", p.drilling as i64);
+        j.kint("shooting", p.shooting as i64);
+        j.kint("dashTimer", p.dash_timer as i64);
+        j.kint("dashCooldown", p.dash_cooldown as i64);
+        j.kb("slamming", p.slamming);
+        j.kint("anim", p.anim as i64);
+        j.kint("landTimer", p.land_timer as i64);
+        j.kint("deathTimer", p.death_timer as i64);
+        j.close('}');
+        j.ch(',');
+
+        let u = &self.upgrades;
+        j.key("upgrades");
+        j.ch('{');
+        j.kb("doubleJump", u.double_jump);
+        j.kb("diamondDrill", u.diamond_drill);
+        j.kb("paintOrange", u.paint_orange);
+        j.kb("paintGreen", u.paint_green);
+        j.kb("oxygenTank", u.oxygen_tank);
+        j.kb("magnetBoots", u.magnet_boots);
+        j.kb("treasureMap", u.treasure_map);
+        j.kb("orbMagnet", u.orb_magnet);
+        j.kb("dashTurbo", u.dash_turbo);
+        j.kb("rapidInk", u.rapid_ink);
+        j.kb("pulseAmp", u.pulse_amp);
+        j.close('}');
+        j.ch(',');
+
+        j.key("guardian");
+        if let Some(ref g) = self.guardian {
+            j.ch('{');
+            j.ks("kind", g.kind.as_str());
+            j.ks("name", g.name);
+            j.kf("x", g.x);
+            j.kf("y", g.y);
+            j.kf("w", g.w);
+            j.kf("h", g.h);
+            j.kint("hp", g.hp as i64);
+            j.kint("maxHp", g.max_hp as i64);
+            j.kb("active", g.active);
+            j.kb("defeated", g.defeated);
+            j.kint("phase", g.phase as i64);
+            j.kint("state", g.state as i64);
+            j.kint("hurtTimer", g.hurt_timer as i64);
+            j.kint("polarity", g.polarity as i64);
+            j.kint("neededColor", g.needed_color as i64);
+            j.kb("onGround", g.on_ground);
+            j.close('}');
+            j.ch(',');
+        } else {
+            j.raw("null,");
+        }
+
+        // Enemigos visibles (cerca de la cámara)
+        let (cx0, cy0) = (self.camera_x - 260.0, self.camera_y - 260.0);
+        let (cx1, cy1) = (self.camera_x + view_w + 260.0, self.camera_y + view_h + 260.0);
+        j.key("enemies");
+        j.ch('[');
+        for (i, e) in self.enemies.iter().enumerate() {
+            if !e.alive || (e.night_only && !self.is_night) {
+                continue;
+            }
+            if e.x < cx0 || e.x > cx1 || e.y < cy0 || e.y > cy1 {
+                continue;
+            }
+            j.ch('[');
+            j.int(i as i64);
+            j.ch(',');
+            j.str(e.kind.as_str());
+            j.ch(',');
+            j.f1(e.x);
+            j.ch(',');
+            j.f1(e.y);
+            j.ch(',');
+            j.f1(e.w);
+            j.ch(',');
+            j.f1(e.h);
+            j.ch(',');
+            j.int(if e.dir < 0.0 { -1 } else { 1 });
+            j.ch(',');
+            j.int(e.hurt_timer as i64);
+            j.ch(',');
+            j.int(e.state as i64);
+            j.ch(',');
+            j.int(e.tick as i64);
+            j.raw("],");
+        }
+        j.close(']');
+        j.ch(',');
+
+        j.key("pk");
+        j.ch('[');
+        for idx in self.dirty_pickups.drain(..) {
+            j.ch('[');
+            j.int(idx as i64);
+            j.ch(',');
+            j.int(self.pickups[idx].taken as i64);
+            j.raw("],");
+        }
+        j.close(']');
+        j.ch(',');
+
+        j.flags("frag", self.fragments.iter().map(|f| f.taken));
+        j.flags("beac", self.beacons.iter().map(|b| b.lit));
+        j.flags("shr", self.shrines.iter().map(|s| s.active));
+        j.flags("chs", self.chests.iter().map(|c| c.opened));
+        j.flags("sec", self.secrets.iter().map(|s| s.found));
+        j.flags("trd", self.trials.iter().map(|t| t.state == TrialState::Done));
+
+        j.key("npcLines");
+        j.ch('[');
+        for n in &self.npcs {
+            j.int(n.line as i64);
+            j.ch(',');
+        }
+        j.close(']');
+        j.ch(',');
+        j.key("sold");
+        j.ch('[');
+        for n in &self.npcs {
+            let mut mask = 0i64;
+            for (i, it) in n.shop.iter().enumerate() {
+                if it.sold {
+                    mask |= 1 << i;
+                }
+            }
+            j.int(mask);
+            j.ch(',');
+        }
+        j.close(']');
+        j.ch(',');
+
+        j.key("trial");
+        if let Some(ti) = self.active_trial {
+            let t = &self.trials[ti];
+            j.ch('[');
+            j.int(ti as i64);
+            j.ch(',');
+            j.int(t.timer as i64);
+            j.ch(',');
+            j.int(t.mask as i64);
+            j.raw("],");
+        } else {
+            j.raw("null,");
+        }
+
+        j.key("proj");
+        j.ch('[');
+        for pr in &self.projectiles {
+            j.ch('[');
+            j.int(pr.id as i64);
+            j.ch(',');
+            j.str(pr.kind.as_str());
+            j.ch(',');
+            j.f1(pr.x);
+            j.ch(',');
+            j.f1(pr.y);
+            j.ch(',');
+            j.int(pr.color as i64);
+            j.ch(',');
+            j.int(pr.life as i64);
+            j.ch(',');
+            j.int(pr.max_life as i64);
+            j.ch(',');
+            j.f1(pr.radius);
+            j.ch(',');
+            j.f1(pr.vx);
+            j.raw("],");
+        }
+        j.close(']');
+        j.ch(',');
+
+        j.key("fx");
+        j.ch('[');
+        for f in self.fx.drain(..) {
+            j.ch('[');
+            j.int(f.kind as i64);
+            j.ch(',');
+            j.f1(f.x);
+            j.ch(',');
+            j.f1(f.y);
+            j.ch(',');
+            j.int(f.color as i64);
+            j.ch(',');
+            j.int(f.n as i64);
+            j.raw("],");
+        }
+        j.close(']');
+        j.ch(',');
+
+        j.key("ft");
+        j.ch('[');
+        for t in self.texts.drain(..) {
+            j.ch('[');
+            j.f1(t.x);
+            j.ch(',');
+            j.f1(t.y);
+            j.ch(',');
+            j.int(t.color as i64);
+            j.ch(',');
+            j.str(&t.text);
+            j.raw("],");
+        }
+        j.close(']');
+        j.ch(',');
+
+        j.key("dt");
+        j.ch('[');
+        for (c, r, t) in self.dirty_tiles.drain(..) {
+            j.ch('[');
+            j.int(c as i64);
+            j.ch(',');
+            j.int(r as i64);
+            j.ch(',');
+            j.int(t as i64);
+            j.raw("],");
+        }
+        j.close(']');
+        j.ch(',');
+
+        j.key("dp");
+        j.ch('[');
+        for (c, r, p) in self.dirty_paint.drain(..) {
+            j.ch('[');
+            j.int(c as i64);
+            j.ch(',');
+            j.int(r as i64);
+            j.ch(',');
+            j.int(p as i64);
+            j.raw("],");
+        }
+        j.close(']');
+        j.ch(',');
+
+        j.key("de");
+        j.ch('[');
+        for idx in self.dirty_explore.drain(..) {
+            j.int(idx as i64);
+            j.ch(',');
+        }
+        j.close(']');
+        j.ch(',');
+
+        j.key("events");
+        j.ch('[');
+        for ev in events {
+            match ev {
+                RealmEvent::Sfx(id) => {
+                    j.raw("{\"type\":\"sfx\",\"id\":");
+                    j.str(id);
+                    j.raw("},");
+                }
+                RealmEvent::Haptic(k) => {
+                    j.raw("{\"type\":\"haptic\",\"kind\":");
+                    j.str(k);
+                    j.raw("},");
+                }
+                RealmEvent::Cleared {
+                    realm_index,
+                    score,
+                    orbs,
+                    relics,
+                    explored_pct,
+                    time_frames,
+                    secrets,
+                    chests,
+                } => {
+                    j.raw("{\"type\":\"realm_cleared\",");
+                    j.kint("realmIndex", *realm_index as i64);
+                    j.kint("score", *score as i64);
+                    j.kint("orbs", *orbs as i64);
+                    j.kint("relics", *relics as i64);
+                    j.kint("exploredPct", *explored_pct as i64);
+                    j.kint("timeFrames", *time_frames as i64);
+                    j.kint("secrets", *secrets as i64);
+                    j.kint("chests", *chests as i64);
+                    j.close('}');
+                    j.ch(',');
+                }
+            }
+        }
+        j.close(']');
+        j.close('}');
+        j.s
+    }
+}

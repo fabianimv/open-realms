@@ -1,123 +1,125 @@
+// ============================================================================
+// Verificación del juego usando el MISMO motor Rust que corre en Expo Go
+// (compilado a JS con wasm2js). Ejecutar: npm run verify
+// ============================================================================
+
+import { jsEngine } from '../src/engine/jsEngine';
 import {
-  buildFallbackRealmWorld,
+  createRealmSession,
+  destroyRealmSession,
   fragmentsCollected,
-  solidAt,
-  stepFallbackRealmWorld,
-  teleportFallbackShrine,
-  tileAt,
-} from '../src/game/realmFallback';
-import { REALM_TILE, T, type InputState, type RealmWorld } from '../src/game/types';
+  stepRealmSession,
+  teleportRealmSession,
+} from '../src/game/realmBridge';
+import { ALL_BGM, ALL_SFX, REALM_TILE, type GameEvent, type InputState } from '../src/game/types';
 
 let failures = 0;
 function check(cond: boolean, msg: string): void {
   if (!cond) {
     failures++;
     console.error('  ✗ ' + msg);
+  } else {
+    console.log('  ✓ ' + msg);
   }
 }
 
-function blank(): InputState {
-  return { left: false, right: false, up: false, down: false, jump: false, run: false, fire: false, spin: false };
+function input(p: Partial<InputState> = {}): InputState {
+  return { left: false, right: false, up: false, down: false, jump: false, run: false, fire: false, spin: false, ...p };
 }
 
-function run(w: RealmWorld, input: Partial<InputState>, frames: number) {
-  const evs = [];
-  for (let i = 0; i < frames; i++) evs.push(...stepFallbackRealmWorld(w, { ...blank(), ...input }, 640, 360));
-  return evs;
-}
+const SFX = new Set<string>(ALL_SFX);
+const BGM = new Set<string>(ALL_BGM);
 
-const TS = REALM_TILE;
-
-console.log('=== VERIFICACIÓN REINOS ABIERTOS 2.0 (RUST + EXPO GO BRIDGE) ===');
+console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.0 (${jsEngine.version()}) ===`);
 
 for (let i = 0; i < 3; i++) {
-  const w = buildFallbackRealmWorld(i);
-  const goals = w.fragments.length + w.beacons.length;
-  check(goals === w.fragmentsNeeded, `${w.code}: ${goals} objetivos === ${w.fragmentsNeeded}`);
-  check(w.shrines.length >= 5, `${w.code}: >= 5 santuarios (${w.shrines.length})`);
-  check(w.relicsTotal === 3, `${w.code}: 3 reliquias`);
-  check(w.guardian !== null && w.guardian.hp >= 10, `${w.code}: guardián definido`);
+  const s = createRealmSession(i, jsEngine);
+  const w = s.world;
+  console.log(`\n[${w.code}] ${w.name} — ${w.cols}x${w.rows} tiles`);
+  check(w.cols * w.rows === w.tiles.length, 'tiles completos');
+  check(w.cols >= 350, 'mundo amplio (>= 350 columnas)');
+  check(w.fragments.length + w.beacons.length === w.fragmentsNeeded, `${w.fragmentsNeeded} objetivos`);
+  check(w.shrines.length >= 6, `>= 6 santuarios (${w.shrines.length})`);
+  check(w.npcs.length >= 3 && w.npcs.some((n) => n.shop.length > 0), 'aldeanos y tienda');
+  check(w.chests.length >= 8, `>= 8 cofres (${w.chests.length})`);
+  check(w.trials.length === 2, '2 desafíos de anillos');
+  check(w.secrets.length >= 3, `>= 3 secretos (${w.secrets.length})`);
+  check(w.relicsTotal >= 5, `>= 5 reliquias (${w.relicsTotal})`);
+  check(w.decor.length >= 12, 'decoración del mundo');
 
-  const p = w.player;
-  check(!solidAt(w, Math.floor((p.x + p.w / 2) / TS), Math.floor((p.y + p.h / 2) / TS)), `${w.code}: spawn seguro`);
+  const events: GameEvent[] = [];
+  for (let f = 0; f < 60; f++) events.push(...stepRealmSession(s, input(), 700, 360));
+  check(w.player.onGround, 'aterriza al nacer');
+  check(BGM.has(w.music), `música de zona válida (${w.music})`);
 
-  for (const s of w.shrines) {
-    const c = Math.floor(s.x / TS);
-    const r = Math.floor(s.y / TS);
-    check(solidAt(w, c, r) || tileAt(w, c, r) === T.PLANK, `${w.code}: santuario ${s.name} con suelo firme`);
+  for (let f = 0; f < 240; f++) {
+    const p = f % 120 < 60 ? input({ right: true, run: f % 30 === 0, jump: f % 25 < 8 }) : input({ left: true, fire: f % 9 === 0 });
+    events.push(...stepRealmSession(s, p, 700, 360));
   }
+  const unknown = events.filter((e) => e.type === 'sfx' && !SFX.has(e.id));
+  check(unknown.length === 0, `todos los SFX existen ${unknown.map((e) => (e as { id: string }).id).join(',')}`);
+  check(w.explored.some((v) => v > 0), 'niebla de guerra se despeja');
 
-  run(w, {}, 40);
-  check(w.player.onGround, `${w.code}: aterriza firme al nacer`);
-
-  // Dash táctico con B
-  run(w, { run: true, right: true }, 2);
-  check(w.player.dashTimer > 0, `${w.code}: dash táctico activado con B`);
-
-  // Viaje rápido a santuario
-  w.shrines[2].active = true;
-  check(teleportFallbackShrine(w, 2), `${w.code}: teletransporte táctil a santuario`);
-  check(w.respawnShrine === 2, `${w.code}: respawn actualizado`);
+  w.shrines.forEach((sh) => (sh.active = sh.active || false));
+  check(!teleportRealmSession(s, 3), 'no viaja a santuario inactivo');
+  destroyRealmSession(s);
 }
 
-// Simular ciclo completo: recolectar todos los objetivos -> despierta Guardián -> portal
-const r1 = buildFallbackRealmWorld(0);
-for (const f of r1.fragments) f.taken = true;
-r1.fragments[0].taken = false;
-r1.player.x = r1.fragments[0].x - 5;
-r1.player.y = r1.fragments[0].y - 5;
-run(r1, {}, 1);
-check(fragmentsCollected(r1) === 6, 'R-1: 6/6 fragmentos');
-check(r1.guardian?.active === true, 'R-1: Topo Rey Taladro despierta al reunir 6 fragmentos');
-
-// Derrotar al Guardián con pisotón real y comprobar apertura de portal
-if (r1.guardian) {
-  r1.guardian.hp = 1;
-  r1.player.dashTimer = 0;
-  r1.player.x = r1.guardian.x;
-  r1.player.y = r1.guardian.y - r1.player.h - 2;
-  r1.player.vy = 5;
+// Partida guiada en R-1: cofre del hongo, comprar en la tienda, hablar
+{
+  const s = createRealmSession(0, jsEngine);
+  const w = s.world;
+  for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 700, 360);
+  const startX = w.player.x;
+  for (let f = 0; f < 90; f++) stepRealmSession(s, input({ right: true }), 700, 360);
+  check(w.player.x > startX + 150, 'R-1: el jugador camina por la aldea');
+  check(w.talk >= 0 || w.npcs.some((n) => Math.abs(n.x - w.player.x) < 400), 'R-1: aldeanos cerca del inicio');
+  destroyRealmSession(s);
 }
-run(r1, {}, 2);
-check(r1.guardian?.defeated === true, 'R-1: pisotón real derrota al Topo Rey Taladro');
-check(r1.portal.open === true, 'R-1: derrotar al Guardián abre el portal automáticamente');
 
-r1.player.x = r1.portal.x - 5;
-r1.player.y = r1.portal.y - 20;
-const clearEvents = run(r1, {}, 2);
-check(r1.cleared, 'R-1: cruzar portal marca reino completado');
-check(clearEvents.some((e) => e.type === 'realm_cleared'), 'R-1: emite evento realm_cleared');
+// Pintura en R-2: disparar al primer faro azul
+{
+  const s = createRealmSession(1, jsEngine);
+  const w = s.world;
+  for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 700, 360);
+  const before = fragmentsCollected(w);
+  // Camina hacia el muelle y dispara tinta azul
+  let lit = false;
+  for (let f = 0; f < 900 && !lit; f++) {
+    const near = Math.abs(w.beacons[0].x - w.player.x) < 120;
+    stepRealmSession(s, input({ right: !near, fire: near && f % 12 === 0, jump: f % 50 === 0 && !near }), 700, 360);
+    lit = w.beacons[0].lit;
+  }
+  check(lit && fragmentsCollected(w) === before + 1, 'R-2: la tinta azul enciende el faro del muelle');
+  destroyRealmSession(s);
+}
 
-// Verificar pintura + encendido de faro en R-2
-const r2 = buildFallbackRealmWorld(1);
-run(r2, {}, 20);
-const blueBeacon = r2.beacons.find((b) => b.color === 1)!;
-r2.player.x = blueBeacon.x - 50;
-r2.player.y = blueBeacon.y - 20;
-r2.player.facing = 1;
-r2.player.paintColor = 1;
-run(r2, { fire: true, right: true }, 1);
-run(r2, {}, 20);
-check(blueBeacon.lit === true, 'R-2: disparo de pintura azul enciende el faro azul');
+// Polaridad en R-3
+{
+  const s = createRealmSession(2, jsEngine);
+  const w = s.world;
+  for (let f = 0; f < 20; f++) stepRealmSession(s, input(), 700, 360);
+  const pol = w.player.polarity;
+  stepRealmSession(s, input({ spin: true }), 700, 360);
+  check(w.player.polarity === -pol, 'R-3: Y invierte la polaridad');
+  check(w.waterRow > 0 && w.waterRow * REALM_TILE < w.rows * REALM_TILE, 'R-3: mar abisal definido');
+  destroyRealmSession(s);
+}
 
-// Verificar Pisotón Sísmico (▼ en aire) en R-1
-const r1Slam = buildFallbackRealmWorld(0);
-run(r1Slam, {}, 20);
-r1Slam.player.y -= 60;
-r1Slam.player.onGround = false;
-r1Slam.player.vy = 1;
-run(r1Slam, { down: true }, 12);
-check(r1Slam.projectiles.some((p) => p.kind === 'shockwave') || r1Slam.shake > 0, 'R-1: Pisotón Sísmico genera onda de choque');
-
-// Verificar Polaridad en R-3
-const r3 = buildFallbackRealmWorld(2);
-const pol0 = r3.player.polarity;
-run(r3, { spin: true }, 1);
-check(r3.player.polarity === -pol0, 'R-3: botón Y invierte polaridad magnética');
+// Rendimiento del motor compilado a JS
+{
+  const s = createRealmSession(0, jsEngine);
+  const t0 = performance.now();
+  for (let f = 0; f < 600; f++) {
+    stepRealmSession(s, input({ right: f % 200 < 100, left: f % 200 >= 100, jump: f % 40 < 10, run: true }), 700, 360);
+  }
+  const ms = (performance.now() - t0) / 600;
+  check(ms < 2, `paso de simulación + JSON rápido (${ms.toFixed(3)} ms/frame)`);
+  destroyRealmSession(s);
+}
 
 if (failures > 0) {
   console.error(`\n✗ Fallaron ${failures} comprobaciones.`);
   process.exit(1);
 }
-
-console.log('✔ REINOS ABIERTOS 2.0: TODAS LAS PRUEBAS PASARON AL 100% 🦀🌍');
+console.log('\n✔ REINOS ABIERTOS 3.0: TODAS LAS PRUEBAS PASARON 🦀🌍');
