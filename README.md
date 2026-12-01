@@ -29,6 +29,14 @@ Escanea el QR con la cámara del iPhone y ábrelo en **Expo Go**. El juego se bl
 | B | **Dash** (atraviesa enemigos y rompe muros agrietados) |
 | X | Herramienta del reino: Taladro / Tinta / Pulso EMP |
 | Y | Secundaria: Semilla / Cambiar color / Invertir polo — **mantener: volver al santuario** |
+| 🧱 | **Construir**: en el aire o nadando pone un bloque bajo tus pies; en el suelo alarga un puente hacia delante. Con ▲: escalón/muro |
+
+### Construcción
+
+- **R-1:** la tierra que taladras se guarda como bloques de tierra.
+- **R-2:** cajas de madera para cruzar el mar de tinta (también salvan una caída). Píntalas de azul para rebotar; el Dash las recupera.
+- **R-3:** bloques imán de polaridad opuesta: pon uno bajo tus pies y pulsa Y para salir disparado del océano.
+- Cajas naranjas en el mundo dan +6 bloques, la tienda vende la *Caja de 20 bloques* y en R-2/R-3 se recargan solos hasta 6.
 
 ## Los tres Reinos
 
@@ -43,6 +51,8 @@ Escanea el QR con la cámara del iPhone y ábrelo en **Expo Go**. El juego se bl
 - **6 objetivos** (fragmentos o faros) que despiertan al guardián.
 - **5 reliquias**: 3 escondidas + 2 de los **Desafíos de anillos** (tótem → cruza todos los anillos antes de que se acabe el tiempo).
 - **8 cofres** (orbes, semillas o **corazón extra**) y **3–4 salas secretas** tras grietas.
+- **Misión de un aldeano** en cada reino (la pelota de Pipa, el catalejo de la Capitana, el engranaje dorado de R-0B) con orbes y corazón extra de recompensa.
+- **Océanos con cosas que hacer:** Ruta de los Islotes y géiseres de viento sobre la tinta; en la fosa, barco hundido, elevadores de burbujas (mantén ▲ o A), salto fuera del agua y cardúmenes de peces.
 - **Aldeanos** con pistas y una **tienda** para gastar orbes: Mapa del Tesoro, Imán de Orbes, Dash Turbo, Corazón Extra, Bolsa de Semillas, Tinta Rápida, Pulso Amplificado.
 - **Santuarios** con viaje rápido (botón MAPA) y regeneración de vida.
 - **11 tipos de enemigos** (topos, escarabajos acorazados, murciélagos que se lanzan, sombras nocturnas, gaviotas, borradores de tinta, saltarines, cangrejos que embisten, drones, medusas y peces globo con púas) que reaparecen con el tiempo, y **combos** al encadenar pisotones.

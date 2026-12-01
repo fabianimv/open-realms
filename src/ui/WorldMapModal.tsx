@@ -61,6 +61,9 @@ export const WorldMapModal: React.FC<Props> = ({ visible, world, onTeleport, onC
       }
       for (const t of world.trials) dot(t.x, t.y - 20, 2.5, t.done ? '#fde047' : '#a3e635');
       for (const n of world.npcs) dot(n.x, n.y - 20, 2, n.kind === 'merchant' ? '#fb923c' : '#e2e8f0');
+      if (world.quest && world.questState === 1) {
+        for (const pk of world.pickups) if (pk.kind === 'quest_item' && !pk.taken) dot(pk.x, pk.y, 4, '#fb923c', '#ffffff');
+      }
       if (world.portal.open) dot(world.portal.x, world.portal.y - 60, 4, '#38bdf8', '#ffffff');
       dot(world.player.x + 10, world.player.y + 14, 4, '#4ade80', '#ffffff');
     });
@@ -125,6 +128,7 @@ export const WorldMapModal: React.FC<Props> = ({ visible, world, onTeleport, onC
               </Pressable>
             ))}
             <Text style={styles.legend}>● rosa: fragmento • ● color: faro • ● verde: tú • ● lima: desafío</Text>
+            {world.quest && world.questState === 1 && <Text style={styles.legend}>● naranja: {world.quest.item.toLowerCase()} (misión)</Text>}
             {world.upgrades.treasureMap && <Text style={styles.legend}>● ámbar: cofre • ● oro: reliquia</Text>}
           </ScrollView>
         </View>

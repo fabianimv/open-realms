@@ -525,6 +525,32 @@ export function buildTileArt(): TileArt[] {
     right.rect(S - 1, 0, 1, S, hex('#000000', 90));
     add('edge_right', right);
   }
+  // BUILT: caja de madera construida por el jugador (R-2)
+  {
+    const pc = canvas();
+    const wood = hex('#c27a2c');
+    const light = hex('#f2b04a');
+    const dark = hex('#6b3a14');
+    pc.rect(0, 0, S, S, wood);
+    pc.rect(0, 0, S, 2, dark);
+    pc.rect(0, S - 2, S, 2, dark);
+    pc.rect(0, 0, 2, S, dark);
+    pc.rect(S - 2, 0, 2, S, dark);
+    pc.rect(2, 2, S - 4, 1, light);
+    for (let i = 2; i < S - 2; i++) {
+      pc.set(i, i, dark);
+      pc.set(i + 1, i, dark);
+    }
+    pc.rect(2, 7, S - 4, 1, shade(wood, 0.82));
+    for (const [nx, ny] of [
+      [3, 3],
+      [12, 3],
+      [3, 12],
+      [12, 12],
+    ])
+      pc.set(nx, ny, hex('#9aa6b8'));
+    add('t_built', pc);
+  }
   // Capas de pintura (azul, naranja, verde) con chorreado
   for (const [idx, base] of [
     [1, hex('#3b82f6')],
