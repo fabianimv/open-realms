@@ -13,7 +13,7 @@ const VH = 360;
 const fontData = (globalThis as { __FONT__?: Uint8Array }).__FONT__;
 
 function blank(p: Partial<InputState> = {}): InputState {
-  return { left: false, right: false, up: false, down: false, jump: false, run: false, fire: false, spin: false, ...p };
+  return { left: false, right: false, up: false, down: false, jump: false, run: false, fire: false, spin: false, build: false, ...p };
 }
 
 function shot(name: string, w: RealmView, scale = 1.5): void {
@@ -29,7 +29,28 @@ function shot(name: string, w: RealmView, scale = 1.5): void {
   console.log('preview/' + name + '.png');
 }
 
-const plan: Array<{ realm: number; name: string; shrine?: number; frames: number; input?: Partial<InputState>; night?: boolean; boss?: boolean; walk?: number }> = [
+type Step = [Partial<InputState>, number];
+const buildRight: Step[] = [];
+for (let k = 0; k < 6; k++) buildRight.push([{ build: true }, 1], [{}, 1], [{ build: true }, 1], [{}, 1], [{ right: true }, 20]);
+const pillar: Step[] = [];
+for (let k = 0; k < 4; k++) pillar.push([{ jump: true }, 6], [{ build: true }, 1], [{}, 14]);
+
+const plan: Array<{
+  realm: number;
+  name: string;
+  shrine?: number;
+  frames: number;
+  input?: Partial<InputState>;
+  night?: boolean;
+  boss?: boolean;
+  walk?: number;
+  pos?: [number, number];
+  actions?: Step[];
+}> = [
+  { realm: 1, name: 'frame_ink_bridge', frames: 4, pos: [64, 60], actions: buildRight },
+  { realm: 2, name: 'frame_magnet_ocean', frames: 30, pos: [52, 100] },
+  { realm: 2, name: 'frame_magnet_build', frames: 4, pos: [240, 76], actions: pillar },
+  { realm: 0, name: 'frame_roots_quest', frames: 20, pos: [64, 38] },
   { realm: 0, name: 'frame_roots_talk', frames: 30, walk: 44 },
   { realm: 0, name: 'frame_roots_boss', frames: 90, boss: true },
   { realm: 1, name: 'frame_ink_boss', frames: 120, boss: true },
@@ -56,6 +77,11 @@ for (const p of plan) {
   if (p.shrine != null && !teleportRealmSession(s, p.shrine)) console.warn('no se pudo viajar a', p.shrine);
   if (p.boss) Engine.pe_debug(s.handle, 3, 0);
   if (p.walk) for (let f = 0; f < p.walk; f++) stepRealmSession(s, blank({ right: true }), VW, VH);
+  if (p.pos) {
+    Engine.pe_debug(s.handle, 5, (p.pos[0] << 16) | p.pos[1]);
+    for (let f = 0; f < 20; f++) stepRealmSession(s, blank(), VW, VH);
+  }
+  for (const [inp, n] of p.actions ?? []) for (let f = 0; f < n; f++) stepRealmSession(s, blank(inp), VW, VH);
   for (let f = 0; f < p.frames; f++) stepRealmSession(s, blank(f < p.frames - 10 ? p.input : {}), VW, VH);
   shot(p.name, s.world);
 }

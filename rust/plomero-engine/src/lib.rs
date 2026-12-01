@@ -233,6 +233,17 @@ pub extern "C" fn pe_debug(handle: u32, cmd: u32, arg: u32) -> u32 {
                     }
                 }
                 4 => w.orbs = arg as i32,
+                5 => {
+                    // Coloca al jugador en la columna/fila (arg = col << 16 | fila del suelo)
+                    let c = (arg >> 16) as f32;
+                    let r = (arg & 0xffff) as f32;
+                    w.player.x = c * types::TS + 6.0;
+                    w.player.y = r * types::TS - w.player.h;
+                    w.player.vx = 0.0;
+                    w.player.vy = 0.0;
+                    w.camera_x = w.player.x - 320.0;
+                    w.camera_y = w.player.y - 190.0;
+                }
                 _ => return 0,
             }
             return 1;

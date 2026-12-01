@@ -17,6 +17,7 @@ export interface InputState {
   run: boolean; // B: Correr / Dash
   fire: boolean; // X: Herramienta (Taladro / Tinta / Pulso)
   spin: boolean; // Y: Semilla / Color / Polo — mantener: volver al santuario
+  build: boolean; // 🧱: colocar un bloque
 }
 
 export type BgmTrackId =
@@ -39,6 +40,7 @@ export const ALL_SFX = [
   'boss_roar',
   'boss_shot',
   'bounce',
+  'build',
   'break_block',
   'bump',
   'buy',
@@ -69,6 +71,7 @@ export const ALL_SFX = [
   'power_down',
   'powerup',
   'powerup_collect',
+  'quest',
   'ring',
   'secret',
   'slam',
@@ -134,8 +137,9 @@ export const T = {
   GLASS: 25,
   PIPE: 26,
   KELP: 27,
+  BUILT: 28,
 } as const;
-export const TILE_COUNT = 28;
+export const TILE_COUNT = 29;
 
 export function isSolidTile(t: number): boolean {
   return !(
@@ -208,7 +212,9 @@ export type PickupKind =
   | 'up_paint_orange'
   | 'up_paint_green'
   | 'up_oxygen'
-  | 'up_magnet_boots';
+  | 'up_magnet_boots'
+  | 'block_crate'
+  | 'quest_item';
 
 export type NpcKind = 'elder' | 'kid' | 'merchant' | 'sailor' | 'robot' | 'sage';
 
@@ -266,6 +272,8 @@ export interface PlayerView {
   anim: number;
   landTimer: number;
   deathTimer: number;
+  blocks: number;
+  maxBlocks: number;
 }
 
 export interface UpgradesView {
@@ -436,6 +444,14 @@ export interface FloatText {
   life: number;
 }
 
+export interface QuestView {
+  npc: number;
+  item: string;
+  offer: string;
+  waiting: string;
+  thanks: string;
+}
+
 export interface RealmView {
   realm: RealmId;
   levelIndex: number;
@@ -490,6 +506,8 @@ export interface RealmView {
   music: BgmTrackId;
   combo: number;
   talk: number;
+  quest: QuestView | null;
+  questState: number;
   player: PlayerView;
   upgrades: UpgradesView;
   guardian: GuardianView | null;

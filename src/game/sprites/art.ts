@@ -1245,6 +1245,26 @@ export const OBJECTS: Record<string, string[]> = {
   up_oxygen: ['..GGGG...', '.GaaaaG..', '.GWWWWG..', '.GlllllG.', '.GlwlllG.', '.GlllllG.', '.GllllCG.', '.GlllCCG.', '.GGGGGGG.'],
   up_magnet_boots: ['rr....bb..', 'rr....bb..', 'rr....bb..', 'rrr..bbb..', '.rrrrbb...', '..rrbb....', '..uuuuuu..', '.uuuuuuuu.'],
   key: ['.yyy.....', 'y...y....', 'y...yyyyy', 'y...y.y.y', '.yyy.....'],
+  block_crate: [
+    '.dddddddddd.',
+    'djJJJJJJJJjd',
+    'dJjdddddjJJd',
+    'dJdjJJJjdJJd',
+    'dJdJjJjJdJJd',
+    'dJdJJjJJdJJd',
+    'dJdJjJjJdJJd',
+    'dJdjJJJjdJJd',
+    'dJjdddddjJJd',
+    'djjjjjjjjjjd',
+    '.dddddddddd.',
+  ],
+  quest_ball: ['...rrrr...', '..rwwrrr..', '.rwwrrrrr.', 'rrrrrrrrrR', 'wwwwwwwwww', 'wwwwwwwwww', 'rrrrrrrrRR', '.rrrrrrRR.', '..rrrRRR..', '...RRRR...'],
+  quest_spyglass: ['.........YY.', 'GG.....YyyyY', 'GgYYYYYyhyyY', 'GgyyyyyyyyyY', 'GGYYYYYYYYY.', '.........YY.'],
+  quest_gear: ['....yy....', '.y.yyyy.y.', '..yYYYYy..', '.yYYkkYYy.', 'yyYk..kYyy', 'yyYk..kYyy', '.yYYkkYYy.', '..yYYYYy..', '.y.yyyy.y.', '....yy....'],
+  fish_a0: ['...ooo....', '.ooooooo.o', 'oowkooooOO', 'oooooooo.O', '.OOOOOO...'],
+  fish_a1: ['...ooo....', '.ooooooo..', 'oowkoooooO', 'oooooooOOO', '.OOOOOO..O'],
+  fish_b0: ['..ccc.....', '.ccccccc.c', 'cwkccccCCC', 'cccccccc.C', '.CCCCCC...'],
+  fish_b1: ['..ccc.....', '.ccccccc..', 'cwkcccccCC', 'cccccccCCC', '.CCCCCC..C'],
 };
 
 // Iconos del HUD (más chicos)
@@ -1265,4 +1285,6 @@ export const HUD: Record<string, string[]> = {
   pol_n: ['rrrrr', 'rwrwr', 'rwwwr', 'rwrwr', 'rrrrr'],
   pol_s: ['bbbbb', 'bwwwb', 'bwbbb', 'bbbwb', 'bwwwb'],
   clock: ['.WWW.', 'WkWWW', 'WkkkW', 'WWWWW', '.WWW.'],
+  block: ['ddddddd', 'dJjjjJd', 'djJjJjd', 'djjJjjd', 'djJjJjd', 'dJjjjJd', 'ddddddd'],
+  quest: ['.yyy.', 'y...y', '...y.', '..y..', '.....', '..y..'],
 };

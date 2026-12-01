@@ -44,7 +44,7 @@ const FIXED_DT = 1 / 60;
 const engine = getEngine();
 
 function emptyInput(): InputState {
-  return { left: false, right: false, up: false, down: false, jump: false, run: false, fire: false, spin: false };
+  return { left: false, right: false, up: false, down: false, jump: false, run: false, fire: false, spin: false, build: false };
 }
 
 /** Piloto automático para la demo de la pantalla de título. */
@@ -315,7 +315,7 @@ export const GameView: React.FC = () => {
         inputRef={inputRef}
         controlScale={settings.controlScale}
         visible={!inTitle && modalMode === 'none' && !mapOpen}
-        labels={{ a: 'SALTAR', b: 'DASH', x: meta.toolX, y: meta.toolY }}
+        labels={{ a: 'SALTAR', b: 'DASH', x: meta.toolX, y: meta.toolY, build: 'BLOQUE' }}
       />
 
       <TitleScreen

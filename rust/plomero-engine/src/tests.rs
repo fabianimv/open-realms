@@ -206,7 +206,14 @@ fn every_objective_and_treasure_is_reachable_and_not_buried() {
             );
         }
         for p in &w.pickups {
-            if matches!(p.kind, PickupKind::Relic | PickupKind::BigOrb) || p.kind.is_upgrade() {
+            if matches!(
+                p.kind,
+                PickupKind::Relic
+                    | PickupKind::BigOrb
+                    | PickupKind::QuestItem
+                    | PickupKind::BlockCrate
+            ) || p.kind.is_upgrade()
+            {
                 assert!(
                     ok(p.x, p.y),
                     "{realm}: {} inalcanzable en {},{}",
@@ -483,4 +490,157 @@ fn music_changes_by_zone() {
     w.player.y += 120.0;
     run(&mut w, 0, 60);
     assert_eq!(w.music, "abyss");
+}
+
+const BUILD: u32 = 256;
+
+#[test]
+fn build_under_feet_in_the_ocean_and_launch() {
+    let mut w = build_realm_world(2);
+    run(&mut w, 0, 20);
+    // En pleno mar abisal
+    w.player.x = 240.0 * TS;
+    w.player.y = 75.0 * TS;
+    w.player.vy = 0.0;
+    run(&mut w, 0, 5);
+    assert!(w.player.swimming);
+    let blocks = w.player.blocks;
+    let evs = run(&mut w, BUILD, 1);
+    assert!(has_sfx(&evs, "build"), "construye bajo los pies en el agua");
+    assert_eq!(w.player.blocks, blocks - 1);
+    let c = (w.pcx() / TS) as i32;
+    let r = ((w.player.y + w.player.h + 2.0) / TS) as i32;
+    assert!(
+        magnet_polarity(w.tile_at(c, r)) != 0,
+        "en R-3 el bloque es un imán"
+    );
+    assert_ne!(
+        magnet_polarity(w.tile_at(c, r)),
+        w.player.polarity,
+        "polaridad opuesta"
+    );
+}
+
+#[test]
+fn ink_bridge_and_dash_recovers_block() {
+    let mut w = build_realm_world(1);
+    run(&mut w, 0, 20);
+    // Borde este del muelle de Puerto Tinta (tablones hasta c 67)
+    place_on(&mut w, 67.0 * TS + 16.0, 60.0 * TS);
+    w.player.facing = 1.0;
+    run(&mut w, 0, 3);
+    assert!(w.player.on_ground);
+    let evs = run(&mut w, BUILD, 1);
+    assert!(has_sfx(&evs, "build"));
+    let fc = ((w.pcx() + w.player.facing * (w.player.w * 0.5 + 12.0)) / TS) as i32;
+    assert_eq!(
+        w.tile_at(fc, 60),
+        tile::BUILT,
+        "puente de caja delante, a nivel del piso"
+    );
+    // Caída salvada: construir en el aire
+    let mut w2 = build_realm_world(1);
+    run(&mut w2, 0, 20);
+    w2.player.x = 70.0 * TS;
+    w2.player.y = 75.0 * TS;
+    w2.player.vy = 3.0;
+    w2.player.on_ground = false;
+    run(&mut w2, BUILD, 1);
+    run(&mut w2, 0, 10);
+    assert!(
+        w2.player.on_ground,
+        "aterriza sobre la caja recién construida"
+    );
+    // Pulsar de nuevo alarga el puente una casilla más
+    run(&mut w, 0, 2);
+    run(&mut w, BUILD, 1);
+    assert_eq!(w.tile_at(fc + 1, 60), tile::BUILT, "el puente se alarga");
+    // Con ▲ la caja va a la altura del cuerpo (escalón/muro)
+    run(&mut w, 0, 2);
+    run(&mut w, UP | BUILD, 1);
+    assert_eq!(
+        w.tile_at(fc, 59),
+        tile::BUILT,
+        "muro de caja a la altura del cuerpo"
+    );
+    // El dash recupera el muro
+    let blocks = w.player.blocks;
+    run(&mut w, 0, 40);
+    run(&mut w, R | B, 1);
+    run(&mut w, 0, 6);
+    assert_eq!(w.tile_at(fc, 59), tile::AIR, "el dash recupera la caja");
+    assert_eq!(w.player.blocks, blocks + 1);
+}
+
+#[test]
+fn roots_drilling_gives_blocks_and_builds_dirt() {
+    let mut w = build_realm_world(0);
+    run(&mut w, 0, 40);
+    assert_eq!(w.player.blocks, 0);
+    let pc = (w.pcx() / TS) as i32;
+    let pr = ((w.player.y + w.player.h + 2.0) / TS) as i32;
+    w.tiles[pr as usize * w.cols + pc as usize] = tile::DIRT;
+    run(&mut w, DOWN | X, 30);
+    assert!(w.player.blocks >= 1, "taladrar tierra da bloques");
+    run(&mut w, 0, 30);
+    // Salta y construye bajo los pies
+    run(&mut w, A, 10);
+    let before = w.player.blocks;
+    run(&mut w, BUILD, 1);
+    assert_eq!(w.player.blocks, before - 1);
+}
+
+#[test]
+fn quest_accept_find_and_complete() {
+    for lvl in 0..3 {
+        let mut w = build_realm_world(lvl);
+        run(&mut w, 0, 20);
+        let q = w.quest.clone().expect("cada reino tiene una misión");
+        let (nx, ny) = (w.npcs[q.npc].x, w.npcs[q.npc].y);
+        place_on(&mut w, nx, ny);
+        run(&mut w, 0, 2);
+        run(&mut w, UP, 1);
+        assert_eq!(w.quest.as_ref().unwrap().state, 1, "acepta la misión");
+        let item = w
+            .pickups
+            .iter()
+            .position(|p| p.kind == PickupKind::QuestItem)
+            .unwrap();
+        let (ix, iy) = (w.pickups[item].x, w.pickups[item].y);
+        w.player.x = ix - w.player.w * 0.5;
+        w.player.y = iy - w.player.h * 0.5;
+        w.player.vy = 0.0;
+        w.step(input(0), 640.0, 360.0);
+        assert!(w.quest.as_ref().unwrap().found, "encuentra el objeto");
+        let hp = w.player.max_hp;
+        let orbs = w.orbs;
+        place_on(&mut w, nx, ny);
+        run(&mut w, 0, 2);
+        let evs = run(&mut w, UP, 1);
+        assert!(has_sfx(&evs, "quest"));
+        assert_eq!(w.quest.as_ref().unwrap().state, 3);
+        assert!(w.player.max_hp > hp || hp == MAX_HP_CAP);
+        assert!(w.orbs >= orbs + 30);
+    }
+}
+
+#[test]
+fn bubble_elevator_lifts_fast() {
+    let mut w = build_realm_world(2);
+    run(&mut w, 0, 20);
+    let z = w
+        .zones
+        .iter()
+        .find(|z| z.kind == ZoneKind::Bubbles)
+        .unwrap()
+        .clone();
+    w.player.x = z.x + 10.0;
+    w.player.y = z.y + z.h * 0.5;
+    w.player.vy = 0.0;
+    run(&mut w, UP, 20);
+    assert!(
+        w.player.vy < -6.0,
+        "las burbujas suben rápido ({})",
+        w.player.vy
+    );
 }

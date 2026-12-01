@@ -177,6 +177,15 @@ export function synthesizeSfxWav(id: SfxId): Uint8Array {
         [{ wave: 'triangle', startSec: 0, durSec: 0.09, freqStart: 160, freqEnd: 65, gain: 0.48 }],
         0.1
       );
+    case 'build':
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.05, freqStart: 1800, freqEnd: 600, gain: 0.16 },
+          { wave: 'triangle', startSec: 0, durSec: 0.09, freqStart: 180, freqEnd: 120, gain: 0.34 },
+          { wave: 'pulse25', startSec: 0.03, durSec: 0.05, freqStart: midiFreq(72), gain: 0.12 },
+        ],
+        0.11
+      );
     case 'buy':
       return renderToneEvents(
         [
@@ -441,6 +450,15 @@ export function synthesizeSfxWav(id: SfxId): Uint8Array {
         0.5
       );
     }
+    case 'quest':
+      return renderToneEvents(
+        [
+          ...[67, 72, 76, 79, 84, 79, 84, 88].map((m, i) => ({ wave: 'pulse25' as WaveKind, startSec: i * 0.08, durSec: i === 7 ? 0.45 : 0.09, freqStart: midiFreq(m), gain: 0.2 })),
+          { wave: 'triangle', startSec: 0, durSec: 1.0, freqStart: midiFreq(48), gain: 0.22, decay: false },
+          { wave: 'pulse12', startSec: 0.56, durSec: 0.5, freqStart: midiFreq(96), gain: 0.06 },
+        ],
+        1.1
+      );
     case 'ring':
       return renderToneEvents(
         [

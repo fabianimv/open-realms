@@ -461,5 +461,74 @@ pub fn build() -> RealmWorld {
         g.enemy(EnemyKind::Puffer, c, r, 1.0);
     }
 
+    // ------------------------------------------------------------------
+    // Barco hundido, buza, cajas de bloques y misión del engranaje
+    // ------------------------------------------------------------------
+    let bed = g.floor_below(54, 90);
+    let deck = bed - 7;
+    g.rect(40, deck, 29, 1, tile::ROOT);
+    g.rect(40, deck, 1, bed - deck, tile::ROOT);
+    g.rect(68, deck, 1, bed - deck, tile::ROOT);
+    g.rect(40, bed - 1, 29, 1, tile::ROOT);
+    g.rect(41, deck + 1, 27, bed - deck - 2, tile::WATER);
+    g.rect(49, deck, 2, 1, tile::CRACKED);
+    g.secret(41, deck + 1, 27, bed - deck - 2);
+    g.decor(DecorKind::Mast, 58, deck);
+    g.chest(62, bed - 1, ChestLoot::Orbs(35), true);
+    g.pickup(PickupKind::BigOrb, 46, bed - 3, 0);
+    g.pickup(PickupKind::BigOrb, 54, bed - 3, 0);
+    let gear_floor = g.floor_below(80, 90);
+    g.quest(
+        0,
+        "EL ENGRANAJE DORADO",
+        80,
+        gear_floor - 1,
+        "R-0B: BIP. Perdí mi ENGRANAJE DORADO en el fondo marino, junto a un barco hundido. ¿Lo buscas?",
+        "R-0B: Busca al oeste del fondo marino, cerca del barco hundido. Las burbujas te suben rápido.",
+        "R-0B: ¡BIP BIP! Sistemas al 100%. Gracias, humano.",
+    );
+    g.npc(
+        NpcKind::Sailor,
+        "BUZA MARINA",
+        18,
+        62,
+        &[
+            "Mantén ▲ o A en las burbujas: ¡ascensor express!",
+            "Pulsa A cerca de la superficie para saltar fuera.",
+            "¿Atrapado? Pon un imán bajo tus pies (🧱) y pulsa Y.",
+            "Un barco se hundió al oeste del fondo marino...",
+        ],
+        &[],
+    );
+    for (c, r) in [
+        (20, 43),
+        (60, 43),
+        (100, 41),
+        (234, 49),
+        (282, 49),
+        (40, 70),
+        (150, 92),
+        (250, 88),
+        (320, 60),
+        (90, 100),
+    ] {
+        if !is_solid(g.get(c, r)) {
+            g.pickup(PickupKind::BlockCrate, c, r, 900);
+        }
+    }
+    g.orbs(70, 76, 8, 2, 2);
+    g.orbs(30, 90, 6, 2, 0);
+    g.w.player.blocks = 12;
+    g.w.npcs[1].shop.insert(
+        1,
+        ShopItem {
+            kind: ShopKind::BlockPack,
+            price: 20,
+            sold: false,
+        },
+    );
+    g.w.npcs[2]
+        .lines
+        .push("¡Con 🧱 puedes hacer puentes de imanes sobre el mar!");
     g.finish(0)
 }

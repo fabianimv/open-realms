@@ -18,7 +18,10 @@ export function buildGameAtlas(): AtlasData {
   for (const [name, rows] of Object.entries(ENEMIES)) b.addMirrored('e_' + name, fromAscii(rows));
   for (const [name, rows] of Object.entries(BOSSES)) b.addMirrored('b_' + name, fromAscii(rows));
   for (const [name, rows] of Object.entries(NPCS)) b.addMirrored('n_' + name, fromAscii(rows));
-  for (const [name, rows] of Object.entries(OBJECTS)) b.add('o_' + name, fromAscii(rows));
+  for (const [name, rows] of Object.entries(OBJECTS)) {
+    if (name.startsWith('fish')) b.addMirrored('o_' + name, fromAscii(rows));
+    else b.add('o_' + name, fromAscii(rows));
+  }
   for (const [name, rows] of Object.entries(HUD)) b.add('h_' + name, fromAscii(rows));
   for (const t of buildTileArt()) b.add(t.name, t.pc);
   for (const d of buildDecorArt()) {

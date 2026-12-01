@@ -221,6 +221,8 @@ function tileFrameName(w: RealmView, t: number, c: number, r: number, frame: num
       return 't_glass';
     case T.PIPE:
       return 't_pipe';
+    case T.BUILT:
+      return 't_built';
     default:
       return null;
   }
@@ -586,6 +588,9 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       case 'relic':
         batch.center('o_relic', pk.x, pk.y + bob);
         break;
+      case 'quest_item':
+        batch.center(w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : 'o_quest_gear', pk.x, pk.y + bob);
+        break;
       default:
         batch.center('o_' + pk.kind, pk.x, pk.y + bob);
     }
@@ -599,8 +604,8 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
   // Brillos de objetos especiales
   for (const pk of w.pickups) {
     if (pk.taken || !inView(pk.x, pk.y, 40)) continue;
-    if (pk.kind === 'relic' || pk.kind.startsWith('up_') || pk.kind === 'heart_container') {
-      fill.setColor(col(pk.kind === 'relic' ? '#ffd84d' : '#ffffff'));
+    if (pk.kind === 'relic' || pk.kind.startsWith('up_') || pk.kind === 'heart_container' || pk.kind === 'quest_item') {
+      fill.setColor(col(pk.kind === 'relic' || pk.kind === 'quest_item' ? '#ffd84d' : '#ffffff'));
       fill.setAlphaf(0.18 + Math.sin(t * 0.12 + pk.id) * 0.08);
       c.drawCircle(pk.x, pk.y, 18, fill);
       fill.setAlphaf(1);
@@ -626,6 +631,21 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
     batch.foot(`n_${sprite}${faceLeft ? '_l' : ''}`, n.x, n.y + 2 + hop);
   }
   batch.flush(c);
+  // Signo de misión sobre el aldeano (! nueva, ! verde = entregar)
+  if (w.quest && w.questState >= 0 && w.questState !== 1 && w.questState < 3) {
+    const n = w.npcs[w.quest.npc];
+    if (n && inView(n.x, n.y, 80)) {
+      const by = n.y - 52 + Math.round(Math.sin(t * 0.12) * 3);
+      const hex = w.questState === 2 ? '#4ade80' : '#fde047';
+      circle(c, n.x, by, 9, '#0f172a');
+      ring(c, n.x, by, 9, hex, 2);
+      rect(c, n.x - 1.5, by - 6, 3, 7, hex);
+      rect(c, n.x - 1.5, by + 3, 3, 3, hex);
+    }
+  }
+
+  // Peces (ambiente) en el mar abisal y el lago subterráneo
+  drawFish(c, batch, w, viewW, viewH);
 
   // 7. Enemigos y guardián
   for (const e of w.enemies) {
@@ -813,6 +833,45 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
   drawHud(c, a, w, viewW, viewH, font, opts.showCompass !== false);
 }
 
+/** Cardúmenes deterministas: sólo se dibujan si caen en agua dentro de la vista. */
+function drawFish(c: SkCanvas, batch: Batch, w: RealmView, viewW: number, viewH: number): void {
+  const t = w.frame;
+  let x0 = 0;
+  let x1 = 0;
+  let y0 = 0;
+  let y1 = 0;
+  let n = 0;
+  if (w.realm === 'magnet' && w.waterRow > 0) {
+    x0 = 2 * TS;
+    x1 = (w.cols - 2) * TS;
+    y0 = (w.waterRow + 2) * TS;
+    y1 = (w.rows - 8) * TS;
+    n = 70;
+  } else if (w.realm === 'roots') {
+    x0 = 216 * TS;
+    x1 = 256 * TS;
+    y0 = 75 * TS;
+    y1 = 78.5 * TS;
+    n = 8;
+  } else return;
+  for (let i = 0; i < n; i++) {
+    const bx = x0 + ((i * 7919) % 1000) / 1000 * (x1 - x0);
+    const by = y0 + ((i * 6271) % 1000) / 1000 * (y1 - y0);
+    const sp = 0.004 + (i % 5) * 0.0015;
+    const ph = Math.sin(t * sp + i * 1.7);
+    const x = bx + ph * 90;
+    const y = by + Math.sin(t * 0.03 + i) * 10;
+    if (x < w.cameraX - 20 || x > w.cameraX + viewW + 20 || y < w.cameraY - 20 || y > w.cameraY + viewH + 20) continue;
+    const tile = w.tiles[Math.floor(y / TS) * w.cols + Math.floor(x / TS)];
+    if (tile !== T.WATER && tile !== T.KELP) continue;
+    const right = Math.cos(t * sp + i * 1.7) > 0;
+    const kind = i % 3 === 0 ? 'a' : 'b';
+    // El arte base mira a la izquierda; la versión _l (espejada) mira a la derecha
+    batch.center(`o_fish_${kind}${Math.floor((t + i * 5) / 10) % 2}${right ? '_l' : ''}`, x, y, 2);
+  }
+  batch.flush(c);
+}
+
 function drawNpcBubble(c: SkCanvas, w: RealmView, font: SkFont | null | undefined): void {
   const n = w.npcs[w.talk];
   const s = 0.42;
@@ -830,6 +889,19 @@ function drawNpcBubble(c: SkCanvas, w: RealmView, font: SkFont | null | undefine
       accent = ok ? '#86efac' : '#fca5a5';
     }
     header = `${n.name} • TIENDA`;
+  } else if (w.quest && w.quest.npc === w.talk && w.questState < 3) {
+    const strip = (x: string) => x.replace(/^[^:]+:\s*/, '');
+    header = `${n.name} • MISIÓN`;
+    accent = '#fb923c';
+    if (w.questState === 2) {
+      lines = wrap(font, `¡Encontraste ${w.quest.item.toLowerCase()}!`, 230, s);
+      lines.push('▲ entregar');
+    } else if (w.questState === 1) {
+      lines = wrap(font, strip(w.quest.waiting), 230, s);
+    } else {
+      lines = wrap(font, strip(w.quest.offer), 230, s);
+      lines.push('▲ aceptar misión');
+    }
   } else {
     lines = wrap(font, n.lines[n.line % n.lines.length] ?? '', 230, s);
     lines.push(`▲ ${n.line + 1}/${n.lines.length}`);
@@ -982,7 +1054,10 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
 
   // Herramienta del reino
   const tx = 48 + panelW + 6;
-  rrect(c, tx, 6, 112, 26, 8, 'rgba(10, 14, 30, 0.78)');
+  rrect(c, tx, 6, 150, 26, 8, 'rgba(10, 14, 30, 0.78)');
+  // Bloques para construir (🧱)
+  icon(c, a, 'h_block', tx + 108, 12);
+  text(c, font, `${p.blocks}`, tx + 124, 24, p.blocks > 0 ? '#fdba74' : '#94a3b8', s);
   if (w.realm === 'roots') {
     icon(c, a, 'h_seed', tx + 8, 13);
     text(c, font, `${p.seeds}/${p.maxSeeds}`, tx + 22, 24, '#bbf7d0', s);
@@ -1039,7 +1114,7 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
     }
     if (tx2 != null && ty2 != null) {
       const ang = Math.atan2(ty2 - pcy, tx2 - pcx);
-      const bx = tx + 136;
+      const bx = tx + 174;
       const by = 19;
       circle(c, bx, by, 13, 'rgba(10, 14, 30, 0.85)');
       ring(c, bx, by, 13, '#38bdf8', 1.5);

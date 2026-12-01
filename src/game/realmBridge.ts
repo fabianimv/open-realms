@@ -18,6 +18,7 @@ import {
   type PaintColor,
   type PickupKind,
   type PlayerView,
+  type QuestView,
   type ProjectileKind,
   type RealmId,
   type RealmView,
@@ -44,6 +45,7 @@ interface Snapshot {
   fragmentsNeeded: number;
   relicsTotal: number;
   guardianName: string;
+  quest: QuestView | null;
   tiles: string;
   paint: string;
   surface: number[];
@@ -90,6 +92,7 @@ interface StepDelta {
   music: BgmTrackId;
   combo: number;
   talk: number;
+  questState: number;
   player: Omit<PlayerView, 'w' | 'h'>;
   upgrades: UpgradesView;
   guardian: GuardianView | null;
@@ -123,6 +126,7 @@ export function packInputBits(input: InputState): number {
   if (input.run) bits |= 32;
   if (input.fire) bits |= 64;
   if (input.spin) bits |= 128;
+  if (input.build) bits |= 256;
   return bits;
 }
 
@@ -190,6 +194,8 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
     music: 'roots_day',
     combo: 0,
     talk: -1,
+    quest: snap.quest,
+    questState: snap.quest ? 0 : -1,
     player: {
       x: 0,
       y: 0,
@@ -220,6 +226,8 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
       anim: 0,
       landTimer: 0,
       deathTimer: 0,
+      blocks: 0,
+      maxBlocks: 30,
     },
     upgrades: {
       doubleJump: false,
@@ -271,6 +279,7 @@ export function applyDelta(w: RealmView, d: StepDelta): void {
   w.music = d.music;
   w.combo = d.combo;
   w.talk = d.talk;
+  w.questState = d.questState;
   Object.assign(w.player, d.player);
   w.upgrades = d.upgrades;
   w.guardian = d.guardian;

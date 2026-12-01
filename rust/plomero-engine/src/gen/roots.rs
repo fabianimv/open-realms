@@ -627,5 +627,24 @@ pub fn build() -> RealmWorld {
         g.enemy(EnemyKind::Shade, c, r, 1.0);
     }
 
+    // ------------------------------------------------------------------
+    // 9. Misión de Pipa y consejos de construcción
+    // ------------------------------------------------------------------
+    g.w.npcs[0]
+        .lines
+        .push("Lo que taladras se vuelve bloques: pulsa 🧱 para construir.");
+    g.w.npcs[2]
+        .lines
+        .push("¡Puedo hacer escaleras con bloques de tierra! 🧱");
+    g.quest(
+        2,
+        "LA PELOTA DE PIPA",
+        135,
+        77,
+        "PIPA: ¡Perdí mi pelota roja en la Caverna de Cristal, bajo el árbol! ¿Me la traes?",
+        "PIPA: Mi pelota está en la Caverna de Cristal. Baja por el pozo junto al árbol gigante.",
+        "PIPA: ¡Mi pelota! ¡Eres lo máximo!",
+    );
+    g.pickup(PickupKind::BigOrb, 140, 76, 0);
     g.finish(0)
 }

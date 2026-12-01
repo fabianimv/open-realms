@@ -15,7 +15,7 @@ interface Props {
   inputRef: React.MutableRefObject<InputState>;
   controlScale: number;
   visible: boolean;
-  labels: { a: string; b: string; x: string; y: string };
+  labels: { a: string; b: string; x: string; y: string; build?: string };
 }
 
 interface VisualPressed {
@@ -27,6 +27,7 @@ interface VisualPressed {
   jump: boolean;
   fire: boolean;
   spin: boolean;
+  build: boolean;
 }
 
 const EMPTY_VISUAL: VisualPressed = {
@@ -38,6 +39,7 @@ const EMPTY_VISUAL: VisualPressed = {
   jump: false,
   fire: false,
   spin: false,
+  build: false,
 };
 
 export const ArcadeTouchControls: React.FC<Props> = ({
@@ -59,6 +61,7 @@ export const ArcadeTouchControls: React.FC<Props> = ({
     run: false,
     fire: false,
     spin: false,
+    build: false,
   });
 
   const leftMargin = Math.max(insets.left - 16, 12);
@@ -83,6 +86,10 @@ export const ArcadeTouchControls: React.FC<Props> = ({
   const fireCenterX = jumpCenterX - 20 * controlScale;
   const fireCenterY = jumpCenterY - 52 * controlScale;
 
+  // Botón 🧱 construir: a la izquierda de B
+  const buildCenterX = runCenterX - 60 * controlScale;
+  const buildCenterY = runCenterY + 4 * controlScale;
+
   const syncMergedInput = useCallback(
     (touchState: VisualPressed) => {
       const kb = kbStateRef.current;
@@ -95,6 +102,7 @@ export const ArcadeTouchControls: React.FC<Props> = ({
         jump: touchState.jump || kb.jump,
         fire: touchState.fire || kb.fire,
         spin: touchState.spin || kb.spin,
+        build: touchState.build || kb.build,
       };
       inputRef.current = merged;
 
@@ -107,7 +115,8 @@ export const ArcadeTouchControls: React.FC<Props> = ({
         prev.run !== touchState.run ||
         prev.jump !== touchState.jump ||
         prev.fire !== touchState.fire ||
-        prev.spin !== touchState.spin
+        prev.spin !== touchState.spin ||
+        prev.build !== touchState.build
       ) {
         if (
           (!prev.left && touchState.left) ||
@@ -120,7 +129,8 @@ export const ArcadeTouchControls: React.FC<Props> = ({
           (!prev.jump && touchState.jump) ||
           (!prev.run && touchState.run) ||
           (!prev.fire && touchState.fire) ||
-          (!prev.spin && touchState.spin)
+          (!prev.spin && touchState.spin) ||
+          (!prev.build && touchState.build)
         ) {
           haptics.triggerActionButton();
         }
@@ -145,6 +155,7 @@ export const ArcadeTouchControls: React.FC<Props> = ({
       if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyZ' || e.code === 'KeyJ') kb.run = true;
       if (e.code === 'KeyX') kb.fire = true;
       if (e.code === 'KeyC' || e.code === 'KeyE') kb.spin = true;
+      if (e.code === 'KeyV' || e.code === 'KeyQ') kb.build = true;
       syncMergedInput(prevVisualRef.current);
     };
 
@@ -158,6 +169,7 @@ export const ArcadeTouchControls: React.FC<Props> = ({
       if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyZ' || e.code === 'KeyJ') kb.run = false;
       if (e.code === 'KeyX') kb.fire = false;
       if (e.code === 'KeyC' || e.code === 'KeyE') kb.spin = false;
+      if (e.code === 'KeyV' || e.code === 'KeyQ') kb.build = false;
       syncMergedInput(prevVisualRef.current);
     };
 
@@ -206,6 +218,7 @@ export const ArcadeTouchControls: React.FC<Props> = ({
         if (Math.hypot(tx - runCenterX, ty - runCenterY) <= actionHalo) next.run = true;
         if (Math.hypot(tx - fireCenterX, ty - fireCenterY) <= auxHalo) next.fire = true;
         if (Math.hypot(tx - spinCenterX, ty - spinCenterY) <= auxHalo) next.spin = true;
+        if (Math.hypot(tx - buildCenterX, ty - buildCenterY) <= auxHalo) next.build = true;
       }
 
       syncMergedInput(next);
@@ -213,6 +226,8 @@ export const ArcadeTouchControls: React.FC<Props> = ({
     [
       auxRadius,
       btnRadius,
+      buildCenterX,
+      buildCenterY,
       controlScale,
       dpadCenterX,
       dpadCenterY,
@@ -292,6 +307,24 @@ export const ArcadeTouchControls: React.FC<Props> = ({
         >
           <Text style={[styles.dpadArrowSmall, pressed.down && styles.dpadArrowActive]}>▼</Text>
         </View>
+      </View>
+
+      <View
+        pointerEvents="none"
+        style={[
+          styles.buildBtn,
+          pressed.build && styles.btnDepressed,
+          {
+            width: auxRadius * 2,
+            height: auxRadius * 2,
+            borderRadius: auxRadius * 0.45,
+            left: buildCenterX - auxRadius,
+            top: buildCenterY - auxRadius,
+          },
+        ]}
+      >
+        <Text style={styles.auxBtnText}>🧱</Text>
+        <Text style={styles.btnSubLabel}>{labels.build ?? 'BLOQUE'}</Text>
       </View>
 
       <View
@@ -422,6 +455,14 @@ const styles = StyleSheet.create({
     borderWidth: 2.5,
     backgroundColor: 'rgba(6, 182, 212, 0.86)',
     borderColor: '#a5f3fc',
+  },
+  buildBtn: {
+    position: 'absolute',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2.5,
+    backgroundColor: 'rgba(180, 83, 9, 0.88)',
+    borderColor: '#fdba74',
   },
   fireBtn: {
     position: 'absolute',
