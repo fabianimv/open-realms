@@ -1,12 +1,112 @@
 // ============================================================================
-// REINOS ABIERTOS - Tipos del motor de mundos abiertos (vista lateral)
-// Mapas enormes que se exploran en cualquier dirección, con terreno
-// destructible, capas de pintura, campos magnéticos, agua y ciclo día/noche.
+// REINOS ABIERTOS 2.0 (Rust Edition) - Tipos Compartidos
 // ============================================================================
 
 export type RealmId = 'roots' | 'ink' | 'magnet';
 
-/** Códigos de tile (Uint8). */
+export const LOGICAL_HEIGHT = 360;
+export const REALM_TILE = 32;
+export const EXPLORE_CELL = 4;
+
+export interface InputState {
+  left: boolean;
+  right: boolean;
+  up: boolean;
+  down: boolean;
+  jump: boolean; // A: Saltar / Nadar / Planear / Doble Salto
+  run: boolean;  // B: Correr / Dash Táctico (tap)
+  fire: boolean; // X: Herramienta (Taladro / Pintar / Pulso)
+  spin: boolean; // Y: Secundaria (Semilla / Color / Polo) — mantener: volver al santuario
+}
+
+export type BgmTrackId =
+  | 'overworld'
+  | 'underground'
+  | 'athletic'
+  | 'fortress'
+  | 'starman'
+  | 'smw_overworld'
+  | 'smw_athletic'
+  | 'exp_overworld'
+  | 'exp_cave'
+  | 'dim_theme'
+  | 'dim_core';
+
+export type SfxId =
+  | 'jump'
+  | 'jump_big'
+  | 'spin_jump'
+  | 'skid'
+  | 'coin'
+  | 'dragon_coin'
+  | 'bump'
+  | 'break_block'
+  | 'stomp'
+  | 'kick'
+  | 'powerup_spawn'
+  | 'powerup_collect'
+  | 'feather_get'
+  | 'cape_spin'
+  | 'yoshi_mount'
+  | 'yoshi_tongue'
+  | 'yoshi_swallow'
+  | 'yoshi_spit'
+  | 'one_up'
+  | 'fireball'
+  | 'power_down'
+  | 'checkpoint'
+  | 'spring'
+  | 'boss_hit'
+  | 'boss_roar'
+  | 'bridge_collapse'
+  | 'stage_clear'
+  | 'die'
+  | 'gameover'
+  | 'wind_gust'
+  | 'icicle_crack'
+  | 'crumble'
+  | 'key_get'
+  | 'vault_open'
+  | 'treasure'
+  | 'portal'
+  | 'wrench_throw'
+  | 'wrench_catch'
+  | 'wall_jump'
+  | 'slide'
+  | 'gem'
+  | 'clock'
+  | 'chase_growl'
+  | 'lava_rise'
+  | 'goal_locked'
+  | 'pipe_warp'
+  | 'gravity_flip'
+  | 'switch_toggle'
+  | 'arena_wave';
+
+export type HapticKind =
+  | 'tick'
+  | 'light'
+  | 'medium'
+  | 'heavy'
+  | 'rigid'
+  | 'success'
+  | 'warning'
+  | 'error';
+
+export type GameEvent =
+  | { type: 'sfx'; id: SfxId }
+  | { type: 'bgm'; track: BgmTrackId | null }
+  | { type: 'haptic'; kind: HapticKind }
+  | {
+      type: 'realm_cleared';
+      realmIndex: number;
+      score: number;
+      orbs: number;
+      relics: number;
+      exploredPct: number;
+      timeFrames: number;
+    };
+
 export const T = {
   AIR: 0,
   DIRT: 1,
@@ -15,39 +115,38 @@ export const T = {
   GRASS: 4,
   ORE: 5,
   CRYSTAL: 6,
-  NIGHT_PLAT: 7, // plataforma de luciérnagas: sólida solo de noche (one-way)
-  VINE: 8, // enredadera trepable (no sólida)
-  CLOUD: 9, // nube one-way
-  ROCK: 10, // roca de isla (pintable)
+  NIGHT_PLAT: 7,
+  VINE: 8,
+  CLOUD: 9,
+  ROCK: 10,
   WATER: 11,
   MAGNET_RED: 12,
   MAGNET_BLUE: 13,
   SPIKES: 14,
   METAL: 15,
-  PLANK: 16, // tablón one-way
+  PLANK: 16,
   CORAL: 17,
-  INK_SEA: 18, // mar de tinta (daño + reaparición)
-  ROOT: 19, // raíz gigante decorativa sólida (excavable)
+  INK_SEA: 18,
+  ROOT: 19,
 } as const;
 export type TileCode = (typeof T)[keyof typeof T];
 
-/** Capa de pintura por tile. */
 export const PAINT = {
   NONE: 0,
-  BLUE: 1, // rebote
-  ORANGE: 2, // velocidad
-  GREEN: 3, // adherencia (paredes y techos)
+  BLUE: 1,
+  ORANGE: 2,
+  GREEN: 3,
 } as const;
 export type PaintColor = 1 | 2 | 3;
 
 export type RealmEnemyKind =
-  | 'mole' // caminante de Raíces
-  | 'shade' // sombra nocturna voladora
-  | 'gull' // gaviota de tinta
-  | 'eraser' // caminante que borra pintura
-  | 'jelly' // medusa acuática
-  | 'crab' // cangrejo de chatarra
-  | 'drone'; // dron magnético
+  | 'mole'
+  | 'shade'
+  | 'gull'
+  | 'eraser'
+  | 'jelly'
+  | 'crab'
+  | 'drone';
 
 export interface RealmEnemy {
   id: number;
@@ -65,14 +164,36 @@ export interface RealmEnemy {
   homeY: number;
   tick: number;
   hurtTimer: number;
-  /** Sombras: se disuelven al amanecer. */
   nightOnly?: boolean;
+}
+
+export type RealmGuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan';
+
+export interface RealmGuardian {
+  kind: RealmGuardianKind;
+  name: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  vx: number;
+  vy: number;
+  hp: number;
+  maxHp: number;
+  active: boolean;
+  defeated: boolean;
+  phase: 1 | 2;
+  stateTimer: number;
+  hurtTimer: number;
+  polarity: 1 | -1; // para Leviatán
+  neededColor: PaintColor; // para Kraken Cromático
 }
 
 export type RealmPickupKind =
   | 'orb'
   | 'heart'
   | 'seed'
+  | 'relic'
   | 'up_double_jump'
   | 'up_diamond_drill'
   | 'up_paint_orange'
@@ -86,7 +207,6 @@ export interface RealmPickup {
   x: number;
   y: number;
   taken: boolean;
-  /** Frames para reaparecer (semillas y corazones). 0 = no reaparece. */
   respawn: number;
   respawnTimer: number;
   bob: number;
@@ -102,8 +222,8 @@ export interface RealmFragment {
 
 export interface RealmShrine {
   id: number;
-  x: number; // centro
-  y: number; // suelo (pies)
+  x: number;
+  y: number;
   active: boolean;
   name: string;
 }
@@ -121,7 +241,6 @@ export interface RealmZone {
   y: number;
   w: number;
   h: number;
-  /** Viento ascendente (ink) o columna de burbujas (magnet). */
   kind: 'updraft' | 'bubbles';
   force: number;
 }
@@ -129,10 +248,10 @@ export interface RealmZone {
 export interface RealmSunflower {
   id: number;
   x: number;
-  y: number; // pies
+  y: number;
 }
 
-export type RealmProjectileKind = 'paint' | 'pulse' | 'spark';
+export type RealmProjectileKind = 'paint' | 'pulse' | 'spark' | 'shockwave' | 'boss_orb';
 
 export interface RealmProjectile {
   id: number;
@@ -176,7 +295,7 @@ export interface RealmUpgrades {
 }
 
 export interface RealmPlayer {
-  x: number; // esquina sup-izq
+  x: number;
   y: number;
   w: number;
   h: number;
@@ -187,7 +306,6 @@ export interface RealmPlayer {
   coyote: number;
   jumpBuffer: number;
   airJumps: number;
-  /** Subida iniciada por un salto propio (permite cortarlo soltando A). */
   jumpRising: boolean;
   hp: number;
   maxHp: number;
@@ -195,18 +313,19 @@ export interface RealmPlayer {
   climbing: boolean;
   swimming: boolean;
   gliding: boolean;
-  /** Adherido a pintura verde: 'wall' (pared) o 'ceiling' (techo). */
   stuck: 'none' | 'wall_left' | 'wall_right' | 'ceiling';
-  /** Adherido a un imán (polaridad opuesta). */
   magnetCling: boolean;
   oxygen: number;
   maxOxygen: number;
-  polarity: 1 | -1; // 1 = rojo, -1 = azul
+  polarity: 1 | -1;
   polarityCooldown: number;
   paintColor: PaintColor;
   seeds: number;
   toolCooldown: number;
   drilling: number;
+  dashTimer: number;
+  dashCooldown: number;
+  slamming: boolean;
   anim: number;
   lastSafeX: number;
   lastSafeY: number;
@@ -223,9 +342,7 @@ export interface RealmWorld {
   rows: number;
   tiles: Uint8Array;
   paint: Uint8Array;
-  /** Daño acumulado de excavación por tile. */
   damage: Map<number, number>;
-  /** Niebla de guerra del minimapa (celdas de 4×4 tiles). */
   explored: Uint8Array;
   exploredCols: number;
   exploredRows: number;
@@ -233,9 +350,12 @@ export interface RealmWorld {
   player: RealmPlayer;
   upgrades: RealmUpgrades;
   enemies: RealmEnemy[];
+  guardian: RealmGuardian | null;
   pickups: RealmPickup[];
   fragments: RealmFragment[];
   fragmentsNeeded: number;
+  relicsTotal: number;
+  relicsCollected: number;
   shrines: RealmShrine[];
   beacons: RealmBeacon[];
   zones: RealmZone[];
@@ -247,7 +367,6 @@ export interface RealmWorld {
   respawnShrine: number;
   orbs: number;
   score: number;
-  /** Reloj del ciclo día/noche (frames). */
   clock: number;
   dayLength: number;
   hasDayNight: boolean;
@@ -260,62 +379,95 @@ export interface RealmWorld {
   hintTimer: number;
   cleared: boolean;
   clearTimer: number;
-  /** Pide a la vista pasar al siguiente reino tras la victoria. */
   requestNext: boolean;
   prevJump: boolean;
   prevFire: boolean;
   prevSpin: boolean;
   prevUp: boolean;
+  prevRun: boolean;
   nextId: number;
-  /** Versión de los tiles (para cachear el minimapa). */
   tileVersion: number;
   deaths: number;
-  /** Fila de la superficie original por columna (fondo de caverna debajo). */
   backdropRow: Int16Array | null;
-  /** Frames que lleva mantenido Y (al llegar al umbral, vuelves al santuario). */
   returnHold: number;
+  engineBackend: 'rust' | 'ts';
 }
-
-export const REALM_ORDER: RealmId[] = ['roots', 'ink', 'magnet'];
 
 export interface RealmMeta {
   id: RealmId;
   code: string;
   name: string;
   tagline: string;
+  guardianName: string;
   toolX: string;
   toolY: string;
   accent: string;
+  bgmDay: BgmTrackId;
+  bgmNight: BgmTrackId;
 }
+
+export const REALM_ORDER: RealmId[] = ['roots', 'ink', 'magnet'];
 
 export const REALM_METAS: RealmMeta[] = [
   {
     id: 'roots',
     code: 'R-1',
     name: 'RAÍCES HONDAS',
-    tagline: 'Excava el mundo entero, planta enredaderas y aprovecha la noche',
+    tagline: 'Excava cuevas con el taladro, planta enredaderas y vence al Topo Rey',
+    guardianName: 'TOPO REY TALADRO',
     toolX: 'TALADRO',
     toolY: 'SEMILLA',
     accent: '#65a30d',
+    bgmDay: 'exp_overworld',
+    bgmNight: 'exp_cave',
   },
   {
     id: 'ink',
     code: 'R-2',
     name: 'ARCHIPIÉLAGO TINTA',
-    tagline: 'Pinta superficies: azul rebota, naranja acelera, verde se pega',
+    tagline: 'Pinta el mundo (azul rebota, naranja acelera, verde trepa) vs Kraken',
+    guardianName: 'KRAKEN CROMÁTICO',
     toolX: 'PINTAR',
     toolY: 'COLOR',
     accent: '#db2777',
+    bgmDay: 'smw_athletic',
+    bgmNight: 'smw_athletic',
   },
   {
     id: 'magnet',
     code: 'R-3',
     name: 'FOSA MAGNÉTICA',
-    tagline: 'Invierte tu polaridad para volar entre imanes y bucea con oxígeno',
+    tagline: 'Vuela entre imanes, bucea por la fosa abisal y derrota al Leviatán',
+    guardianName: 'NÚCLEO LEVIATÁN',
     toolX: 'PULSO',
     toolY: 'POLO',
     accent: '#2563eb',
+    bgmDay: 'dim_core',
+    bgmNight: 'dim_core',
   },
 ];
 
 export const REALMS_TOTAL_LEVELS = REALM_METAS.length;
+
+export interface RealmRecord {
+  cleared: boolean;
+  bestScore: number;
+  bestTimeFrames: number | null;
+  bestExploredPct: number;
+  bestRelics: number;
+}
+
+export interface SaveProgress {
+  highScore: number;
+  totalOrbs: number;
+  lastRealmIndex: number;
+  realms: Record<number, RealmRecord>;
+}
+
+export interface GameSettings {
+  soundEnabled: boolean;
+  musicEnabled: boolean;
+  hapticsEnabled: boolean;
+  controlScale: number;
+  showCompass: boolean;
+}

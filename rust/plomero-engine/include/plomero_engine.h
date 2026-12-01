@@ -7,33 +7,25 @@
 extern "C" {
 #endif
 
-/** Returns a static null-terminated engine version string (do NOT free). */
+/** Returns static version string (do NOT free). */
 const char* plomero_engine_version(void);
 
-/** Creates a new Ciudad Caos 60Hz simulation world in Rust and returns its handle. */
-uint64_t plomero_city_create(void);
+/** Creates a Reinos Abiertos 2.0 world (level_index: 0=Raíces, 1=Tinta, 2=Fosa). */
+uint64_t plomero_realm_create(uint32_t level_index);
 
-/** Destroys a Ciudad Caos world handle and frees its memory. */
-void plomero_city_destroy(uint64_t handle);
+/** Destroys a realm world handle. */
+void plomero_realm_destroy(uint64_t handle);
 
-/**
- * Steps the Ciudad Caos world by 1 fixed tick (1/60s).
- * input_bits bitmask:
- *   bit 0 (1):  left
- *   bit 1 (2):  right
- *   bit 2 (4):  up
- *   bit 3 (8):  down
- *   bit 4 (16): jump (A: Dash / Nitro)
- *   bit 5 (32): run  (B: Correr / Drift)
- *   bit 6 (64): fire (X: Arma / Cañón)
- *   bit 7 (128): spin (Y: Subir / Bajar Auto)
- *
- * Returns a heap-allocated JSON string with dynamic frame state & events.
- * Caller MUST free the returned pointer with plomero_string_free().
- */
-char* plomero_city_step(uint64_t handle, uint32_t input_bits, float view_w, float view_h);
+/** Returns full initial grid/static snapshot JSON. Caller must free with plomero_string_free(). */
+char* plomero_realm_snapshot(uint64_t handle);
 
-/** Frees any string returned by plomero_city_step. */
+/** Steps the realm simulation by 1/60s and returns delta JSON. Caller must free with plomero_string_free(). */
+char* plomero_realm_step(uint64_t handle, uint32_t input_bits, float view_w, float view_h);
+
+/** Teleports player to an unlocked shrine (returns 1 on success, 0 otherwise). */
+int32_t plomero_realm_teleport(uint64_t handle, uint32_t shrine_index);
+
+/** Frees any string returned by plomero_realm_snapshot or plomero_realm_step. */
 void plomero_string_free(char* ptr);
 
 #ifdef __cplusplus

@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import type { HapticKind } from '../engine/types';
+import type { HapticKind } from '../game/types';
 
 class TapticController {
   private enabled = true;

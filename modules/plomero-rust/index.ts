@@ -2,9 +2,11 @@ import { requireOptionalNativeModule } from 'expo-modules-core';
 
 export interface PlomeroRustNativeModule {
   engineVersion(): string;
-  cityCreate(): number;
-  cityDestroy(handle: number): void;
-  cityStep(handle: number, inputBits: number, viewW: number, viewH: number): string;
+  realmCreate(levelIndex: number): number;
+  realmDestroy(handle: number): void;
+  realmSnapshot(handle: number): string;
+  realmStep(handle: number, inputBits: number, viewW: number, viewH: number): string;
+  realmTeleport(handle: number, shrineIndex: number): boolean;
 }
 
 const nativeMod: PlomeroRustNativeModule | null = (() => {

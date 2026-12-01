@@ -6,21 +6,29 @@ public class PlomeroRustModule: Module {
 
     Function("engineVersion") { () -> String in
       guard let cStr = plomero_engine_version() else {
-        return "plomero-rust unknown"
+        return "plomero-reinos-rust unknown"
       }
       return String(cString: cStr)
     }
 
-    Function("cityCreate") { () -> Double in
-      return Double(plomero_city_create())
+    Function("realmCreate") { (levelIndex: Int) -> Double in
+      return Double(plomero_realm_create(UInt32(max(0, levelIndex))))
     }
 
-    Function("cityDestroy") { (handle: Double) in
-      plomero_city_destroy(UInt64(handle))
+    Function("realmDestroy") { (handle: Double) in
+      plomero_realm_destroy(UInt64(handle))
     }
 
-    Function("cityStep") { (handle: Double, inputBits: Int, viewW: Double, viewH: Double) -> String in
-      guard let ptr = plomero_city_step(
+    Function("realmSnapshot") { (handle: Double) -> String in
+      guard let ptr = plomero_realm_snapshot(UInt64(handle)) else {
+        return "{}"
+      }
+      defer { plomero_string_free(ptr) }
+      return String(cString: ptr)
+    }
+
+    Function("realmStep") { (handle: Double, inputBits: Int, viewW: Double, viewH: Double) -> String in
+      guard let ptr = plomero_realm_step(
         UInt64(handle),
         UInt32(max(0, inputBits)),
         Float(viewW),
@@ -30,6 +38,10 @@ public class PlomeroRustModule: Module {
       }
       defer { plomero_string_free(ptr) }
       return String(cString: ptr)
+    }
+
+    Function("realmTeleport") { (handle: Double, shrineIndex: Int) -> Bool in
+      return plomero_realm_teleport(UInt64(handle), UInt32(max(0, shrineIndex))) == 1
     }
   }
 }

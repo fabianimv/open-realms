@@ -1,4 +1,4 @@
-import type { BgmTrackId, SfxId } from '../engine/types';
+import type { BgmTrackId, SfxId } from '../game/types';
 
 const SAMPLE_RATE = 22050;
 

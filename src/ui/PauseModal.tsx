@@ -1,582 +1,164 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { GamePartition, GameSettings, WorldStatus } from '../engine/types';
-import { PARTITION_INFO, nextPartition } from '../engine/partitions';
-import { partitionTotalLevels } from '../engine/biomes';
+import { REALM_METAS, type GameSettings } from '../game/types';
 
-interface PauseProps {
+interface Props {
   visible: boolean;
   mode: 'pause' | 'settings';
-  partition: GamePartition;
+  realmIndex: number;
   settings: GameSettings;
-  pixelFontLoaded: boolean;
-  onUpdateSettings: (patch: Partial<GameSettings>) => void;
-  onSwitchPartition: () => void;
   onResume: () => void;
-  onRestartStage: () => void;
-  onOpenWorldSelect: () => void;
-  onExitToTitle: () => void;
+  onRestart: () => void;
+  onOpenMap: () => void;
+  onSelectRealm: (idx: number) => void;
+  onUpdateSettings: (patch: Partial<GameSettings>) => void;
+  onQuitToTitle: () => void;
 }
 
-export const PauseModal: React.FC<PauseProps> = ({
+export const PauseModal: React.FC<Props> = ({
   visible,
   mode,
-  partition,
+  realmIndex,
   settings,
-  pixelFontLoaded,
-  onUpdateSettings,
-  onSwitchPartition,
   onResume,
-  onRestartStage,
-  onOpenWorldSelect,
-  onExitToTitle,
+  onRestart,
+  onOpenMap,
+  onSelectRealm,
+  onUpdateSettings,
+  onQuitToTitle,
 }) => {
-  const insets = useSafeAreaInsets();
-  const fontFamily = pixelFontLoaded ? 'PressStart2P_400Regular' : undefined;
-
   if (!visible) return null;
 
-  const isSmw = partition === 'smw';
-  const isFrontier = partition === 'frontier';
-
-  const toggleItems: Array<{ key: keyof GameSettings; label: string }> = [
-    { key: 'soundEnabled', label: 'EFECTOS SFX' },
-    { key: 'musicEnabled', label: 'MÚSICA 16-BIT' },
-    { key: 'hapticsEnabled', label: 'VIBRACIÓN FUERTE' },
-    { key: 'crtScanlines', label: 'FILTRO CRT' },
-    { key: 'doubleJumpAssist', label: 'BOTAS 2X SALTO' },
-  ];
-
   return (
-    <View
-      style={[
-        styles.backdrop,
-        {
-          paddingLeft: Math.max(insets.left, 18),
-          paddingRight: Math.max(insets.right, 18),
-        },
-      ]}
-    >
-      <View
-        style={[
-          styles.card,
-          isSmw && { borderColor: '#4ade80' },
-          partition === 'expedition' && { borderColor: '#a78bfa' },
-          partition === 'frontier' && { borderColor: '#38bdf8' },
-          partition === 'fortune' && { borderColor: '#f59e0b' },
-          partition === 'mirage' && { borderColor: '#a78bfa' },
-          partition === 'echo' && { borderColor: '#2dd4bf' },
-          partition === 'dimension' && { borderColor: '#0891b2' },
-          partition === 'tower' && { borderColor: '#f97316' },
-          partition === 'flip' && { borderColor: '#a855f7' },
-          partition === 'star_road' && { borderColor: '#eab308' },
-          partition === 'odyssey' && { borderColor: '#06b6d4' },
-          partition === 'city_chaos' && { borderColor: '#f43f5e' },
-          partition === 'realms' && { borderColor: '#34d399' },
-        ]}
-      >
-        <Text style={[styles.title, { fontFamily }]}>
-          {mode === 'pause'
-            ? isSmw
-              ? 'PAUSA • PLOMERO WORLD'
-              : partition === 'expedition'
-              ? 'PAUSA • EXPEDICIÓN'
-              : isFrontier
-              ? 'PAUSA • MUNDO 5 · FRONTERA'
-              : partition === 'fortune'
-              ? 'PAUSA • MUNDO 6 · FORTUNA'
-              : partition === 'mirage'
-              ? 'PAUSA • MUNDO 7 · ESPECTRO'
-              : partition === 'echo'
-              ? 'PAUSA • MUNDO 8 · ECO'
-              : partition === 'dimension'
-              ? 'PAUSA • DIMENSIÓN 3D'
-              : partition === 'tower'
-              ? 'PAUSA • LA TORRE INFINITA'
-              : partition === 'flip'
-              ? 'PAUSA • TEMPLO INVERSO'
-              : partition === 'star_road'
-              ? 'PAUSA • SENDA ESTELAR'
-              : partition === 'odyssey'
-              ? 'PAUSA • ODISEA ABIERTA'
-              : partition === 'city_chaos'
-              ? 'PAUSA • CIUDAD CAOS'
-              : partition === 'realms'
-              ? 'PAUSA • REINOS ABIERTOS'
-              : 'PAUSA • PLOMERO BROS'
-            : 'AJUSTES ARCADE'}
-        </Text>
+    <View style={styles.backdrop}>
+      <View style={styles.card}>
+        <Text style={styles.title}>{mode === 'pause' ? 'PAUSA' : 'AJUSTES'}</Text>
 
-        <View style={styles.togglesGrid}>
-          {toggleItems.map((item) => {
-            const active = Boolean(settings[item.key]);
-            return (
-              <Pressable
-                key={item.key}
-                onPress={() => onUpdateSettings({ [item.key]: !active })}
-                style={[styles.toggleChip, active && styles.toggleChipActive]}
-              >
-                <Text style={[styles.toggleLabel, { fontFamily }]}>{item.label}</Text>
-                <Text
-                  style={[
-                    styles.toggleState,
-                    { fontFamily, color: active ? '#4ade80' : '#94a3b8' },
-                  ]}
+        {mode === 'pause' ? (
+          <>
+            <View style={styles.btnGrid}>
+              <Pressable style={[styles.btn, styles.btnPrimary]} onPress={onResume}>
+                <Text style={styles.btnTxt}>▶ CONTINUAR</Text>
+              </Pressable>
+              <Pressable style={[styles.btn, styles.btnMap]} onPress={onOpenMap}>
+                <Text style={styles.btnTxt}>🗺 MAPA Y SANTUARIOS</Text>
+              </Pressable>
+              <Pressable style={styles.btn} onPress={onRestart}>
+                <Text style={styles.btnTxt}>↺ REINICIAR REINO</Text>
+              </Pressable>
+              <Pressable style={styles.btn} onPress={onQuitToTitle}>
+                <Text style={styles.btnTxt}>🏠 MENÚ PRINCIPAL</Text>
+              </Pressable>
+            </View>
+
+            <Text style={styles.sectionLabel}>CAMBIAR DE REINO AL INSTANTE</Text>
+            <View style={styles.realmRow}>
+              {REALM_METAS.map((m, idx) => (
+                <Pressable
+                  key={m.id}
+                  onPress={() => onSelectRealm(idx)}
+                  style={[styles.realmChip, idx === realmIndex && { borderColor: m.accent, backgroundColor: '#1e293b' }]}
                 >
-                  {active ? 'ON' : 'OFF'}
-                </Text>
-              </Pressable>
-            );
-          })}
+                  <Text style={styles.realmChipTxt}>{m.code} {m.name}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </>
+        ) : null}
 
+        <Text style={styles.sectionLabel}>PREFERENCIAS</Text>
+        <View style={styles.settingsGrid}>
           <Pressable
-            onPress={() => {
-              const nextScale =
-                settings.controlScale < 0.99 ? 1.0 : settings.controlScale < 1.12 ? 1.15 : 0.88;
-              onUpdateSettings({ controlScale: nextScale });
-            }}
-            style={styles.toggleChip}
+            style={[styles.toggle, settings.soundEnabled && styles.toggleOn]}
+            onPress={() => onUpdateSettings({ soundEnabled: !settings.soundEnabled })}
           >
-            <Text style={[styles.toggleLabel, { fontFamily }]}>TAMAÑO MANDOS</Text>
-            <Text style={[styles.toggleState, { fontFamily, color: '#fde047' }]}>
-              {Math.round(settings.controlScale * 100)}%
-            </Text>
+            <Text style={styles.toggleTxt}>🔊 SFX: {settings.soundEnabled ? 'ON' : 'OFF'}</Text>
+          </Pressable>
+          <Pressable
+            style={[styles.toggle, settings.musicEnabled && styles.toggleOn]}
+            onPress={() => onUpdateSettings({ musicEnabled: !settings.musicEnabled })}
+          >
+            <Text style={styles.toggleTxt}>🎵 Música: {settings.musicEnabled ? 'ON' : 'OFF'}</Text>
+          </Pressable>
+          <Pressable
+            style={[styles.toggle, settings.hapticsEnabled && styles.toggleOn]}
+            onPress={() => onUpdateSettings({ hapticsEnabled: !settings.hapticsEnabled })}
+          >
+            <Text style={styles.toggleTxt}>📳 Vibración: {settings.hapticsEnabled ? 'ON' : 'OFF'}</Text>
+          </Pressable>
+          <Pressable
+            style={[styles.toggle, settings.showCompass && styles.toggleOn]}
+            onPress={() => onUpdateSettings({ showCompass: !settings.showCompass })}
+          >
+            <Text style={styles.toggleTxt}>🧭 Brújula: {settings.showCompass ? 'ON' : 'OFF'}</Text>
           </Pressable>
         </View>
 
-        <View style={styles.actionsRow}>
-          <Pressable
-            onPress={onResume}
-            style={({ pressed }) => [styles.btnGold, pressed && styles.pressed]}
-          >
-            <Text style={[styles.btnGoldText, { fontFamily }]}>
-              {mode === 'pause' ? '▶ REANUDAR' : '✓ LISTO'}
-            </Text>
+        {mode === 'settings' ? (
+          <Pressable style={[styles.btn, styles.btnPrimary, { marginTop: 12 }]} onPress={onResume}>
+            <Text style={styles.btnTxt}>✓ LISTO</Text>
           </Pressable>
-
-          {mode === 'pause' && (
-            <>
-              <Pressable
-                onPress={onRestartStage}
-                style={({ pressed }) => [styles.btnSlate, pressed && styles.pressed]}
-              >
-                <Text style={[styles.btnLightText, { fontFamily }]}>REINICIAR</Text>
-              </Pressable>
-
-              <Pressable
-                onPress={onOpenWorldSelect}
-                style={({ pressed }) => [styles.btnSlate, pressed && styles.pressed]}
-              >
-                <Text style={[styles.btnLightText, { fontFamily }]}>MUNDOS</Text>
-              </Pressable>
-
-              <Pressable
-                onPress={onSwitchPartition}
-                style={({ pressed }) => [styles.btnEmerald, pressed && styles.pressed]}
-              >
-                <Text style={[styles.btnLightText, { fontFamily }]}>
-                  {`IR A ${PARTITION_INFO[nextPartition(partition)].chip}`}
-                </Text>
-              </Pressable>
-
-              <Pressable
-                onPress={onExitToTitle}
-                style={({ pressed }) => [styles.btnCrimson, pressed && styles.pressed]}
-              >
-                <Text style={[styles.btnLightText, { fontFamily }]}>TÍTULO</Text>
-              </Pressable>
-            </>
-          )}
-        </View>
+        ) : null}
       </View>
     </View>
   );
 };
 
-interface StatusBannerProps {
-  partition: GamePartition;
-  status: WorldStatus;
-  worldLabel: string;
-  stageTitle: string;
-  lives: number;
-  score: number;
-  highScore: number;
-  pixelFontLoaded: boolean;
-  onRetry: () => void;
-  onExitToTitle: () => void;
-}
-
-export const StageStatusOverlay: React.FC<StatusBannerProps> = ({
-  partition,
-  status,
-  worldLabel,
-  stageTitle,
-  lives,
-  score,
-  highScore,
-  pixelFontLoaded,
-  onRetry,
-  onExitToTitle,
-}) => {
-  const fontFamily = pixelFontLoaded ? 'PressStart2P_400Regular' : undefined;
-  const isSmw = partition === 'smw';
-  const isFrontier = partition === 'frontier';
-
-  if (status === 'stage_intro') {
-    return (
-      <View style={styles.introOverlay}>
-        <Text
-          style={[
-            styles.introEdition,
-            {
-              fontFamily,
-              color: isSmw
-                ? '#4ade80'
-                : partition === 'expedition'
-                ? '#c4b5fd'
-                : isFrontier
-                ? '#7dd3fc'
-                : partition === 'fortune'
-                ? '#fde68a'
-                : partition === 'mirage'
-                ? '#e9d5ff'
-                : partition === 'echo'
-                ? '#99f6e4'
-                : partition === 'dimension'
-                ? '#a5f3fc'
-                : partition === 'tower'
-                ? '#fdba74'
-                : partition === 'flip'
-                ? '#d8b4fe'
-                : partition === 'star_road'
-                ? '#fde047'
-                : '#f87171',
-            },
-          ]}
-        >
-          {isSmw
-            ? '🦕 SUPER PLOMERO WORLD'
-            : partition === 'expedition'
-            ? '🧭 PLOMERO EXPEDICIÓN'
-            : isFrontier
-            ? '🌊 PLOMERO MUNDO 5'
-            : partition === 'fortune'
-            ? '🎰 PLOMERO FORTUNA'
-            : partition === 'mirage'
-            ? '👻 PLOMERO ESPECTRO'
-            : partition === 'echo'
-            ? '🪞 PLOMERO ECO'
-            : partition === 'dimension'
-            ? '🧊 PLOMERO DIMENSIÓN 3D'
-            : partition === 'tower'
-            ? '🗼 LA TORRE INFINITA'
-            : partition === 'flip'
-            ? '🔄 TEMPLO INVERSO'
-            : partition === 'star_road'
-            ? '🌟 SENDA ESTELAR'
-            : '🍄 SUPER PLOMERO BROS'}
-        </Text>
-        <Text style={[styles.introWorld, { fontFamily }]}>
-          {partition === 'classic' ? `MUNDO ${worldLabel}` : `ETAPA ${worldLabel}`}
-        </Text>
-        <Text style={styles.introSubtitle}>{stageTitle.toUpperCase()}</Text>
-        <View style={styles.introLivesRow}>
-          <View
-            style={[
-              styles.heroBadge,
-              isSmw && { backgroundColor: '#16a34a' },
-              partition === 'tower' && { backgroundColor: '#ea580c' },
-              partition === 'flip' && { backgroundColor: '#7c3aed' },
-              partition === 'star_road' && { backgroundColor: '#ca8a04' },
-            ]}
-          >
-            <Text style={[styles.heroBadgeLetter, { fontFamily }]}>P</Text>
-          </View>
-          <Text style={[styles.introLivesText, { fontFamily }]}>×  {lives}</Text>
-        </View>
-      </View>
-    );
-  }
-
-  if (status === 'gameover' || status === 'victory') {
-    const isWin = status === 'victory';
-    return (
-      <View style={styles.backdrop}>
-        <View style={[styles.card, { borderColor: isWin ? '#4ade80' : '#ef4444' }]}>
-          <Text
-            style={[
-              styles.title,
-              { fontFamily, color: isWin ? '#4ade80' : '#f87171', fontSize: 14 },
-            ]}
-          >
-            {isWin
-              ? isSmw
-                ? '¡CAMPEÓN DE PLOMERO WORLD!'
-                : partition === 'expedition'
-                ? '¡EXPEDICIÓN COMPLETADA!'
-                : isFrontier
-                ? '¡MUNDO 5 COMPLETADO!'
-                : partition === 'fortune'
-                ? '¡FORTUNA COMPLETADA!'
-                : partition === 'mirage'
-                ? '¡ESPECTRO COMPLETADO!'
-                : partition === 'echo'
-                ? '¡ECO COMPLETADO!'
-                : partition === 'dimension'
-                ? '¡DIMENSIÓN CONQUISTADA!'
-                : partition === 'tower'
-                ? '¡CUMBRE DE LA TORRE ALCANZADA!'
-                : partition === 'flip'
-                ? '¡TEMPLO INVERSO PURIFICADO!'
-                : partition === 'star_road'
-                ? '¡SENDA ESTELAR CONQUISTADA!'
-                : '¡CAMPEÓN DE LOS 6 REINOS!'
-              : 'FIN DE LA PARTIDA'}
-          </Text>
-
-          <Text style={styles.summaryText}>
-            {isWin
-              ? isSmw
-                ? '¡Liberaste la Isla Dinosaurio y los 20 niveles junto a Yoshi y la Capa Dorada!'
-                : partition === 'expedition'
-                ? `¡Cruzaste los 5 mundos de Expedición: ${partitionTotalLevels('expedition')} niveles!`
-                : isFrontier
-                ? '¡Cruzaste Marea Espejo y Valle Vítreo: 8 etapas 2D!'
-                : partition === 'fortune'
-                ? '¡Apostaste y venciste los 4 mundos de Fortuna: 16 niveles de riesgo y recompensa!'
-                : partition === 'mirage'
-                ? '¡Recuperaste cada gema robada y cruzaste los 4 mundos de Espectro: 16 niveles!'
-                : partition === 'echo'
-                ? '¡Coordinaste con tu reflejo y cruzaste los 4 mundos de Eco: 16 niveles!'
-                : partition === 'dimension'
-                ? '¡Cruzaste los 8 mundos de la Dimensión hasta el Núcleo Cósmico: 32 niveles en 3D!'
-                : partition === 'tower'
-                ? '¡Escalaste las 2 regiones de la Torre Infinita: 8 niveles de vértigo vertical!'
-                : partition === 'flip'
-                ? '¡Dominaste la inversión gravitacional y resolviste las 8 salas del Templo Inverso!'
-                : partition === 'star_road'
-                ? '¡Superaste los Coliseos por oleadas y el Corredor 3D: los 8 niveles de la Senda Estelar!'
-                : '¡Derrotaste al Rey Koopa en la Fortaleza Final y liberaste los 24 niveles!'
-              : 'Has agotado tus vidas en esta incursión.'}
-          </Text>
-
-          <View style={styles.scoreBoard}>
-            <Text style={[styles.scoreLine, { fontFamily }]}>
-              PUNTOS {String(score).padStart(6, '0')}
-            </Text>
-            <Text style={[styles.scoreLineGold, { fontFamily }]}>
-              RÉCORD {String(Math.max(score, highScore)).padStart(6, '0')}
-            </Text>
-          </View>
-
-          <View style={styles.actionsRow}>
-            <Pressable
-              onPress={onRetry}
-              style={({ pressed }) => [styles.btnGold, pressed && styles.pressed]}
-            >
-              <Text style={[styles.btnGoldText, { fontFamily }]}>
-                {isWin ? '▶ NUEVA GIRA' : '▶ REINTENTAR'}
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={onExitToTitle}
-              style={({ pressed }) => [styles.btnSlate, pressed && styles.pressed]}
-            >
-              <Text style={[styles.btnLightText, { fontFamily }]}>MENÚ TÍTULO</Text>
-            </Pressable>
-          </View>
-        </View>
-      </View>
-    );
-  }
-
-  return null;
-};
-
 const styles = StyleSheet.create({
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(6, 10, 22, 0.8)',
+    backgroundColor: 'rgba(2, 6, 23, 0.8)',
     alignItems: 'center',
     justifyContent: 'center',
-    zIndex: 60,
+    padding: 16,
   },
   card: {
-    width: '100%',
-    maxWidth: 590,
+    width: '90%',
+    maxWidth: 520,
     backgroundColor: '#0f172a',
-    borderWidth: 3,
-    borderColor: '#facc15',
-    borderRadius: 14,
-    padding: 15,
-    alignItems: 'center',
-  },
-  title: {
-    color: '#fde047',
-    fontSize: 12,
-    fontWeight: '900',
-    marginBottom: 12,
-    textAlign: 'center',
-  },
-  togglesGrid: {
-    width: '100%',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    gap: 8,
-    marginBottom: 14,
-  },
-  toggleChip: {
-    width: '48.5%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#1e293b',
+    borderRadius: 16,
     borderWidth: 2,
+    borderColor: '#475569',
+    padding: 16,
+  },
+  title: { color: '#f8fafc', fontSize: 18, fontWeight: '900', textAlign: 'center', marginBottom: 12 },
+  btnGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 },
+  btn: {
+    flexGrow: 1,
+    minWidth: '46%',
+    backgroundColor: '#1e293b',
+    borderWidth: 1,
+    borderColor: '#475569',
+    paddingVertical: 10,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  btnPrimary: { backgroundColor: '#16a34a', borderColor: '#4ade80' },
+  btnMap: { backgroundColor: '#0284c7', borderColor: '#38bdf8' },
+  btnTxt: { color: '#ffffff', fontSize: 12, fontWeight: '900' },
+  sectionLabel: { color: '#94a3b8', fontSize: 10, fontWeight: '900', marginTop: 6, marginBottom: 6, letterSpacing: 1 },
+  realmRow: { flexDirection: 'row', gap: 6, marginBottom: 8 },
+  realmChip: {
+    flex: 1,
+    backgroundColor: '#090f1d',
+    borderWidth: 1.5,
     borderColor: '#334155',
     borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 9,
-  },
-  toggleChipActive: {
-    borderColor: '#38bdf8',
-    backgroundColor: '#172554',
-  },
-  toggleLabel: {
-    color: '#e2e8f0',
-    fontSize: 8,
-    fontWeight: '800',
-  },
-  toggleState: {
-    fontSize: 8,
-    fontWeight: '900',
-  },
-  actionsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 7,
-  },
-  btnGold: {
-    backgroundColor: '#facc15',
-    borderWidth: 2.5,
-    borderColor: '#fef9c3',
-    borderRadius: 9,
-    paddingHorizontal: 13,
-    paddingVertical: 9,
-  },
-  btnGoldText: {
-    color: '#422006',
-    fontSize: 8,
-    fontWeight: '900',
-  },
-  btnSlate: {
-    backgroundColor: '#334155',
-    borderWidth: 2.5,
-    borderColor: '#94a3b8',
-    borderRadius: 9,
-    paddingHorizontal: 11,
-    paddingVertical: 9,
-  },
-  btnEmerald: {
-    backgroundColor: '#15803d',
-    borderWidth: 2.5,
-    borderColor: '#86efac',
-    borderRadius: 9,
-    paddingHorizontal: 11,
-    paddingVertical: 9,
-  },
-  btnCrimson: {
-    backgroundColor: '#b91c1c',
-    borderWidth: 2.5,
-    borderColor: '#fca5a5',
-    borderRadius: 9,
-    paddingHorizontal: 11,
-    paddingVertical: 9,
-  },
-  btnLightText: {
-    color: '#ffffff',
-    fontSize: 8,
-    fontWeight: '900',
-  },
-  pressed: {
-    transform: [{ scale: 0.94 }],
-  },
-  introOverlay: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: '#060913',
+    padding: 6,
     alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 55,
   },
-  introEdition: {
-    fontSize: 10,
-    fontWeight: '900',
-    marginBottom: 10,
-  },
-  introWorld: {
-    color: '#fde047',
-    fontSize: 18,
-    fontWeight: '900',
-  },
-  introSubtitle: {
-    color: '#94a3b8',
-    fontSize: 13,
-    fontWeight: '800',
-    letterSpacing: 1.5,
-    marginTop: 8,
-  },
-  introLivesRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginTop: 22,
-  },
-  heroBadge: {
-    width: 32,
-    height: 32,
-    borderRadius: 6,
-    backgroundColor: '#dc2626',
-    borderWidth: 2,
-    borderColor: '#ffffff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroBadgeLetter: {
-    color: '#ffffff',
-    fontSize: 13,
-    fontWeight: '900',
-  },
-  introLivesText: {
-    color: '#ffffff',
-    fontSize: 15,
-    fontWeight: '900',
-  },
-  summaryText: {
-    color: '#cbd5e1',
-    fontSize: 13,
-    fontWeight: '600',
-    textAlign: 'center',
-    marginBottom: 12,
-  },
-  scoreBoard: {
+  realmChipTxt: { color: '#e2e8f0', fontSize: 9.5, fontWeight: '800', textAlign: 'center' },
+  settingsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  toggle: {
+    flexGrow: 1,
+    minWidth: '46%',
     backgroundColor: '#1e293b',
+    borderWidth: 1,
+    borderColor: '#334155',
+    paddingVertical: 8,
     borderRadius: 8,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    marginBottom: 14,
-    gap: 6,
     alignItems: 'center',
   },
-  scoreLine: {
-    color: '#f8fafc',
-    fontSize: 10,
-    fontWeight: '900',
-  },
-  scoreLineGold: {
-    color: '#fde047',
-    fontSize: 10,
-    fontWeight: '900',
-  },
+  toggleOn: { borderColor: '#38bdf8', backgroundColor: '#0c4a6e' },
+  toggleTxt: { color: '#f8fafc', fontSize: 11, fontWeight: '800' },
 });

@@ -1,6 +1,6 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import { Directory, File, Paths } from 'expo-file-system';
-import type { BgmTrackId, SfxId } from '../engine/types';
+import type { BgmTrackId, SfxId } from '../game/types';
 import { synthesizeBgmWav, synthesizeSfxWav } from './wavSynth';
 
 const ALL_SFX: SfxId[] = [
