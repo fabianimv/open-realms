@@ -24,7 +24,7 @@ function check(cond: boolean, msg: string): void {
 }
 
 function input(p: Partial<InputState> = {}): InputState {
-  return { left: false, right: false, up: false, down: false, jump: false, run: false, fire: false, spin: false, ...p };
+  return { left: false, right: false, up: false, down: false, jump: false, run: false, fire: false, spin: false, build: false, ...p };
 }
 
 const SFX = new Set<string>(ALL_SFX);
@@ -103,6 +103,23 @@ for (let i = 0; i < 3; i++) {
   stepRealmSession(s, input({ spin: true }), 700, 360);
   check(w.player.polarity === -pol, 'R-3: Y invierte la polaridad');
   check(w.waterRow > 0 && w.waterRow * REALM_TILE < w.rows * REALM_TILE, 'R-3: mar abisal definido');
+  destroyRealmSession(s);
+}
+
+// Construcción y misiones (nuevas en 3.1)
+for (let i = 0; i < 3; i++) {
+  const s = createRealmSession(i, jsEngine);
+  const w = s.world;
+  check(w.quest !== null && w.pickups.some((p) => p.kind === 'quest_item'), `${w.code}: misión de aldeano con objeto perdido`);
+  if (i > 0) {
+    check(w.pickups.some((p) => p.kind === 'block_crate'), `${w.code}: cajas de bloques para recoger`);
+    for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 700, 360);
+    // Salta y construye en el aire: el bloque aparece bajo los pies
+    for (let f = 0; f < 12; f++) stepRealmSession(s, input({ jump: true }), 700, 360);
+    const before = w.player.blocks;
+    const evs = stepRealmSession(s, input({ build: true }), 700, 360);
+    check(w.player.blocks === before - 1 && evs.some((e) => e.type === 'sfx' && e.id === 'build'), `${w.code}: construir un bloque en el aire`);
+  }
   destroyRealmSession(s);
 }
 

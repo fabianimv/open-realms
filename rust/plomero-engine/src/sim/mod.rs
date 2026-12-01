@@ -3,6 +3,7 @@
 // ============================================================================
 
 mod actors;
+mod build;
 mod interact;
 mod tools;
 
@@ -255,6 +256,8 @@ impl RealmWorld {
         let spin_pressed = input.spin && !self.prev_spin;
         let run_pressed = input.run && !self.prev_run;
         let up_pressed = input.up && !self.prev_up;
+        let build_pressed = input.build && !self.prev_build;
+        self.prev_build = input.build;
         self.prev_jump = input.jump;
         self.prev_fire = input.fire;
         self.prev_spin = input.spin;
@@ -401,6 +404,14 @@ impl RealmWorld {
         // Herramientas (X) y secundaria (Y)
         self.use_tools(&mut events, input, fire_pressed, spin_pressed);
 
+        // Construir bloques (🧱) y recarga lenta para no quedar varado
+        if build_pressed {
+            self.try_build(&mut events, input);
+        }
+        if self.realm != RealmId::Roots && self.player.blocks < 6 && self.frame % 240 == 0 {
+            self.player.blocks += 1;
+        }
+
         // Conversar / comprar (▲)
         self.update_npcs(&mut events, up_pressed);
 
@@ -484,12 +495,14 @@ impl RealmWorld {
         }
 
         let mut updraft = 0.0_f32;
+        let mut in_bubbles = false;
         for z in &self.zones {
             let p = &self.player;
             if p.x + p.w > z.x && p.x < z.x + z.w && p.y + p.h > z.y && p.y < z.y + z.h {
                 if z.kind == ZoneKind::Bubbles {
                     self.player.oxygen = (self.player.oxygen + 16).min(self.player.max_oxygen);
                     updraft = updraft.max(z.force * 0.5);
+                    in_bubbles = true;
                 } else {
                     updraft = updraft.max(z.force);
                 }
@@ -600,11 +613,26 @@ impl RealmWorld {
                 if input.down {
                     p.vy += 0.35;
                 }
+                let mut leap = false;
                 if jump_pressed {
-                    p.vy = -5.8;
-                    events.push(RealmEvent::Sfx("swim"));
+                    if !head_water {
+                        // Cerca de la superficie: salto completo fuera del agua
+                        p.vy = -10.4;
+                        leap = true;
+                        events.push(RealmEvent::Sfx("splash"));
+                    } else {
+                        p.vy = -5.8;
+                        events.push(RealmEvent::Sfx("swim"));
+                    }
                 }
-                p.vy = p.vy.clamp(-6.5, 4.8);
+                // Elevador de burbujas: mantener ▲ o A dentro de una columna
+                if in_bubbles && (input.up || input.jump) {
+                    p.vy = (p.vy - 0.9).max(-7.5);
+                    leap = leap || !head_water;
+                }
+                if !leap {
+                    p.vy = p.vy.clamp(-7.5, 4.8);
+                }
             } else {
                 let p = &mut self.player;
                 p.gliding = !p.on_ground
@@ -680,8 +708,17 @@ impl RealmWorld {
             let t0 = ((p.y + 2.0) / TS).floor() as i32;
             let b0 = ((p.y + p.h - 2.0) / TS).floor() as i32;
             for r in t0..=b0 {
-                if self.tile_at(ac, r) == tile::CRACKED {
+                let t = self.tile_at(ac, r);
+                if t == tile::CRACKED {
                     self.break_cracked(events, ac, r);
+                } else if t == tile::BUILT {
+                    // Recuperas tus propios bloques con el Dash
+                    self.set_tile(ac, r, tile::AIR);
+                    self.set_paint(ac, r, paint::NONE);
+                    self.player.blocks = (self.player.blocks + 1).min(self.player.max_blocks);
+                    let (x, y) = (ac as f32 * TS + 16.0, r as f32 * TS + 16.0);
+                    self.fx(fxk::DEBRIS, x, y, fxc::BROWN, 8);
+                    events.push(RealmEvent::Sfx("break_block"));
                 }
             }
         }

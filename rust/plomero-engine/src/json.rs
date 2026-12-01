@@ -177,6 +177,20 @@ impl RealmWorld {
         j.close(']');
         j.ch(',');
 
+        j.key("quest");
+        if let Some(q) = &self.quest {
+            j.ch('{');
+            j.kint("npc", q.npc as i64);
+            j.ks("item", q.item);
+            j.ks("offer", q.offer);
+            j.ks("waiting", q.waiting);
+            j.ks("thanks", q.thanks);
+            j.close('}');
+            j.ch(',');
+        } else {
+            j.raw("null,");
+        }
+
         j.key("shrines");
         j.ch('[');
         for s in &self.shrines {
@@ -405,6 +419,10 @@ impl RealmWorld {
         j.ks("music", self.music);
         j.kint("combo", self.combo as i64);
         j.kint("talk", self.talk_npc as i64);
+        j.kint(
+            "questState",
+            self.quest.as_ref().map(|q| q.state as i64).unwrap_or(-1),
+        );
 
         let p = &self.player;
         j.key("player");
@@ -428,6 +446,8 @@ impl RealmWorld {
         j.kint("paintColor", p.paint_color as i64);
         j.kint("seeds", p.seeds as i64);
         j.kint("maxSeeds", p.max_seeds as i64);
+        j.kint("blocks", p.blocks as i64);
+        j.kint("maxBlocks", p.max_blocks as i64);
         j.kint("drilling", p.drilling as i64);
         j.kint("shooting", p.shooting as i64);
         j.kint("dashTimer", p.dash_timer as i64);

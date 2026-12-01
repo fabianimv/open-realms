@@ -159,6 +159,14 @@ impl RealmWorld {
             }
             self.set_tile(tcol, trow, tile::AIR);
             self.set_paint(tcol, trow, paint::NONE);
+            // La tierra excavada se guarda como bloques para construir
+            if matches!(
+                t,
+                tile::DIRT | tile::GRASS | tile::SAND | tile::ROOT | tile::LEAVES | tile::MUSHROOM
+            ) && self.player.blocks < self.player.max_blocks
+            {
+                self.player.blocks += 1;
+            }
             if t == tile::ORE || t == tile::CRYSTAL {
                 let crystal = t == tile::CRYSTAL;
                 self.orbs += if crystal { 3 } else { 1 };

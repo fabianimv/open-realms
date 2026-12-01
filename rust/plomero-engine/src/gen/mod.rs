@@ -90,6 +90,8 @@ pub fn empty_world(realm: RealmId, cols: usize, rows: usize) -> RealmWorld {
             last_safe_x: 0.0,
             last_safe_y: 0.0,
             death_timer: 0,
+            blocks: 0,
+            max_blocks: 30,
         },
         upgrades: Upgrades::default(),
         enemies: Vec::new(),
@@ -145,6 +147,9 @@ pub fn empty_world(realm: RealmId, cols: usize, rows: usize) -> RealmWorld {
         secrets_found: 0,
         chests_opened: 0,
         talk_npc: -1,
+        quest: None,
+        prev_build: false,
+        blocks_placed: 0,
         combo: 0,
         combo_timer: 0,
         dirty_tiles: Vec::new(),
@@ -442,6 +447,31 @@ impl Gen {
                     sold: false,
                 })
                 .collect(),
+        });
+    }
+
+    /// Misión del aldeano `npc` (índice): el objeto aparece en (c, r).
+    #[allow(clippy::too_many_arguments)]
+    pub fn quest(
+        &mut self,
+        npc: usize,
+        item: &'static str,
+        c: i32,
+        r: i32,
+        offer: &'static str,
+        waiting: &'static str,
+        thanks: &'static str,
+    ) {
+        self.pickup(PickupKind::QuestItem, c, r, 0);
+        self.w.quest = Some(Quest {
+            npc,
+            item,
+            offer,
+            waiting,
+            thanks,
+            state: 0,
+            found: false,
+            reward_orbs: 30,
         });
     }
 

@@ -61,7 +61,9 @@ pub mod tile {
     pub const GLASS: u8 = 25;
     pub const PIPE: u8 = 26;
     pub const KELP: u8 = 27;
-    pub const COUNT: u8 = 28;
+    /// Bloque construido por el jugador (caja de madera en R-2)
+    pub const BUILT: u8 = 28;
+    pub const COUNT: u8 = 29;
 }
 
 pub fn is_solid(t: u8) -> bool {
@@ -180,10 +182,11 @@ pub struct RealmInput {
     pub right: bool,
     pub up: bool,
     pub down: bool,
-    pub jump: bool, // A
-    pub run: bool,  // B
-    pub fire: bool, // X
-    pub spin: bool, // Y
+    pub jump: bool,  // A
+    pub run: bool,   // B
+    pub fire: bool,  // X
+    pub spin: bool,  // Y
+    pub build: bool, // 🧱 construir
 }
 
 impl RealmInput {
@@ -197,6 +200,7 @@ impl RealmInput {
             run: (bits & 32) != 0,
             fire: (bits & 64) != 0,
             spin: (bits & 128) != 0,
+            build: (bits & 256) != 0,
         }
     }
 }
@@ -339,6 +343,8 @@ pub enum PickupKind {
     UpPaintGreen,
     UpOxygen,
     UpMagnetBoots,
+    BlockCrate,
+    QuestItem,
 }
 
 impl PickupKind {
@@ -356,6 +362,8 @@ impl PickupKind {
             PickupKind::UpPaintGreen => "up_paint_green",
             PickupKind::UpOxygen => "up_oxygen",
             PickupKind::UpMagnetBoots => "up_magnet_boots",
+            PickupKind::BlockCrate => "block_crate",
+            PickupKind::QuestItem => "quest_item",
         }
     }
 
@@ -483,6 +491,7 @@ pub enum ShopKind {
     SeedPouch,
     RapidInk,
     PulseAmp,
+    BlockPack,
 }
 
 impl ShopKind {
@@ -495,6 +504,7 @@ impl ShopKind {
             ShopKind::SeedPouch => "seed_pouch",
             ShopKind::RapidInk => "rapid_ink",
             ShopKind::PulseAmp => "pulse_amp",
+            ShopKind::BlockPack => "block_pack",
         }
     }
 
@@ -507,6 +517,7 @@ impl ShopKind {
             ShopKind::SeedPouch => "BOLSA DE SEMILLAS",
             ShopKind::RapidInk => "TINTA RÁPIDA",
             ShopKind::PulseAmp => "PULSO AMPLIFICADO",
+            ShopKind::BlockPack => "CAJA DE 20 BLOQUES",
         }
     }
 }
@@ -528,6 +539,20 @@ pub struct Npc {
     pub lines: Vec<&'static str>,
     pub line: usize,
     pub shop: Vec<ShopItem>,
+}
+
+/// Misión de un aldeano: buscar un objeto perdido y devolvérselo.
+#[derive(Clone, Debug)]
+pub struct Quest {
+    pub npc: usize,
+    pub item: &'static str,
+    pub offer: &'static str,
+    pub waiting: &'static str,
+    pub thanks: &'static str,
+    /// 0 sin aceptar, 1 aceptada, 2 objeto encontrado, 3 completada
+    pub state: u8,
+    pub found: bool,
+    pub reward_orbs: i32,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -728,6 +753,8 @@ pub struct Player {
     pub last_safe_x: f32,
     pub last_safe_y: f32,
     pub death_timer: i32,
+    pub blocks: i32,
+    pub max_blocks: i32,
 }
 
 #[derive(Clone, Debug)]
@@ -833,6 +860,9 @@ pub struct RealmWorld {
     pub secrets_found: i32,
     pub chests_opened: i32,
     pub talk_npc: i32,
+    pub quest: Option<Quest>,
+    pub prev_build: bool,
+    pub blocks_placed: i32,
     pub combo: i32,
     pub combo_timer: i32,
     // Cambios incrementales para que el puente JSON sea liviano a 60 Hz

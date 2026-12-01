@@ -370,5 +370,58 @@ pub fn build() -> RealmWorld {
         g.enemy(EnemyKind::Gull, c, r, -1.0);
     }
 
+    // ------------------------------------------------------------------
+    // Ruta de los Islotes, géiseres de viento, cajas de bloques y misión
+    // ------------------------------------------------------------------
+    for c in [
+        24, 40, 58, 76, 96, 118, 140, 160, 230, 248, 290, 312, 336, 356,
+    ] {
+        island(&mut g, c, 87, 5, 2);
+    }
+    for (c, w) in [(109, 5), (139, 6), (219, 6), (322, 6)] {
+        g.zone(ZoneKind::Updraft, c, 56, w, 34, 0.82);
+    }
+    for (c, r) in [
+        (42, 86),
+        (98, 86),
+        (162, 86),
+        (292, 86),
+        (358, 86),
+        (22, 59),
+        (130, 57),
+        (238, 57),
+        (338, 55),
+    ] {
+        g.pickup(PickupKind::BlockCrate, c, r, 900);
+    }
+    for (c, r) in [(60, 86), (120, 86), (232, 86), (314, 86), (142, 86)] {
+        g.pickup(PickupKind::BigOrb, c, r, 0);
+    }
+    g.orbs(26, 85, 5, 4, 0);
+    g.orbs(250, 85, 6, 3, 0);
+    g.w.player.blocks = 12;
+    g.w.npcs[1].shop.insert(
+        1,
+        ShopItem {
+            kind: ShopKind::BlockPack,
+            price: 20,
+            sold: false,
+        },
+    );
+    g.w.npcs[2]
+        .lines
+        .push("Si te caes, pulsa 🧱 en el aire: ¡una caja te salva!");
+    g.w.npcs[0]
+        .lines
+        .push("Con 🧱 construyes puentes de cajas entre islas.");
+    g.quest(
+        0,
+        "EL CATALEJO",
+        250,
+        86,
+        "CAPITANA: ¡Se me cayó el catalejo a los islotes del mar de tinta! Construye puentes con 🧱 para llegar.",
+        "CAPITANA: El catalejo está en un islote bajo la Isla Central. Los géiseres de viento te suben de vuelta.",
+        "CAPITANA: ¡Mi catalejo! Ahora veo todo el archipiélago.",
+    );
     g.finish(0)
 }

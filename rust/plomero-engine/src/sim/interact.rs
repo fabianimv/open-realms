@@ -29,12 +29,54 @@ impl RealmWorld {
             return;
         }
         let idx = best as usize;
+        if self
+            .quest
+            .as_ref()
+            .is_some_and(|q| q.npc == idx && q.state < 3)
+        {
+            self.talk_quest(events);
+            return;
+        }
         if self.npcs[idx].kind == NpcKind::Merchant {
             self.buy_from(events, idx);
         } else {
             let n = &mut self.npcs[idx];
             n.line = (n.line + 1) % n.lines.len().max(1);
             events.extend([RealmEvent::Sfx("talk"), RealmEvent::Haptic("tick")]);
+        }
+    }
+
+    fn talk_quest(&mut self, events: &mut Vec<RealmEvent>) {
+        let Some(q) = self.quest.as_mut() else {
+            return;
+        };
+        if q.found {
+            q.state = 3;
+            let (thanks, reward, item) = (q.thanks, q.reward_orbs, q.item);
+            self.orbs += reward;
+            self.score += 2500;
+            self.player.max_hp = (self.player.max_hp + 1).min(MAX_HP_CAP);
+            self.player.hp = self.player.max_hp;
+            self.show_hint(
+                &format!(
+                    "¡MISIÓN CUMPLIDA! {} • +{} ● y corazón extra",
+                    thanks, reward
+                ),
+                320,
+            );
+            let (x, y) = (self.pcx(), self.pcy());
+            self.fx(fxk::SPARKLE, x, y, fxc::GOLD, 30);
+            self.text(x, y - 40.0, item, fxc::YELLOW);
+            events.extend([RealmEvent::Sfx("quest"), RealmEvent::Haptic("success")]);
+        } else if q.state == 0 {
+            q.state = 1;
+            let offer = q.offer;
+            self.show_hint(offer, 320);
+            events.extend([RealmEvent::Sfx("talk"), RealmEvent::Haptic("tick")]);
+        } else {
+            let waiting = q.waiting;
+            self.show_hint(waiting, 240);
+            events.push(RealmEvent::Sfx("talk"));
         }
     }
 
@@ -92,6 +134,11 @@ impl RealmWorld {
             ShopKind::PulseAmp => {
                 self.upgrades.pulse_amp = true;
                 "¡PULSO AMPLIFICADO! Más radio y recarga"
+            }
+            ShopKind::BlockPack => {
+                self.player.max_blocks = 60;
+                self.player.blocks = (self.player.blocks + 20).min(60);
+                "¡CAJA DE BLOQUES! +20 bloques y llevas hasta 60"
             }
         };
         self.score += 500;
@@ -158,6 +205,25 @@ impl RealmWorld {
                     self.player.hp = (self.player.hp + 2).min(self.player.max_hp);
                     self.text(x, y - 10.0, "+♥", fxc::RED);
                     events.push(RealmEvent::Sfx("heart"));
+                }
+                PickupKind::BlockCrate => {
+                    self.player.blocks = (self.player.blocks + 6).min(self.player.max_blocks);
+                    self.text(x, y - 10.0, "+6 BLOQUES", fxc::ORANGE);
+                    events.push(RealmEvent::Sfx("powerup_collect"));
+                }
+                PickupKind::QuestItem => {
+                    let mut msg = None;
+                    if let Some(q) = self.quest.as_mut() {
+                        q.found = true;
+                        q.state = q.state.max(2);
+                        let who = self.npcs.get(q.npc).map(|n| n.name).unwrap_or("su dueño");
+                        msg = Some(format!("¡Encontraste {}! Llévaselo a {}", q.item, who));
+                    }
+                    if let Some(m) = msg {
+                        self.show_hint(&m, 300);
+                    }
+                    self.fx(fxk::SPARKLE, x, y, fxc::YELLOW, 20);
+                    events.extend([RealmEvent::Sfx("treasure"), RealmEvent::Haptic("success")]);
                 }
                 PickupKind::Seed => {
                     self.player.seeds = (self.player.seeds + 2).min(self.player.max_seeds);
