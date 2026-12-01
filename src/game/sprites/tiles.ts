@@ -1,0 +1,577 @@
+// ============================================================================
+// Texturas de tiles 16x16 generadas por código (deterministas, con variantes).
+// ============================================================================
+
+import { hash2, hex, mix, PixelCanvas, shade, type RGBA } from './pixels';
+
+const S = 16;
+
+function canvas(): PixelCanvas {
+  return new PixelCanvas(S, S);
+}
+
+/** Celdas tipo Voronoi para piedra/roca adoquinada. */
+function cobble(pc: PixelCanvas, seed: number, base: RGBA, seam: RGBA, light: RGBA, cells = 4, y0 = 0): void {
+  const pts: Array<[number, number]> = [];
+  for (let i = 0; i < cells; i++) {
+    pts.push([hash2(i, 1, seed) * S, y0 + hash2(i, 2, seed) * (S - y0)]);
+  }
+  // Puntos espejo para que la textura "encaje" en los bordes
+  const all: Array<[number, number, number]> = [];
+  pts.forEach(([x, y], i) => {
+    for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) all.push([x + ox, y + oy, i]);
+  });
+  for (let y = y0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      let d1 = 1e9;
+      let d2 = 1e9;
+      let id = 0;
+      let cx = 0;
+      let cy = 0;
+      for (const [px, py, i] of all) {
+        const d = (px - x) ** 2 + (py - y) ** 2;
+        if (d < d1) {
+          d2 = d1;
+          d1 = d;
+          id = i;
+          cx = px;
+          cy = py;
+        } else if (d < d2) d2 = d;
+      }
+      const edge = Math.sqrt(d2) - Math.sqrt(d1);
+      let c = shade(base, 0.92 + hash2(id, 7, seed) * 0.16);
+      if (edge < 1.1) c = seam;
+      else if (x < cx - 1.5 && y < cy - 1.5 && edge > 2) c = mix(c, light, 0.35);
+      else if (hash2(x, y, seed + 3) > 0.93) c = shade(c, 0.85);
+      pc.set(x, y, c);
+    }
+  }
+}
+
+function speckle(pc: PixelCanvas, seed: number, base: RGBA, dark: RGBA, light: RGBA, pd: number, pl: number, y0 = 0): void {
+  for (let y = y0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const n = hash2(x, y, seed);
+      pc.set(x, y, n < pd ? dark : n > 1 - pl ? light : base);
+    }
+  }
+}
+
+const C = {
+  dirt: hex('#8b5a2b'),
+  dirtD: hex('#64401e'),
+  dirtL: hex('#a8743f'),
+  pebble: hex('#9aa0a6'),
+  grass: hex('#4cc45a'),
+  grassD: hex('#2f8f3e'),
+  grassL: hex('#a6f08a'),
+  stone: hex('#7b8494'),
+  stoneSeam: hex('#3e4452'),
+  stoneL: hex('#b7c0cf'),
+  bed: hex('#2b2f3d'),
+  bedSeam: hex('#14161e'),
+  bedL: hex('#4a4f63'),
+  gold: hex('#ffd84d'),
+  goldD: hex('#c98a12'),
+  violet: hex('#3a2156'),
+  violetD: hex('#24123a'),
+  crys: hex('#b77cff'),
+  crysL: hex('#f0dcff'),
+  crysD: hex('#7a3fd0'),
+  wood: hex('#9a5b2e'),
+  woodD: hex('#5e3417'),
+  woodL: hex('#c27a2c'),
+  plank: hex('#c98a4a'),
+  plankD: hex('#8a5426'),
+  plankL: hex('#f0b46a'),
+  rock: hex('#6a5a80'),
+  rockSeam: hex('#3b3050'),
+  rockL: hex('#9a8ab4'),
+  sand: hex('#e9c48f'),
+  sandD: hex('#c99a5f'),
+  sandL: hex('#fff0c8'),
+  metal: hex('#4b5a73'),
+  metalL: hex('#8a9ab3'),
+  metalD: hex('#252d3c'),
+  coral: hex('#d9467a'),
+  coralD: hex('#8e1f4d'),
+  coralL: hex('#ff9bbd'),
+  brick: hex('#a0583a'),
+  brickD: hex('#6b3424'),
+  brickL: hex('#c97a52'),
+  mortar: hex('#4a2a20'),
+  moss: hex('#5fae4a'),
+  cap: hex('#e8433f'),
+  capD: hex('#a3202a'),
+  capL: hex('#ff8f7a'),
+  gill: hex('#ffe2c0'),
+  leaf: hex('#3fa64a'),
+  leafD: hex('#22703a'),
+  leafL: hex('#8fe07a'),
+  white: hex('#ffffff'),
+};
+
+export interface TileArt {
+  name: string;
+  pc: PixelCanvas;
+}
+
+export function buildTileArt(): TileArt[] {
+  const out: TileArt[] = [];
+  const add = (name: string, pc: PixelCanvas) => out.push({ name, pc });
+
+  // DIRT x3
+  for (let v = 0; v < 3; v++) {
+    const pc = canvas();
+    speckle(pc, 11 + v, C.dirt, C.dirtD, C.dirtL, 0.12, 0.08);
+    for (let k = 0; k < 2; k++) {
+      const px = Math.floor(hash2(k, v, 91) * 13);
+      const py = Math.floor(hash2(v, k, 92) * 14);
+      pc.set(px, py, C.pebble);
+      pc.set(px + 1, py, shade(C.pebble, 0.8));
+    }
+    add(`t_dirt_${v}`, pc);
+  }
+  // GRASS (superficie) x2
+  for (let v = 0; v < 2; v++) {
+    const pc = canvas();
+    speckle(pc, 21 + v, C.dirt, C.dirtD, C.dirtL, 0.12, 0.08);
+    for (let x = 0; x < S; x++) {
+      const depth = 3 + Math.floor(hash2(x, v, 5) * 3);
+      for (let y = 0; y < depth; y++) {
+        const c = y === 0 ? (hash2(x, 0, 6 + v) > 0.6 ? C.grassL : C.grass) : y === depth - 1 ? C.grassD : C.grass;
+        pc.set(x, y, c);
+      }
+    }
+    add(`t_grass_${v}`, pc);
+  }
+  // STONE x2, BEDROCK, CRACKED
+  for (let v = 0; v < 2; v++) {
+    const pc = canvas();
+    cobble(pc, 31 + v, C.stone, C.stoneSeam, C.stoneL, 4);
+    add(`t_stone_${v}`, pc);
+  }
+  {
+    const pc = canvas();
+    cobble(pc, 41, C.bed, C.bedSeam, C.bedL, 5);
+    add('t_bedrock', pc);
+  }
+  {
+    const pc = canvas();
+    cobble(pc, 33, shade(C.stone, 1.08), C.stoneSeam, C.stoneL, 3);
+    // Grieta en zigzag bien visible
+    let x = 3;
+    for (let y = 0; y < S; y++) {
+      pc.set(x, y, hex('#141022'));
+      pc.set(x + 1, y, shade(C.stone, 0.6));
+      if (y % 3 === 2) x += hash2(y, 0, 77) > 0.5 ? 2 : -1;
+      x = Math.max(1, Math.min(13, x));
+    }
+    for (let y = 5; y < 10; y++) pc.set(10 + (y % 2), y, hex('#141022'));
+    add('t_cracked', pc);
+  }
+  // ORE
+  {
+    const pc = canvas();
+    cobble(pc, 51, C.stone, C.stoneSeam, C.stoneL, 4);
+    for (const [cx, cy] of [
+      [4, 4],
+      [11, 9],
+      [5, 12],
+    ]) {
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) if (Math.abs(dx) + Math.abs(dy) < 2) pc.set(cx + dx, cy + dy, dy > 0 || dx > 0 ? C.goldD : C.gold);
+      pc.set(cx - 1, cy - 1, C.white);
+    }
+    add('t_ore', pc);
+  }
+  // CRYSTAL
+  {
+    const pc = canvas();
+    speckle(pc, 61, C.violet, C.violetD, shade(C.violet, 1.3), 0.15, 0.06);
+    const shards: Array<[number, number, number]> = [
+      [3, 13, 6],
+      [8, 14, 9],
+      [12, 12, 5],
+    ];
+    for (const [bx, by, hgt] of shards) {
+      for (let i = 0; i < hgt; i++) {
+        const w = Math.max(1, 2 - Math.floor(i / 3));
+        for (let k = 0; k < w; k++) pc.set(bx + k + Math.floor(i / 3), by - i, k === 0 ? C.crysL : i % 2 ? C.crys : C.crysD);
+      }
+    }
+    add('t_crystal', pc);
+  }
+  // ROOT (corteza / madera de barco)
+  {
+    const pc = canvas();
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const grain = Math.sin(x * 1.7 + Math.sin(y * 0.6) * 1.2);
+        let c = grain > 0.55 ? C.woodL : grain < -0.6 ? C.woodD : C.wood;
+        if (hash2(x, y, 71) > 0.95) c = C.woodD;
+        pc.set(x, y, c);
+      }
+    }
+    pc.set(9, 6, C.woodD);
+    pc.set(10, 6, C.woodD);
+    pc.set(9, 7, C.woodD);
+    add('t_root', pc);
+  }
+  // ROCK (islas) x2
+  for (let v = 0; v < 2; v++) {
+    const pc = canvas();
+    cobble(pc, 81 + v, C.rock, C.rockSeam, C.rockL, 3);
+    add(`t_rock_${v}`, pc);
+  }
+  // SAND (playa)
+  {
+    const pc = canvas();
+    speckle(pc, 91, C.sand, C.sandD, C.sandL, 0.1, 0.1);
+    for (let x = 0; x < S; x++) pc.set(x, 0, C.sandL);
+    add('t_sand', pc);
+  }
+  // METAL
+  {
+    const pc = canvas();
+    pc.rect(0, 0, S, S, C.metal);
+    pc.rect(0, 0, S, 1, C.metalL);
+    pc.rect(0, 0, 1, S, C.metalL);
+    pc.rect(0, S - 1, S, 1, C.metalD);
+    pc.rect(S - 1, 0, 1, S, C.metalD);
+    for (let x = 2; x < S - 2; x++) if (hash2(x, 3, 101) > 0.7) pc.set(x, 8, shade(C.metal, 0.85));
+    for (const [rx, ry] of [
+      [3, 3],
+      [12, 3],
+      [3, 12],
+      [12, 12],
+    ]) {
+      pc.set(rx, ry, C.metalL);
+      pc.set(rx + 1, ry + 1, C.metalD);
+    }
+    add('t_metal', pc);
+  }
+  // PIPE (vertical)
+  {
+    const pc = canvas();
+    const ramp = [hex('#1f5f4f'), hex('#2f8f6f'), hex('#5fd0a8'), hex('#2f8f6f'), hex('#1f5f4f')];
+    for (let x = 0; x < S; x++) {
+      const t = Math.floor((x / S) * ramp.length);
+      for (let y = 0; y < S; y++) pc.set(x, y, ramp[Math.min(ramp.length - 1, t)]);
+    }
+    pc.rect(0, 0, S, 2, hex('#174a3e'));
+    pc.rect(0, 2, S, 1, hex('#8af0c8'));
+    add('t_pipe', pc);
+  }
+  // GLASS
+  {
+    const pc = canvas();
+    pc.rect(0, 0, S, S, hex('#a8f0ff', 110));
+    pc.rect(0, 0, S, 1, hex('#e8fbff', 220));
+    pc.rect(0, S - 1, S, 1, hex('#5ab8d0', 220));
+    for (let i = 0; i < 6; i++) pc.set(3 + i, 10 - i, hex('#ffffff', 200));
+    add('t_glass', pc);
+  }
+  // CORAL
+  {
+    const pc = canvas();
+    cobble(pc, 111, C.coral, C.coralD, C.coralL, 4);
+    for (const [hx, hy] of [
+      [4, 5],
+      [11, 10],
+      [7, 13],
+    ]) {
+      pc.set(hx, hy, C.coralD);
+      pc.set(hx + 1, hy, C.coralD);
+    }
+    add('t_coral', pc);
+  }
+  // BRICK (+ variante con musgo)
+  for (let v = 0; v < 2; v++) {
+    const pc = canvas();
+    pc.rect(0, 0, S, S, C.mortar);
+    for (let row = 0; row < 4; row++) {
+      const off = row % 2 ? 4 : 0;
+      for (let b = -1; b < 3; b++) {
+        const bx = b * 8 + off;
+        for (let y = row * 4; y < row * 4 + 3; y++) {
+          for (let x = bx; x < bx + 7; x++) {
+            if (x < 0 || x >= S) continue;
+            let c = y === row * 4 ? C.brickL : y === row * 4 + 2 ? C.brickD : C.brick;
+            if (hash2(x, y, 121) > 0.9) c = shade(c, 0.85);
+            pc.set(x, y, c);
+          }
+        }
+      }
+    }
+    if (v === 1) {
+      for (let x = 0; x < S; x++) {
+        if (hash2(x, 0, 131) > 0.35) pc.set(x, 0, C.moss);
+        if (hash2(x, 1, 131) > 0.65) pc.set(x, 1, C.moss);
+      }
+    }
+    add(`t_brick_${v}`, pc);
+  }
+  // MUSHROOM (sombrero rebotador)
+  {
+    const pc = canvas();
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        pc.set(x, y, y < 10 ? (y < 2 ? C.capL : y > 7 ? C.capD : C.cap) : y === 10 ? hex('#c97a52') : C.gill);
+      }
+    }
+    for (const [sx, sy] of [
+      [3, 3],
+      [10, 2],
+      [7, 6],
+      [13, 6],
+    ]) {
+      pc.rect(sx, sy, 2, 2, C.white);
+    }
+    for (let x = 1; x < S; x += 3) pc.set(x, 12 + (x % 2), shade(C.gill, 0.8));
+    add('t_mushroom', pc);
+  }
+  // LEAVES (follaje, plataforma)
+  {
+    const pc = canvas();
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const n = hash2(x >> 1, y >> 1, 141);
+        if (y > 12 && n > 0.55) continue;
+        const c = y < 2 ? C.leafL : n > 0.75 ? C.leafL : n < 0.25 ? C.leafD : C.leaf;
+        pc.set(x, y, c);
+      }
+    }
+    add('t_leaves', pc);
+  }
+  // PLANK (plataforma de madera)
+  {
+    const pc = canvas();
+    pc.rect(0, 0, S, 6, C.plank);
+    pc.rect(0, 0, S, 1, C.plankL);
+    pc.rect(0, 5, S, 1, C.plankD);
+    pc.set(2, 2, C.plankD);
+    pc.set(13, 2, C.plankD);
+    pc.rect(7, 1, 1, 4, C.plankD);
+    pc.rect(3, 6, 2, 3, C.plankD);
+    pc.rect(11, 6, 2, 3, C.plankD);
+    add('t_plank', pc);
+  }
+  // CLOUD (plataforma)
+  {
+    const pc = canvas();
+    const W = hex('#ffffff');
+    const g = hex('#d6e2f0');
+    for (let x = 0; x < S; x++) {
+      const top = 2 + Math.round(Math.sin(x * 0.8) * 1.5 + 1);
+      for (let y = top; y < 10; y++) pc.set(x, y, y > 7 ? g : W);
+    }
+    add('t_cloud', pc);
+  }
+  // NIGHT_PLAT encendida / apagada
+  for (const on of [true, false]) {
+    const pc = canvas();
+    const a = on ? 255 : 70;
+    pc.rect(0, 1, S, 4, hex('#6b4a2a', a));
+    pc.rect(0, 1, S, 1, hex('#9a6b3a', a));
+    pc.rect(0, 4, S, 1, hex('#3a2614', a));
+    if (on) {
+      for (const fx of [2, 7, 12]) {
+        pc.set(fx, 0, hex('#fff6a0'));
+        pc.set(fx + 1, 0, hex('#ffd84d'));
+        pc.set(fx, 6, hex('#ffd84d', 180));
+      }
+    }
+    add(on ? 't_nightplat_on' : 't_nightplat_off', pc);
+  }
+  // VINE (enredadera / cadena en R-3)
+  {
+    const pc = canvas();
+    for (let y = 0; y < S; y++) {
+      const x = 7 + Math.round(Math.sin(y * 0.5) * 1.2);
+      pc.set(x, y, C.grassD);
+      pc.set(x + 1, y, C.grass);
+      if (y % 5 === 1) {
+        pc.set(x - 2, y, C.grass);
+        pc.set(x - 1, y, C.grassL);
+        pc.set(x - 2, y + 1, C.grassD);
+      }
+      if (y % 5 === 3) {
+        pc.set(x + 2, y, C.grass);
+        pc.set(x + 3, y, C.grassL);
+        pc.set(x + 3, y + 1, C.grassD);
+      }
+    }
+    add('t_vine', pc);
+    const chain = canvas();
+    for (let y = 0; y < S; y++) {
+      const link = y % 6;
+      if (link < 4) {
+        chain.set(6, y, hex('#9aa6b8'));
+        chain.set(9, y, hex('#5b6577'));
+      }
+      if (link === 0 || link === 3) for (let x = 6; x < 10; x++) chain.set(x, y, hex('#c9d2df'));
+    }
+    add('t_chain', chain);
+  }
+  // SPIKES
+  {
+    const pc = canvas();
+    for (let i = 0; i < 4; i++) {
+      const bx = i * 4;
+      for (let y = 0; y < 8; y++) {
+        const half = Math.floor(y / 4);
+        for (let x = 2 - half; x <= 1 + half; x++) pc.set(bx + x, 8 + y, x <= 1 ? hex('#e2e8f0') : hex('#94a3b8'));
+      }
+    }
+    add('t_spikes', pc);
+  }
+  // MAGNETS
+  for (const [name, base, dark, symbol] of [
+    ['t_magnet_red', hex('#e8433f'), hex('#a3202a'), '+'],
+    ['t_magnet_blue', hex('#3f7be6'), hex('#24439c'), '-'],
+  ] as Array<[string, RGBA, RGBA, string]>) {
+    const pc = canvas();
+    pc.rect(0, 0, S, S, hex('#3c4a63'));
+    pc.rect(1, 1, S - 2, S - 2, dark);
+    pc.rect(2, 2, S - 4, S - 4, base);
+    pc.rect(2, 2, S - 4, 1, shade(base, 1.35));
+    pc.rect(5, 7, 6, 2, hex('#ffffff'));
+    if (symbol === '+') pc.rect(7, 5, 2, 6, hex('#ffffff'));
+    add(name, pc);
+  }
+  // WATER (2 cuadros) + superficie
+  for (let f = 0; f < 2; f++) {
+    const pc = canvas();
+    pc.rect(0, 0, S, S, hex('#2d8fd8', 120));
+    for (let y = 2; y < S; y += 5) {
+      for (let x = 0; x < S; x++) {
+        if (Math.sin((x + f * 4 + y) * 0.7) > 0.7) pc.set(x, y, hex('#9fdcff', 110));
+      }
+    }
+    add(`t_water_${f}`, pc);
+    const top = canvas();
+    top.rect(0, 0, S, S, hex('#2d8fd8', 120));
+    for (let x = 0; x < S; x++) {
+      const wave = Math.sin((x + f * 5) * 0.55) > 0.2 ? 0 : 1;
+      top.set(x, wave, hex('#e8f8ff', 230));
+      top.set(x, wave + 1, hex('#9fdcff', 170));
+    }
+    add(`t_water_top_${f}`, top);
+  }
+  // KELP (en agua)
+  for (let f = 0; f < 2; f++) {
+    const pc = canvas();
+    pc.rect(0, 0, S, S, hex('#2d8fd8', 120));
+    for (let y = 0; y < S; y++) {
+      const x = 7 + Math.round(Math.sin(y * 0.45 + f * 1.6) * 2);
+      pc.set(x, y, hex('#2f8f3e'));
+      pc.set(x + 1, y, hex('#4cc45a'));
+      if (y % 6 === 2) pc.set(x + 2, y, hex('#a6f08a'));
+    }
+    add(`t_kelp_${f}`, pc);
+  }
+  // INK_SEA (2 cuadros) + superficie
+  for (let f = 0; f < 2; f++) {
+    const pc = canvas();
+    speckle(pc, 151 + f, hex('#5a1466'), hex('#3a0a44'), hex('#9a2aa8'), 0.08, 0.06);
+    add(`t_ink_${f}`, pc);
+    const top = canvas();
+    speckle(top, 161 + f, hex('#5a1466'), hex('#3a0a44'), hex('#9a2aa8'), 0.08, 0.06);
+    for (let x = 0; x < S; x++) {
+      const wave = Math.sin((x + f * 6) * 0.6) > 0 ? 0 : 1;
+      for (let y = 0; y < wave; y++) top.clear(x, y);
+      top.set(x, wave, hex('#e879f9'));
+      top.set(x, wave + 1, hex('#c026d3'));
+    }
+    add(`t_ink_top_${f}`, top);
+  }
+  // Fondos de cueva / interiores (tiles de pared posterior)
+  {
+    const pc = canvas();
+    speckle(pc, 171, hex('#4a3220'), hex('#33200f'), hex('#5e4430'), 0.16, 0.1);
+    pc.rect(0, 15, 16, 1, hex('#33200f'));
+    add('bg_cave', pc);
+    const wood = canvas();
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const plank = y % 8 === 7;
+        wood.set(x, y, plank ? hex('#3a2010') : hash2(x, y, 177) > 0.85 ? hex('#4a2a14') : hex('#5a3418'));
+      }
+    }
+    wood.set(3, 3, hex('#2a160a'));
+    wood.set(12, 11, hex('#2a160a'));
+    add('bg_wood', wood);
+    const pc2 = canvas();
+    pc2.rect(0, 0, S, S, hex('#1e2633'));
+    pc2.rect(0, 0, S, 1, hex('#2b3546'));
+    pc2.rect(0, 0, 1, S, hex('#2b3546'));
+    pc2.set(3, 3, hex('#3a465a'));
+    pc2.set(12, 12, hex('#3a465a'));
+    add('bg_metal', pc2);
+  }
+  // Bordes (sombras/brillos para dar volumen a los bloques)
+  {
+    const top = canvas();
+    top.rect(0, 0, S, 1, hex('#ffffff', 70));
+    add('edge_top', top);
+    const bottom = canvas();
+    bottom.rect(0, S - 2, S, 2, hex('#000000', 90));
+    add('edge_bottom', bottom);
+    const left = canvas();
+    left.rect(0, 0, 1, S, hex('#000000', 70));
+    add('edge_left', left);
+    const right = canvas();
+    right.rect(S - 1, 0, 1, S, hex('#000000', 90));
+    add('edge_right', right);
+  }
+  // Capas de pintura (azul, naranja, verde) con chorreado
+  for (const [idx, base] of [
+    [1, hex('#3b82f6')],
+    [2, hex('#f97316')],
+    [3, hex('#22c55e')],
+  ] as Array<[number, RGBA]>) {
+    const pc = canvas();
+    const light = shade(base, 1.35);
+    const dark = shade(base, 0.7);
+    for (let x = 0; x < S; x++) {
+      const drip = 3 + (hash2(x, idx, 181) > 0.75 ? Math.floor(hash2(x, 2, 182) * 6) : 0);
+      for (let y = 0; y < drip; y++) pc.set(x, y, y === 0 ? light : y === drip - 1 ? dark : base);
+    }
+    for (let y = 3; y < S; y++) {
+      pc.set(0, y, hash2(0, y, 183 + idx) > 0.3 ? base : dark);
+      pc.set(S - 1, y, hash2(1, y, 184 + idx) > 0.3 ? base : dark);
+    }
+    pc.set(4, 1, hex('#ffffff', 200));
+    add(`paint_${idx}`, pc);
+  }
+  // Mechones de pasto y flores sobre el césped
+  {
+    const tuft = new PixelCanvas(16, 6);
+    for (const [x, h] of [
+      [2, 3],
+      [3, 5],
+      [4, 2],
+      [9, 4],
+      [10, 3],
+      [13, 5],
+      [14, 3],
+    ]) {
+      for (let y = 6 - h; y < 6; y++) tuft.set(x, y, y === 6 - h ? C.grassL : C.grass);
+    }
+    add('tuft_0', tuft);
+    const fl = new PixelCanvas(16, 6);
+    fl.rect(4, 3, 1, 3, C.grassD);
+    fl.set(3, 2, hex('#ff6f91'));
+    fl.set(5, 2, hex('#ff6f91'));
+    fl.set(4, 1, hex('#ff6f91'));
+    fl.set(4, 2, hex('#ffd84d'));
+    fl.rect(11, 2, 1, 4, C.grassD);
+    fl.set(10, 1, hex('#ffffff'));
+    fl.set(12, 1, hex('#ffffff'));
+    fl.set(11, 0, hex('#ffffff'));
+    fl.set(11, 1, hex('#ffd84d'));
+    add('tuft_1', fl);
+  }
+  return out;
+}

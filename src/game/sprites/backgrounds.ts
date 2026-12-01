@@ -1,0 +1,148 @@
+// ============================================================================
+// Capas de fondo parallax generadas por código (pixel-art en tiras repetibles).
+// ============================================================================
+
+import { hash2, hex, mix, PixelCanvas, type RGBA } from './pixels';
+
+export interface BgLayer {
+  name: string;
+  pc: PixelCanvas;
+}
+
+/** Silueta de montañas repetible: altura por columna con ruido suave. */
+function ridge(w: number, h: number, seed: number, base: number, amp: number, freq: number): number[] {
+  const out: number[] = [];
+  for (let x = 0; x < w; x++) {
+    const t = (x / w) * Math.PI * 2;
+    let y = base;
+    y += Math.sin(t * freq + seed) * amp;
+    y += Math.sin(t * freq * 2.3 + seed * 1.7) * amp * 0.45;
+    y += Math.sin(t * freq * 5.1 + seed * 0.3) * amp * 0.18;
+    out.push(Math.round(y));
+  }
+  return out;
+}
+
+function fillRidge(pc: PixelCanvas, heights: number[], top: RGBA, body: RGBA, snow?: RGBA): void {
+  for (let x = 0; x < pc.w; x++) {
+    const hy = heights[x];
+    for (let y = hy; y < pc.h; y++) {
+      let c = y < hy + 2 ? top : body;
+      if (snow && y < hy + 4 && hy < pc.h * 0.35) c = snow;
+      if (((x + y) & 1) === 0 && y === hy + 6) c = mix(body, top, 0.5);
+      pc.set(x, y, c);
+    }
+  }
+}
+
+function treeLine(pc: PixelCanvas, seed: number, base: number, c: RGBA, light: RGBA): void {
+  for (let i = 0; i < 26; i++) {
+    const x = Math.floor((i / 26) * pc.w + hash2(i, 1, seed) * 6);
+    const hgt = 10 + Math.floor(hash2(i, 2, seed) * 14);
+    const r = 4 + Math.floor(hash2(i, 3, seed) * 4);
+    pc.rect(x, base - hgt + r, 2, hgt, c);
+    for (let k = 0; k < 3; k++) pc.disc(x + 1, base - hgt + k * 3, r - k, c);
+    pc.set(x, base - hgt, light);
+  }
+  pc.rect(0, base, pc.w, pc.h - base, c);
+}
+
+function cloudStrip(w: number, h: number, seed: number, c: RGBA, shade: RGBA): PixelCanvas {
+  const pc = new PixelCanvas(w, h);
+  for (let i = 0; i < 7; i++) {
+    const cx = (i / 7) * w + hash2(i, 1, seed) * 20;
+    const cy = 10 + hash2(i, 2, seed) * (h - 24);
+    const n = 3 + Math.floor(hash2(i, 3, seed) * 3);
+    for (let k = 0; k < n; k++) {
+      pc.disc(cx + k * 7 - n * 3, cy - (k % 2) * 3, 6 + (k % 2) * 2, c);
+    }
+    for (let k = 0; k < n * 7; k++) pc.set(Math.round(cx - n * 3 + k - 3), Math.round(cy + 6), shade);
+  }
+  return pc;
+}
+
+export function buildBackgrounds(): BgLayer[] {
+  const out: BgLayer[] = [];
+  const W = 256;
+
+  // R-1: montañas lejanas, colinas con árboles y nubes
+  {
+    const far = new PixelCanvas(W, 90);
+    fillRidge(far, ridge(W, 90, 1.3, 34, 16, 2), hex('#9cc4f0'), hex('#7aa6d8'), hex('#ffffff'));
+    out.push({ name: 'bg_roots_far', pc: far });
+    const mid = new PixelCanvas(W, 80);
+    fillRidge(mid, ridge(W, 80, 4.1, 40, 9, 3), hex('#6fcf6a'), hex('#4caf5a'));
+    treeLine(mid, 7, 52, hex('#2f8f4a'), hex('#6fcf6a'));
+    out.push({ name: 'bg_roots_mid', pc: mid });
+    out.push({ name: 'bg_roots_clouds', pc: cloudStrip(W, 60, 3, hex('#ffffff', 235), hex('#d6e2f0', 235)) });
+  }
+  // R-2: islas lejanas al atardecer y nubes rosadas
+  {
+    const far = new PixelCanvas(W, 70);
+    for (let i = 0; i < 6; i++) {
+      const cx = (i / 6) * W + 20;
+      const top = 22 + Math.floor(hash2(i, 1, 21) * 20);
+      const half = 14 + Math.floor(hash2(i, 2, 21) * 14);
+      for (let y = top; y < 70; y++) {
+        const w = Math.max(0, half - Math.floor(((y - top) * (y - top)) / 30));
+        far.rect(Math.round(cx - w), y, w * 2, 1, y < top + 2 ? hex('#c85a9c') : hex('#9a3a7c'));
+      }
+    }
+    out.push({ name: 'bg_ink_far', pc: far });
+    out.push({ name: 'bg_ink_clouds', pc: cloudStrip(W, 64, 9, hex('#ffc8e8', 210), hex('#f08cc8', 210)) });
+    const waves = new PixelCanvas(W, 24);
+    for (let x = 0; x < W; x++) {
+      const y = 6 + Math.round(Math.sin((x / W) * Math.PI * 12) * 2);
+      for (let yy = y; yy < 24; yy++) waves.set(x, yy, yy === y ? hex('#f0a8f8') : hex('#7a1f86'));
+    }
+    out.push({ name: 'bg_ink_sea', pc: waves });
+  }
+  // R-3: siluetas industriales y océano profundo
+  {
+    const far = new PixelCanvas(W, 90);
+    const c = hex('#2a3550');
+    const lit = hex('#ffd84d');
+    for (let i = 0; i < 9; i++) {
+      const x = Math.floor((i / 9) * W);
+      const bw = 14 + Math.floor(hash2(i, 1, 31) * 16);
+      const bh = 20 + Math.floor(hash2(i, 2, 31) * 40);
+      far.rect(x, 90 - bh, bw, bh, c);
+      if (i % 3 === 0) far.rect(x + 3, 90 - bh - 18, 4, 18, c);
+      for (let k = 0; k < 6; k++) {
+        if (hash2(i, k, 33) > 0.5) far.rect(x + 3 + (k % 3) * 4, 90 - bh + 5 + Math.floor(k / 3) * 7, 2, 2, lit);
+      }
+    }
+    for (let x = 0; x < W; x += 64) {
+      far.rect(x + 40, 30, 2, 60, c);
+      far.rect(x + 22, 30, 30, 2, c);
+    }
+    out.push({ name: 'bg_magnet_far', pc: far });
+    const rays = new PixelCanvas(W, 120);
+    for (let i = 0; i < 5; i++) {
+      const x0 = i * 52 + 10;
+      for (let y = 0; y < 120; y++) {
+        const w = 4 + Math.floor(y / 10);
+        for (let x = x0 + Math.floor(y * 0.35); x < x0 + Math.floor(y * 0.35) + w; x++) rays.set(x % W, y, hex('#9fe8ff', Math.max(0, 40 - y / 3)));
+      }
+    }
+    out.push({ name: 'bg_rays', pc: rays });
+  }
+  // Estrellas (para cielos nocturnos)
+  {
+    const stars = new PixelCanvas(W, 128);
+    for (let i = 0; i < 70; i++) {
+      const x = Math.floor(hash2(i, 1, 41) * W);
+      const y = Math.floor(hash2(i, 2, 41) * 128);
+      const b = hash2(i, 3, 41);
+      stars.set(x, y, b > 0.8 ? hex('#ffffff') : hex('#c8d8ff', 200));
+      if (b > 0.93) {
+        stars.set(x + 1, y, hex('#ffffff', 140));
+        stars.set(x - 1, y, hex('#ffffff', 140));
+        stars.set(x, y + 1, hex('#ffffff', 140));
+        stars.set(x, y - 1, hex('#ffffff', 140));
+      }
+    }
+    out.push({ name: 'bg_stars', pc: stars });
+  }
+  return out;
+}
