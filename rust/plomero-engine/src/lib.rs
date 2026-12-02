@@ -7,6 +7,7 @@
 
 pub mod gen;
 pub mod json;
+pub mod save;
 pub mod sim;
 pub mod types;
 
@@ -31,9 +32,9 @@ fn worlds() -> &'static Mutex<HashMap<u32, RealmWorld>> {
     WORLDS.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-pub const VERSION: &str = "plomero-reinos-rust 3.0.0";
+pub const VERSION: &str = "plomero-reinos-rust 3.1.0";
 #[cfg(not(target_arch = "wasm32"))]
-static VERSION_CSTR: &[u8] = b"plomero-reinos-rust 3.0.0\0";
+static VERSION_CSTR: &[u8] = b"plomero-reinos-rust 3.1.0\0";
 
 fn create(level_index: u32) -> u32 {
     let id = NEXT_HANDLE.fetch_add(1, Ordering::Relaxed);
@@ -78,6 +79,25 @@ fn teleport(handle: u32, shrine_index: u32) -> bool {
     if let Ok(mut map) = worlds().lock() {
         if let Some(w) = map.get_mut(&handle) {
             return w.teleport_to_shrine(shrine_index as usize);
+        }
+    }
+    false
+}
+
+fn save(handle: u32) -> String {
+    match worlds().lock() {
+        Ok(map) => map
+            .get(&handle)
+            .map(|w| w.to_save_string())
+            .unwrap_or_default(),
+        Err(_) => String::new(),
+    }
+}
+
+fn load(handle: u32, text: &str) -> bool {
+    if let Ok(mut map) = worlds().lock() {
+        if let Some(w) = map.get_mut(&handle) {
+            return w.apply_save(text);
         }
     }
     false
@@ -133,6 +153,27 @@ pub extern "C" fn plomero_realm_step(
 #[no_mangle]
 pub extern "C" fn plomero_realm_teleport(handle: u64, shrine_index: u32) -> i32 {
     teleport(handle as u32, shrine_index) as i32
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[no_mangle]
+pub extern "C" fn plomero_realm_save(handle: u64) -> *mut c_char {
+    to_c(save(handle as u32))
+}
+
+/// Carga un guardado (texto UTF-8 terminado en NUL). 1 si se aplicó.
+#[cfg(not(target_arch = "wasm32"))]
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+#[no_mangle]
+pub extern "C" fn plomero_realm_load(handle: u64, data: *const c_char) -> i32 {
+    if data.is_null() {
+        return 0;
+    }
+    let text = unsafe { std::ffi::CStr::from_ptr(data) };
+    match text.to_str() {
+        Ok(t) => load(handle as u32, t) as i32,
+        Err(_) => 0,
+    }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -202,6 +243,35 @@ pub extern "C" fn pe_teleport(handle: u32, shrine_index: u32) -> u32 {
     teleport(handle, shrine_index) as u32
 }
 
+#[no_mangle]
+pub extern "C" fn pe_save(handle: u32) -> u32 {
+    put_out(save(handle))
+}
+
+static IN: Mutex<Vec<u8>> = Mutex::new(Vec::new());
+
+/// Reserva un buffer de entrada de `len` bytes; JS escribe ahí y llama a pe_load.
+#[no_mangle]
+pub extern "C" fn pe_in_alloc(len: u32) -> u32 {
+    match IN.lock() {
+        Ok(mut v) => {
+            v.clear();
+            v.resize(len as usize, 0);
+            v.as_ptr() as usize as u32
+        }
+        Err(_) => 0,
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn pe_load(handle: u32, len: u32) -> u32 {
+    let text = match IN.lock() {
+        Ok(v) => String::from_utf8_lossy(&v[..(len as usize).min(v.len())]).into_owned(),
+        Err(_) => return 0,
+    };
+    load(handle, &text) as u32
+}
+
 /// Utilidades de depuración para vistas previas y pruebas automáticas.
 /// cmd 1: activa todos los santuarios. cmd 2: fija el reloj (día/noche) a `arg`.
 /// cmd 3: despierta al guardián. cmd 4: fija los orbes a `arg`.
@@ -233,6 +303,10 @@ pub extern "C" fn pe_debug(handle: u32, cmd: u32, arg: u32) -> u32 {
                     }
                 }
                 4 => w.orbs = arg as i32,
+                6 => {
+                    w.upgrades.orb_magnet = true;
+                    w.upgrades.treasure_map = true;
+                }
                 5 => {
                     // Coloca al jugador en la columna/fila (arg = col << 16 | fila del suelo)
                     let c = (arg >> 16) as f32;

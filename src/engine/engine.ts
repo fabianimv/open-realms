@@ -28,6 +28,8 @@ function makeNativeEngine(): EngineBackend | null {
     snapshot: (handle) => mod.realmSnapshot(handle),
     step: (handle, bits, w, h) => mod.realmStep(handle, bits, w, h),
     teleport: (handle, idx) => mod.realmTeleport(handle, idx),
+    save: (handle) => (mod.realmSave ? mod.realmSave(handle) : null),
+    load: (handle, data) => (mod.realmLoad ? mod.realmLoad(handle, data) : false),
   };
 }
 

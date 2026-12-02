@@ -7,6 +7,9 @@ export interface PlomeroRustNativeModule {
   realmSnapshot(handle: number): string;
   realmStep(handle: number, inputBits: number, viewW: number, viewH: number): string;
   realmTeleport(handle: number, shrineIndex: number): boolean;
+  /** Disponible desde el motor 3.1 (guardado de partida). */
+  realmSave?(handle: number): string;
+  realmLoad?(handle: number, data: string): boolean;
 }
 
 const nativeMod: PlomeroRustNativeModule | null = (() => {

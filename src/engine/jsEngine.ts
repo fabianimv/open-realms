@@ -13,6 +13,9 @@ export interface EngineBackend {
   snapshot(handle: number): string;
   step(handle: number, inputBits: number, viewW: number, viewH: number): string;
   teleport(handle: number, shrineIndex: number): boolean;
+  /** Guardado de partida (texto). null si el backend no lo soporta. */
+  save(handle: number): string | null;
+  load(handle: number, data: string): boolean;
 }
 
 type Decoder = { decode(input: Uint8Array): string };
@@ -55,6 +58,22 @@ export function decodeUtf8(bytes: Uint8Array): string {
   return out;
 }
 
+/** Codificador UTF-8 sin depender de TextEncoder. */
+export function encodeUtf8(s: string): Uint8Array {
+  const out: number[] = [];
+  for (let i = 0; i < s.length; i++) {
+    let cp = s.charCodeAt(i);
+    if (cp >= 0xd800 && cp < 0xdc00 && i + 1 < s.length) {
+      cp = 0x10000 + ((cp - 0xd800) << 10) + (s.charCodeAt(++i) - 0xdc00);
+    }
+    if (cp < 0x80) out.push(cp);
+    else if (cp < 0x800) out.push(0xc0 | (cp >> 6), 0x80 | (cp & 63));
+    else if (cp < 0x10000) out.push(0xe0 | (cp >> 12), 0x80 | ((cp >> 6) & 63), 0x80 | (cp & 63));
+    else out.push(0xf0 | (cp >> 18), 0x80 | ((cp >> 12) & 63), 0x80 | ((cp >> 6) & 63), 0x80 | (cp & 63));
+  }
+  return Uint8Array.from(out);
+}
+
 function readOut(len: number): string {
   return decodeUtf8(new Uint8Array(Engine.memory.buffer, Engine.pe_out_ptr(), len));
 }
@@ -67,4 +86,12 @@ export const jsEngine: EngineBackend = {
   snapshot: (handle) => readOut(Engine.pe_snapshot(handle)),
   step: (handle, bits, w, h) => readOut(Engine.pe_step(handle, bits, w, h)),
   teleport: (handle, idx) => Engine.pe_teleport(handle, idx) === 1,
+  save: (handle) => readOut(Engine.pe_save(handle)),
+  load: (handle, data) => {
+    const bytes = encodeUtf8(data);
+    const ptr = Engine.pe_in_alloc(bytes.length);
+    if (!ptr) return false;
+    new Uint8Array(Engine.memory.buffer, ptr, bytes.length).set(bytes);
+    return Engine.pe_load(handle, bytes.length) === 1;
+  },
 };

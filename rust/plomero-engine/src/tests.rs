@@ -644,3 +644,62 @@ fn bubble_elevator_lifts_fast() {
         w.player.vy
     );
 }
+
+#[test]
+fn save_and_load_round_trip() {
+    for lvl in 0..3 {
+        let mut w = build_realm_world(lvl);
+        run(&mut w, 0, 20);
+        // Progreso: abrir un cofre, tomar un fragmento/encender faro, cambiar mapa
+        let ch = w.chests[0].clone();
+        place_on(&mut w, ch.x, ch.y);
+        run(&mut w, 0, 3);
+        if let Some(f) = w.fragments.first_mut() {
+            f.taken = true;
+        }
+        if let Some(b) = w.beacons.first_mut() {
+            b.lit = true;
+        }
+        w.upgrades.double_jump = true;
+        w.orbs = 77;
+        w.player.blocks = 9;
+        w.shrines[2].active = true;
+        let (c, r) = (40, 5);
+        w.tiles[r * w.cols + c] = tile::BUILT;
+        w.paint[(r + 1) * w.cols + c] = paint::GREEN;
+        w.explored[3] = 1;
+        let text = w.to_save_string();
+        assert!(
+            text.len() < 20_000,
+            "guardado compacto ({} bytes)",
+            text.len()
+        );
+
+        let mut w2 = build_realm_world(lvl);
+        assert!(w2.apply_save(&text), "carga el guardado");
+        assert!(w2.chests[0].opened);
+        assert_eq!(w2.fragments_collected(), w.fragments_collected());
+        assert!(w2.upgrades.double_jump);
+        assert_eq!(w2.orbs, 77);
+        assert_eq!(w2.player.blocks, 9);
+        assert!(w2.shrines[2].active);
+        assert_eq!(w2.tiles[r * w2.cols + c], tile::BUILT);
+        assert_eq!(w2.paint[(r + 1) * w2.cols + c], paint::GREEN);
+        assert_eq!(w2.explored[3], 1);
+        // Un guardado de otro reino no se aplica
+        let mut other = build_realm_world((lvl + 1) % 3);
+        assert!(!other.apply_save(&text));
+        // Sigue funcionando tras cargar
+        run(&mut w2, R, 30);
+    }
+    // API para JS: buffer de entrada
+    let h = pe_create(0);
+    let n = pe_save(h);
+    assert!(n > 50);
+    let text = save(h);
+    let ptr = pe_in_alloc(text.len() as u32);
+    assert!(ptr != 0);
+    IN.lock().unwrap().copy_from_slice(text.as_bytes());
+    assert_eq!(pe_load(h, text.len() as u32), 1);
+    pe_destroy(h);
+}

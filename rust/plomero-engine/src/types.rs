@@ -863,6 +863,9 @@ pub struct RealmWorld {
     pub quest: Option<Quest>,
     pub prev_build: bool,
     pub blocks_placed: i32,
+    /// Copia del mapa recién generado (el guardado sólo guarda diferencias)
+    pub pristine_tiles: Vec<u8>,
+    pub pristine_paint: Vec<u8>,
     pub combo: i32,
     pub combo_timer: i32,
     // Cambios incrementales para que el puente JSON sea liviano a 60 Hz

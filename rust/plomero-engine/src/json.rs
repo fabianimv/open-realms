@@ -281,10 +281,19 @@ impl RealmWorld {
             j.f1(pk.y);
             j.ch(',');
             j.int(pk.bob as i64);
+            j.ch(',');
+            j.int(pk.taken as i64);
             j.raw("],");
         }
         j.close(']');
         j.ch(',');
+
+        j.key("explored");
+        j.ch('"');
+        for &e in &self.explored {
+            j.ch(if e > 0 { '1' } else { '0' });
+        }
+        j.raw("\",");
 
         j.key("chests");
         j.ch('[');
@@ -419,6 +428,7 @@ impl RealmWorld {
         j.ks("music", self.music);
         j.kint("combo", self.combo as i64);
         j.kint("talk", self.talk_npc as i64);
+        j.kint("built", self.blocks_placed as i64);
         j.kint(
             "questState",
             self.quest.as_ref().map(|q| q.state as i64).unwrap_or(-1),
