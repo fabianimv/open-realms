@@ -3,8 +3,42 @@ import type { GameSettings, SaveProgress } from '../game/types';
 
 const PROGRESS_KEY = '@reinos_abiertos_rust_progress_v3';
 const SETTINGS_KEY = '@reinos_abiertos_rust_settings_v2';
+const REALM_SAVE_KEY = '@reinos_abiertos_partida_v1_';
+
+/** Partida en curso de un reino (texto del motor Rust). */
+export async function loadRealmSave(idx: number): Promise<string | null> {
+  try {
+    return await AsyncStorage.getItem(REALM_SAVE_KEY + idx);
+  } catch {
+    return null;
+  }
+}
+
+export async function saveRealmSave(idx: number, data: string): Promise<void> {
+  try {
+    await AsyncStorage.setItem(REALM_SAVE_KEY + idx, data);
+  } catch {
+    // Sin espacio: se intentará en el próximo autoguardado
+  }
+}
+
+export async function clearRealmSave(idx: number): Promise<void> {
+  try {
+    await AsyncStorage.removeItem(REALM_SAVE_KEY + idx);
+  } catch {
+    // Ignorar
+  }
+}
+
+export async function listRealmSaves(): Promise<boolean[]> {
+  const out: boolean[] = [];
+  for (let i = 0; i < 3; i++) out.push((await loadRealmSave(i)) != null);
+  return out;
+}
 
 export const DEFAULT_PROGRESS: SaveProgress = {
+  achievements: [],
+  stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0 },
   highScore: 0,
   totalOrbs: 0,
   lastRealmIndex: 0,
@@ -46,6 +80,8 @@ export function sanitizeProgress(parsed: Partial<SaveProgress> = {}): SaveProgre
         ? parsed.lastRealmIndex
         : 0,
     realms,
+    achievements: Array.isArray(parsed.achievements) ? parsed.achievements.filter((a) => typeof a === 'string') : [],
+    stats: { ...DEFAULT_PROGRESS.stats, ...(parsed.stats ?? {}) },
   };
 }
 
@@ -61,6 +97,7 @@ export function recordRealmClear(
 ): SaveProgress {
   const prev = prog.realms[realmIndex] ?? DEFAULT_PROGRESS.realms[0];
   return {
+    ...prog,
     highScore: Math.max(prog.highScore, score),
     totalOrbs: prog.totalOrbs + orbs,
     lastRealmIndex: realmIndex,

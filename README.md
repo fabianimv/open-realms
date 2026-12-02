@@ -57,6 +57,13 @@ Escanea el QR con la cámara del iPhone y ábrelo en **Expo Go**. El juego se bl
 - **Santuarios** con viaje rápido (botón MAPA) y regeneración de vida.
 - **11 tipos de enemigos** (topos, escarabajos acorazados, murciélagos que se lanzan, sombras nocturnas, gaviotas, borradores de tinta, saltarines, cangrejos que embisten, drones, medusas y peces globo con púas) que reaparecen con el tiempo, y **combos** al encadenar pisotones.
 
+## Partidas guardadas y logros
+
+- **Guardado automático** de cada reino: al activar un santuario, al cumplir una misión, al pausar, al salir de la app y cada 20 s. En la portada, cada reino muestra **▶ CONTINUAR** y la opción **↺ NUEVA PARTIDA**. El motor sólo guarda lo que cambió respecto del mapa original (tierra excavada, bloques, pintura, cofres, mejoras...), así que el guardado ocupa pocos KB.
+- **18 logros** (🏆 en la portada) con aviso en pantalla: primer cofre, cazatesoros, arquitecto, misiones, reliquias, secretos, combos, guardianes, la fosa abisal, de noche bajo las estrellas y más.
+- **Compañera luciérnaga**: al comprar el Imán de Orbes te sigue una luciérnaga que ilumina las cuevas.
+- Cartel con el nombre del reino y fundido al entrar.
+
 ## Arte y sonido
 
 - **Pixel-art real**: atlas de 512×256 generado al iniciar (personaje con 18 animaciones, enemigos, jefes, aldeanos, objetos, íconos) + texturas de tiles procedurales (piedra tipo Voronoi, vetas de madera, agua y tinta animadas) y decoración (casas, faro, grúa, mástil, árboles, estatuas). Todo se dibuja por lotes con `drawAtlas` a 2x con filtrado Nearest.

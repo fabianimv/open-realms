@@ -1,0 +1,323 @@
+// ============================================================================
+// Guardado de partida: texto "clave=valor" por línea, compacto y fácil de leer
+// en cualquier plataforma. Los mapas se generan de forma determinista, así que
+// sólo se guardan las casillas que cambiaron (taladro, bloques, grietas, tinta).
+// ============================================================================
+
+use crate::types::*;
+
+const VERSION: u32 = 1;
+
+fn flags<I: Iterator<Item = bool>>(it: I) -> String {
+    it.map(|b| if b { '1' } else { '0' }).collect()
+}
+
+fn diff(cur: &[u8], base: &[u8]) -> String {
+    let mut s = String::new();
+    for (i, (&a, &b)) in cur.iter().zip(base.iter()).enumerate() {
+        if a != b {
+            if !s.is_empty() {
+                s.push(',');
+            }
+            s.push_str(&i.to_string());
+            s.push(':');
+            s.push_str(&a.to_string());
+        }
+    }
+    s
+}
+
+fn bit(s: &str, i: usize) -> bool {
+    s.as_bytes().get(i) == Some(&b'1')
+}
+
+fn num<T: std::str::FromStr>(v: Option<&&str>) -> Option<T> {
+    v.and_then(|x| x.trim().parse().ok())
+}
+
+impl RealmWorld {
+    pub fn to_save_string(&self) -> String {
+        let p = &self.player;
+        let u = &self.upgrades;
+        let ups = [
+            u.double_jump,
+            u.diamond_drill,
+            u.paint_orange,
+            u.paint_green,
+            u.oxygen_tank,
+            u.magnet_boots,
+            u.treasure_map,
+            u.orb_magnet,
+            u.dash_turbo,
+            u.rapid_ink,
+            u.pulse_amp,
+        ];
+        let mut out = String::with_capacity(8192);
+        let mut kv = |k: &str, v: String| {
+            out.push_str(k);
+            out.push('=');
+            out.push_str(&v);
+            out.push('\n');
+        };
+        kv("v", VERSION.to_string());
+        kv("level", self.level_index.to_string());
+        kv("frame", self.frame.to_string());
+        kv("clock", self.clock.to_string());
+        kv("orbs", self.orbs.to_string());
+        kv("score", self.score.to_string());
+        kv("relics", self.relics_collected.to_string());
+        kv("secrets", self.secrets_found.to_string());
+        kv("chests", self.chests_opened.to_string());
+        kv("deaths", self.deaths.to_string());
+        kv("respawn", self.respawn_shrine.to_string());
+        kv("portal", (self.portal_open as u8).to_string());
+        kv("built", self.blocks_placed.to_string());
+        kv(
+            "player",
+            format!(
+                "{},{},{},{},{},{},{},{},{},{},{}",
+                p.x.round() as i32,
+                p.y.round() as i32,
+                p.hp,
+                p.max_hp,
+                p.max_oxygen,
+                p.seeds,
+                p.max_seeds,
+                p.blocks,
+                p.max_blocks,
+                p.paint_color,
+                p.polarity
+            ),
+        );
+        kv("up", flags(ups.into_iter()));
+        kv("tiles", diff(&self.tiles, &self.pristine_tiles));
+        kv("paint", diff(&self.paint, &self.pristine_paint));
+        kv("explored", flags(self.explored.iter().map(|&e| e > 0)));
+        kv(
+            "pk",
+            flags(self.pickups.iter().map(|p| p.taken && p.respawn == 0)),
+        );
+        kv("frag", flags(self.fragments.iter().map(|f| f.taken)));
+        kv("beac", flags(self.beacons.iter().map(|b| b.lit)));
+        kv("shr", flags(self.shrines.iter().map(|s| s.active)));
+        kv("chs", flags(self.chests.iter().map(|c| c.opened)));
+        kv("sec", flags(self.secrets.iter().map(|s| s.found)));
+        kv(
+            "trd",
+            flags(self.trials.iter().map(|t| t.state == TrialState::Done)),
+        );
+        kv(
+            "lines",
+            self.npcs
+                .iter()
+                .map(|n| n.line.to_string())
+                .collect::<Vec<_>>()
+                .join(","),
+        );
+        kv(
+            "sold",
+            self.npcs
+                .iter()
+                .map(|n| flags(n.shop.iter().map(|s| s.sold)))
+                .collect::<Vec<_>>()
+                .join(","),
+        );
+        if let Some(q) = &self.quest {
+            kv("quest", format!("{},{}", q.state, q.found as u8));
+        }
+        if let Some(g) = &self.guardian {
+            kv(
+                "guardian",
+                format!("{},{}", g.defeated as u8, g.active as u8),
+            );
+        }
+        out
+    }
+
+    /// Aplica un guardado sobre un mundo recién generado. Devuelve false si no corresponde.
+    pub fn apply_save(&mut self, text: &str) -> bool {
+        let mut map: std::collections::HashMap<&str, &str> = std::collections::HashMap::new();
+        for line in text.lines() {
+            if let Some((k, v)) = line.split_once('=') {
+                map.insert(k.trim(), v);
+            }
+        }
+        if num::<u32>(map.get("v")) != Some(VERSION)
+            || num::<usize>(map.get("level")) != Some(self.level_index)
+        {
+            return false;
+        }
+        self.frame = num(map.get("frame")).unwrap_or(self.frame);
+        self.clock = num(map.get("clock")).unwrap_or(self.clock);
+        self.orbs = num(map.get("orbs")).unwrap_or(0);
+        self.score = num(map.get("score")).unwrap_or(0);
+        self.relics_collected = num(map.get("relics")).unwrap_or(0);
+        self.secrets_found = num(map.get("secrets")).unwrap_or(0);
+        self.chests_opened = num(map.get("chests")).unwrap_or(0);
+        self.deaths = num(map.get("deaths")).unwrap_or(0);
+        self.blocks_placed = num(map.get("built")).unwrap_or(0);
+        self.portal_open = map.get("portal") == Some(&"1");
+        let rs: usize = num(map.get("respawn")).unwrap_or(0);
+        if rs < self.shrines.len() {
+            self.respawn_shrine = rs;
+        }
+
+        // Casillas y pintura cambiadas
+        for (key, is_tiles) in [("tiles", true), ("paint", false)] {
+            if let Some(v) = map.get(key) {
+                for pair in v.split(',').filter(|x| !x.is_empty()) {
+                    let Some((i, t)) = pair.split_once(':') else {
+                        continue;
+                    };
+                    let (Ok(i), Ok(t)) = (i.parse::<usize>(), t.parse::<u8>()) else {
+                        continue;
+                    };
+                    if is_tiles {
+                        if i < self.tiles.len() && t < tile::COUNT {
+                            self.tiles[i] = t;
+                        }
+                    } else if i < self.paint.len() && t <= paint::GREEN {
+                        self.paint[i] = t;
+                    }
+                }
+            }
+        }
+        if let Some(v) = map.get("explored") {
+            for (i, e) in self.explored.iter_mut().enumerate() {
+                *e = bit(v, i) as u8;
+            }
+        }
+        if let Some(v) = map.get("pk") {
+            for (i, p) in self.pickups.iter_mut().enumerate() {
+                if p.respawn == 0 {
+                    p.taken = bit(v, i);
+                }
+            }
+        }
+        if let Some(v) = map.get("frag") {
+            for (i, f) in self.fragments.iter_mut().enumerate() {
+                f.taken = bit(v, i);
+            }
+        }
+        if let Some(v) = map.get("beac") {
+            for (i, b) in self.beacons.iter_mut().enumerate() {
+                b.lit = bit(v, i);
+            }
+        }
+        if let Some(v) = map.get("shr") {
+            for (i, s) in self.shrines.iter_mut().enumerate() {
+                s.active = s.active || bit(v, i);
+            }
+        }
+        if let Some(v) = map.get("chs") {
+            for (i, c) in self.chests.iter_mut().enumerate() {
+                c.opened = bit(v, i);
+            }
+        }
+        if let Some(v) = map.get("sec") {
+            for (i, s) in self.secrets.iter_mut().enumerate() {
+                s.found = bit(v, i);
+            }
+        }
+        if let Some(v) = map.get("trd") {
+            for (i, t) in self.trials.iter_mut().enumerate() {
+                if bit(v, i) {
+                    t.state = TrialState::Done;
+                }
+            }
+        }
+        if let Some(v) = map.get("lines") {
+            for (n, l) in self.npcs.iter_mut().zip(v.split(',')) {
+                if let Ok(l) = l.parse::<usize>() {
+                    n.line = l % n.lines.len().max(1);
+                }
+            }
+        }
+        if let Some(v) = map.get("sold") {
+            for (n, s) in self.npcs.iter_mut().zip(v.split(',')) {
+                for (i, it) in n.shop.iter_mut().enumerate() {
+                    it.sold = bit(s, i);
+                }
+            }
+        }
+        if let (Some(q), Some(v)) = (self.quest.as_mut(), map.get("quest")) {
+            let mut parts = v.split(',');
+            q.state = parts
+                .next()
+                .and_then(|x| x.parse().ok())
+                .unwrap_or(0)
+                .min(3);
+            q.found = parts.next() == Some("1");
+        }
+        if let (Some(g), Some(v)) = (self.guardian.as_mut(), map.get("guardian")) {
+            let mut parts = v.split(',');
+            g.defeated = parts.next() == Some("1");
+            g.active = !g.defeated && parts.next() == Some("1");
+            g.x = g.home_x;
+            g.y = g.home_y;
+        }
+
+        // Mejoras
+        if let Some(v) = map.get("up") {
+            let u = &mut self.upgrades;
+            u.double_jump = bit(v, 0);
+            u.diamond_drill = bit(v, 1);
+            u.paint_orange = bit(v, 2);
+            u.paint_green = bit(v, 3);
+            u.oxygen_tank = bit(v, 4);
+            u.magnet_boots = bit(v, 5);
+            u.treasure_map = bit(v, 6);
+            u.orb_magnet = bit(v, 7);
+            u.dash_turbo = bit(v, 8);
+            u.rapid_ink = bit(v, 9);
+            u.pulse_amp = bit(v, 10);
+        }
+
+        // Jugador
+        if let Some(v) = map.get("player") {
+            let f: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+            if f.len() == 11 {
+                let p = &mut self.player;
+                p.x = f[0] as f32;
+                p.y = f[1] as f32;
+                p.max_hp = f[3].clamp(1, MAX_HP_CAP);
+                p.hp = f[2].clamp(1, p.max_hp);
+                p.max_oxygen = f[4].max(600);
+                p.oxygen = p.max_oxygen;
+                p.max_seeds = f[6].max(1);
+                p.seeds = f[5].clamp(0, p.max_seeds);
+                p.max_blocks = f[8].max(1);
+                p.blocks = f[7].clamp(0, p.max_blocks);
+                p.paint_color = (f[9] as u8).clamp(paint::BLUE, paint::GREEN);
+                p.polarity = if f[10] < 0 { -1 } else { 1 };
+            }
+        }
+        // Si quedó dentro de un bloque o fuera del mapa, vuelve a su santuario
+        let pc = (self.pcx() / TS) as i32;
+        let pr = (self.pcy() / TS) as i32;
+        if self.solid_at(pc, pr) || pr < 0 || pr >= self.rows as i32 || self.player.hp <= 0 {
+            let s = &self.shrines[self.respawn_shrine];
+            self.player.x = s.x - self.player.w * 0.5 + 26.0;
+            self.player.y = s.y - self.player.h;
+        }
+        self.player.vx = 0.0;
+        self.player.vy = 0.0;
+        self.player.invuln = 90;
+        self.player.last_safe_x = self.player.x;
+        self.player.last_safe_y = self.player.y;
+        self.camera_x = self.pcx() - 320.0;
+        self.camera_y = self.pcy() - 190.0;
+        self.dirty_tiles.clear();
+        self.dirty_paint.clear();
+        self.dirty_explore.clear();
+        self.dirty_pickups.clear();
+        let place = self.shrines[self.respawn_shrine].name;
+        self.show_hint(
+            &format!("Partida cargada • último santuario: {}", place),
+            220,
+        );
+        self.music = crate::sim::music_for(self);
+        self.music_candidate = self.music;
+        true
+    }
+}

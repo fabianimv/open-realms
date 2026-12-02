@@ -1,0 +1,134 @@
+// ============================================================================
+// Logros: se evalúan en el cliente a partir de la vista del mundo y se guardan
+// en el progreso. Los contadores acumulados suman sólo lo nuevo de cada sesión
+// (así continuar una partida guardada no cuenta dos veces lo mismo).
+// ============================================================================
+
+import { fragmentsCollected } from './realmBridge';
+import type { PlayerStats, RealmView, SaveProgress } from './types';
+
+export interface AchievementDef {
+  id: string;
+  title: string;
+  desc: string;
+}
+
+export const ACHIEVEMENTS: AchievementDef[] = [
+  { id: 'primer_cofre', title: '¡Un tesoro!', desc: 'Abre tu primer cofre' },
+  { id: 'cazatesoros', title: 'Cazatesoros', desc: 'Abre 15 cofres' },
+  { id: 'arquitecto', title: 'Arquitecto', desc: 'Construye 50 bloques' },
+  { id: 'cliente', title: 'Cliente frecuente', desc: 'Compra 5 cosas en las tiendas' },
+  { id: 'samaritano', title: 'Buen samaritano', desc: 'Completa una misión de un aldeano' },
+  { id: 'heroe', title: 'Héroe del pueblo', desc: 'Completa las 3 misiones' },
+  { id: 'explorador', title: 'Explorador', desc: 'Explora el 50% de un reino' },
+  { id: 'coleccionista', title: 'Coleccionista', desc: 'Junta las 5 reliquias de un reino' },
+  { id: 'ojo_halcon', title: 'Ojo de halcón', desc: 'Descubre todos los secretos de un reino' },
+  { id: 'imparable', title: 'Imparable', desc: 'Logra un combo x5' },
+  { id: 'matagigantes', title: 'Matagigantes', desc: 'Derrota a un guardián' },
+  { id: 'leyenda', title: 'Leyenda de los Reinos', desc: 'Completa los 3 reinos' },
+  { id: 'rico', title: 'Bolsillos llenos', desc: 'Ten 300 orbes a la vez' },
+  { id: 'contrarreloj', title: 'Contrarreloj', desc: 'Supera un desafío de anillos' },
+  { id: 'abismo', title: 'Hasta el fondo', desc: 'Toca el fondo de la Fosa Abisal' },
+  { id: 'estrellas', title: 'Bajo las estrellas', desc: 'Explora Raíces Hondas de noche' },
+  { id: 'fragmentos', title: 'Rompecabezas', desc: 'Reúne los 6 objetivos de un reino' },
+  { id: 'sobreviviente', title: 'Corazón de hierro', desc: 'Llega a 10 corazones' },
+];
+
+function popcount(n: number): number {
+  let c = 0;
+  while (n) {
+    c += n & 1;
+    n >>>= 1;
+  }
+  return c;
+}
+
+interface Snapshot {
+  chests: number;
+  blocks: number;
+  buys: number;
+  questDone: boolean;
+  bossDown: boolean;
+  rings: number;
+}
+
+function snap(w: RealmView): Snapshot {
+  return {
+    chests: w.chestsOpened,
+    blocks: w.blocksPlaced,
+    buys: w.npcs.reduce((a, n) => a + popcount(n.soldMask), 0),
+    questDone: w.questState === 3,
+    bossDown: w.guardian?.defeated === true,
+    rings: w.trials.filter((t) => t.done).length,
+  };
+}
+
+export class AchievementTracker {
+  private base: Snapshot | null = null;
+  private world: RealmView | null = null;
+
+  /** Llamar al iniciar/continuar un reino: fija la línea base de la sesión. */
+  begin(w: RealmView): void {
+    this.world = w;
+    this.base = snap(w);
+  }
+
+  /**
+   * Suma lo nuevo al progreso y devuelve los logros recién desbloqueados.
+   * No muta `prog`: devuelve el progreso actualizado (o el mismo si no cambió).
+   */
+  update(w: RealmView, prog: SaveProgress): { progress: SaveProgress; unlocked: AchievementDef[] } {
+    if (this.world !== w || !this.base) this.begin(w);
+    const now = snap(w);
+    const b = this.base!;
+    const stats: PlayerStats = { ...prog.stats };
+    let changed = false;
+    const add = (k: keyof PlayerStats, d: number) => {
+      if (d > 0) {
+        stats[k] += d;
+        changed = true;
+      }
+    };
+    add('chests', now.chests - b.chests);
+    add('blocks', now.blocks - b.blocks);
+    add('buys', now.buys - b.buys);
+    add('rings', now.rings - b.rings);
+    if (now.questDone && !b.questDone) add('quests', 1);
+    if (now.bossDown && !b.bossDown) add('bosses', 1);
+    this.base = now;
+
+    const have = new Set(prog.achievements);
+    const unlocked: AchievementDef[] = [];
+    const cleared = Object.values(prog.realms).filter((r) => r.cleared).length;
+    const explored = w.explored.length ? (w.explored.reduce((a, v) => a + (v > 0 ? 1 : 0), 0) * 100) / w.explored.length : 0;
+    const prow = (w.player.y + w.player.h / 2) / 32;
+    const cond: Record<string, boolean> = {
+      primer_cofre: stats.chests >= 1,
+      cazatesoros: stats.chests >= 15,
+      arquitecto: stats.blocks >= 50,
+      cliente: stats.buys >= 5,
+      samaritano: stats.quests >= 1,
+      heroe: stats.quests >= 3,
+      explorador: explored >= 50,
+      coleccionista: w.relicsTotal > 0 && w.relics >= w.relicsTotal,
+      ojo_halcon: w.secrets.length > 0 && w.secretsFound >= w.secrets.length,
+      imparable: w.combo >= 5,
+      matagigantes: stats.bosses >= 1,
+      leyenda: cleared >= 3,
+      rico: w.orbs >= 300,
+      contrarreloj: stats.rings >= 1,
+      abismo: w.realm === 'magnet' && prow >= 118,
+      estrellas: w.realm === 'roots' && w.isNight,
+      fragmentos: fragmentsCollected(w) >= w.fragmentsNeeded,
+      sobreviviente: w.player.maxHp >= 10,
+    };
+    for (const a of ACHIEVEMENTS) {
+      if (!have.has(a.id) && cond[a.id]) unlocked.push(a);
+    }
+    if (!changed && unlocked.length === 0) return { progress: prog, unlocked };
+    return {
+      progress: { ...prog, stats, achievements: [...prog.achievements, ...unlocked.map((a) => a.id)] },
+      unlocked,
+    };
+  }
+}

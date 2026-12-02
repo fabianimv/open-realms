@@ -150,6 +150,8 @@ pub fn empty_world(realm: RealmId, cols: usize, rows: usize) -> RealmWorld {
         quest: None,
         prev_build: false,
         blocks_placed: 0,
+        pristine_tiles: Vec::new(),
+        pristine_paint: Vec::new(),
         combo: 0,
         combo_timer: 0,
         dirty_tiles: Vec::new(),
@@ -670,5 +672,7 @@ pub fn build_realm_world(level_index: usize) -> RealmWorld {
     w.level_index = level_index % 3;
     w.music = crate::sim::music_for(&w);
     w.music_candidate = w.music;
+    w.pristine_tiles = w.tiles.clone();
+    w.pristine_paint = w.paint.clone();
     w
 }

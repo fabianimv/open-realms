@@ -43,5 +43,17 @@ public class PlomeroRustModule: Module {
     Function("realmTeleport") { (handle: Double, shrineIndex: Int) -> Bool in
       return plomero_realm_teleport(UInt64(handle), UInt32(max(0, shrineIndex))) == 1
     }
+
+    Function("realmSave") { (handle: Double) -> String in
+      guard let ptr = plomero_realm_save(UInt64(handle)) else {
+        return ""
+      }
+      defer { plomero_string_free(ptr) }
+      return String(cString: ptr)
+    }
+
+    Function("realmLoad") { (handle: Double, data: String) -> Bool in
+      return data.withCString { plomero_realm_load(UInt64(handle), $0) } == 1
+    }
   }
 }

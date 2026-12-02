@@ -30,6 +30,8 @@ export interface RealmSession {
   handle: number;
   engine: EngineBackend;
   alive: boolean;
+  /** true si se continuó una partida guardada */
+  loaded: boolean;
 }
 
 interface Snapshot {
@@ -54,7 +56,8 @@ interface Snapshot {
   beacons: Array<{ id: number; x: number; y: number; color: PaintColor }>;
   zones: Array<{ x: number; y: number; w: number; h: number; kind: 'updraft' | 'bubbles' }>;
   sunflowers: Array<[number, number]>;
-  pickups: Array<[number, PickupKind, number, number, number]>;
+  pickups: Array<[number, PickupKind, number, number, number, number?]>;
+  explored?: string;
   chests: Array<[number, number, number, number]>;
   npcs: Array<{
     kind: NpcKind;
@@ -93,6 +96,7 @@ interface StepDelta {
   combo: number;
   talk: number;
   questState: number;
+  built: number;
   player: Omit<PlayerView, 'w' | 'h'>;
   upgrades: UpgradesView;
   guardian: GuardianView | null;
@@ -153,7 +157,7 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
     waterRow: snap.waterRow,
     dayLength: snap.dayLength,
     hasDayNight: snap.hasDayNight,
-    explored: new Uint8Array(ec * er),
+    explored: snap.explored ? Uint8Array.from(snap.explored, (ch) => (ch === '1' ? 1 : 0)) : new Uint8Array(ec * er),
     exploredCols: ec,
     exploredRows: er,
     exploredVersion: 0,
@@ -163,7 +167,7 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
     beacons: snap.beacons.map((b) => ({ ...b, lit: false })),
     zones: snap.zones,
     sunflowers: snap.sunflowers.map(([x, y]) => ({ x, y })),
-    pickups: snap.pickups.map(([id, kind, x, y, bob]) => ({ id, kind, x, y, bob, taken: false })),
+    pickups: snap.pickups.map(([id, kind, x, y, bob, taken]) => ({ id, kind, x, y, bob, taken: taken === 1 })),
     chests: snap.chests.map(([x, y, hidden, heart]) => ({ x, y, hidden: hidden === 1, heart: heart === 1, opened: false })),
     npcs: snap.npcs.map((n) => ({ ...n, line: 0, soldMask: 0 })),
     trials: snap.trials.map((t) => ({ ...t, done: false })),
@@ -196,6 +200,8 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
     talk: -1,
     quest: snap.quest,
     questState: snap.quest ? 0 : -1,
+    blocksPlaced: 0,
+    introTimer: 240,
     player: {
       x: 0,
       y: 0,
@@ -280,6 +286,8 @@ export function applyDelta(w: RealmView, d: StepDelta): void {
   w.combo = d.combo;
   w.talk = d.talk;
   w.questState = d.questState;
+  w.blocksPlaced = d.built;
+  if (w.introTimer > 0) w.introTimer--;
   Object.assign(w.player, d.player);
   w.upgrades = d.upgrades;
   w.guardian = d.guardian;
@@ -348,14 +356,32 @@ export function applyDelta(w: RealmView, d: StepDelta): void {
   }
 }
 
-export function createRealmSession(levelIndex: number, engine: EngineBackend): RealmSession {
+export function createRealmSession(levelIndex: number, engine: EngineBackend, saveData?: string | null): RealmSession {
   const idx = ((levelIndex % REALM_METAS.length) + REALM_METAS.length) % REALM_METAS.length;
   const handle = engine.create(idx);
+  let loaded = false;
+  if (saveData) {
+    try {
+      loaded = engine.load(handle, saveData);
+    } catch {
+      loaded = false;
+    }
+  }
   const snap = JSON.parse(engine.snapshot(handle)) as Snapshot;
   const world = buildView(snap, engine.kind);
   // Primer paso para tener jugador/cámara listos antes del primer render
   applyDelta(world, JSON.parse(engine.step(handle, 0, 640, 360)) as StepDelta);
-  return { world, handle, engine, alive: true };
+  return { world, handle, engine, alive: true, loaded };
+}
+
+/** Texto de guardado de la partida actual (null si el motor no lo soporta). */
+export function saveRealmSession(session: RealmSession): string | null {
+  if (!session.alive || session.world.cleared) return null;
+  try {
+    return session.engine.save(session.handle);
+  } catch {
+    return null;
+  }
 }
 
 export function destroyRealmSession(session: RealmSession | null): void {

@@ -1,13 +1,17 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ACHIEVEMENTS } from '../game/achievements';
 import { REALM_METAS, type SaveProgress } from '../game/types';
 
 interface Props {
   visible: boolean;
   progress: SaveProgress;
   engineKind: 'native' | 'js';
+  saves: boolean[];
   onStartRealm: (realmIndex: number) => void;
+  onNewRealm: (realmIndex: number) => void;
   onOpenSettings: () => void;
+  onOpenAchievements: () => void;
 }
 
 function formatTime(frames: number | null): string {
@@ -20,7 +24,16 @@ function formatTime(frames: number | null): string {
 
 const FEATURES = ['Aldeas y NPCs', 'Tienda', 'Cofres', 'Secretos', 'Desafíos', 'Jefes', 'Día/noche'];
 
-export const TitleScreen: React.FC<Props> = ({ visible, progress, engineKind, onStartRealm, onOpenSettings }) => {
+export const TitleScreen: React.FC<Props> = ({
+  visible,
+  progress,
+  engineKind,
+  saves,
+  onStartRealm,
+  onNewRealm,
+  onOpenSettings,
+  onOpenAchievements,
+}) => {
   if (!visible) return null;
   return (
     <View style={styles.overlay}>
@@ -31,6 +44,11 @@ export const TitleScreen: React.FC<Props> = ({ visible, progress, engineKind, on
         <View style={styles.topRight}>
           <Text style={styles.statText}>★ {progress.highScore.toLocaleString()}</Text>
           <Text style={styles.statText}>● {progress.totalOrbs}</Text>
+          <Pressable style={styles.trophyBtn} onPress={onOpenAchievements}>
+            <Text style={styles.gearText}>
+              🏆 {progress.achievements.length}/{ACHIEVEMENTS.length}
+            </Text>
+          </Pressable>
           <Pressable style={styles.gearBtn} onPress={onOpenSettings}>
             <Text style={styles.gearText}>⚙ AJUSTES</Text>
           </Pressable>
@@ -57,7 +75,9 @@ export const TitleScreen: React.FC<Props> = ({ visible, progress, engineKind, on
             <Pressable key={meta.id} style={({ pressed }) => [styles.card, { borderColor: meta.accent }, pressed && styles.cardPressed]} onPress={() => onStartRealm(idx)}>
               <View style={styles.cardHeader}>
                 <Text style={[styles.cardCode, { backgroundColor: meta.accent }]}>{meta.code}</Text>
-                <Text style={styles.cardClear}>{rec?.cleared ? '👑 VENCIDO' : '▶ JUGAR'}</Text>
+                <Text style={styles.cardClear}>
+                  {saves[idx] ? '▶ CONTINUAR' : rec?.cleared ? '👑 VENCIDO' : '▶ JUGAR'}
+                </Text>
               </View>
               <Text style={styles.cardTitle}>{meta.name}</Text>
               <Text style={styles.cardTagline} numberOfLines={2}>
@@ -69,6 +89,20 @@ export const TitleScreen: React.FC<Props> = ({ visible, progress, engineKind, on
                 <Text style={styles.metaPill}>✦ {rec?.bestSecrets ?? 0}</Text>
                 <Text style={styles.metaPill}>⏱ {formatTime(rec?.bestTimeFrames ?? null)}</Text>
               </View>
+              {saves[idx] && (
+                <Pressable
+                  hitSlop={6}
+                  style={styles.newBtn}
+                  onPress={() =>
+                    Alert.alert('Nueva partida', `¿Empezar ${meta.name} desde cero? Se borra la partida guardada de este reino.`, [
+                      { text: 'Cancelar', style: 'cancel' },
+                      { text: 'Empezar de nuevo', style: 'destructive', onPress: () => onNewRealm(idx) },
+                    ])
+                  }
+                >
+                  <Text style={styles.newBtnTxt}>↺ NUEVA PARTIDA</Text>
+                </Pressable>
+              )}
             </Pressable>
           );
         })}
@@ -106,6 +140,23 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   gearText: { color: '#f8fafc', fontSize: 11, fontWeight: '800' },
+  trophyBtn: {
+    backgroundColor: 'rgba(113, 63, 18, 0.92)',
+    borderWidth: 1,
+    borderColor: '#facc15',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+  },
+  newBtn: {
+    marginTop: 6,
+    alignSelf: 'flex-start',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    backgroundColor: 'rgba(51, 65, 85, 0.9)',
+  },
+  newBtnTxt: { color: '#cbd5e1', fontSize: 9, fontWeight: '900' },
   heroBox: { alignItems: 'center' },
   kicker: { color: '#fde047', fontSize: 12, fontWeight: '900', letterSpacing: 4 },
   titleShadow: {

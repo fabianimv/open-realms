@@ -112,6 +112,15 @@ function midiFreq(midi: number): number {
 
 export function synthesizeSfxWav(id: SfxId): Uint8Array {
   switch (id) {
+    case 'achievement':
+      return renderToneEvents(
+        [
+          ...[76, 79, 84, 88].map((m, i) => ({ wave: 'pulse50' as WaveKind, startSec: i * 0.07, durSec: i === 3 ? 0.4 : 0.08, freqStart: midiFreq(m), gain: 0.2 })),
+          ...[88, 91, 96].map((m, i) => ({ wave: 'pulse12' as WaveKind, startSec: 0.3 + i * 0.05, durSec: 0.12, freqStart: midiFreq(m), gain: 0.07 })),
+          { wave: 'triangle', startSec: 0.21, durSec: 0.5, freqStart: midiFreq(52), gain: 0.22 },
+        ],
+        0.75
+      );
     case 'arena_wave':
       return renderToneEvents(
         [

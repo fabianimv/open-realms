@@ -25,7 +25,13 @@ char* plomero_realm_step(uint64_t handle, uint32_t input_bits, float view_w, flo
 /** Teleports player to an unlocked shrine (returns 1 on success, 0 otherwise). */
 int32_t plomero_realm_teleport(uint64_t handle, uint32_t shrine_index);
 
-/** Frees any string returned by plomero_realm_snapshot or plomero_realm_step. */
+/** Serializes the realm progress (text). Caller must free with plomero_string_free(). */
+char* plomero_realm_save(uint64_t handle);
+
+/** Applies a save produced by plomero_realm_save on a freshly created realm (1 = ok). */
+int32_t plomero_realm_load(uint64_t handle, const char* data);
+
+/** Frees any string returned by plomero_realm_snapshot, plomero_realm_step or plomero_realm_save. */
 void plomero_string_free(char* ptr);
 
 #ifdef __cplusplus

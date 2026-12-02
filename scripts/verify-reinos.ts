@@ -3,7 +3,9 @@
 // (compilado a JS con wasm2js). Ejecutar: npm run verify
 // ============================================================================
 
+import * as Engine from '../src/engine/generated/plomeroEngine';
 import { jsEngine } from '../src/engine/jsEngine';
+import { AchievementTracker } from '../src/game/achievements';
 import {
   createRealmSession,
   destroyRealmSession,
@@ -120,6 +122,47 @@ for (let i = 0; i < 3; i++) {
     const evs = stepRealmSession(s, input({ build: true }), 700, 360);
     check(w.player.blocks === before - 1 && evs.some((e) => e.type === 'sfx' && e.id === 'build'), `${w.code}: construir un bloque en el aire`);
   }
+  destroyRealmSession(s);
+}
+
+// Guardado y carga de partida
+{
+  const s = createRealmSession(0, jsEngine);
+  for (let f = 0; f < 120; f++) stepRealmSession(s, input({ right: true }), 700, 360);
+  const x = s.world.player.x;
+  const data = jsEngine.save(s.handle);
+  check(typeof data === 'string' && data.length > 100, 'R-1: guardar partida');
+  destroyRealmSession(s);
+  const s2 = createRealmSession(0, jsEngine, data);
+  check(s2.loaded && Math.abs(s2.world.player.x - x) < 40, 'R-1: continuar partida en el mismo lugar');
+  check(s2.world.explored.some((v) => v > 0), 'R-1: el mapa explorado se recupera');
+  const s3 = createRealmSession(1, jsEngine, data);
+  check(!s3.loaded, 'un guardado de otro reino no se aplica');
+  destroyRealmSession(s2);
+  destroyRealmSession(s3);
+}
+
+// Logros: abrir el primer cofre desbloquea "¡Un tesoro!"
+{
+  const s = createRealmSession(0, jsEngine);
+  const tracker = new AchievementTracker();
+  tracker.begin(s.world);
+  let prog = {
+    highScore: 0,
+    totalOrbs: 0,
+    lastRealmIndex: 0,
+    realms: {},
+    achievements: [] as string[],
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0 },
+  };
+  const ch = s.world.chests[0];
+  Engine.pe_debug(s.handle, 5, (Math.floor(ch.x / REALM_TILE) << 16) | Math.floor(ch.y / REALM_TILE));
+  for (let f = 0; f < 5; f++) stepRealmSession(s, input(), 700, 360);
+  const r = tracker.update(s.world, prog);
+  prog = r.progress;
+  check(r.unlocked.some((a) => a.id === 'primer_cofre') && prog.stats.chests === 1, 'logro "¡Un tesoro!" al abrir el primer cofre');
+  const again = tracker.update(s.world, prog);
+  check(again.unlocked.length === 0 && again.progress.stats.chests === 1, 'los logros no se repiten ni cuentan doble');
   destroyRealmSession(s);
 }
 

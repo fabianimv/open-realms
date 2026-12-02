@@ -829,8 +829,111 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
   // 12. Ambiente, clima e iluminación (espacio de pantalla)
   drawAtmosphere(c, w, viewW, viewH);
 
+  // Compañera luciérnaga (Imán de Orbes): brilla incluso en la oscuridad
+  if (w.upgrades.orbMagnet) drawCompanion(c, w);
+
   if (opts.hud === false) return;
   drawHud(c, a, w, viewW, viewH, font, opts.showCompass !== false);
+  if (w.introTimer > 0) drawIntro(c, w, viewW, viewH, font);
+}
+
+// ---------------------------------------------------------------------------
+// Compañera, cartel de entrada y avisos de logro
+// ---------------------------------------------------------------------------
+const companion = { x: 0, y: 0, realm: '' as string, trail: [] as Array<{ x: number; y: number }> };
+
+function drawCompanion(c: SkCanvas, w: RealmView): void {
+  const p = w.player;
+  const t = w.frame;
+  const tx = p.x + p.w / 2 - p.facing * 26 + Math.cos(t * 0.05) * 8;
+  const ty = p.y - 14 + Math.sin(t * 0.09) * 6;
+  if (companion.realm !== w.realm + w.cols || Math.hypot(companion.x - tx, companion.y - ty) > 400) {
+    companion.x = tx;
+    companion.y = ty;
+    companion.realm = w.realm + w.cols;
+    companion.trail = [];
+  }
+  companion.x += (tx - companion.x) * 0.1;
+  companion.y += (ty - companion.y) * 0.1;
+  if (t % 3 === 0) {
+    companion.trail.push({ x: companion.x, y: companion.y });
+    if (companion.trail.length > 8) companion.trail.shift();
+  }
+  const sx = companion.x - w.cameraX;
+  const sy = companion.y - w.cameraY;
+  companion.trail.forEach((pt, i) => {
+    fill.setColor(col('#fff6a0'));
+    fill.setAlphaf((i / companion.trail.length) * 0.35);
+    c.drawRect(Skia.XYWHRect(Math.round(pt.x - w.cameraX), Math.round(pt.y - w.cameraY), 2, 2), fill);
+  });
+  fill.setColor(col('#fde047'));
+  fill.setAlphaf(0.16 + Math.sin(t * 0.2) * 0.05);
+  c.drawCircle(sx, sy, 22, fill);
+  fill.setAlphaf(0.3);
+  c.drawCircle(sx, sy, 10, fill);
+  fill.setAlphaf(1);
+  const flap = Math.floor(t / 4) % 2 === 0;
+  rect(c, Math.round(sx) - 5, Math.round(sy) - (flap ? 5 : 3), 4, flap ? 3 : 2, '#e0f2fe');
+  rect(c, Math.round(sx) + 1, Math.round(sy) - (flap ? 5 : 3), 4, flap ? 3 : 2, '#e0f2fe');
+  rect(c, Math.round(sx) - 2, Math.round(sy) - 2, 4, 4, '#fff6a0');
+  rect(c, Math.round(sx) - 1, Math.round(sy) - 1, 2, 2, '#ffffff');
+}
+
+function drawIntro(c: SkCanvas, w: RealmView, viewW: number, viewH: number, font: SkFont | null | undefined): void {
+  const k = w.introTimer;
+  if (k > 205) {
+    fill.setColor(col('#05030f'));
+    fill.setAlphaf(Math.min(1, (k - 205) / 35));
+    c.drawRect(Skia.XYWHRect(0, 0, viewW, viewH), fill);
+    fill.setAlphaf(1);
+  }
+  const alpha = Math.min(1, k / 40, (240 - k) / 25);
+  if (alpha <= 0) return;
+  const title = w.name;
+  const sub = w.code + (w.engineBackend === 'native' ? '' : '');
+  const tw = textWidth(font, title, 0.9);
+  const y = viewH * 0.3;
+  fill.setColor(col('#05030f'));
+  fill.setAlphaf(0.55 * alpha);
+  c.drawRect(Skia.XYWHRect(0, y - 34, viewW, 56), fill);
+  fill.setAlphaf(1);
+  const layerPaint = Skia.Paint();
+  layerPaint.setAlphaf(alpha);
+  c.saveLayer(layerPaint);
+  text(c, font, sub, viewW / 2 - textWidth(font, sub, 0.5) / 2, y - 16, '#fde047', 0.5);
+  text(c, font, title, viewW / 2 - tw / 2, y + 12, '#ffffff', 0.9);
+  c.restore();
+}
+
+export interface Toast {
+  title: string;
+  desc: string;
+  /** Fotogramas restantes */
+  t: number;
+}
+
+/** Aviso de logro desbloqueado (espacio de pantalla, sobre el HUD). */
+export function drawToast(c: SkCanvas, font: SkFont | null | undefined, viewW: number, toast: Toast): void {
+  initPaints();
+  const slide = Math.min(1, (180 - toast.t) / 12, toast.t / 12);
+  const s1 = 0.48;
+  const s2 = 0.38;
+  const w = Math.max(textWidth(font, toast.title, s1), textWidth(font, toast.desc, s2)) + 62;
+  const x = (viewW - w) / 2;
+  const y = -48 + slide * 104;
+  rrect(c, x, y, w, 40, 10, '#0f172a');
+  stroke.setColor(col('#facc15'));
+  stroke.setStrokeWidth(2);
+  c.drawRRect(Skia.RRectXY(Skia.XYWHRect(x, y, w, 40), 10, 10), stroke);
+  // Trofeo
+  rect(c, x + 14, y + 10, 14, 10, '#facc15');
+  rect(c, x + 11, y + 11, 3, 5, '#facc15');
+  rect(c, x + 28, y + 11, 3, 5, '#facc15');
+  rect(c, x + 19, y + 20, 4, 6, '#ca8a04');
+  rect(c, x + 15, y + 26, 12, 3, '#ca8a04');
+  rect(c, x + 16, y + 12, 3, 4, '#fff7c0');
+  text(c, font, '¡LOGRO! ' + toast.title, x + 40, y + 17, '#fde047', s1);
+  text(c, font, toast.desc, x + 40, y + 32, '#e2e8f0', s2);
 }
 
 /** Cardúmenes deterministas: sólo se dibujan si caen en agua dentro de la vista. */

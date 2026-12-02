@@ -9,14 +9,16 @@ import { useSharedValue } from 'react-native-reanimated';
 import { soundManager } from './audio/soundManager';
 import { ArcadeTouchControls } from './controls/ArcadeTouchControls';
 import { getEngine } from './engine/engine';
+import { AchievementTracker } from './game/achievements';
 import {
   createRealmSession,
   destroyRealmSession,
+  saveRealmSession,
   stepRealmSession,
   teleportRealmSession,
   type RealmSession,
 } from './game/realmBridge';
-import { drawRealm } from './game/render/renderer';
+import { drawRealm, drawToast, type Toast } from './game/render/renderer';
 import {
   LOGICAL_HEIGHT,
   REALM_METAS,
@@ -30,17 +32,23 @@ import { haptics } from './haptics/haptics';
 import {
   DEFAULT_PROGRESS,
   DEFAULT_SETTINGS,
+  clearRealmSave,
+  listRealmSaves,
   loadProgress,
+  loadRealmSave,
   loadSettings,
   recordRealmClear,
   saveProgress,
+  saveRealmSave,
   saveSettings,
 } from './storage/saveStorage';
+import { AchievementsModal } from './ui/AchievementsModal';
 import { PauseModal } from './ui/PauseModal';
 import { TitleScreen } from './ui/TitleScreen';
 import { WorldMapModal } from './ui/WorldMapModal';
 
 const FIXED_DT = 1 / 60;
+const AUTOSAVE_STEPS = 1200; // cada 20 s de juego
 const engine = getEngine();
 
 function emptyInput(): InputState {
@@ -71,6 +79,8 @@ export const GameView: React.FC = () => {
   const [realmIndex, setRealmIndex] = useState(0);
   const [modalMode, setModalMode] = useState<'none' | 'pause' | 'settings'>('none');
   const [mapOpen, setMapOpen] = useState(false);
+  const [saves, setSaves] = useState<boolean[]>([false, false, false]);
+  const [achOpen, setAchOpen] = useState(false);
 
   const progressRef = useRef<SaveProgress>(DEFAULT_PROGRESS);
   const settingsRef = useRef<GameSettings>(DEFAULT_SETTINGS);
@@ -82,6 +92,29 @@ export const GameView: React.FC = () => {
   const inputRef = useRef<InputState>(emptyInput());
   const sessionRef = useRef<RealmSession>(createRealmSession(0, engine));
   const framePicture = useSharedValue(createPicture(() => {}));
+  const savesRef = useRef<boolean[]>([false, false, false]);
+  const trackerRef = useRef(new AchievementTracker());
+  const toastRef = useRef<Toast | null>(null);
+  const toastQueue = useRef<Toast[]>([]);
+  const persistRef = useRef<() => void>(() => {});
+
+  const markSave = useCallback((idx: number, has: boolean) => {
+    if (savesRef.current[idx] === has) return;
+    savesRef.current = savesRef.current.map((v, i) => (i === idx ? has : v));
+    setSaves(savesRef.current);
+  }, []);
+
+  /** Guarda la partida del reino actual y el progreso general. */
+  const persistSession = useCallback(() => {
+    if (inTitleRef.current) return;
+    const data = saveRealmSession(sessionRef.current);
+    void saveProgress(progressRef.current);
+    if (!data) return;
+    const idx = realmIndexRef.current;
+    void saveRealmSave(idx, data);
+    markSave(idx, true);
+  }, [markSave]);
+  persistRef.current = persistSession;
 
   const playMusic = useCallback((track: BgmTrackId | null) => {
     if (musicRef.current === track) return;
@@ -112,6 +145,8 @@ export const GameView: React.FC = () => {
       haptics.setEnabled(s.hapticsEnabled);
       setProgress(p);
       setSettings(s);
+      savesRef.current = await listRealmSaves();
+      setSaves(savesRef.current);
     })();
   }, []);
 
@@ -119,6 +154,7 @@ export const GameView: React.FC = () => {
     const sub = AppState.addEventListener('change', (next) => {
       if (next !== 'active') {
         soundManager.setPaused(true);
+        persistRef.current();
         if (!inTitleRef.current) {
           pausedRef.current = true;
           setModalMode('pause');
@@ -132,8 +168,11 @@ export const GameView: React.FC = () => {
 
   const handleEvents = useCallback((events: GameEvent[]) => {
     for (const ev of events) {
-      if (ev.type === 'sfx') soundManager.playSfx(ev.id);
-      else if (ev.type === 'haptic') haptics.trigger(ev.kind);
+      if (ev.type === 'sfx') {
+        soundManager.playSfx(ev.id);
+        // Santuario activado: buen momento para guardar
+        if (ev.id === 'checkpoint' || ev.id === 'quest') persistRef.current();
+      } else if (ev.type === 'haptic') haptics.trigger(ev.kind);
       else if (ev.type === 'realm_cleared') {
         const updated = recordRealmClear(
           progressRef.current,
@@ -148,15 +187,19 @@ export const GameView: React.FC = () => {
         progressRef.current = updated;
         setProgress(updated);
         void saveProgress(updated);
+        // Reino completado: la próxima vez empieza de cero
+        void clearRealmSave(ev.realmIndex);
+        markSave(ev.realmIndex, false);
       }
     }
-  }, []);
+  }, [markSave]);
 
   const launchRealm = useCallback(
-    (idx: number) => {
+    (idx: number, saveData: string | null = null) => {
       const safe = ((idx % REALM_METAS.length) + REALM_METAS.length) % REALM_METAS.length;
       destroyRealmSession(sessionRef.current);
-      sessionRef.current = createRealmSession(safe, engine);
+      sessionRef.current = createRealmSession(safe, engine, saveData);
+      trackerRef.current.begin(sessionRef.current.world);
       realmIndexRef.current = safe;
       inputRef.current = emptyInput();
       setRealmIndex(safe);
@@ -172,13 +215,27 @@ export const GameView: React.FC = () => {
     },
     [playMusic]
   );
-  const launchRealmRef = useRef(launchRealm);
-  launchRealmRef.current = launchRealm;
+  /** Continúa la partida guardada del reino (si existe) o empieza una nueva. */
+  const startRealm = useCallback(
+    async (idx: number, fresh = false) => {
+      if (fresh) {
+        await clearRealmSave(idx);
+        markSave(idx, false);
+      }
+      const data = fresh ? null : await loadRealmSave(idx);
+      launchRealm(idx, data);
+    },
+    [launchRealm, markSave]
+  );
+  const startRealmRef = useRef(startRealm);
+  startRealmRef.current = startRealm;
 
   useEffect(() => {
     let raf = 0;
     let last = performance.now();
     let acc = 0;
+    let autosave = 0;
+    let achCheck = 0;
     const tick = (now: number) => {
       const elapsed = Math.min(0.05, Math.max(0, (now - last) / 1000));
       last = now;
@@ -198,9 +255,25 @@ export const GameView: React.FC = () => {
             const evs = stepRealmSession(sess, inputRef.current, viewW, LOGICAL_HEIGHT);
             if (evs.length > 0) handleEvents(evs);
             if (sess.world.music !== musicRef.current && !sess.world.cleared) playMusic(sess.world.music);
+            if (++autosave >= AUTOSAVE_STEPS) {
+              autosave = 0;
+              persistRef.current();
+            }
+            if (++achCheck >= 30) {
+              achCheck = 0;
+              const { progress: np, unlocked } = trackerRef.current.update(sess.world, progressRef.current);
+              if (np !== progressRef.current) progressRef.current = np;
+              if (unlocked.length > 0) {
+                for (const a of unlocked) toastQueue.current.push({ title: a.title, desc: a.desc, t: 180 });
+                soundManager.playSfx('achievement');
+                haptics.trigger('success');
+                setProgress(np);
+                void saveProgress(np);
+              }
+            }
             if (sess.world.requestNext) {
               sess.world.requestNext = false;
-              launchRealmRef.current((realmIndexRef.current + 1) % REALM_METAS.length);
+              void startRealmRef.current((realmIndexRef.current + 1) % REALM_METAS.length);
               break;
             }
           }
@@ -209,6 +282,9 @@ export const GameView: React.FC = () => {
       }
 
       const world = sessionRef.current.world;
+      if (!toastRef.current && toastQueue.current.length > 0) toastRef.current = toastQueue.current.shift() ?? null;
+      const toast = toastRef.current;
+      if (toast && --toast.t <= 0) toastRef.current = null;
       framePicture.value = createPicture(
         (canvas) => {
           canvas.save();
@@ -217,6 +293,7 @@ export const GameView: React.FC = () => {
             hud: !inTitleRef.current,
             showCompass: settingsRef.current.showCompass,
           });
+          if (toast && !inTitleRef.current) drawToast(canvas, pixelFont, viewW, toast);
           canvas.restore();
         },
         { width, height }
@@ -229,6 +306,7 @@ export const GameView: React.FC = () => {
 
   const openPause = useCallback(() => {
     haptics.trigger('light');
+    persistRef.current();
     pausedRef.current = true;
     soundManager.setPaused(true);
     setModalMode('pause');
@@ -252,6 +330,7 @@ export const GameView: React.FC = () => {
 
   const teleport = useCallback((idx: number) => {
     if (teleportRealmSession(sessionRef.current, idx)) {
+      persistRef.current();
       soundManager.playSfx('portal');
       haptics.trigger('success');
       pausedRef.current = false;
@@ -270,6 +349,8 @@ export const GameView: React.FC = () => {
 
   const quitToTitle = useCallback(() => {
     haptics.trigger('light');
+    persistRef.current();
+    setProgress(progressRef.current);
     destroyRealmSession(sessionRef.current);
     sessionRef.current = createRealmSession(realmIndexRef.current, engine);
     inTitleRef.current = true;
@@ -322,12 +403,20 @@ export const GameView: React.FC = () => {
         visible={inTitle && modalMode === 'none'}
         progress={progress}
         engineKind={engine.kind}
-        onStartRealm={(idx) => launchRealm(idx)}
+        saves={saves}
+        onStartRealm={(idx) => void startRealm(idx)}
+        onNewRealm={(idx) => void startRealm(idx, true)}
+        onOpenAchievements={() => {
+          soundManager.playSfx('menu_select');
+          setAchOpen(true);
+        }}
         onOpenSettings={() => {
           pausedRef.current = true;
           setModalMode('settings');
         }}
       />
+
+      <AchievementsModal visible={achOpen} progress={progress} onClose={() => setAchOpen(false)} />
 
       <WorldMapModal visible={mapOpen} world={sessionRef.current.world} onTeleport={teleport} onClose={closeMap} />
 
@@ -342,9 +431,12 @@ export const GameView: React.FC = () => {
             setModalMode('none');
           } else resume();
         }}
-        onRestart={() => launchRealm(realmIndex)}
+        onRestart={() => void startRealm(realmIndex, true)}
         onOpenMap={openMap}
-        onSelectRealm={(idx) => launchRealm(idx)}
+        onSelectRealm={(idx) => {
+          persistRef.current();
+          void startRealm(idx);
+        }}
         onUpdateSettings={updateSettings}
         onQuitToTitle={quitToTitle}
       />
