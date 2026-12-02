@@ -34,6 +34,7 @@ export type BgmTrackId =
 export const ALL_BGM: BgmTrackId[] = ['title', 'roots_day', 'roots_night', 'caves', 'ink', 'sky', 'magnet', 'abyss', 'boss'];
 
 export const ALL_SFX = [
+  'achievement',
   'arena_wave',
   'boss_defeat',
   'boss_hit',
@@ -508,6 +509,9 @@ export interface RealmView {
   talk: number;
   quest: QuestView | null;
   questState: number;
+  blocksPlaced: number;
+  /** Fotogramas restantes del cartel de entrada (sólo cliente) */
+  introTimer: number;
   player: PlayerView;
   upgrades: UpgradesView;
   guardian: GuardianView | null;
@@ -572,11 +576,22 @@ export interface RealmRecord {
   bestSecrets: number;
 }
 
+export interface PlayerStats {
+  chests: number;
+  blocks: number;
+  buys: number;
+  quests: number;
+  bosses: number;
+  rings: number;
+}
+
 export interface SaveProgress {
   highScore: number;
   totalOrbs: number;
   lastRealmIndex: number;
   realms: Record<number, RealmRecord>;
+  achievements: string[];
+  stats: PlayerStats;
 }
 
 export interface GameSettings {

@@ -4,7 +4,8 @@ import { writeFileSync } from 'node:fs';
 import { jsEngine } from '../../src/engine/jsEngine';
 import * as Engine from '../../src/engine/generated/plomeroEngine';
 import { createRealmSession, stepRealmSession, teleportRealmSession } from '../../src/game/realmBridge';
-import { drawRealm } from '../../src/game/render/renderer';
+import { drawRealm, drawToast, type Toast } from '../../src/game/render/renderer';
+let toastFor: Toast | null = null;
 import type { InputState, RealmView } from '../../src/game/types';
 import { Skia } from '@shopify/react-native-skia';
 
@@ -23,6 +24,7 @@ function shot(name: string, w: RealmView, scale = 1.5): void {
   const tf = fontData ? Skia.Typeface.MakeFreeTypeFaceFromData(Skia.Data.fromBytes(fontData)) : null;
   const font = tf ? Skia.Font(tf, 16) : null;
   drawRealm(canvas, w, VW, VH, font, { hud: true, showCompass: true });
+  if (toastFor) drawToast(canvas, font, VW, toastFor);
   surface.flush();
   const img = surface.makeImageSnapshot();
   writeFileSync(`preview/${name}.png`, Buffer.from(img.encodeToBytes()));
@@ -46,7 +48,12 @@ const plan: Array<{
   walk?: number;
   pos?: [number, number];
   actions?: Step[];
+  intro?: boolean;
+  companion?: boolean;
+  toast?: boolean;
 }> = [
+  { realm: 0, name: 'frame_intro', frames: 0, intro: true },
+  { realm: 0, name: 'frame_companion', frames: 30, pos: [128, 78], companion: true, toast: true },
   { realm: 1, name: 'frame_ink_bridge', frames: 4, pos: [64, 60], actions: buildRight },
   { realm: 2, name: 'frame_magnet_ocean', frames: 30, pos: [52, 100] },
   { realm: 2, name: 'frame_magnet_build', frames: 4, pos: [240, 76], actions: pillar },
@@ -82,6 +89,13 @@ for (const p of plan) {
     for (let f = 0; f < 20; f++) stepRealmSession(s, blank(), VW, VH);
   }
   for (const [inp, n] of p.actions ?? []) for (let f = 0; f < n; f++) stepRealmSession(s, blank(inp), VW, VH);
+  if (p.companion) Engine.pe_debug(s.handle, 6, 0);
+  s.world.introTimer = p.intro ? 150 : 0;
+  if (p.companion) for (let f = 0; f < 40; f++) {
+    stepRealmSession(s, blank({ right: f > 20 }), VW, VH);
+    s.world.introTimer = 0;
+  }
+  toastFor = p.toast ? { title: 'Bajo las estrellas', desc: 'Explora Raíces Hondas de noche', t: 90 } : null;
   for (let f = 0; f < p.frames; f++) stepRealmSession(s, blank(f < p.frames - 10 ? p.input : {}), VW, VH);
   shot(p.name, s.world);
 }

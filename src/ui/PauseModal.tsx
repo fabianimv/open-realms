@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { REALM_METAS, type GameSettings } from '../game/types';
 
 interface Props {
@@ -43,11 +43,19 @@ export const PauseModal: React.FC<Props> = ({
               <Pressable style={[styles.btn, styles.btnMap]} onPress={onOpenMap}>
                 <Text style={styles.btnTxt}>🗺 MAPA Y SANTUARIOS</Text>
               </Pressable>
-              <Pressable style={styles.btn} onPress={onRestart}>
+              <Pressable
+                style={styles.btn}
+                onPress={() =>
+                  Alert.alert('Reiniciar reino', 'Empiezas este reino desde cero y se borra su partida guardada.', [
+                    { text: 'Cancelar', style: 'cancel' },
+                    { text: 'Reiniciar', style: 'destructive', onPress: onRestart },
+                  ])
+                }
+              >
                 <Text style={styles.btnTxt}>↺ REINICIAR REINO</Text>
               </Pressable>
               <Pressable style={styles.btn} onPress={onQuitToTitle}>
-                <Text style={styles.btnTxt}>🏠 MENÚ PRINCIPAL</Text>
+                <Text style={styles.btnTxt}>🏠 GUARDAR Y SALIR</Text>
               </Pressable>
             </View>
 
