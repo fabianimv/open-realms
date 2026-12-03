@@ -574,6 +574,50 @@ impl RealmWorld {
                         self.walker_step(idx, if winding { 0.0 } else { 2.0 });
                         self.enemies[idx].state = winding as u8;
                     }
+                    EnemyKind::NoteHopper => {
+                        // Corchea: brinca a cada medio compás, al ritmo de la música
+                        let hop = self.beat_timer % 60 == 0;
+                        {
+                            let e = &mut self.enemies[idx];
+                            if hop && e.on_ground && e.hurt_timer == 0 {
+                                e.vy = -7.5;
+                                e.on_ground = false;
+                            }
+                        }
+                        self.walker_step(idx, 1.3);
+                        let e = &mut self.enemies[idx];
+                        e.state = (!e.on_ground) as u8;
+                    }
+                    EnemyKind::Cymbal => {
+                        // Platillos: flotan, se abren (aviso) y chocan con una onda
+                        let clash = {
+                            let e = &mut self.enemies[idx];
+                            let t = e.tick as f32;
+                            e.x = e.home_x + (t * 0.02).sin() * 40.0;
+                            e.y = e.home_y + (t * 0.05).sin() * 10.0;
+                            e.dir = if dx > 0.0 { 1.0 } else { -1.0 };
+                            e.timer = (e.timer + 1) % 160;
+                            e.state = match e.timer {
+                                120..=149 => 1,
+                                150..=159 => 2,
+                                _ => 0,
+                            };
+                            e.timer == 150
+                        };
+                        if clash {
+                            let (ex, ey) = {
+                                let e = &self.enemies[idx];
+                                (e.x + e.w * 0.5, e.y + e.h * 0.5)
+                            };
+                            if dx.abs() < 420.0 && dy.abs() < 260.0 {
+                                self.fx(fxk::RING, ex, ey, fxc::GOLD, 20);
+                                events.push(RealmEvent::Sfx("cymbal"));
+                            }
+                            if dx.hypot(dy) < 64.0 {
+                                self.hurt_player(events, ex);
+                            }
+                        }
+                    }
                     EnemyKind::Bat => {
                         let e = &mut self.enemies[idx];
                         match e.state {
@@ -701,6 +745,13 @@ impl RealmWorld {
             }
             // Un golpe por cada congelación: el golpe lo libera
             end_freeze = true;
+        } else if g.kind == GuardianKind::Maestro {
+            if g.stun <= 0 {
+                self.text(gx, gy - 14.0, "¡HAZ SONAR LAS 3 CAMPANAS! (X)", fxc::GOLD);
+                events.push(RealmEvent::Sfx("goal_locked"));
+                return;
+            }
+            g.stun = (g.stun - 70).max(1);
         }
         if end_freeze {
             self.time_freeze = self.time_freeze.min(24);
@@ -948,6 +999,42 @@ impl RealmWorld {
                         }
                     }
                 }
+                GuardianKind::Maestro => {
+                    // Dirige la orquesta desde el aire y lanza notas al compás.
+                    // Con las tres campanas sonando a la vez queda aturdido y baja.
+                    let floor_y = g.home_y + 6.0 * TS;
+                    if g.stun > 0 {
+                        g.stun -= 1;
+                        g.state = 1;
+                        g.y = (g.y + 4.5).min(floor_y);
+                        if g.stun == 0 {
+                            g.state_timer = 1;
+                        }
+                    } else {
+                        g.state = 0;
+                        let t = g.state_timer as f32 * 0.021 * rage;
+                        let tx = g.home_x + t.sin() * 240.0;
+                        let ty = g.home_y + (t * 2.6).sin() * 20.0;
+                        g.x += (tx - g.x) * 0.07;
+                        g.y += (ty - g.y) * 0.05;
+                        let period = if g.phase == 2 { 60 } else { 90 };
+                        if g.state_timer % period == 0 {
+                            let n = if g.phase == 2 { 5 } else { 3 };
+                            let base = (py - gy).atan2(px - gx);
+                            for k in 0..n {
+                                let a = base + (k as f32 - (n - 1) as f32 * 0.5) * 0.3;
+                                shots.push((
+                                    ProjectileKind::Note,
+                                    gx,
+                                    gy,
+                                    a.cos() * 3.2,
+                                    a.sin() * 3.2,
+                                    4 + (k % 4) as u8,
+                                ));
+                            }
+                        }
+                    }
+                }
                 GuardianKind::StormTitan => {
                     // Flota con escudo de trueno; sus rayos te siguen. Si caen en
                     // un pararrayos de la arena, queda aturdido y baja al suelo.
@@ -1029,7 +1116,8 @@ impl RealmWorld {
             let stomp = p.vy > 0.0 && p.y + p.h - p.vy <= g.y + g.h * 0.5;
             let gx = g.x + g.w * 0.5;
             let dazed = (g.kind == GuardianKind::StormTitan && g.stun > 0)
-                || (g.kind == GuardianKind::ClockMaster && frozen);
+                || (g.kind == GuardianKind::ClockMaster && frozen)
+                || (g.kind == GuardianKind::Maestro && g.stun > 0);
             if stomp || p.slamming {
                 self.player.vy = -10.5;
                 self.player.slamming = false;
@@ -1102,6 +1190,7 @@ impl RealmWorld {
                         | ProjectileKind::Seed
                         | ProjectileKind::Bolt
                         | ProjectileKind::Gear
+                        | ProjectileKind::Note
                 ) {
                     let c = (pr.x / TS).floor() as i32;
                     let r = (pr.y / TS).floor() as i32;
@@ -1110,6 +1199,7 @@ impl RealmWorld {
                             ProjectileKind::Seed => fxc::GREEN,
                             ProjectileKind::Bolt => fxc::YELLOW,
                             ProjectileKind::Gear => fxc::GOLD,
+                            ProjectileKind::Note => fxc::PINK,
                             _ => fxc::BROWN,
                         };
                         self.fx(fxk::DEBRIS, pr.x, pr.y, col, 8);
@@ -1187,6 +1277,19 @@ impl RealmWorld {
             let c = (pr.x / TS).floor() as i32;
             let r = (pr.y / TS).floor() as i32;
             let t = self.tile_at(c, r);
+            if pr.kind == ProjectileKind::Note {
+                if t == tile::BELL {
+                    self.ring_bell(events, c, r);
+                    pr.life = 0;
+                } else if is_solid(t) || is_water(t) {
+                    self.fx(fxk::SPARKLE, pr.x, pr.y, fxc::PINK, 6);
+                    pr.life = 0;
+                }
+                if pr.life > 0 {
+                    keep.push(pr);
+                }
+                continue;
+            }
             if is_solid(t) {
                 self.splash_paint(c, r, pr.color);
                 self.fx(fxk::BURST, pr.x, pr.y, paint_fx(pr.color), 10);

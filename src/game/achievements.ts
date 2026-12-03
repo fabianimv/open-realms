@@ -25,7 +25,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'ojo_halcon', title: 'Ojo de halcón', desc: 'Descubre todos los secretos de un reino' },
   { id: 'imparable', title: 'Imparable', desc: 'Logra un combo x5' },
   { id: 'matagigantes', title: 'Matagigantes', desc: 'Derrota a un guardián' },
-  { id: 'leyenda', title: 'Leyenda de los Reinos', desc: 'Completa los 5 reinos' },
+  { id: 'leyenda', title: 'Leyenda de los Reinos', desc: 'Completa los 6 reinos' },
   { id: 'rico', title: 'Bolsillos llenos', desc: 'Ten 300 orbes a la vez' },
   { id: 'contrarreloj', title: 'Contrarreloj', desc: 'Supera un desafío de anillos' },
   { id: 'abismo', title: 'Hasta el fondo', desc: 'Toca el fondo de la Fosa Abisal' },
@@ -40,6 +40,9 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'cronos', title: 'Señor del tiempo', desc: 'Detén el tiempo 25 veces' },
   { id: 'eco', title: 'Equipo con mi eco', desc: 'Tu eco sostiene 5 compuertas' },
   { id: 'relojero', title: 'Tic-tac final', desc: 'Derrota al Gran Relojero' },
+  { id: 'pianista', title: 'Pianista', desc: 'Toca 60 notas en el teclado gigante' },
+  { id: 'campanero', title: 'Campanero', desc: 'Haz sonar las 6 campanas de la Sinfonía' },
+  { id: 'maestro', title: '¡Bravo, maestro!', desc: 'Derrota al Maestro Sinfónico' },
 ];
 
 function popcount(n: number): number {
@@ -64,6 +67,7 @@ interface Snapshot {
   hooks: number;
   freezes: number;
   echoOpens: number;
+  pianoNotes: number;
 }
 
 function snap(w: RealmView): Snapshot {
@@ -80,6 +84,7 @@ function snap(w: RealmView): Snapshot {
     hooks: w.hooksUsed,
     freezes: w.freezesUsed,
     echoOpens: w.echoOpens,
+    pianoNotes: w.pianoNotes,
   };
 }
 
@@ -119,6 +124,7 @@ export class AchievementTracker {
     add('hooks', now.hooks - b.hooks);
     add('freezes', now.freezes - b.freezes);
     add('echoOpens', now.echoOpens - b.echoOpens);
+    add('pianoNotes', now.pianoNotes - b.pianoNotes);
     if (now.questDone && !b.questDone) add('quests', 1);
     if (now.bossDown && !b.bossDown) add('bosses', 1);
     this.base = now;
@@ -140,7 +146,7 @@ export class AchievementTracker {
       ojo_halcon: w.secrets.length > 0 && w.secretsFound >= w.secrets.length,
       imparable: w.combo >= 5,
       matagigantes: stats.bosses >= 1,
-      leyenda: cleared >= 5,
+      leyenda: cleared >= 6,
       rico: w.orbs >= 300,
       contrarreloj: stats.rings >= 1,
       abismo: w.realm === 'magnet' && prow >= 118,
@@ -155,6 +161,9 @@ export class AchievementTracker {
       cronos: stats.freezes >= 25,
       eco: stats.echoOpens >= 5,
       relojero: w.realm === 'clock' && w.guardian?.defeated === true,
+      pianista: stats.pianoNotes >= 60,
+      campanero: w.realm === 'music' && w.bellsTotal > 0 && w.bellsRung >= w.bellsTotal,
+      maestro: w.realm === 'music' && w.guardian?.defeated === true,
     };
     for (const a of ACHIEVEMENTS) {
       if (!have.has(a.id) && cond[a.id]) unlocked.push(a);

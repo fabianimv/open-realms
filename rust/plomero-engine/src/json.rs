@@ -501,6 +501,32 @@ impl RealmWorld {
             j.close(']');
             j.ch(',');
         }
+        if self.realm == RealmId::Music {
+            j.kint("beatPhase", self.beat_phase as i64);
+            j.kint("beatTimer", self.beat_timer as i64);
+            j.kint("metroCool", self.metro_cool as i64);
+            j.key("bells");
+            j.ch('[');
+            for b in &self.bells {
+                j.int(b.c as i64);
+                j.ch(',');
+                j.int(b.r as i64);
+                j.ch(',');
+                j.int(b.lit as i64);
+                j.ch(',');
+                j.int(b.arena as i64);
+                j.ch(',');
+                j.int(b.rung as i64);
+                j.ch(',');
+            }
+            j.close(']');
+            j.ch(',');
+        }
+        let (rung, total) = self.bells_rung();
+        j.kint("bellsRung", rung as i64);
+        j.kint("bellsTotal", total as i64);
+        j.kint("pianoNotes", self.piano_notes as i64);
+        j.kint("metroUsed", self.metro_used as i64);
         j.kint("freezesUsed", self.freezes_used as i64);
         j.kint("echoesUsed", self.echoes_used as i64);
         j.kint("echoOpens", self.echo_opens as i64);

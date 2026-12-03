@@ -14,16 +14,18 @@ pub enum RealmId {
     Magnet = 2,
     Storm = 3,
     Clock = 4,
+    Music = 5,
 }
 
 impl RealmId {
     pub fn from_index(idx: usize) -> Self {
-        match idx % 5 {
+        match idx % 6 {
             0 => RealmId::Roots,
             1 => RealmId::Ink,
             2 => RealmId::Magnet,
             3 => RealmId::Storm,
-            _ => RealmId::Clock,
+            4 => RealmId::Clock,
+            _ => RealmId::Music,
         }
     }
 
@@ -34,6 +36,7 @@ impl RealmId {
             RealmId::Magnet => "magnet",
             RealmId::Storm => "storm",
             RealmId::Clock => "clock",
+            RealmId::Music => "music",
         }
     }
 }
@@ -87,7 +90,19 @@ pub mod tile {
     /// Cintas transportadoras (sólidas): arrastran a la derecha / izquierda
     pub const BELT_R: u8 = 37;
     pub const BELT_L: u8 = 38;
-    pub const COUNT: u8 = 39;
+    /// R-6: bloques del compás. Rojos sólidos en la fase 0, azules en la fase 1
+    pub const BEAT_RED: u8 = 39;
+    pub const BEAT_RED_OFF: u8 = 40;
+    pub const BEAT_BLUE: u8 = 41;
+    pub const BEAT_BLUE_OFF: u8 = 42;
+    /// Tambor (sólido): rebota muy alto al pisarlo
+    pub const DRUM: u8 = 43;
+    // 44 queda libre: chr(48 + 44) es la barra invertida y rompería el JSON
+    /// Tecla de piano (sólida): suena una nota distinta en cada tecla
+    pub const PIANO: u8 = 45;
+    /// Campana (sólida): suena al darle con una nota (X)
+    pub const BELL: u8 = 46;
+    pub const COUNT: u8 = 47;
 }
 
 pub fn is_solid(t: u8) -> bool {
@@ -106,6 +121,8 @@ pub fn is_solid(t: u8) -> bool {
             | tile::ANCHOR
             | tile::CLOUD_SEA
             | tile::GATE_OPEN
+            | tile::BEAT_RED_OFF
+            | tile::BEAT_BLUE_OFF
     )
 }
 
@@ -263,6 +280,10 @@ pub enum EnemyKind {
     Cuckoo,
     /// Soldadito de cuerda: marcha rápido y se para a darse cuerda
     Windup,
+    /// Corchea saltarina (R-6): brinca al compás
+    NoteHopper,
+    /// Platillos (R-6): flotan y chocan con una onda que duele
+    Cymbal,
 }
 
 impl EnemyKind {
@@ -289,6 +310,8 @@ impl EnemyKind {
             EnemyKind::Pendulum => "pendulum",
             EnemyKind::Cuckoo => "cuckoo",
             EnemyKind::Windup => "windup",
+            EnemyKind::NoteHopper => "note_hopper",
+            EnemyKind::Cymbal => "cymbal",
         }
     }
 
@@ -316,6 +339,8 @@ impl EnemyKind {
             EnemyKind::Pendulum => (28.0, 28.0, 99),
             EnemyKind::Cuckoo => (26.0, 24.0, 2),
             EnemyKind::Windup => (24.0, 26.0, 2),
+            EnemyKind::NoteHopper => (22.0, 26.0, 2),
+            EnemyKind::Cymbal => (30.0, 20.0, 2),
         }
     }
 
@@ -327,6 +352,7 @@ impl EnemyKind {
                 | EnemyKind::Crab
                 | EnemyKind::Beetle
                 | EnemyKind::Windup
+                | EnemyKind::NoteHopper
         )
     }
 }
@@ -363,6 +389,7 @@ pub enum GuardianKind {
     MagnetLeviathan,
     StormTitan,
     ClockMaster,
+    Maestro,
 }
 
 impl GuardianKind {
@@ -373,6 +400,7 @@ impl GuardianKind {
             GuardianKind::MagnetLeviathan => "magnet_leviathan",
             GuardianKind::StormTitan => "storm_titan",
             GuardianKind::ClockMaster => "clock_master",
+            GuardianKind::Maestro => "maestro",
         }
     }
 }
@@ -692,6 +720,8 @@ pub enum DecorKind {
     Antenna,
     Clock,
     Gear,
+    Organ,
+    Harp,
 }
 
 impl DecorKind {
@@ -719,6 +749,8 @@ impl DecorKind {
             DecorKind::Antenna => "antenna",
             DecorKind::Clock => "clock",
             DecorKind::Gear => "gear",
+            DecorKind::Organ => "organ",
+            DecorKind::Harp => "harp",
         }
     }
 }
@@ -746,6 +778,8 @@ pub enum ProjectileKind {
     Seed,
     /// Engranaje lanzado por el Cucú y el Gran Relojero
     Gear,
+    /// Nota musical: la tuya (X en R-6) o las del Maestro Sinfónico
+    Note,
 }
 
 impl ProjectileKind {
@@ -760,6 +794,7 @@ impl ProjectileKind {
             ProjectileKind::Bolt => "bolt",
             ProjectileKind::Seed => "seed",
             ProjectileKind::Gear => "gear",
+            ProjectileKind::Note => "note",
         }
     }
 }
@@ -906,6 +941,19 @@ pub struct TimeGate {
     pub echo_credit: bool,
 }
 
+/// R-6: campana que suena al darle con una nota.
+#[derive(Clone, Debug)]
+pub struct Bell {
+    pub c: i32,
+    pub r: i32,
+    /// Fotogramas que sigue vibrando (en la arena, el acorde dura mientras vibra)
+    pub lit: i32,
+    /// Campana de la arena del Maestro (las tres juntas lo aturden)
+    pub arena: bool,
+    /// Ya sonó alguna vez (premio y logro)
+    pub rung: bool,
+}
+
 #[derive(Clone, Debug)]
 pub enum RealmEvent {
     Sfx(&'static str),
@@ -1043,6 +1091,20 @@ pub struct RealmWorld {
     pub time_gates: Vec<TimeGate>,
     /// Veces que tu eco abrió una compuerta (logro)
     pub echo_opens: i32,
+    /// R-6: fase del compás (0 rojos sólidos / 1 azules sólidos) y su reloj
+    pub beat_phase: u8,
+    pub beat_timer: i32,
+    /// Bloques del compás: (índice, es rojo)
+    pub beat_cells: Vec<(usize, bool)>,
+    /// Bloques que deberían ser sólidos pero estás dentro (esperan a que salgas)
+    pub beat_pending: Vec<usize>,
+    /// Espera del metrónomo (Y) y veces que lo usaste
+    pub metro_cool: i32,
+    pub metro_used: i32,
+    pub bells: Vec<Bell>,
+    /// Última tecla de piano pisada (para no repetir la nota) y notas tocadas
+    pub piano_col: i32,
+    pub piano_notes: i32,
     pub rng: u32,
     pub combo: i32,
     pub combo_timer: i32,

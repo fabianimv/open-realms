@@ -747,5 +747,78 @@ export function buildTileArt(): TileArt[] {
       add(`t_belt_${dir}_${f}`, pc);
     }
   }
+  // R-6: bloques del compás (encendido = sólido, apagado = contorno punteado)
+  for (const [name, base] of [
+    ['red', '#e8433f'],
+    ['blue', '#3f7be6'],
+  ] as const) {
+    const c = hex(base);
+    const pc = canvas();
+    pc.rect(0, 0, S, S, c);
+    pc.rect(0, 0, S, 2, shade(c, 1.3));
+    pc.rect(0, 0, 2, S, shade(c, 1.15));
+    pc.rect(0, S - 2, S, 2, shade(c, 0.65));
+    pc.rect(S - 2, 0, 2, S, shade(c, 0.75));
+    // Corchea blanca en el centro
+    pc.rect(9, 3, 1, 8, hex('#ffffff'));
+    pc.rect(10, 3, 2, 1, hex('#ffffff'));
+    pc.rect(11, 4, 1, 2, hex('#ffffff'));
+    pc.disc(7.5, 10.5, 2.1, hex('#ffffff'));
+    add(`t_beat_${name}`, pc);
+    const off = canvas();
+    for (let i = 0; i < S; i += 2) {
+      off.set(i, 0, shade(c, 1.1));
+      off.set(i, S - 1, shade(c, 1.1));
+      off.set(0, i, shade(c, 1.1));
+      off.set(S - 1, i, shade(c, 1.1));
+    }
+    off.rect(9, 4, 1, 6, hex(base, 120));
+    off.disc(7.5, 10.5, 1.6, hex(base, 120));
+    add(`t_beat_${name}_off`, off);
+  }
+  // DRUM: tambor con parche claro, aro rojo y cuerdas en zigzag
+  {
+    const pc = canvas();
+    pc.rect(0, 0, S, 4, hex('#f4ecd8'));
+    pc.rect(0, 0, S, 1, hex('#ffffff'));
+    pc.rect(0, 4, S, 2, hex('#a3202a'));
+    pc.rect(0, 6, S, 8, hex('#e8433f'));
+    pc.rect(0, 14, S, 2, hex('#a3202a'));
+    for (let x = 0; x < S; x++) {
+      const y = 7 + Math.abs(((x + 2) % 8) - 4) * 1.5;
+      pc.set(x, Math.round(y), hex('#ffd84d'));
+    }
+    pc.rect(0, 6, 1, 8, hex('#ff7b6f'));
+    add('t_drum', pc);
+  }
+  // PIANO: tecla blanca (con una tecla negra encima en las que corresponde)
+  for (let v = 0; v < 2; v++) {
+    const pc = canvas();
+    pc.rect(0, 0, S, S, hex('#f7f4ec'));
+    pc.rect(0, S - 3, S, 3, hex('#c9c2b0'));
+    pc.rect(S - 1, 0, 1, S, hex('#8a8476'));
+    pc.rect(0, 0, S, 1, hex('#ffffff'));
+    if (v === 1) {
+      pc.rect(11, 0, 5, 9, hex('#1d1a22'));
+      pc.rect(12, 0, 2, 7, hex('#3a3542'));
+    }
+    add(`t_piano_${v}`, pc);
+  }
+  // BELL: campana dorada (y su versión vibrando, más clara)
+  for (const lit of [false, true]) {
+    const pc = canvas();
+    const gold = lit ? hex('#ffe58a') : hex('#e0a92a');
+    pc.rect(7, 0, 2, 2, hex('#6b3a14'));
+    for (let y = 2; y < 13; y++) {
+      const half = Math.min(7, 2 + Math.floor((y - 2) * 0.55) + (y > 10 ? 1 : 0));
+      pc.rect(8 - half, y, half * 2, 1, y % 4 === 0 ? shade(gold, 0.85) : gold);
+      pc.set(8 - half, y, shade(gold, 1.2));
+    }
+    pc.rect(1, 12, 14, 1, shade(gold, 0.7));
+    pc.disc(8, 14, 1.6, hex('#6b3a14'));
+    pc.rect(4, 4, 1, 5, hex('#fff6d0'));
+    pc.outline(hex('#3a2208'));
+    add(lit ? 't_bell_lit' : 't_bell', pc);
+  }
   return out;
 }

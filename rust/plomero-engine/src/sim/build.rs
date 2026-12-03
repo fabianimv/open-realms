@@ -19,7 +19,7 @@ impl RealmWorld {
     fn block_tile(&self) -> u8 {
         match self.realm {
             RealmId::Roots => tile::DIRT,
-            RealmId::Ink | RealmId::Storm | RealmId::Clock => tile::BUILT,
+            RealmId::Ink | RealmId::Storm | RealmId::Clock | RealmId::Music => tile::BUILT,
             RealmId::Magnet => {
                 if self.player.polarity == 1 {
                     tile::MAGNET_BLUE
@@ -101,7 +101,7 @@ impl RealmWorld {
         let (x, y) = (c as f32 * TS + 16.0, r as f32 * TS + 16.0);
         let col = match self.realm {
             RealmId::Roots => fxc::DIRT,
-            RealmId::Ink | RealmId::Storm | RealmId::Clock => fxc::ORANGE,
+            RealmId::Ink | RealmId::Storm | RealmId::Clock | RealmId::Music => fxc::ORANGE,
             RealmId::Magnet => {
                 if t == tile::MAGNET_RED {
                     fxc::RED
@@ -125,6 +125,7 @@ impl RealmWorld {
                     "¡Caja sobre las nubes! Puentes entre islas • B (Dash) la recupera"
                 }
                 RealmId::Clock => "¡Caja de engranajes! Escalones y puentes • B (Dash) la recupera",
+                RealmId::Music => "¡Caja de música! Escalones y puentes • B (Dash) la recupera",
             };
             self.show_hint(tip, 300);
         }

@@ -113,6 +113,14 @@ interface StepDelta {
   freezesUsed?: number;
   echoesUsed?: number;
   echoOpens?: number;
+  beatPhase?: number;
+  beatTimer?: number;
+  metroCool?: number;
+  bells?: number[];
+  bellsRung?: number;
+  bellsTotal?: number;
+  pianoNotes?: number;
+  metroUsed?: number;
   lastCatch?: string;
   fishing?: [number, number, number] | null;
   rod?: string;
@@ -240,6 +248,14 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
     freezesUsed: 0,
     echoesUsed: 0,
     echoOpens: 0,
+    beatPhase: 0,
+    beatTimer: 0,
+    metroCool: 0,
+    bells: [],
+    bellsRung: 0,
+    bellsTotal: 0,
+    pianoNotes: 0,
+    metroUsed: 0,
     introTimer: 240,
     player: {
       x: 0,
@@ -345,6 +361,14 @@ export function applyDelta(w: RealmView, d: StepDelta): void {
   w.freezesUsed = d.freezesUsed ?? 0;
   w.echoesUsed = d.echoesUsed ?? 0;
   w.echoOpens = d.echoOpens ?? 0;
+  w.beatPhase = d.beatPhase ?? 0;
+  w.beatTimer = d.beatTimer ?? 0;
+  w.metroCool = d.metroCool ?? 0;
+  w.bells = d.bells ?? [];
+  w.bellsRung = d.bellsRung ?? 0;
+  w.bellsTotal = d.bellsTotal ?? 0;
+  w.pianoNotes = d.pianoNotes ?? 0;
+  w.metroUsed = d.metroUsed ?? 0;
   w.lastCatch = d.lastCatch ?? '';
   w.fishing = d.fishing ?? null;
   if (d.rod) applyFlags(d.rod, w.rods.length, (i, v) => (w.rods[i].charged = v));

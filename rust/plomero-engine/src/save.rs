@@ -99,6 +99,12 @@ impl RealmWorld {
                 tiles[idx] = tile::CRUMBLE;
             }
         }
+        // Los bloques del compás se guardan como al empezar (fase 0)
+        for &(idx, red) in &self.beat_cells {
+            if idx < tiles.len() {
+                tiles[idx] = if red { tile::BEAT_RED } else { tile::BEAT_BLUE_OFF };
+            }
+        }
         // Las compuertas del tiempo se guardan cerradas
         for g in &self.time_gates {
             for &(c, r) in &g.gates {
@@ -129,6 +135,11 @@ impl RealmWorld {
                 self.freezes_used, self.echoes_used, self.echo_opens
             ),
         );
+        kv(
+            "song",
+            format!("{},{}", self.piano_notes, self.metro_used),
+        );
+        kv("bell", flags(self.bells.iter().map(|b| b.rung)));
         kv("shr", flags(self.shrines.iter().map(|s| s.active)));
         kv("chs", flags(self.chests.iter().map(|c| c.opened)));
         kv("sec", flags(self.secrets.iter().map(|s| s.found)));
@@ -254,6 +265,18 @@ impl RealmWorld {
                 self.freezes_used = f[0].max(0);
                 self.echoes_used = f[1].max(0);
                 self.echo_opens = f[2].max(0);
+            }
+        }
+        if let Some(v) = map.get("song") {
+            let f: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+            if f.len() == 2 {
+                self.piano_notes = f[0].max(0);
+                self.metro_used = f[1].max(0);
+            }
+        }
+        if let Some(v) = map.get("bell") {
+            for (i, b) in self.bells.iter_mut().enumerate() {
+                b.rung = b.rung || bit(v, i);
             }
         }
         if let Some(v) = map.get("shr") {

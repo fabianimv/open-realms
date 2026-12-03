@@ -785,6 +785,94 @@ export function synthesizeSfxWav(id: SfxId): Uint8Array {
         ],
         0.36
       );
+    case 'piano_0':
+    case 'piano_1':
+    case 'piano_2':
+    case 'piano_3':
+    case 'piano_4':
+    case 'piano_5':
+    case 'piano_6':
+    case 'piano_7': {
+      // Teclado gigante: escala de Re mayor (re, mi, fa#, sol, la, si, do#, re)
+      const scale = [62, 64, 66, 67, 69, 71, 73, 74];
+      const m = scale[Number(id.slice(6))];
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.32, freqStart: midiFreq(m), gain: 0.3, decay: true },
+          { wave: 'pulse25', startSec: 0, durSec: 0.12, freqStart: midiFreq(m + 12), gain: 0.06, decay: true },
+        ],
+        0.34
+      );
+    }
+    case 'note':
+      // Nota lanzada (X): dos tonos que suben
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.06, freqStart: midiFreq(81), gain: 0.12 },
+          { wave: 'pulse25', startSec: 0.06, durSec: 0.1, freqStart: midiFreq(86), gain: 0.1, decay: true },
+        ],
+        0.18
+      );
+    case 'drum':
+      // Tambor: golpe grave con rebote
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.22, freqStart: 150, freqEnd: 60, gain: 0.5, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.06, freqStart: 1800, gain: 0.18, decay: true },
+          { wave: 'pulse50', startSec: 0.05, durSec: 0.16, freqStart: 300, freqEnd: 900, gain: 0.06 },
+        ],
+        0.26
+      );
+    case 'bell':
+      // Campana: tono brillante con armónicos que se apagan lento
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.9, freqStart: midiFreq(84), gain: 0.28, decay: true },
+          { wave: 'triangle', startSec: 0, durSec: 0.6, freqStart: midiFreq(91), gain: 0.12, decay: true },
+          { wave: 'pulse12', startSec: 0, durSec: 0.25, freqStart: midiFreq(96), gain: 0.05, decay: true },
+        ],
+        0.95
+      );
+    case 'chord':
+      // Acorde perfecto (re mayor arpegiado)
+      return renderToneEvents(
+        [62, 66, 69, 74, 78].map((m, i) => ({
+          wave: 'triangle' as const,
+          startSec: i * 0.05,
+          durSec: 0.7 - i * 0.05,
+          freqStart: midiFreq(m + 12),
+          gain: 0.18,
+          decay: true,
+        })),
+        0.8
+      );
+    case 'cymbal':
+      // ¡Plaaas!
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.5, freqStart: 9000, gain: 0.3, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.08, freqStart: 3000, gain: 0.25, decay: true },
+        ],
+        0.52
+      );
+    case 'metronome':
+      // Toc del metrónomo + cambio de compás
+      return renderToneEvents(
+        [
+          { wave: 'pulse12', startSec: 0, durSec: 0.03, freqStart: 1760, gain: 0.18 },
+          { wave: 'triangle', startSec: 0.03, durSec: 0.14, freqStart: midiFreq(74), freqEnd: midiFreq(81), gain: 0.2 },
+        ],
+        0.18
+      );
+    case 'beat_flip':
+      // Cambio de compás: un "chas" suave
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.05, freqStart: midiFreq(86), gain: 0.07 },
+          { wave: 'noise', startSec: 0, durSec: 0.04, freqStart: 7000, gain: 0.06, decay: true },
+        ],
+        0.07
+      );
     case 'zap':
       // Rayito del Nubarrón
       return renderToneEvents(
