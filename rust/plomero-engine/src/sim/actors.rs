@@ -618,6 +618,90 @@ impl RealmWorld {
                             }
                         }
                     }
+                    EnemyKind::Penguin => {
+                        // Pingüino: camina torpe y de pronto se lanza de panza hacia ti
+                        let t = {
+                            let e = &mut self.enemies[idx];
+                            e.timer = (e.timer + 1) % 240;
+                            if e.timer == 150 && dx.abs() < 420.0 {
+                                e.dir = if dx > 0.0 { 1.0 } else { -1.0 };
+                            }
+                            e.timer
+                        };
+                        let sliding = (150..230).contains(&t);
+                        self.walker_step(idx, if sliding { 4.2 } else { 0.9 });
+                        self.enemies[idx].state = sliding as u8;
+                    }
+                    EnemyKind::Snowman => {
+                        // Muñeco de nieve: no se mueve y lanza bolas de nieve en arco
+                        self.walker_step(idx, 0.0);
+                        let throw = {
+                            let e = &mut self.enemies[idx];
+                            e.dir = if dx > 0.0 { 1.0 } else { -1.0 };
+                            e.timer = (e.timer + 1) % 150;
+                            e.state = (e.timer >= 120) as u8;
+                            e.timer == 0 && dx.abs() < 380.0 && dy.abs() < 220.0
+                        };
+                        if throw {
+                            let (ex, ey) = {
+                                let e = &self.enemies[idx];
+                                (e.x + e.w * 0.5, e.y + 6.0)
+                            };
+                            self.spawn_enemy_shot(
+                                ProjectileKind::Snowball,
+                                ex,
+                                ey,
+                                (dx / 46.0).clamp(-5.0, 5.0),
+                                -6.0,
+                                paint::NONE,
+                            );
+                            events.push(RealmEvent::Sfx("snow_throw"));
+                        }
+                    }
+                    EnemyKind::Icicle => {
+                        // Carámbano: tiembla cuando pasas debajo y cae
+                        let mut shatter = None;
+                        {
+                            let e = &mut self.enemies[idx];
+                            match e.state {
+                                0 => {
+                                    e.x = e.home_x;
+                                    e.y = e.home_y;
+                                    if dx.abs() < 46.0 && dy > 0.0 && dy < 420.0 {
+                                        e.state = 1;
+                                        e.timer = 22;
+                                    }
+                                }
+                                1 => {
+                                    e.timer -= 1;
+                                    e.x = e.home_x + if e.timer % 4 < 2 { 1.5 } else { -1.5 };
+                                    if e.timer <= 0 {
+                                        e.state = 2;
+                                        e.x = e.home_x;
+                                        e.vy = 0.0;
+                                    }
+                                }
+                                _ => {
+                                    e.vy = (e.vy + 0.6).min(12.0);
+                                    e.y += e.vy;
+                                    shatter = Some((e.x + e.w * 0.5, e.y + e.h));
+                                }
+                            }
+                        }
+                        if let Some((x, foot)) = shatter {
+                            let c = (x / TS).floor() as i32;
+                            let r = (foot / TS).floor() as i32;
+                            if self.solid_at(c, r) || is_water(self.tile_at(c, r)) {
+                                let e = &mut self.enemies[idx];
+                                e.alive = false;
+                                e.respawn_timer = 600;
+                                self.fx(fxk::DEBRIS, x, foot - 6.0, fxc::ICE, 10);
+                                if dx.abs() < 500.0 && dy.abs() < 300.0 {
+                                    events.push(RealmEvent::Sfx("icicle"));
+                                }
+                            }
+                        }
+                    }
                     EnemyKind::Bat => {
                         let e = &mut self.enemies[idx];
                         match e.state {
@@ -752,6 +836,13 @@ impl RealmWorld {
                 return;
             }
             g.stun = (g.stun - 70).max(1);
+        } else if g.kind == GuardianKind::Yeti {
+            if g.stun <= 0 {
+                self.text(gx, gy - 14.0, "¡ENCIENDE LOS 3 BRASEROS! (Y)", fxc::ICE);
+                events.push(RealmEvent::Sfx("goal_locked"));
+                return;
+            }
+            g.stun = (g.stun - 80).max(1);
         }
         if end_freeze {
             self.time_freeze = self.time_freeze.min(24);
@@ -1035,6 +1126,58 @@ impl RealmWorld {
                         }
                     }
                 }
+                GuardianKind::Yeti => {
+                    // Camina, salta (sismo al caer) y lanza bolas de nieve. Con la
+                    // armadura derretida se queda sentado, mareado.
+                    if g.stun > 0 {
+                        g.stun -= 1;
+                        g.state = 2;
+                        g.vx = 0.0;
+                        g.vy = (g.vy + 0.5).min(12.0);
+                        g.y = (g.y + g.vy).min(g.home_y);
+                        if g.stun == 0 {
+                            g.state = 0;
+                            g.state_timer = 1;
+                        }
+                    } else if g.state == 1 {
+                        g.vy = (g.vy + 0.5).min(12.0);
+                        g.x = (g.x + g.vx).clamp(g.home_x - 250.0, g.home_x + 250.0);
+                        g.y += g.vy;
+                        if g.vy > 0.0 && (floor_hit || g.y >= g.home_y) {
+                            g.y = g.home_y.min(g.y);
+                            g.vy = 0.0;
+                            g.state = 0;
+                            g.on_ground = true;
+                            quake = true;
+                        }
+                    } else {
+                        g.state = 0;
+                        g.y = g.home_y;
+                        let dir = if px > gx { 1.0 } else { -1.0 };
+                        g.vx = dir * 1.6 * rage;
+                        g.x = (g.x + g.vx).clamp(g.home_x - 250.0, g.home_x + 250.0);
+                        let jump_every = if g.phase == 2 { 90 } else { 130 };
+                        if g.state_timer % jump_every == 0 {
+                            g.state = 1;
+                            g.vy = -12.0;
+                            g.vx = ((px - gx) / 45.0).clamp(-4.5, 4.5);
+                            g.on_ground = false;
+                        } else if g.state_timer % 75 == 40 {
+                            let n = if g.phase == 2 { 3 } else { 1 };
+                            for k in 0..n {
+                                let spread = (k as f32 - (n - 1) as f32 * 0.5) * 1.2;
+                                shots.push((
+                                    ProjectileKind::Snowball,
+                                    gx,
+                                    g.y + 12.0,
+                                    ((px - gx) / 48.0).clamp(-6.0, 6.0) + spread,
+                                    -6.8,
+                                    paint::NONE,
+                                ));
+                            }
+                        }
+                    }
+                }
                 GuardianKind::StormTitan => {
                     // Flota con escudo de trueno; sus rayos te siguen. Si caen en
                     // un pararrayos de la arena, queda aturdido y baja al suelo.
@@ -1117,7 +1260,8 @@ impl RealmWorld {
             let gx = g.x + g.w * 0.5;
             let dazed = (g.kind == GuardianKind::StormTitan && g.stun > 0)
                 || (g.kind == GuardianKind::ClockMaster && frozen)
-                || (g.kind == GuardianKind::Maestro && g.stun > 0);
+                || (g.kind == GuardianKind::Maestro && g.stun > 0)
+                || (g.kind == GuardianKind::Yeti && g.stun > 0);
             if stomp || p.slamming {
                 self.player.vy = -10.5;
                 self.player.slamming = false;
@@ -1154,6 +1298,8 @@ impl RealmWorld {
                 ProjectileKind::Paint => pr.vy += 0.30,
                 ProjectileKind::Rock => pr.vy += 0.25,
                 ProjectileKind::Seed => pr.vy += 0.28,
+                ProjectileKind::Ice => pr.vy += 0.30,
+                ProjectileKind::Snowball => pr.vy += 0.25,
                 ProjectileKind::Bolt => pr.vy = (pr.vy + 0.18).min(9.0),
                 _ => {}
             }
@@ -1191,6 +1337,7 @@ impl RealmWorld {
                         | ProjectileKind::Bolt
                         | ProjectileKind::Gear
                         | ProjectileKind::Note
+                        | ProjectileKind::Snowball
                 ) {
                     let c = (pr.x / TS).floor() as i32;
                     let r = (pr.y / TS).floor() as i32;
@@ -1200,6 +1347,7 @@ impl RealmWorld {
                             ProjectileKind::Bolt => fxc::YELLOW,
                             ProjectileKind::Gear => fxc::GOLD,
                             ProjectileKind::Note => fxc::PINK,
+                            ProjectileKind::Snowball => fxc::WHITE,
                             _ => fxc::BROWN,
                         };
                         self.fx(fxk::DEBRIS, pr.x, pr.y, col, 8);
@@ -1277,6 +1425,19 @@ impl RealmWorld {
             let c = (pr.x / TS).floor() as i32;
             let r = (pr.y / TS).floor() as i32;
             let t = self.tile_at(c, r);
+            if pr.kind == ProjectileKind::Ice {
+                if is_water(t) {
+                    self.freeze_water(events, c, r);
+                    pr.life = 0;
+                } else if is_solid(t) || is_hazard_sea(t) {
+                    self.fx(fxk::DEBRIS, pr.x, pr.y, fxc::ICE, 6);
+                    pr.life = 0;
+                }
+                if pr.life > 0 {
+                    keep.push(pr);
+                }
+                continue;
+            }
             if pr.kind == ProjectileKind::Note {
                 if t == tile::BELL {
                     self.ring_bell(events, c, r);

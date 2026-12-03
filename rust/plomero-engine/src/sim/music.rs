@@ -23,7 +23,7 @@ const PIANO_SFX: [&str; 8] = [
 ];
 
 impl RealmWorld {
-    fn player_overlaps_cell(&self, idx: usize) -> bool {
+    pub(crate) fn player_overlaps_cell(&self, idx: usize) -> bool {
         let (c, r) = ((idx % self.cols) as f32, (idx / self.cols) as f32);
         let p = &self.player;
         p.x + p.w - 1.0 > c * TS && p.x + 1.0 < (c + 1.0) * TS && p.y + p.h - 1.0 > r * TS && p.y + 1.0 < (r + 1.0) * TS

@@ -87,6 +87,15 @@ impl RealmWorld {
                     self.metronome(events);
                 }
             }
+            RealmId::Ice => {
+                if fire_pressed && self.player.tool_cooldown <= 0 {
+                    self.shoot_ice(events, input);
+                    self.player.tool_cooldown = 16;
+                }
+                if spin_pressed {
+                    self.flame(events);
+                }
+            }
         }
     }
 
@@ -479,6 +488,10 @@ impl RealmWorld {
             RealmId::Music => {
                 self.fx(fxk::RING, cx, fy, fxc::PINK, 18);
                 self.fx(fxk::SPARKLE, cx, fy, fxc::GOLD, 12);
+            }
+            RealmId::Ice => {
+                self.fx(fxk::RING, cx, fy, fxc::ICE, 18);
+                self.fx(fxk::SPARKLE, cx, fy, fxc::WHITE, 12);
             }
         }
 

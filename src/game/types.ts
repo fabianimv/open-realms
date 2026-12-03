@@ -2,7 +2,7 @@
 // REINOS ABIERTOS 3.0 — Tipos compartidos (vista del mundo que simula Rust)
 // ============================================================================
 
-export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music';
+export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice';
 
 export const LOGICAL_HEIGHT = 360;
 export const REALM_TILE = 32;
@@ -32,6 +32,7 @@ export type BgmTrackId =
   | 'storm'
   | 'clock'
   | 'symphony'
+  | 'aurora'
   | 'boss';
 
 export const ALL_BGM: BgmTrackId[] = [
@@ -46,6 +47,7 @@ export const ALL_BGM: BgmTrackId[] = [
   'storm',
   'clock',
   'symphony',
+  'aurora',
   'boss',
 ];
 
@@ -60,6 +62,7 @@ export const ALL_SFX = [
   'boss_roar',
   'boss_shot',
   'bounce',
+  'brazier',
   'break_block',
   'build',
   'bump',
@@ -82,7 +85,9 @@ export const ALL_SFX = [
   'drum',
   'echo',
   'echo_open',
+  'flame',
   'fragment',
+  'freeze',
   'gargoyle',
   'gate_close',
   'gate_open',
@@ -94,10 +99,13 @@ export const ALL_SFX = [
   'hawk',
   'heart',
   'hook',
+  'ice_shot',
+  'icicle',
   'jump',
   'kick',
   'land',
   'magnet_launch',
+  'melt',
   'menu_select',
   'metronome',
   'note',
@@ -120,6 +128,7 @@ export const ALL_SFX = [
   'secret',
   'seed_spit',
   'slam',
+  'snow_throw',
   'spin_jump',
   'splash',
   'splat',
@@ -208,8 +217,13 @@ export const T = {
   // 44 libre (chr(48 + 44) sería la barra invertida en el JSON)
   PIANO: 45,
   BELL: 46,
+  ICE: 47,
+  SNOW: 48,
+  FROZEN: 49,
+  ICE_WALL: 50,
+  BRAZIER: 51,
 } as const;
-export const TILE_COUNT = 47;
+export const TILE_COUNT = 52;
 
 export function isSolidTile(t: number): boolean {
   return !(
@@ -283,9 +297,12 @@ export type EnemyKind =
   | 'windup'
   | 'note_hopper'
   | 'cymbal'
+  | 'penguin'
+  | 'snowman'
+  | 'icicle'
   | 'hawk';
 
-export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro';
+export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti';
 
 export type PickupKind =
   | 'orb'
@@ -331,9 +348,11 @@ export type DecorKind =
   | 'clock'
   | 'gear'
   | 'organ'
-  | 'harp';
+  | 'harp'
+  | 'igloo'
+  | 'snow_pine';
 
-export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note';
+export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball';
 
 export interface PlayerView {
   x: number;
@@ -663,6 +682,10 @@ export interface RealmView {
   bellsTotal: number;
   pianoNotes: number;
   metroUsed: number;
+  /** R-7: casillas congeladas, llamaradas y frío acumulado en el agua helada */
+  frozenMade: number;
+  flamesUsed: number;
+  cold: number;
   /** Fotogramas restantes del cartel de entrada (sólo cliente) */
   introTimer: number;
   player: PlayerView;
@@ -748,6 +771,16 @@ export const REALM_METAS: RealmMeta[] = [
     toolY: 'COMPÁS',
     accent: '#ec4899',
   },
+  {
+    id: 'ice',
+    code: 'R-7',
+    name: 'GLACIAR AURORA',
+    tagline: 'Hielo que resbala: congela el agua, derrite muros con fuego y enfrenta al Yeti Glacial',
+    guardianName: 'YETI GLACIAL',
+    toolX: 'HIELO',
+    toolY: 'FUEGO',
+    accent: '#0ea5e9',
+  },
 ];
 
 export const REALM_COUNT = REALM_METAS.length;
@@ -775,6 +808,7 @@ export interface PlayerStats {
   freezes: number;
   echoOpens: number;
   pianoNotes: number;
+  frozen: number;
 }
 
 export interface SaveProgress {

@@ -211,6 +211,38 @@ export function buildBackgrounds(): BgLayer[] {
     out.push({ name: 'bg_music_far', pc: far });
     out.push({ name: 'bg_music_clouds', pc: cloudStrip(W, 56, 37, hex('#ffc6e4', 170), hex('#e99acb', 170)) });
   }
+  // R-7: cordillera nevada con picos dentados y pinos al pie
+  {
+    const far = new PixelCanvas(W, 110);
+    const rock = hex('#3b4d78');
+    const rockL = hex('#536a9c');
+    const snow = hex('#e6f2ff');
+    for (let x = 0; x < W; x++) {
+      const p1 = Math.abs(((x * 0.9 + 40) % 160) - 80) / 80;
+      const p2 = Math.abs(((x * 1.7 + 13) % 96) - 48) / 48;
+      const top = Math.round(18 + p1 * 46 + p2 * 12 + hash2(x >> 2, 1, 81) * 3);
+      for (let y = top; y < 110; y++) {
+        const shaded = (x + y) % 7 === 0 || ((x * 0.9 + 40) % 160) > 80;
+        let c = shaded ? rock : rockL;
+        if (y < top + 6 + Math.round(hash2(x >> 1, 2, 81) * 5)) c = snow;
+        far.set(x, y, c);
+      }
+    }
+    for (let i = 0; i < 26; i++) {
+      const cx = Math.floor(hash2(i, 5, 82) * W);
+      const h = 10 + Math.floor(hash2(i, 6, 82) * 10);
+      for (let y = 0; y < h; y++) {
+        const half = Math.floor((y / h) * 5) + 1;
+        far.rect(cx - half, 100 - h + y, half * 2, 1, y < 2 ? snow : hex('#1e3a5a'));
+      }
+    }
+    for (let x = 0; x < W; x++) {
+      const y = 98 + Math.round(Math.sin((x / W) * Math.PI * 5) * 2);
+      for (let yy = y; yy < 110; yy++) far.set(x, yy, yy < y + 2 ? hex('#ffffff') : hex('#c7dbf2'));
+    }
+    out.push({ name: 'bg_ice_far', pc: far });
+    out.push({ name: 'bg_ice_clouds', pc: cloudStrip(W, 56, 53, hex('#dbe9ff', 150), hex('#a9c2e6', 150)) });
+  }
   // Estrellas (para cielos nocturnos)
   {
     const stars = new PixelCanvas(W, 128);

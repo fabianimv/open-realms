@@ -15,17 +15,19 @@ pub enum RealmId {
     Storm = 3,
     Clock = 4,
     Music = 5,
+    Ice = 6,
 }
 
 impl RealmId {
     pub fn from_index(idx: usize) -> Self {
-        match idx % 6 {
+        match idx % 7 {
             0 => RealmId::Roots,
             1 => RealmId::Ink,
             2 => RealmId::Magnet,
             3 => RealmId::Storm,
             4 => RealmId::Clock,
-            _ => RealmId::Music,
+            5 => RealmId::Music,
+            _ => RealmId::Ice,
         }
     }
 
@@ -37,6 +39,7 @@ impl RealmId {
             RealmId::Storm => "storm",
             RealmId::Clock => "clock",
             RealmId::Music => "music",
+            RealmId::Ice => "ice",
         }
     }
 }
@@ -102,7 +105,17 @@ pub mod tile {
     pub const PIANO: u8 = 45;
     /// Campana (sólida): suena al darle con una nota (X)
     pub const BELL: u8 = 46;
-    pub const COUNT: u8 = 47;
+    /// Hielo de glaciar (sólido y resbaladizo)
+    pub const ICE: u8 = 47;
+    /// Nieve compacta (sólida)
+    pub const SNOW: u8 = 48;
+    /// Agua congelada con X (sólida, resbaladiza; el fuego la derrite)
+    pub const FROZEN: u8 = 49;
+    /// Muro de hielo grueso: el fuego (Y) lo derrite
+    pub const ICE_WALL: u8 = 50;
+    /// Brasero (sólido): se enciende con el fuego (Y)
+    pub const BRAZIER: u8 = 51;
+    pub const COUNT: u8 = 52;
 }
 
 pub fn is_solid(t: u8) -> bool {
@@ -124,6 +137,11 @@ pub fn is_solid(t: u8) -> bool {
             | tile::BEAT_RED_OFF
             | tile::BEAT_BLUE_OFF
     )
+}
+
+/// Suelos donde se patina (R-7)
+pub fn is_slippery(t: u8) -> bool {
+    t == tile::ICE || t == tile::FROZEN
 }
 
 /// Mares dañinos (tinta, nubes de tormenta): dañan y devuelven a suelo seguro.
@@ -284,6 +302,12 @@ pub enum EnemyKind {
     NoteHopper,
     /// Platillos (R-6): flotan y chocan con una onda que duele
     Cymbal,
+    /// Pingüino (R-7): camina y de pronto se lanza deslizándose de panza
+    Penguin,
+    /// Muñeco de nieve (R-7): lanza bolas de nieve en arco
+    Snowman,
+    /// Carámbano (R-7): cuelga del techo y cae cuando pasas debajo
+    Icicle,
 }
 
 impl EnemyKind {
@@ -312,6 +336,9 @@ impl EnemyKind {
             EnemyKind::Windup => "windup",
             EnemyKind::NoteHopper => "note_hopper",
             EnemyKind::Cymbal => "cymbal",
+            EnemyKind::Penguin => "penguin",
+            EnemyKind::Snowman => "snowman",
+            EnemyKind::Icicle => "icicle",
         }
     }
 
@@ -341,6 +368,9 @@ impl EnemyKind {
             EnemyKind::Windup => (24.0, 26.0, 2),
             EnemyKind::NoteHopper => (22.0, 26.0, 2),
             EnemyKind::Cymbal => (30.0, 20.0, 2),
+            EnemyKind::Penguin => (24.0, 24.0, 2),
+            EnemyKind::Snowman => (26.0, 34.0, 3),
+            EnemyKind::Icicle => (14.0, 28.0, 1),
         }
     }
 
@@ -353,6 +383,7 @@ impl EnemyKind {
                 | EnemyKind::Beetle
                 | EnemyKind::Windup
                 | EnemyKind::NoteHopper
+                | EnemyKind::Penguin
         )
     }
 }
@@ -390,6 +421,7 @@ pub enum GuardianKind {
     StormTitan,
     ClockMaster,
     Maestro,
+    Yeti,
 }
 
 impl GuardianKind {
@@ -401,6 +433,7 @@ impl GuardianKind {
             GuardianKind::StormTitan => "storm_titan",
             GuardianKind::ClockMaster => "clock_master",
             GuardianKind::Maestro => "maestro",
+            GuardianKind::Yeti => "yeti",
         }
     }
 }
@@ -722,6 +755,8 @@ pub enum DecorKind {
     Gear,
     Organ,
     Harp,
+    Igloo,
+    SnowPine,
 }
 
 impl DecorKind {
@@ -751,6 +786,8 @@ impl DecorKind {
             DecorKind::Gear => "gear",
             DecorKind::Organ => "organ",
             DecorKind::Harp => "harp",
+            DecorKind::Igloo => "igloo",
+            DecorKind::SnowPine => "snow_pine",
         }
     }
 }
@@ -780,6 +817,10 @@ pub enum ProjectileKind {
     Gear,
     /// Nota musical: la tuya (X en R-6) o las del Maestro Sinfónico
     Note,
+    /// Esquirla de hielo (X en R-7): vuela en arco y congela el agua
+    Ice,
+    /// Bola de nieve del muñeco y del Yeti
+    Snowball,
 }
 
 impl ProjectileKind {
@@ -795,6 +836,8 @@ impl ProjectileKind {
             ProjectileKind::Seed => "seed",
             ProjectileKind::Gear => "gear",
             ProjectileKind::Note => "note",
+            ProjectileKind::Ice => "ice",
+            ProjectileKind::Snowball => "snowball",
         }
     }
 }
@@ -1105,6 +1148,10 @@ pub struct RealmWorld {
     /// Última tecla de piano pisada (para no repetir la nota) y notas tocadas
     pub piano_col: i32,
     pub piano_notes: i32,
+    /// R-7: casillas de agua congeladas, llamaradas y frío en el agua helada
+    pub frozen_made: i32,
+    pub flames_used: i32,
+    pub cold: i32,
     pub rng: u32,
     pub combo: i32,
     pub combo_timer: i32,

@@ -266,6 +266,24 @@ function tileFrameName(w: RealmView, t: number, c: number, r: number, frame: num
       }
       return 't_bell';
     }
+    case T.ICE:
+      return `t_ice_${v % 2}`;
+    case T.SNOW:
+      return 't_snow';
+    case T.FROZEN:
+      return 't_frozen';
+    case T.ICE_WALL:
+      return 't_ice_wall';
+    case T.BRAZIER: {
+      // Los braseros del glaciar quedan encendidos; los de la arena, mientras duran
+      for (let i = 0; i < w.bells.length; i += 5) {
+        if (w.bells[i] === c && w.bells[i + 1] === r) {
+          const on = w.bells[i + 3] === 1 ? w.bells[i + 2] > 0 : w.bells[i + 4] === 1;
+          return on ? `t_brazier_lit_${Math.floor(frame / 6) % 2}` : 't_brazier';
+        }
+      }
+      return 't_brazier';
+    }
     default:
       return null;
   }
@@ -479,6 +497,37 @@ function drawBackground(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: numbe
     rect(c, 0, 368 + parY, viewW, viewH, '#8e64ac');
     return;
   }
+  if (w.realm === 'ice') {
+    const parY = Math.max(-220, Math.min(80, -(w.cameraY - 60 * TS) * 0.3));
+    skyBands(c, viewW, viewH, ['#050b1f', '#0a1633', '#0f2246', '#143058', '#1b4266', '#24566f', '#2f6a78']);
+    layer(c, a, 'bg_stars', w.cameraX, 0.02, 0, 256, viewW, SC, 0.9);
+    // Aurora boreal: cortinas de luz que ondulan
+    const curtains: Array<[string, number, number]> = [
+      ['#34d399', 70, 0],
+      ['#22d3ee', 105, 2.1],
+      ['#a78bfa', 135, 4.2],
+    ];
+    for (const [hexC, baseY, ph] of curtains) {
+      fill.setColor(col(hexC));
+      for (let x = 0; x <= viewW; x += 6) {
+        const wx = x + w.cameraX * 0.05;
+        const y = baseY + parY * 0.35 + Math.sin(wx * 0.008 + t * 0.012 + ph) * 22 + Math.sin(wx * 0.021 + t * 0.02) * 8;
+        const h = 46 + Math.sin(wx * 0.013 + t * 0.017 + ph) * 22;
+        const glow = 0.1 + Math.max(0, Math.sin(wx * 0.004 + t * 0.008 + ph)) * 0.14;
+        fill.setAlphaf(glow);
+        c.drawRect(Skia.XYWHRect(x, y, 6, h), fill);
+        fill.setAlphaf(glow * 0.45);
+        c.drawRect(Skia.XYWHRect(x, y + h, 6, h * 0.7), fill);
+      }
+    }
+    fill.setAlphaf(1);
+    circle(c, viewW * 0.78, 70 + parY * 0.3, 20, '#eef6ff');
+    circle(c, viewW * 0.78 + 7, 66 + parY * 0.3, 17, '#0f2246');
+    layer(c, a, 'bg_ice_clouds', w.cameraX + t * 4, 0.05, 40 + parY * 0.2, 112, viewW, SC, 0.6);
+    layer(c, a, 'bg_ice_far', w.cameraX, 0.2, 150 + parY, 220, viewW);
+    rect(c, 0, 368 + parY, viewW, viewH, '#c7dbf2');
+    return;
+  }
   // R-3
   if (depth > 0) {
     const d = Math.min(1, depth / 50);
@@ -562,10 +611,19 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
   const fCave = a.frames.get('bg_cave');
   const fMetal = a.frames.get('bg_metal');
   const fWood = a.frames.get('bg_wood');
+  const fIce = a.frames.get('bg_icecave');
   for (let r = r0; r <= r1; r++) {
     for (let cc = c0; cc <= c1; cc++) {
       const tt = w.tiles[r * w.cols + cc];
-      if (isSolidTile(tt) || tt === T.WATER || tt === T.KELP || tt === T.INK_SEA) continue;
+      // El agua del glaciar es profunda y oscura (bajo el hielo se ve el frío)
+      if (w.realm === 'ice' && tt === T.WATER) {
+        const deep = r > 0 && w.tiles[(r - 1) * w.cols + cc] === T.WATER;
+        rect(c, cc * TS, r * TS, TS, TS, deep ? '#1b3b63' : '#2b5c8a');
+        continue;
+      }
+      // Los braseros y campanas son objetos: detrás se ve la pared
+      const bgSolid = isSolidTile(tt) && tt !== T.BRAZIER && tt !== T.BELL;
+      if (bgSolid || tt === T.WATER || tt === T.KELP || tt === T.INK_SEA) continue;
       if (w.realm === 'ink') {
         // Interiores (bodega del barco, grutas): sólido cerca arriba y abajo
         let up = false;
@@ -588,6 +646,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       const sr = w.surface[cc];
       if (r <= sr) continue;
       if (w.realm === 'roots') batch.add(fCave, cc * TS, r * TS);
+      else if (w.realm === 'ice' && r > 80) batch.add(fIce, cc * TS, r * TS);
       else if (w.realm === 'magnet') batch.add(fMetal, cc * TS, r * TS);
     }
   }
@@ -671,7 +730,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       const x = cc * TS;
       const y = r * TS;
       batch.add(a.frames.get(name), x, y);
-      if (isSolidTile(tt) && tt !== T.GLASS && tt !== T.CRUMBLE) {
+      if (isSolidTile(tt) && tt !== T.GLASS && tt !== T.CRUMBLE && tt !== T.BRAZIER && tt !== T.BELL) {
         const up = r > 0 ? w.tiles[idx - w.cols] : T.AIR;
         const dn = r < w.rows - 1 ? w.tiles[idx + w.cols] : T.BEDROCK;
         const lf = cc > 0 ? w.tiles[idx - 1] : T.BEDROCK;
@@ -710,6 +769,32 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         fill.setAlphaf(0.1 + Math.sin(t * 0.1 + i) * 0.05);
         c.drawCircle(bx, by, 20, fill);
         fill.setAlphaf(1);
+      }
+    }
+  }
+
+  // Braseros: resplandor cálido (los de la cueva del Yeti avisan cuando hay que encenderlos)
+  if (w.realm === 'ice') {
+    const bossOn = !!w.guardian && w.guardian.active && !w.guardian.defeated && w.guardian.stun <= 0;
+    for (let i = 0; i < w.bells.length; i += 5) {
+      const bx = w.bells[i] * TS + 16;
+      const by = w.bells[i + 1] * TS + 10;
+      if (!inView(bx, by, 80)) continue;
+      const arena = w.bells[i + 3] === 1;
+      const on = arena ? w.bells[i + 2] > 0 : w.bells[i + 4] === 1;
+      if (on) {
+        fill.setColor(col('#fb923c'));
+        fill.setAlphaf(0.16 + Math.sin(t * 0.25 + i) * 0.05);
+        c.drawCircle(bx, by, 34, fill);
+        fill.setAlphaf(1);
+        if (arena) {
+          // Barra de tiempo restante del brasero de la arena
+          const k = Math.min(1, w.bells[i + 2] / 420);
+          rect(c, bx - 14, by + 24, 28, 3, '#1f2937');
+          rect(c, bx - 14, by + 24, 28 * k, 3, '#fb923c');
+        }
+      } else if (arena && bossOn) {
+        ring(c, bx, by, 18 + Math.sin(t * 0.2) * 3, '#fdba74', 2);
       }
     }
   }
@@ -858,7 +943,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         break;
       case 'quest_item':
         batch.center(
-          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : w.realm === 'clock' ? 'o_quest_key' : w.realm === 'music' ? 'o_quest_baton' : 'o_quest_gear',
+          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : w.realm === 'clock' ? 'o_quest_key' : w.realm === 'music' ? 'o_quest_baton' : w.realm === 'ice' ? 'o_quest_scarf' : 'o_quest_gear',
           pk.x,
           pk.y + bob
         );
@@ -897,7 +982,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
     const n = w.npcs[i];
     if (!inView(n.x, n.y, 60)) continue;
     let sprite: string = n.kind;
-    if (n.kind === 'merchant') sprite = w.realm === 'roots' ? 'owl' : w.realm === 'ink' ? 'parrot' : w.realm === 'storm' ? 'crane' : w.realm === 'clock' ? 'owl' : w.realm === 'music' ? 'parrot' : 'mechanic';
+    if (n.kind === 'merchant') sprite = w.realm === 'roots' ? 'owl' : w.realm === 'ink' ? 'parrot' : w.realm === 'storm' ? 'crane' : w.realm === 'clock' ? 'owl' : w.realm === 'music' ? 'parrot' : w.realm === 'ice' ? 'owl' : 'mechanic';
     const faceLeft = w.player.x + 10 < n.x;
     const hop = w.talk === i ? Math.round(Math.abs(Math.sin(t * 0.15)) * -2) : 0;
     batch.foot(`n_${sprite}${faceLeft ? '_l' : ''}`, n.x, n.y + 2 + hop);
@@ -973,7 +1058,12 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         break;
       case 'note_hopper':
       case 'cymbal':
+      case 'penguin':
+      case 'snowman':
         fr = e.state;
+        break;
+      case 'icicle':
+        fr = 0;
         break;
       case 'gull':
       case 'bat':
@@ -997,7 +1087,9 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       e.kind === 'eraser' ||
       e.kind === 'inkling' ||
       e.kind === 'windup' ||
-      e.kind === 'note_hopper'
+      e.kind === 'note_hopper' ||
+      e.kind === 'penguin' ||
+      e.kind === 'snowman'
     ) {
       batch.foot(name, cx, e.y + e.h + 2);
     } else {
@@ -1037,6 +1129,14 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         fill.setAlphaf(1);
         ring(c, ex, ey, 64, '#fef08a', 3);
       }
+    } else if (e.kind === 'icicle' && e.state === 1) {
+      // Carámbano a punto de caer: brillo de aviso
+      ring(c, ex, ey + 8, 12 + (t % 6), '#e0f2fe', 1.5);
+    } else if (e.kind === 'penguin' && e.state === 1 && t % 3 === 0) {
+      fill.setColor(col('#e0f2fe'));
+      fill.setAlphaf(0.5);
+      c.drawCircle(ex - e.dir * 14, e.y + e.h - 2, 3, fill);
+      fill.setAlphaf(1);
     } else if (e.kind === 'windup' && e.state === 1 && w.timeFreeze <= 0) {
       const lbl = 'zzz';
       if (font) text(c, font, lbl, ex + 8, e.y - 4 - (t % 30) * 0.3, '#fde68a', 0.34);
@@ -1128,6 +1228,31 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         arc(c, gx, g.y - 16, 12, '#fde047', 3, Math.min(1, g.stun / 260) * 360);
       }
     }
+    if (g.kind === 'yeti') {
+      const gy = g.y + g.h / 2;
+      if (g.stun <= 0) {
+        // Armadura de escarcha: cristales de hielo girando y brillo frío
+        fill.setColor(col('#bae6fd'));
+        fill.setAlphaf(0.12 + Math.sin(t * 0.2) * 0.04);
+        c.drawCircle(gx, gy, 46, fill);
+        fill.setAlphaf(1);
+        for (let i = 0; i < 6; i++) {
+          const ang = t * 0.05 + (i / 6) * Math.PI * 2;
+          const sx = gx + Math.cos(ang) * 44;
+          const sy = gy + Math.sin(ang) * 38;
+          stroke.setColor(col('#e0f2fe'));
+          stroke.setStrokeWidth(1.5);
+          c.drawLine(sx - 4, sy, sx + 4, sy, stroke);
+          c.drawLine(sx, sy - 4, sx, sy + 4, stroke);
+        }
+      } else {
+        for (let i = 0; i < 3; i++) {
+          const ang = t * 0.12 + i * 2.1;
+          circle(c, gx + Math.cos(ang) * 24, g.y - 2 + Math.sin(ang) * 6, 3, '#fde047');
+        }
+        arc(c, gx, g.y - 18, 12, '#fb923c', 3, Math.min(1, g.stun / 300) * 360);
+      }
+    }
     if (g.kind === 'storm_titan') {
       const gy = g.y + g.h / 2;
       if (g.stun <= 0) {
@@ -1161,7 +1286,9 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
                 ? `b_clock_master${w.timeFreeze > 0 ? 1 : 0}${left}`
                 : g.kind === 'maestro'
                   ? `b_maestro${g.stun > 0 ? 1 : 0}${left}`
-                  : 'b_leviathan0';
+                  : g.kind === 'yeti'
+                    ? `b_yeti${g.stun > 0 ? 1 : 0}${left}`
+                    : 'b_leviathan0';
       if (g.kind === 'magnet_leviathan') {
         c.save();
         c.translate(gx, g.y + g.h / 2);
@@ -1352,6 +1479,29 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       c.drawRect(Skia.XYWHRect(pr.x + 3, pr.y - 13 + wob, 2, 13), fill);
       c.drawRect(Skia.XYWHRect(pr.x + 3, pr.y - 13 + wob, 6, 2), fill);
       circle(c, pr.x - 2, pr.y - 1 + wob, 1.2, '#ffffff');
+    } else if (pr.kind === 'ice') {
+      // Esquirla de hielo: rombo celeste que gira con estela
+      fill.setColor(col('#bae6fd'));
+      fill.setAlphaf(0.35);
+      c.drawCircle(pr.x - pr.vx * 1.5, pr.y, 6, fill);
+      fill.setAlphaf(1);
+      c.save();
+      c.translate(pr.x, pr.y);
+      c.rotate((t * 18 + pr.id * 40) % 360, 0, 0);
+      const pb = Skia.PathBuilder.Make();
+      pb.moveTo(0, -8);
+      pb.lineTo(5, 0);
+      pb.lineTo(0, 8);
+      pb.lineTo(-5, 0);
+      pb.close();
+      fill.setColor(col('#7dd3fc'));
+      c.drawPath(pb.build(), fill);
+      c.restore();
+      circle(c, pr.x - 1, pr.y - 2, 1.6, '#ffffff');
+    } else if (pr.kind === 'snowball') {
+      circle(c, pr.x + 1, pr.y + 2, 8, '#94a3b8');
+      circle(c, pr.x, pr.y, 8, '#f8fafc');
+      circle(c, pr.x - 3, pr.y - 3, 2.5, '#ffffff');
     } else if (pr.kind === 'gear') {
       const rot = w.timeFreeze > 0 ? pr.id : t * 0.3 + pr.id;
       for (let i = 0; i < 8; i++) {
@@ -1799,6 +1949,19 @@ function drawAtmosphere(c: SkCanvas, w: RealmView, viewW: number, viewH: number)
     }
     return;
   }
+  if (w.realm === 'ice') {
+    // Copos de nieve que caen meciéndose
+    fill.setColor(col('#ffffff'));
+    for (let i = 0; i < 26; i++) {
+      const sp = 0.4 + (i % 4) * 0.18;
+      const x = ((i * 131 - w.cameraX * (0.3 + (i % 3) * 0.15) + Math.sin(t * 0.03 + i) * 18) % viewW + viewW) % viewW;
+      const y = ((i * 89 + t * sp) % viewH + viewH) % viewH;
+      fill.setAlphaf(0.45 + (i % 3) * 0.15);
+      c.drawCircle(x, y, 1 + (i % 3) * 0.6, fill);
+    }
+    fill.setAlphaf(1);
+    return;
+  }
   if (w.realm === 'music') {
     // Notitas que flotan y suben con el ritmo
     for (let i = 0; i < 10; i++) {
@@ -1914,6 +2077,18 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
     else circle(c, tx + 66, 19, 6, '#f9a8d4');
     text(c, font, 'Y', tx + 63, 23, '#1e293b', 0.36);
     text(c, font, `${w.bellsRung}/${w.bellsTotal}`, tx + 76, 24, '#fde68a', 0.4);
+  } else if (w.realm === 'ice') {
+    // Braseros encendidos y termómetro del agua helada
+    circle(c, tx + 12, 19, 7, '#7c2d12');
+    circle(c, tx + 12, 18, 5, '#fb923c');
+    circle(c, tx + 12, 17, 2.5, '#fde68a');
+    text(c, font, `${w.bellsRung}/${w.bellsTotal}`, tx + 24, 24, '#fdba74', 0.4);
+    if (w.cold > 0) {
+      const k = Math.min(1, w.cold / 90);
+      rect(c, tx + 62, 12, 30, 8, '#0f172a');
+      rect(c, tx + 63, 13, 28 * (1 - k), 6, k > 0.66 ? '#f87171' : '#38bdf8');
+      text(c, font, 'BRRR', tx + 64, 31, '#bae6fd', 0.3);
+    }
   } else {
     icon(c, a, p.polarity === 1 ? 'h_pol_n' : 'h_pol_s', tx + 8, 12);
     const ox = Math.round((p.oxygen / p.maxOxygen) * 100);

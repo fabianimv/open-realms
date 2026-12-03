@@ -505,6 +505,8 @@ impl RealmWorld {
             j.kint("beatPhase", self.beat_phase as i64);
             j.kint("beatTimer", self.beat_timer as i64);
             j.kint("metroCool", self.metro_cool as i64);
+        }
+        if self.realm == RealmId::Music || self.realm == RealmId::Ice {
             j.key("bells");
             j.ch('[');
             for b in &self.bells {
@@ -527,6 +529,9 @@ impl RealmWorld {
         j.kint("bellsTotal", total as i64);
         j.kint("pianoNotes", self.piano_notes as i64);
         j.kint("metroUsed", self.metro_used as i64);
+        j.kint("frozenMade", self.frozen_made as i64);
+        j.kint("flamesUsed", self.flames_used as i64);
+        j.kint("cold", self.cold as i64);
         j.kint("freezesUsed", self.freezes_used as i64);
         j.kint("echoesUsed", self.echoes_used as i64);
         j.kint("echoOpens", self.echo_opens as i64);
