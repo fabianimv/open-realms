@@ -32,7 +32,7 @@ function input(p: Partial<InputState> = {}): InputState {
 const SFX = new Set<string>(ALL_SFX);
 const BGM = new Set<string>(ALL_BGM);
 
-console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.5 (${jsEngine.version()}) ===`);
+console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.6 (${jsEngine.version()}) ===`);
 
 check(REALM_COUNT === 7, '7 reinos');
 for (let i = 0; i < REALM_COUNT; i++) {
@@ -53,6 +53,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
   check(w.secrets.length >= 3, `>= 3 secretos (${w.secrets.length})`);
   check(w.relicsTotal >= 5, `>= 5 reliquias (${w.relicsTotal})`);
   check(w.decor.length >= 12, 'decoración del mundo');
+  check(w.pickups.filter((p) => p.kind === 'super_star').length === 2, '2 Estrellas Prisma');
 
   const events: GameEvent[] = [];
   for (let f = 0; f < 60; f++) events.push(...stepRealmSession(s, input(), 700, 360));
@@ -319,6 +320,52 @@ for (let i = 0; i < REALM_COUNT; i++) {
   destroyRealmSession(s);
 }
 
+// 3.6: Estrella Prisma (invencible, arrolla enemigos) y enemigos dorados (+10 orbes)
+for (let i = 0; i < REALM_COUNT; i++) {
+  const s = createRealmSession(i, jsEngine);
+  const w = s.world;
+  const tracker = new AchievementTracker();
+  for (let f = 0; f < 10; f++) stepRealmSession(s, input(), 700, 360);
+  tracker.begin(w);
+  const star = w.pickups.find((p) => p.kind === 'super_star')!;
+  Engine.pe_debug(s.handle, 5, (Math.floor(star.x / REALM_TILE) << 16) | (Math.floor(star.y / REALM_TILE) + 1));
+  const evs = stepRealmSession(s, input(), 700, 360);
+  for (let f = 0; f < 3; f++) stepRealmSession(s, input(), 700, 360);
+  const got = evs.some((e) => e.type === 'sfx' && e.id === 'power_star') && w.player.starTimer > 500;
+  check(got && w.music === 'power' && BGM.has('power'), `${w.code}: Estrella Prisma (invencible, música Carrera Prisma)`);
+  // Vista enorme desde la esquina para ver a todos los enemigos y buscar uno dorado
+  Engine.pe_debug(s.handle, 5, (1 << 16) | 1);
+  stepRealmSession(s, input(), 24000, 8000);
+  const gi = w.enemies.find((e) => e.golden)?.idx ?? -1;
+  check(gi >= 0, `${w.code}: hay enemigos dorados`);
+  if (gi >= 0) {
+    const orbs = w.orbs;
+    let killed = false;
+    for (let k = 0; k < 4 && !killed; k++) {
+      const e = w.enemies.find((x) => x.idx === gi);
+      if (!e) {
+        killed = true;
+        break;
+      }
+      Engine.pe_debug(s.handle, 5, (Math.floor((e.x + e.w / 2) / REALM_TILE) << 16) | Math.floor((e.y + e.h) / REALM_TILE));
+      stepRealmSession(s, input(), 24000, 8000);
+      killed = !w.enemies.some((x) => x.idx === gi);
+    }
+    check(killed && w.goldenKills === 1 && w.starKills >= 1 && w.orbs >= orbs + 11, `${w.code}: la estrella arrolla al dorado (+${w.orbs - orbs} orbes)`);
+  }
+  const prog = {
+    highScore: 0,
+    totalOrbs: 0,
+    lastRealmIndex: 0,
+    realms: {},
+    achievements: [] as string[],
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, starKills: 9, goldenKills: 9 },
+  };
+  const r = tracker.update(w, prog);
+  check(r.unlocked.some((a) => a.id === 'prisma') && r.unlocked.some((a) => a.id === 'fiebre_oro'), `${w.code}: logros "Arcoíris imparable" y "Fiebre del oro"`);
+  destroyRealmSession(s);
+}
+
 // Guardado y carga de partida
 {
   const s = createRealmSession(0, jsEngine);
@@ -347,7 +394,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
     lastRealmIndex: 0,
     realms: {},
     achievements: [] as string[],
-    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0 },
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, starKills: 0, goldenKills: 0 },
   };
   const ch = s.world.chests[0];
   Engine.pe_debug(s.handle, 5, (Math.floor(ch.x / REALM_TILE) << 16) | Math.floor(ch.y / REALM_TILE));
@@ -376,4 +423,4 @@ if (failures > 0) {
   console.error(`\n✗ Fallaron ${failures} comprobaciones.`);
   process.exit(1);
 }
-console.log('\n✔ REINOS ABIERTOS 3.5: TODAS LAS PRUEBAS PASARON 🦀🌍');
+console.log('\n✔ REINOS ABIERTOS 3.6: TODAS LAS PRUEBAS PASARON 🦀🌍');

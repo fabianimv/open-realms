@@ -33,6 +33,7 @@ export type BgmTrackId =
   | 'clock'
   | 'symphony'
   | 'aurora'
+  | 'power'
   | 'boss';
 
 export const ALL_BGM: BgmTrackId[] = [
@@ -48,6 +49,7 @@ export const ALL_BGM: BgmTrackId[] = [
   'clock',
   'symphony',
   'aurora',
+  'power',
   'boss',
 ];
 
@@ -121,6 +123,7 @@ export const ALL_SFX = [
   'piano_7',
   'portal',
   'power_down',
+  'power_star',
   'powerup',
   'powerup_collect',
   'quest',
@@ -320,7 +323,8 @@ export type PickupKind =
   | 'up_long_hook'
   | 'up_double_gust'
   | 'block_crate'
-  | 'quest_item';
+  | 'quest_item'
+  | 'super_star';
 
 export type NpcKind = 'elder' | 'kid' | 'merchant' | 'sailor' | 'robot' | 'sage';
 
@@ -366,6 +370,8 @@ export interface PlayerView {
   hp: number;
   maxHp: number;
   invuln: number;
+  /** Fotogramas restantes de Estrella Prisma (invencible) */
+  starTimer: number;
   climbing: boolean;
   swimming: boolean;
   gliding: boolean;
@@ -439,6 +445,8 @@ export interface EnemyView {
   hurt: number;
   state: number;
   tick: number;
+  /** Enemigo dorado (3.6): aguanta un golpe más y suelta +10 orbes */
+  golden: boolean;
 }
 
 export interface PickupView {
@@ -686,6 +694,9 @@ export interface RealmView {
   frozenMade: number;
   flamesUsed: number;
   cold: number;
+  /** 3.6: enemigos arrollados con la Estrella Prisma y dorados derrotados */
+  starKills: number;
+  goldenKills: number;
   /** Fotogramas restantes del cartel de entrada (sólo cliente) */
   introTimer: number;
   player: PlayerView;
@@ -809,6 +820,8 @@ export interface PlayerStats {
   echoOpens: number;
   pianoNotes: number;
   frozen: number;
+  starKills: number;
+  goldenKills: number;
 }
 
 export interface SaveProgress {

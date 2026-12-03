@@ -124,6 +124,8 @@ interface StepDelta {
   frozenMade?: number;
   flamesUsed?: number;
   cold?: number;
+  starKills?: number;
+  goldenKills?: number;
   lastCatch?: string;
   fishing?: [number, number, number] | null;
   rod?: string;
@@ -132,7 +134,7 @@ interface StepDelta {
   player: Omit<PlayerView, 'w' | 'h'>;
   upgrades: UpgradesView;
   guardian: GuardianView | null;
-  enemies: Array<[number, EnemyKind, number, number, number, number, number, number, number, number]>;
+  enemies: Array<[number, EnemyKind, number, number, number, number, number, number, number, number, number]>;
   pk: Array<[number, number]>;
   frag: string;
   beac: string;
@@ -262,6 +264,8 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
     frozenMade: 0,
     flamesUsed: 0,
     cold: 0,
+    starKills: 0,
+    goldenKills: 0,
     introTimer: 240,
     player: {
       x: 0,
@@ -275,6 +279,7 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
       hp: 6,
       maxHp: 6,
       invuln: 0,
+      starTimer: 0,
       climbing: false,
       swimming: false,
       gliding: false,
@@ -378,6 +383,8 @@ export function applyDelta(w: RealmView, d: StepDelta): void {
   w.frozenMade = d.frozenMade ?? 0;
   w.flamesUsed = d.flamesUsed ?? 0;
   w.cold = d.cold ?? 0;
+  w.starKills = d.starKills ?? 0;
+  w.goldenKills = d.goldenKills ?? 0;
   w.lastCatch = d.lastCatch ?? '';
   w.fishing = d.fishing ?? null;
   if (d.rod) applyFlags(d.rod, w.rods.length, (i, v) => (w.rods[i].charged = v));
@@ -396,7 +403,8 @@ export function applyDelta(w: RealmView, d: StepDelta): void {
   const en = w.enemies;
   en.length = d.enemies.length;
   for (let i = 0; i < d.enemies.length; i++) {
-    const [idx, kind, x, y, ew, eh, dir, hurt, state, tick] = d.enemies[i];
+    const [idx, kind, x, y, ew, eh, dir, hurt, state, tick, gold] = d.enemies[i];
+    const golden = gold === 1;
     const e = en[i];
     if (e) {
       e.idx = idx;
@@ -409,8 +417,9 @@ export function applyDelta(w: RealmView, d: StepDelta): void {
       e.hurt = hurt;
       e.state = state;
       e.tick = tick;
+      e.golden = golden;
     } else {
-      en[i] = { idx, kind, x, y, w: ew, h: eh, dir, hurt, state, tick };
+      en[i] = { idx, kind, x, y, w: ew, h: eh, dir, hurt, state, tick, golden };
     }
   }
 

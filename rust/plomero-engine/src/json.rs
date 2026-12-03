@@ -531,6 +531,8 @@ impl RealmWorld {
         j.kint("metroUsed", self.metro_used as i64);
         j.kint("frozenMade", self.frozen_made as i64);
         j.kint("flamesUsed", self.flames_used as i64);
+        j.kint("starKills", self.star_kills as i64);
+        j.kint("goldenKills", self.golden_kills as i64);
         j.kint("cold", self.cold as i64);
         j.kint("freezesUsed", self.freezes_used as i64);
         j.kint("echoesUsed", self.echoes_used as i64);
@@ -565,6 +567,7 @@ impl RealmWorld {
         j.kint("hp", p.hp as i64);
         j.kint("maxHp", p.max_hp as i64);
         j.kint("invuln", p.invuln as i64);
+        j.kint("starTimer", p.star_timer as i64);
         j.kb("climbing", p.climbing);
         j.kb("swimming", p.swimming);
         j.kb("gliding", p.gliding);
@@ -672,6 +675,8 @@ impl RealmWorld {
             j.int(e.state as i64);
             j.ch(',');
             j.int(e.tick as i64);
+            j.ch(',');
+            j.int(e.golden as i64);
             j.raw("],");
         }
         j.close(']');

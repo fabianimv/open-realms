@@ -60,6 +60,9 @@ impl RealmWorld {
                 if mult > 1 { fxc::ORANGE } else { fxc::YELLOW },
             );
             self.fx(fxk::BURST, ex, ey, fxc::CREAM, 12);
+            if self.enemies[idx].golden {
+                self.golden_reward(events, ex, ey);
+            }
             if self.realm == RealmId::Roots && kind != EnemyKind::Shade && self.frame % 3 == 0 {
                 self.player.seeds = (self.player.seeds + 1).min(self.player.max_seeds);
             }
@@ -758,6 +761,10 @@ impl RealmWorld {
                 && p.y + p.h > e.y + 2.0
                 && p.y < e.y + e.h
             {
+                if p.star_timer > 0 {
+                    self.star_hit(events, idx);
+                    continue;
+                }
                 let spiky = (e.kind == EnemyKind::Puffer && e.state == 1)
                     || (e.kind == EnemyKind::Eel && e.state == 2)
                     || e.kind == EnemyKind::Pendulum;

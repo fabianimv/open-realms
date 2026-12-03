@@ -917,6 +917,23 @@ export function synthesizeSfxWav(id: SfxId): Uint8Array {
         ],
         0.3
       );
+    case 'power_star':
+      // Estrella Prisma: escalera de arcoíris que sube veloz y un brillo final
+      return renderToneEvents(
+        [
+          ...[69, 72, 76, 81, 84, 88, 93].map((m, i) => ({
+            wave: (i % 2 ? 'pulse12' : 'pulse25') as WaveKind,
+            startSec: i * 0.04,
+            durSec: 0.07,
+            freqStart: midiFreq(m),
+            gain: 0.14,
+          })),
+          { wave: 'pulse50', startSec: 0.28, durSec: 0.35, freqStart: midiFreq(93), freqEnd: midiFreq(96), gain: 0.09, decay: true },
+          { wave: 'triangle', startSec: 0, durSec: 0.45, freqStart: midiFreq(45), freqEnd: midiFreq(57), gain: 0.2, decay: true },
+          { wave: 'noise', startSec: 0.28, durSec: 0.12, freqStart: 9000, gain: 0.04, decay: true },
+        ],
+        0.65
+      );
     case 'brazier':
       // Brasero encendido: fogata que prende y una nota cálida
       return renderToneEvents(

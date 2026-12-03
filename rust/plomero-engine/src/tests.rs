@@ -693,6 +693,8 @@ fn save_and_load_round_trip() {
         }
         w.upgrades.double_jump = true;
         w.orbs = 77;
+        w.star_kills = 4;
+        w.golden_kills = 3;
         w.player.blocks = 9;
         w.shrines[2].active = true;
         let (c, r) = (40, 5);
@@ -712,6 +714,7 @@ fn save_and_load_round_trip() {
         assert_eq!(w2.fragments_collected(), w.fragments_collected());
         assert!(w2.upgrades.double_jump);
         assert_eq!(w2.orbs, 77);
+        assert_eq!((w2.star_kills, w2.golden_kills), (4, 3));
         assert_eq!(w2.player.blocks, 9);
         assert!(w2.shrines[2].active);
         assert_eq!(w2.tiles[r * w2.cols + c], tile::BUILT);
@@ -1726,4 +1729,118 @@ fn ice_enemies_slide_throw_and_fall() {
         slid |= w.enemies[pi].state == 1;
     }
     assert!(slid, "el pingüino se desliza de panza");
+}
+
+// ---------------------------------------------------------------------------
+// 3.6: Estrella Prisma y enemigos dorados en todos los reinos
+// ---------------------------------------------------------------------------
+
+#[test]
+fn every_realm_has_prisma_stars_and_golden_enemies() {
+    for lvl in 0..7 {
+        let w = build_realm_world(lvl);
+        let stars: Vec<_> = w
+            .pickups
+            .iter()
+            .filter(|p| p.kind == PickupKind::SuperStar)
+            .collect();
+        assert_eq!(stars.len(), 2, "reino {} con dos estrellas", lvl);
+        for s in stars {
+            let (c, r) = ((s.x / TS) as i32, (s.y / TS) as i32);
+            assert!(!w.solid_at(c, r), "estrella libre en reino {} ({},{})", lvl, c, r);
+            assert!(s.respawn > 0, "la estrella reaparece");
+        }
+        let golden = w.enemies.iter().filter(|e| e.golden).count();
+        assert!(golden >= 2, "reino {} con {} dorados", lvl, golden);
+        assert!(w
+            .enemies
+            .iter()
+            .all(|e| !e.golden || e.kind.can_be_golden()));
+        assert!(w
+            .enemies
+            .iter()
+            .filter(|e| e.golden)
+            .all(|e| e.hp == e.kind.stats().2 + 1));
+    }
+}
+
+#[test]
+fn prisma_star_makes_you_invincible_and_flattens_enemies() {
+    let mut w = build_realm_world(0);
+    run(&mut w, 0, 10);
+    let si = w
+        .pickups
+        .iter()
+        .position(|p| p.kind == PickupKind::SuperStar)
+        .unwrap();
+    let (sx, sy) = (w.pickups[si].x, w.pickups[si].y);
+    w.player.x = sx - w.player.w * 0.5;
+    w.player.y = sy - w.player.h * 0.5;
+    w.player.vy = 0.0;
+    let evs = run(&mut w, 0, 1);
+    assert!(has_sfx(&evs, "power_star"), "suena la estrella");
+    assert!(w.pickups[si].taken);
+    assert!(w.player.star_timer > 500, "estrella activa");
+    run(&mut w, 0, 2);
+    assert_eq!(w.music, "power", "música de la estrella");
+
+    // Invencible: el daño no hace efecto
+    let hp = w.player.hp;
+    w.player.invuln = 0;
+    let mut evs = Vec::new();
+    let px = w.pcx();
+    w.hurt_player(&mut evs, px + 10.0);
+    assert_eq!(w.player.hp, hp, "no recibe daño");
+
+    // Arrolla a un enemigo al tocarlo (aunque no lo pise)
+    let ei = w
+        .enemies
+        .iter()
+        .position(|e| e.kind != EnemyKind::Shade && e.kind.can_be_golden())
+        .unwrap();
+    let orbs = w.orbs;
+    for _ in 0..3 {
+        let e = &w.enemies[ei];
+        let (ex, ey, eh) = (e.x + e.w * 0.5, e.y, e.h);
+        place_on(&mut w, ex, ey + eh);
+        run(&mut w, 0, 1);
+        if !w.enemies[ei].alive {
+            break;
+        }
+    }
+    assert!(!w.enemies[ei].alive, "el enemigo cae arrollado");
+    assert_eq!(w.star_kills, 1);
+    assert!(w.orbs > orbs);
+    assert_eq!(w.player.hp, hp);
+
+    // Se apaga a los 10 segundos y vuelve la música del reino
+    run(&mut w, 0, 620);
+    assert_eq!(w.player.star_timer, 0);
+    run(&mut w, 0, 3);
+    assert_ne!(w.music, "power");
+    // La estrella reaparece al minuto
+    run(&mut w, 0, 3000);
+    assert!(!w.pickups[si].taken, "la estrella vuelve a aparecer");
+}
+
+#[test]
+fn golden_enemies_are_tougher_and_drop_ten_orbs() {
+    for lvl in 0..7 {
+        let mut w = build_realm_world(lvl);
+        run(&mut w, 0, 5);
+        let gi = w.enemies.iter().position(|e| e.golden).unwrap();
+        let hp = w.enemies[gi].hp;
+        let orbs = w.orbs;
+        let mut evs = Vec::new();
+        w.damage_enemy(&mut evs, gi, hp - 1, 1.0);
+        assert!(w.enemies[gi].alive, "aguanta un golpe más");
+        w.enemies[gi].hurt_timer = 0;
+        w.damage_enemy(&mut evs, gi, 1, 1.0);
+        assert!(!w.enemies[gi].alive);
+        assert_eq!(w.orbs, orbs + 1 + 10, "suelta +10 orbes en el reino {}", lvl);
+        assert_eq!(w.golden_kills, 1);
+        assert!(has_sfx(&evs, "treasure"));
+        // Al reaparecer sigue siendo dorado
+        assert!(w.enemies[gi].golden);
+    }
 }

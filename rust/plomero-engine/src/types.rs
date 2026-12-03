@@ -311,6 +311,11 @@ pub enum EnemyKind {
 }
 
 impl EnemyKind {
+    /// Puede aparecer en versión dorada (no los péndulos ni los carámbanos)
+    pub fn can_be_golden(&self) -> bool {
+        !matches!(self, EnemyKind::Pendulum | EnemyKind::Icicle | EnemyKind::Turret)
+    }
+
     pub fn as_str(&self) -> &'static str {
         match self {
             EnemyKind::Mole => "mole",
@@ -411,6 +416,8 @@ pub struct Enemy {
     pub on_ground: bool,
     pub night_only: bool,
     pub respawn_timer: i32,
+    /// Enemigo dorado: más resistente y suelta +10 orbes
+    pub golden: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -483,6 +490,8 @@ pub enum PickupKind {
     UpDoubleGust,
     BlockCrate,
     QuestItem,
+    /// Estrella Prisma: invencibilidad temporal que arrolla enemigos
+    SuperStar,
 }
 
 impl PickupKind {
@@ -504,6 +513,7 @@ impl PickupKind {
             PickupKind::UpDoubleGust => "up_double_gust",
             PickupKind::BlockCrate => "block_crate",
             PickupKind::QuestItem => "quest_item",
+            PickupKind::SuperStar => "super_star",
         }
     }
 
@@ -939,6 +949,8 @@ pub struct Player {
     pub hook_y: f32,
     pub rope: f32,
     pub gusts: i32,
+    /// Fotogramas restantes de Estrella Prisma (invencible)
+    pub star_timer: i32,
 }
 
 /// Pararrayos: se carga cuando un rayo cae cerca. Los de arena aturden al Titán.
@@ -1151,6 +1163,10 @@ pub struct RealmWorld {
     /// R-7: casillas de agua congeladas, llamaradas y frío en el agua helada
     pub frozen_made: i32,
     pub flames_used: i32,
+    /// Enemigos arrollados con la Estrella Prisma
+    pub star_kills: i32,
+    /// Enemigos dorados derrotados
+    pub golden_kills: i32,
     pub cold: i32,
     pub rng: u32,
     pub combo: i32,

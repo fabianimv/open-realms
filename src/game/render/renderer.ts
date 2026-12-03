@@ -36,6 +36,9 @@ let stroke: SkPaint;
 let textPaint: SkPaint;
 let shaderPaint: SkPaint;
 const colorCache = new Map<string, SkColor>();
+/** Colores de la Estrella Prisma (aura, brillo y barra del HUD) */
+const PRISM = ['#ff4d6d', '#ff9f1c', '#ffe14d', '#5ee06b', '#4dc3ff', '#b06bff'];
+
 function col(hex: string): SkColor {
   let c = colorCache.get(hex);
   if (!c) {
@@ -941,6 +944,9 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       case 'relic':
         batch.center('o_relic', pk.x, pk.y + bob);
         break;
+      case 'super_star':
+        batch.center(Math.floor((t + pk.bob) / 8) % 2 ? 'o_super_star1' : 'o_super_star0', pk.x, pk.y + bob);
+        break;
       case 'quest_item':
         batch.center(
           w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : w.realm === 'clock' ? 'o_quest_key' : w.realm === 'music' ? 'o_quest_baton' : w.realm === 'ice' ? 'o_quest_scarf' : 'o_quest_gear',
@@ -961,6 +967,18 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
   // Brillos de objetos especiales
   for (const pk of w.pickups) {
     if (pk.taken || !inView(pk.x, pk.y, 40)) continue;
+    if (pk.kind === 'super_star') {
+      const by = pk.y + Math.sin((t + pk.bob) * 0.1) * 3;
+      fill.setColor(col(PRISM[Math.floor(t / 6) % PRISM.length]));
+      fill.setAlphaf(0.24 + Math.sin(t * 0.2) * 0.08);
+      c.drawCircle(pk.x, by, 20, fill);
+      fill.setAlphaf(1);
+      for (let i = 0; i < 4; i++) {
+        const ang = t * 0.06 + (i * Math.PI) / 2;
+        circle(c, pk.x + Math.cos(ang) * 17, by + Math.sin(ang) * 17, 1.6, PRISM[(i + Math.floor(t / 6)) % PRISM.length]);
+      }
+      continue;
+    }
     if (pk.kind === 'relic' || pk.kind.startsWith('up_') || pk.kind === 'heart_container' || pk.kind === 'quest_item') {
       fill.setColor(col(pk.kind === 'relic' || pk.kind === 'quest_item' ? '#ffd84d' : '#ffffff'));
       fill.setAlphaf(0.18 + Math.sin(t * 0.12 + pk.id) * 0.08);
@@ -1026,6 +1044,16 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
     }
     circle(c, pvx, pvy, 7, '#5b3a1a');
     circle(c, pvx, pvy, 4, '#ffd84d');
+  }
+  // Halo de los enemigos dorados (detrás del sprite)
+  for (const e of w.enemies) {
+    if (!e.golden || (e.kind === 'ink_shark' && e.state === 0)) continue;
+    const r = Math.max(e.w, e.h) * 0.75;
+    fill.setColor(col('#ffd84d'));
+    fill.setAlphaf(0.34 + Math.sin(t * 0.15 + e.idx) * 0.1);
+    c.drawCircle(e.x + e.w / 2, e.y + e.h / 2, r, fill);
+    fill.setAlphaf(1);
+    ring(c, e.x + e.w / 2, e.y + e.h / 2, r, '#fbbf24', 1.5);
   }
   for (const e of w.enemies) {
     if (e.hurt > 0 && Math.floor(t / 2) % 2 === 0) continue;
@@ -1094,6 +1122,19 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       batch.foot(name, cx, e.y + e.h + 2);
     } else {
       batch.center(name, cx, e.y + e.h / 2);
+    }
+  }
+  batch.flush(c);
+  // Coronita y destellos de los enemigos dorados
+  for (const e of w.enemies) {
+    if (!e.golden || (e.kind === 'ink_shark' && e.state === 0)) continue;
+    if (e.hurt > 0 && Math.floor(t / 2) % 2 === 0) continue;
+    const ex = e.x + e.w / 2;
+    batch.foot('o_crown', ex, e.y - 1 + (Math.floor((t + e.idx * 5) / 12) % 2));
+    if ((t + e.idx * 7) % 24 < 8) {
+      const k = ((t + e.idx * 13) % 24) / 8;
+      const sx = e.x + ((e.idx * 37 + Math.floor(t / 24) * 11) % Math.max(1, Math.round(e.w)));
+      circle(c, sx, e.y + e.h * 0.3 - k * 6, 1.6 * (1 - k * 0.5), '#fff7c2');
     }
   }
   batch.flush(c);
@@ -1342,9 +1383,26 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
   // 9. Jugador
   {
     const p = w.player;
-    const blink = p.invuln > 0 && p.deathTimer === 0 && Math.floor(t / 3) % 2 === 0;
+    const blink = p.starTimer <= 0 && p.invuln > 0 && p.deathTimer === 0 && Math.floor(t / 3) % 2 === 0;
     const pcx = p.x + p.w / 2;
     const foot = p.y + p.h;
+    if (p.starTimer > 0) {
+      // Estrella Prisma: aura de arcoíris (parpadea cuando está por acabarse)
+      const ending = p.starTimer < 120 && Math.floor(t / 4) % 2 === 0;
+      if (!ending) {
+        const pcy = p.y + p.h / 2;
+        for (let i = 0; i < 3; i++) {
+          fill.setColor(col(PRISM[(Math.floor(t / 3) + i * 2) % PRISM.length]));
+          fill.setAlphaf(0.2 - i * 0.05);
+          c.drawCircle(pcx, pcy, 20 + i * 7, fill);
+        }
+        fill.setAlphaf(1);
+        for (let i = 0; i < 6; i++) {
+          const ang = t * 0.15 + (i * Math.PI) / 3;
+          circle(c, pcx + Math.cos(ang) * 22, pcy + Math.sin(ang) * 24, 2, PRISM[i]);
+        }
+      }
+    }
     if (w.realm === 'magnet') {
       fill.setColor(col(p.polarity === 1 ? '#ef4444' : '#3b82f6'));
       fill.setAlphaf(0.2);
@@ -2023,6 +2081,20 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
   text(c, font, `${fragmentsCollected(w)}/${w.fragmentsNeeded}`, 121, 42, '#fde68a', s);
   icon(c, a, 'h_relic', 160, 30);
   text(c, font, `${w.relics}/${w.relicsTotal}`, 176, 42, '#fcd34d', s);
+
+  // Estrella Prisma: barra arcoíris con el tiempo que queda
+  if (p.starTimer > 0) {
+    const bw = panelW - 12;
+    rrect(c, 48, 52, panelW, 14, 6, 'rgba(10, 14, 30, 0.78)');
+    const fillW = bw * Math.min(1, p.starTimer / 600);
+    const seg = bw / PRISM.length;
+    for (let i = 0; i < PRISM.length; i++) {
+      const x0 = 54 + i * seg;
+      const wv = Math.min(seg, fillW - i * seg);
+      if (wv <= 0) break;
+      rect(c, x0, 56, wv, 6, PRISM[(i + Math.floor(w.frame / 6)) % PRISM.length]);
+    }
+  }
 
   // Herramienta del reino
   const tx = 48 + panelW + 6;
