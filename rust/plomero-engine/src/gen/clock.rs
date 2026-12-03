@@ -133,6 +133,8 @@ pub fn build() -> RealmWorld {
     g.shrine(258, GROUND, "JARDÍN DE ARENA", tile::SAND);
     g.shrine(67, GROUND, "TALLER DE ENGRANAJES", tile::BRASS);
     g.portal_at_shrine(1);
+    // Desafío de Combate (3.7): tres oleadas de enemigos del reino
+    g.brawl("RING DE ENGRANAJES", 216, 80, &[EnemyKind::Windup, EnemyKind::Bat, EnemyKind::Windup]);
     g.guardian(
         GuardianKind::ClockMaster,
         "GRAN RELOJERO",

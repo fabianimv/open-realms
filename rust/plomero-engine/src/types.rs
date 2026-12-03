@@ -139,6 +139,30 @@ pub fn is_solid(t: u8) -> bool {
     )
 }
 
+/// Suelo firme y quieto (sin derrumbes, cintas, rebotes ni bloques que cambian):
+/// sirve para la arena de los Desafíos de Combate.
+pub fn is_stable_ground(t: u8) -> bool {
+    matches!(
+        t,
+        tile::DIRT
+            | tile::STONE
+            | tile::BEDROCK
+            | tile::GRASS
+            | tile::ORE
+            | tile::CRYSTAL
+            | tile::ROCK
+            | tile::METAL
+            | tile::CORAL
+            | tile::ROOT
+            | tile::SAND
+            | tile::BRICK
+            | tile::MARBLE
+            | tile::BRASS
+            | tile::ICE
+            | tile::SNOW
+    )
+}
+
 /// Suelos donde se patina (R-7)
 pub fn is_slippery(t: u8) -> bool {
     t == tile::ICE || t == tile::FROZEN
@@ -311,6 +335,21 @@ pub enum EnemyKind {
 }
 
 impl EnemyKind {
+    /// Vuela (aparece en el aire en las oleadas del Desafío de Combate)
+    pub fn is_flyer(&self) -> bool {
+        matches!(
+            self,
+            EnemyKind::Bat
+                | EnemyKind::Gull
+                | EnemyKind::Drone
+                | EnemyKind::Hawk
+                | EnemyKind::Gargoyle
+                | EnemyKind::Cymbal
+                | EnemyKind::Jelly
+                | EnemyKind::StormCloud
+        )
+    }
+
     /// Puede aparecer en versión dorada (no los péndulos ni los carámbanos)
     pub fn can_be_golden(&self) -> bool {
         !matches!(self, EnemyKind::Pendulum | EnemyKind::Icicle | EnemyKind::Turret)
@@ -418,6 +457,8 @@ pub struct Enemy {
     pub respawn_timer: i32,
     /// Enemigo dorado: más resistente y suelta +10 orbes
     pub golden: bool,
+    /// Pertenece a un Desafío de Combate: sólo aparece durante las oleadas
+    pub arena: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -728,6 +769,27 @@ pub struct Trial {
     pub mask: u32,
     pub state: TrialState,
     pub cooldown: i32,
+}
+
+/// Desafío de Combate (3.7): tótem que lanza 3 oleadas de enemigos del reino.
+#[derive(Clone, Debug)]
+pub struct Brawl {
+    pub id: u32,
+    pub name: &'static str,
+    pub x: f32,
+    pub y: f32,
+    pub c: i32,
+    pub foot_row: i32,
+    pub kinds: Vec<EnemyKind>,
+    /// Índices (en `enemies`) de los enemigos reservados para las oleadas
+    pub enemies: Vec<usize>,
+    pub running: bool,
+    pub wave: u8,
+    pub timer: i32,
+    /// Respiro entre oleadas (fotogramas)
+    pub pause: i32,
+    pub cooldown: i32,
+    pub wins: i32,
 }
 
 #[derive(Clone, Debug)]
@@ -1109,6 +1171,10 @@ pub struct RealmWorld {
     pub music_candidate: &'static str,
     pub music_hold: i32,
     pub active_trial: Option<usize>,
+    pub brawls: Vec<Brawl>,
+    pub active_brawl: Option<usize>,
+    /// Desafíos de Combate superados (cuenta repeticiones)
+    pub brawl_wins: i32,
     pub secrets_found: i32,
     pub chests_opened: i32,
     pub talk_npc: i32,

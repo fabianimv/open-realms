@@ -123,7 +123,11 @@ impl RealmWorld {
         for idx in 0..self.enemies.len() {
             if !self.enemies[idx].alive {
                 // Reaparición lejos de la cámara para que el mundo siga vivo
+                // (los de los Desafíos de Combate sólo aparecen en sus oleadas)
                 let e = &mut self.enemies[idx];
+                if e.arena {
+                    continue;
+                }
                 if e.respawn_timer > 0 {
                     e.respawn_timer -= 1;
                 } else if (e.home_x - px).abs() > 760.0 || (e.home_y - py).abs() > 520.0 {

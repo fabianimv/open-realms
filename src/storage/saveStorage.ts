@@ -37,12 +37,12 @@ export async function listRealmSaves(): Promise<boolean[]> {
 }
 
 function emptyRecord(): RealmRecord {
-  return { cleared: false, bestScore: 0, bestTimeFrames: null, bestExploredPct: 0, bestRelics: 0, bestSecrets: 0 };
+  return { cleared: false, bestScore: 0, bestTimeFrames: null, bestExploredPct: 0, bestRelics: 0, bestSecrets: 0, medal: 0 };
 }
 
 export const DEFAULT_PROGRESS: SaveProgress = {
   achievements: [],
-  stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, starKills: 0, goldenKills: 0 },
+  stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, starKills: 0, goldenKills: 0, brawls: 0 },
   highScore: 0,
   totalOrbs: 0,
   lastRealmIndex: 0,
@@ -69,6 +69,7 @@ export function sanitizeProgress(parsed: Partial<SaveProgress> = {}): SaveProgre
         bestExploredPct: typeof r.bestExploredPct === 'number' ? r.bestExploredPct : 0,
         bestRelics: typeof r.bestRelics === 'number' ? r.bestRelics : 0,
         bestSecrets: typeof r.bestSecrets === 'number' ? r.bestSecrets : 0,
+        medal: typeof r.medal === 'number' ? Math.max(0, Math.min(3, Math.floor(r.medal))) : 0,
       };
     }
   }
@@ -113,6 +114,7 @@ export function recordRealmClear(
         bestExploredPct: Math.max(prev.bestExploredPct, exploredPct),
         bestRelics: Math.max(prev.bestRelics, relics),
         bestSecrets: Math.max(prev.bestSecrets ?? 0, secrets),
+        medal: prev.medal ?? 0,
       },
     },
   };

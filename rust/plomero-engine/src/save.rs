@@ -141,6 +141,8 @@ impl RealmWorld {
         );
         kv("ice", format!("{},{}", self.frozen_made, self.flames_used));
         kv("pow", format!("{},{}", self.star_kills, self.golden_kills));
+        kv("brw", flags(self.brawls.iter().map(|b| b.wins > 0)));
+        kv("brn", format!("{}", self.brawl_wins));
         kv("bell", flags(self.bells.iter().map(|b| b.rung)));
         kv("shr", flags(self.shrines.iter().map(|s| s.active)));
         kv("chs", flags(self.chests.iter().map(|c| c.opened)));
@@ -289,6 +291,16 @@ impl RealmWorld {
                 self.star_kills = f[0].max(0);
                 self.golden_kills = f[1].max(0);
             }
+        }
+        if let Some(v) = map.get("brw") {
+            for (i, b) in self.brawls.iter_mut().enumerate() {
+                if bit(v, i) {
+                    b.wins = b.wins.max(1);
+                }
+            }
+        }
+        if let Some(v) = map.get("brn") {
+            self.brawl_wins = v.parse::<i32>().unwrap_or(0).max(0);
         }
         if let Some(v) = map.get("bell") {
             for (i, b) in self.bells.iter_mut().enumerate() {

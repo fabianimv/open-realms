@@ -548,6 +548,15 @@ export interface TrialView {
   done: boolean;
 }
 
+/** Desafío de Combate (3.7): tótem que lanza 3 oleadas de enemigos */
+export interface BrawlView {
+  name: string;
+  x: number;
+  y: number;
+  /** Ya lo superaste alguna vez en este reino */
+  won: boolean;
+}
+
 export interface SecretView {
   x: number;
   y: number;
@@ -630,6 +639,9 @@ export interface RealmView {
   chests: ChestView[];
   npcs: NpcView[];
   trials: TrialView[];
+  brawls: BrawlView[];
+  /** Desafíos de Combate superados en este reino (cuenta repeticiones) */
+  brawlWins: number;
   secrets: SecretView[];
   decor: DecorView[];
   portal: { x: number; y: number; open: boolean };
@@ -705,6 +717,7 @@ export interface RealmView {
   enemies: EnemyView[];
   projectiles: ProjectileView[];
   activeTrial: { idx: number; timer: number; mask: number } | null;
+  activeBrawl: { idx: number; wave: number; timer: number; left: number; pause: number } | null;
   particles: Particle[];
   floatTexts: FloatText[];
   engineBackend: 'native' | 'js';
@@ -803,6 +816,8 @@ export interface RealmRecord {
   bestExploredPct: number;
   bestRelics: number;
   bestSecrets: number;
+  /** Mejor medalla del reino: 0 ninguna, 1 bronce, 2 plata, 3 oro */
+  medal: number;
 }
 
 export interface PlayerStats {
@@ -822,6 +837,7 @@ export interface PlayerStats {
   frozen: number;
   starKills: number;
   goldenKills: number;
+  brawls: number;
 }
 
 export interface SaveProgress {

@@ -364,6 +364,8 @@ pub fn build() -> RealmWorld {
     g.shrine(340, 27, "ACANTILADO ESTE", tile::GRASS);
     g.shrine(292, surf[292], "BOSQUE ESTE", tile::GRASS);
     g.portal_at_shrine(1);
+    // Desafío de Combate (3.7): tres oleadas de enemigos del reino
+    g.brawl("ARENA DEL ACANTILADO", 330, 27, &[EnemyKind::Mole, EnemyKind::Beetle, EnemyKind::Bat]);
     g.guardian(
         GuardianKind::KingMole,
         "TOPO REY TALADRO",
@@ -649,7 +651,7 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // Ronda 5: Plantas Mordisco y lugares de pesca (estanque y lago)
     // ------------------------------------------------------------------
-    for (c, dir) in [(105, 1.0), (186, -1.0), (256, 1.0), (330, -1.0)] {
+    for (c, dir) in [(105, 1.0), (186, -1.0), (256, 1.0), (325, 1.0)] {
         g.enemy(EnemyKind::Chomper, c, surf[c as usize], dir);
     }
     g.fishing_spot(266, 41, 1);

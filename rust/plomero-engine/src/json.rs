@@ -374,6 +374,19 @@ impl RealmWorld {
         j.close(']');
         j.ch(',');
 
+        j.key("brawls");
+        j.ch('[');
+        for b in &self.brawls {
+            j.ch('{');
+            j.ks("name", b.name);
+            j.kf("x", b.x);
+            j.kf("y", b.y);
+            j.close('}');
+            j.ch(',');
+        }
+        j.close(']');
+        j.ch(',');
+
         j.key("trials");
         j.ch('[');
         for t in &self.trials {
@@ -731,6 +744,8 @@ impl RealmWorld {
             "trd",
             self.trials.iter().map(|t| t.state == TrialState::Done),
         );
+        j.flags("brw", self.brawls.iter().map(|b| b.wins > 0));
+        j.kint("brawlWins", self.brawl_wins as i64);
 
         j.key("npcLines");
         j.ch('[');
@@ -754,6 +769,24 @@ impl RealmWorld {
         }
         j.close(']');
         j.ch(',');
+
+        j.key("brawl");
+        if let Some(bi) = self.active_brawl {
+            let b = &self.brawls[bi];
+            j.ch('[');
+            j.int(bi as i64);
+            j.ch(',');
+            j.int(b.wave as i64);
+            j.ch(',');
+            j.int(b.timer as i64);
+            j.ch(',');
+            j.int(self.brawl_left(bi) as i64);
+            j.ch(',');
+            j.int(b.pause as i64);
+            j.raw("],");
+        } else {
+            j.raw("null,");
+        }
 
         j.key("trial");
         if let Some(ti) = self.active_trial {

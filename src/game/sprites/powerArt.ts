@@ -3,6 +3,7 @@
 //  - Estrella Prisma: cristal de cuatro puntas con facetas de arcoíris y un
 //    núcleo blanco (dos fotogramas: las facetas giran de color).
 //  - Coronita dorada que llevan los enemigos dorados.
+//  - Tótem del Desafío de Combate (3.7).
 // ============================================================================
 
 import { hex, PixelCanvas, type RGBA } from './pixels';
@@ -52,10 +53,53 @@ function crown(): PixelCanvas {
   return pc;
 }
 
+/** Tótem del Desafío de Combate: obelisco con espadas cruzadas y estandarte. */
+function brawlTotem(won: boolean): PixelCanvas {
+  const pc = new PixelCanvas(20, 34);
+  const stone = hex('#7c8594');
+  const stoneL = hex('#a3acb9');
+  const stoneD = hex('#4b5260');
+  // Base escalonada y obelisco
+  pc.rect(1, 30, 18, 4, stoneD);
+  pc.rect(3, 27, 14, 3, stone);
+  pc.rect(5, 6, 10, 21, stone);
+  pc.rect(5, 6, 2, 21, stoneL);
+  pc.rect(13, 6, 2, 21, stoneD);
+  pc.rect(6, 3, 8, 3, stone);
+  pc.rect(8, 1, 4, 2, stoneL);
+  // Estandarte (rojo; dorado cuando ya lo superaste)
+  const flag = won ? hex('#fbbf24') : hex('#dc2626');
+  const flagD = won ? hex('#b45309') : hex('#7f1d1d');
+  pc.rect(6, 8, 8, 11, flag);
+  pc.rect(6, 18, 8, 1, flagD);
+  pc.set(6, 19, flag);
+  pc.set(9, 19, flag);
+  pc.set(10, 19, flag);
+  pc.set(13, 19, flag);
+  // Espadas cruzadas sobre el estandarte
+  const blade = hex('#f1f5f9');
+  const hilt = hex('#92400e');
+  pc.line(7, 9, 12, 15, blade);
+  pc.line(12, 9, 7, 15, blade);
+  pc.rect(6, 15, 2, 2, hilt);
+  pc.rect(12, 15, 2, 2, hilt);
+  // Llama de antorcha a los lados de la base
+  pc.rect(2, 24, 2, 3, hex('#5b3a1a'));
+  pc.rect(16, 24, 2, 3, hex('#5b3a1a'));
+  pc.rect(2, 21, 2, 3, hex('#fb923c'));
+  pc.rect(16, 21, 2, 3, hex('#fb923c'));
+  pc.set(2, 21, hex('#fde68a'));
+  pc.set(17, 21, hex('#fde68a'));
+  pc.outline(hex('#1f2430'));
+  return pc;
+}
+
 export function buildPowerArt(): ClockSprite[] {
   return [
     { name: 'o_super_star0', pc: prismStar(0), mirror: false },
     { name: 'o_super_star1', pc: prismStar(1), mirror: false },
     { name: 'o_crown', pc: crown(), mirror: false },
+    { name: 'o_brawl', pc: brawlTotem(false), mirror: false },
+    { name: 'o_brawl_won', pc: brawlTotem(true), mirror: false },
   ];
 }

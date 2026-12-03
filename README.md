@@ -1,4 +1,4 @@
-# Super Plomero Bros — Reinos Abiertos 3.6 🦀
+# Super Plomero Bros — Reinos Abiertos 3.7 🦀
 
 Plataformas 2D de mundo abierto en pixel-art para **Expo (SDK 58)** en horizontal (pensado para iPhone 12). Toda la simulación vive en un **único motor escrito en Rust** que corre en todas partes:
 
@@ -23,7 +23,7 @@ Escanea el QR con la cámara del iPhone y ábrelo en **Expo Go**. El juego se bl
 | Botón | Acción |
 |---|---|
 | ◀ ▶ | Moverse |
-| ▲ | Trepar enredaderas/cadenas, **hablar con aldeanos**, **comprar** en la tienda, apuntar hacia arriba |
+| ▲ | Trepar enredaderas/cadenas, **hablar con aldeanos**, **comprar** en la tienda, **empezar el Desafío de Combate** junto a su tótem, apuntar hacia arriba |
 | ▼ | Agacharse / bajar; **en el aire: Pisotón Sísmico** (rompe grietas y suelos agrietados) |
 | A | Saltar, nadar, doble salto, **planear** (R-2, mantener) |
 | B | **Dash** (atraviesa enemigos y rompe muros agrietados) |
@@ -61,6 +61,8 @@ La cruceta es grande y prioriza las direcciones puras: si empujas hacia arriba, 
 - **Nota (X) y Metrónomo (Y) en R-6:** X lanza notas musicales (con ▲ en diagonal hacia arriba, con ▼ en el aire hacia abajo) que dañan enemigos y hacen sonar campanas (+5 orbes la primera vez). Y adelanta el cambio de compás cuando tú quieras: úsalo para cruzar los puentes rojo/azul a tu ritmo.
 - **Hielo (X) y Fuego (Y) en R-7:** X lanza una esquirla en arco (▲ más lejos, ▼ más cerca) que **congela el agua** donde cae y tiende un puente resbaladizo. Y lanza una **llamarada** corta que derrite muros de hielo (y el hielo que hiciste), enciende **braseros** (+5 orbes y vida llena la primera vez) y derrite a los muñecos de nieve.
 - **🌈 Estrella Prisma (nuevo en 3.6, en los 7 reinos):** un cristal de cuatro puntas con facetas de arcoíris flota sobre dos santuarios de cada reino (se ven en el MAPA como punto lila). Al tomarla eres **invencible 10 segundos**: arrollas a cualquier enemigo que toques (aunque tenga púas), suena el tema *Carrera Prisma* y una barra arcoíris en el HUD marca el tiempo que queda (el aura parpadea cuando está por acabarse). Reaparece al minuto.
+- **⚔️ Desafío de Combate (nuevo en 3.7, uno por reino):** busca el **tótem con estandarte rojo y espadas cruzadas** (punto rojo en el MAPA) y pulsa ▲. Llegan **3 oleadas** de enemigos del reino (3, 4 y 5, la última con un dorado) y tienes **75 segundos** para vencerlas sin salir de la arena. Suena la música de jefe y arriba ves la oleada, el tiempo y cuántos quedan. La primera victoria da **+30 orbes, vida llena y 5000 puntos** (el estandarte se vuelve dorado); puedes repetirlo por +10 orbes. Arenas: Acantilado (R-1), Islote del Duelo rodeado de tinta (R-2), Muelle de Combate (R-3), Columnata del Trueno (R-4), Ring de Engranajes (R-5), Escenario del Duelo (R-6) y Campo de Batalla Nevado (R-7).
+- **🥇 Medallas de reino (nuevo en 3.7):** 🥉 **Bronce** al vencer al guardián; 🥈 **Plata** si además juntas todas las reliquias y abres todos los cofres; 🥇 **Oro** si también descubres todos los secretos, cumples la misión del aldeano y superas el Desafío de Combate. En **PAUSA** ves la lista de lo que falta y la portada muestra la medalla de cada reino.
 - **👑 Enemigos dorados (nuevo en 3.6):** uno de cada seis enemigos brilla en oro y lleva corona. Aguanta un golpe más, pero al caer suelta **+10 orbes** y 1000 puntos. Reaparecen dorados: ¡vuelve a cazarlos!
 - **Pesca en los 7 reinos:** busca los carteles junto al agua, pulsa X para lanzar y A cuando pique. Cada reino tiene su pez, más peces plateados, botellas con mapas, alguna bota vieja, corazones extra y el **pez dorado** (orbes y logros).
 - **Lluvias de estrellas:** de vez en cuando caen estrellas fugaces; atrápalas para ganar orbes.
@@ -75,7 +77,7 @@ La cruceta es grande y prioriza las direcciones puras: si empujas hacia arriba, 
 ## Partidas guardadas y logros
 
 - **Guardado automático** de cada reino: al activar un santuario, al cumplir una misión, al pausar, al salir de la app y cada 20 s. En la portada, cada reino muestra **▶ CONTINUAR** y la opción **↺ NUEVA PARTIDA**. El motor sólo guarda lo que cambió respecto del mapa original (tierra excavada, bloques, pintura, cofres, mejoras...), así que el guardado ocupa pocos KB.
-- **34 logros** (🏆 en la portada) con aviso en pantalla: primer cofre, cazatesoros, arquitecto, misiones, reliquias, secretos, combos, guardianes, la fosa abisal, de noche bajo las estrellas, pescador, pez dorado, Tarzán del gancho, cazaestrellas, pararrayos, señor del tiempo, equipo con mi eco, el Gran Relojero, pianista, campanero, el Maestro Sinfónico, constructor de hielo, fogatero, el Yeti Glacial, **Arcoíris imparable** (10 enemigos arrollados con la Estrella Prisma), **Fiebre del oro** (10 enemigos dorados) y más.
+- **38 logros** (🏆 en la portada) con aviso en pantalla: primer cofre, cazatesoros, arquitecto, misiones, reliquias, secretos, combos, guardianes, la fosa abisal, de noche bajo las estrellas, pescador, pez dorado, Tarzán del gancho, cazaestrellas, pararrayos, señor del tiempo, equipo con mi eco, el Gran Relojero, pianista, campanero, el Maestro Sinfónico, constructor de hielo, fogatero, el Yeti Glacial, **Arcoíris imparable** (10 enemigos arrollados con la Estrella Prisma), **Fiebre del oro** (10 enemigos dorados), **Gladiador** y **Veterano de la arena** (Desafíos de Combate), **Perfeccionista** (oro en un reino), **Leyenda dorada** (oro en los 7) y más.
 - **Compañera luciérnaga**: al comprar el Imán de Orbes te sigue una luciérnaga que ilumina las cuevas.
 - Cartel con el nombre del reino y fundido al entrar.
 

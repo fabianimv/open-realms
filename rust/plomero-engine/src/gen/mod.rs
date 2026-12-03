@@ -154,6 +154,9 @@ pub fn empty_world(realm: RealmId, cols: usize, rows: usize) -> RealmWorld {
         music_candidate: "",
         music_hold: 0,
         active_trial: None,
+        brawls: Vec::new(),
+        active_brawl: None,
+        brawl_wins: 0,
         secrets_found: 0,
         chests_opened: 0,
         talk_npc: -1,
@@ -215,6 +218,9 @@ pub struct Gen {
     pub w: RealmWorld,
     pub rng: Rng,
 }
+
+/// Enemigos por oleada como máximo en un Desafío de Combate
+pub const BRAWL_SLOTS: usize = 5;
 
 /// Una Estrella Prisma vuelve a aparecer al minuto de tomarla
 pub const STAR_RESPAWN: i32 = 3600;
@@ -378,6 +384,7 @@ impl Gen {
             night_only: kind == EnemyKind::Shade,
             respawn_timer: 0,
             golden,
+            arena: false,
         });
     }
 
@@ -558,6 +565,28 @@ impl Gen {
         });
         // Cada desafío premia con una reliquia
         self.w.relics_total += 1;
+    }
+
+    /// Desafío de Combate: tótem en (c, foot_row) con oleadas de estos enemigos.
+    /// El suelo de c-7..=c+7 debe ser firme y tener 5 filas libres encima.
+    pub fn brawl(&mut self, name: &'static str, c: i32, foot_row: i32, kinds: &[EnemyKind]) {
+        let id = self.id();
+        self.w.brawls.push(Brawl {
+            id,
+            name,
+            x: tc(c),
+            y: foot_row as f32 * TS,
+            c,
+            foot_row,
+            kinds: kinds.to_vec(),
+            enemies: Vec::new(),
+            running: false,
+            wave: 0,
+            timer: 0,
+            pause: 0,
+            cooldown: 0,
+            wins: 0,
+        });
     }
 
     pub fn secret(&mut self, c: i32, r: i32, w: i32, h: i32) {
@@ -806,6 +835,42 @@ impl Gen {
     }
 
     pub fn finish(mut self, start_shrine: usize) -> RealmWorld {
+        // Enemigos reservados para las oleadas de cada Desafío de Combate
+        for bi in 0..self.w.brawls.len() {
+            let kind = self.w.brawls[bi].kinds[0];
+            let (ew, eh, hp) = kind.stats();
+            let (x, y) = (self.w.brawls[bi].x, self.w.brawls[bi].y - eh);
+            for _ in 0..BRAWL_SLOTS {
+                let id = self.id();
+                let idx = self.w.enemies.len();
+                self.w.enemies.push(Enemy {
+                    id,
+                    kind,
+                    x,
+                    y,
+                    w: ew,
+                    h: eh,
+                    vx: 0.0,
+                    vy: 0.0,
+                    hp,
+                    max_hp: hp,
+                    alive: false,
+                    dir: 1.0,
+                    home_x: x,
+                    home_y: y,
+                    tick: 0,
+                    hurt_timer: 0,
+                    state: 0,
+                    timer: 0,
+                    on_ground: false,
+                    night_only: false,
+                    respawn_timer: 0,
+                    golden: false,
+                    arena: true,
+                });
+                self.w.brawls[bi].enemies.push(idx);
+            }
+        }
         // Dos Estrellas Prisma por reino, flotando sobre santuarios intermedios
         for si in [2usize, 4] {
             if let Some(s) = self.w.shrines.get(si) {

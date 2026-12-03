@@ -160,6 +160,8 @@ pub fn build() -> RealmWorld {
     g.shrine(234, 98, "NIDO DEL HALCÓN", tile::MARBLE);
     g.shrine(272, 52, "JARDÍN COLGANTE", tile::GRASS);
     g.portal_at_shrine(1);
+    // Desafío de Combate (3.7): tres oleadas de enemigos del reino
+    g.brawl("COLUMNATA DEL TRUENO", 186, 88, &[EnemyKind::Beetle, EnemyKind::Hawk, EnemyKind::Gargoyle]);
     g.guardian(
         GuardianKind::StormTitan,
         "TITÁN DEL TRUENO",
