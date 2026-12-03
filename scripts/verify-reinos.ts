@@ -32,9 +32,9 @@ function input(p: Partial<InputState> = {}): InputState {
 const SFX = new Set<string>(ALL_SFX);
 const BGM = new Set<string>(ALL_BGM);
 
-console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.4 (${jsEngine.version()}) ===`);
+console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.5 (${jsEngine.version()}) ===`);
 
-check(REALM_COUNT === 6, '6 reinos');
+check(REALM_COUNT === 7, '7 reinos');
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
   const w = s.world;
@@ -256,7 +256,51 @@ for (let i = 0; i < REALM_COUNT; i++) {
   destroyRealmSession(s);
 }
 
-// Pesca en los seis reinos
+// R-7 Glaciar Aurora: hielo que resbala, congelar el agua, fuego y braseros
+{
+  const s = createRealmSession(6, jsEngine);
+  const w = s.world;
+  check(w.realm === 'ice' && w.name === 'GLACIAR AURORA', 'R-7: Glaciar Aurora');
+  check(w.tiles.some((t) => t === 47) && w.tiles.some((t) => t === 48), 'R-7: hielo y nieve');
+  check(w.tiles.some((t) => t === 50) && w.tiles.some((t) => t === 51), 'R-7: muros de hielo y braseros');
+  check((w.bellsTotal ?? 0) >= 6, `R-7: braseros del glaciar (${w.bellsTotal})`);
+  for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 12000, 4000);
+  check(w.guardian?.kind === 'yeti', 'R-7: guardián Yeti Glacial');
+  check(
+    w.enemies.some((e) => e.kind === 'penguin') && w.enemies.some((e) => e.kind === 'snowman') && w.enemies.some((e) => e.kind === 'icicle'),
+    'R-7: pingüinos, muñecos de nieve y carámbanos'
+  );
+  // X: esquirla de hielo que congela el lago (desde la punta del primer témpano)
+  Engine.pe_debug(s.handle, 5, (73 << 16) | 79);
+  for (let f = 0; f < 10; f++) stepRealmSession(s, input(), 700, 360);
+  stepRealmSession(s, input({ right: true }), 700, 360);
+  let evs = stepRealmSession(s, input({ fire: true }), 700, 360);
+  check(evs.some((e) => e.type === 'sfx' && e.id === 'ice_shot'), 'R-7: X lanza una esquirla de hielo');
+  let froze = false;
+  for (let f = 0; f < 80 && !froze; f++) {
+    w.player.invuln = 99;
+    froze = stepRealmSession(s, input(), 700, 360).some((e) => e.type === 'sfx' && e.id === 'freeze');
+  }
+  const frozenCells = Array.from({ length: 14 }, (_, k) => w.tiles[80 * w.cols + 74 + k]).filter((t) => t === 49).length;
+  check(froze && frozenCells >= 5 && (w.frozenMade ?? 0) >= 5, `R-7: el agua se congela en un puente (${frozenCells})`);
+  // Y: llamarada que derrite la cascada congelada de la aldea
+  Engine.pe_debug(s.handle, 5, (53 << 16) | 79);
+  for (let f = 0; f < 10; f++) stepRealmSession(s, input(), 700, 360);
+  stepRealmSession(s, input({ right: true }), 700, 360);
+  for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 700, 360);
+  evs = stepRealmSession(s, input({ spin: true }), 700, 360);
+  check(evs.some((e) => e.type === 'sfx' && e.id === 'flame') && w.tiles[79 * w.cols + 55] === 0, 'R-7: Y lanza fuego y derrite el muro de hielo');
+  // Brasero de la aldea
+  Engine.pe_debug(s.handle, 5, (23 << 16) | 79);
+  for (let f = 0; f < 10; f++) stepRealmSession(s, input(), 700, 360);
+  stepRealmSession(s, input({ right: true }), 700, 360);
+  for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 700, 360);
+  evs = stepRealmSession(s, input({ spin: true }), 700, 360);
+  check(evs.some((e) => e.type === 'sfx' && e.id === 'brazier') && w.bellsRung === 1, 'R-7: el fuego enciende el brasero');
+  destroyRealmSession(s);
+}
+
+// Pesca en los siete reinos
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
   const w = s.world;
@@ -303,7 +347,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
     lastRealmIndex: 0,
     realms: {},
     achievements: [] as string[],
-    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0 },
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0 },
   };
   const ch = s.world.chests[0];
   Engine.pe_debug(s.handle, 5, (Math.floor(ch.x / REALM_TILE) << 16) | Math.floor(ch.y / REALM_TILE));
@@ -332,4 +376,4 @@ if (failures > 0) {
   console.error(`\n✗ Fallaron ${failures} comprobaciones.`);
   process.exit(1);
 }
-console.log('\n✔ REINOS ABIERTOS 3.4: TODAS LAS PRUEBAS PASARON 🦀🌍');
+console.log('\n✔ REINOS ABIERTOS 3.5: TODAS LAS PRUEBAS PASARON 🦀🌍');

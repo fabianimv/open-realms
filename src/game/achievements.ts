@@ -25,7 +25,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'ojo_halcon', title: 'Ojo de halcón', desc: 'Descubre todos los secretos de un reino' },
   { id: 'imparable', title: 'Imparable', desc: 'Logra un combo x5' },
   { id: 'matagigantes', title: 'Matagigantes', desc: 'Derrota a un guardián' },
-  { id: 'leyenda', title: 'Leyenda de los Reinos', desc: 'Completa los 6 reinos' },
+  { id: 'leyenda', title: 'Leyenda de los Reinos', desc: 'Completa los 7 reinos' },
   { id: 'rico', title: 'Bolsillos llenos', desc: 'Ten 300 orbes a la vez' },
   { id: 'contrarreloj', title: 'Contrarreloj', desc: 'Supera un desafío de anillos' },
   { id: 'abismo', title: 'Hasta el fondo', desc: 'Toca el fondo de la Fosa Abisal' },
@@ -43,6 +43,9 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'pianista', title: 'Pianista', desc: 'Toca 60 notas en el teclado gigante' },
   { id: 'campanero', title: 'Campanero', desc: 'Haz sonar las 6 campanas de la Sinfonía' },
   { id: 'maestro', title: '¡Bravo, maestro!', desc: 'Derrota al Maestro Sinfónico' },
+  { id: 'rompehielos', title: 'Constructor de hielo', desc: 'Congela 80 casillas de agua' },
+  { id: 'fogatero', title: 'Fogatero', desc: 'Enciende los 6 braseros del Glaciar' },
+  { id: 'yeti', title: 'Cazador de leyendas', desc: 'Derrota al Yeti Glacial' },
 ];
 
 function popcount(n: number): number {
@@ -68,6 +71,7 @@ interface Snapshot {
   freezes: number;
   echoOpens: number;
   pianoNotes: number;
+  frozen: number;
 }
 
 function snap(w: RealmView): Snapshot {
@@ -85,6 +89,7 @@ function snap(w: RealmView): Snapshot {
     freezes: w.freezesUsed,
     echoOpens: w.echoOpens,
     pianoNotes: w.pianoNotes,
+    frozen: w.frozenMade,
   };
 }
 
@@ -125,6 +130,7 @@ export class AchievementTracker {
     add('freezes', now.freezes - b.freezes);
     add('echoOpens', now.echoOpens - b.echoOpens);
     add('pianoNotes', now.pianoNotes - b.pianoNotes);
+    add('frozen', now.frozen - b.frozen);
     if (now.questDone && !b.questDone) add('quests', 1);
     if (now.bossDown && !b.bossDown) add('bosses', 1);
     this.base = now;
@@ -146,7 +152,7 @@ export class AchievementTracker {
       ojo_halcon: w.secrets.length > 0 && w.secretsFound >= w.secrets.length,
       imparable: w.combo >= 5,
       matagigantes: stats.bosses >= 1,
-      leyenda: cleared >= 6,
+      leyenda: cleared >= 7,
       rico: w.orbs >= 300,
       contrarreloj: stats.rings >= 1,
       abismo: w.realm === 'magnet' && prow >= 118,
@@ -164,6 +170,9 @@ export class AchievementTracker {
       pianista: stats.pianoNotes >= 60,
       campanero: w.realm === 'music' && w.bellsTotal > 0 && w.bellsRung >= w.bellsTotal,
       maestro: w.realm === 'music' && w.guardian?.defeated === true,
+      rompehielos: stats.frozen >= 80,
+      fogatero: w.realm === 'ice' && w.bellsTotal > 0 && w.bellsRung >= w.bellsTotal,
+      yeti: w.realm === 'ice' && w.guardian?.defeated === true,
     };
     for (const a of ACHIEVEMENTS) {
       if (!have.has(a.id) && cond[a.id]) unlocked.push(a);

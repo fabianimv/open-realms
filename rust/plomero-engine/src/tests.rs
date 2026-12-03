@@ -42,7 +42,7 @@ fn place_on(w: &mut RealmWorld, x: f32, foot_y: f32) {
 fn ffi_lifecycle_and_valid_json_for_all_realms() {
     let ver = unsafe { CStr::from_ptr(plomero_engine_version()).to_str().unwrap() };
     assert!(ver.starts_with("plomero-reinos-rust 3"));
-    for lvl in 0..6 {
+    for lvl in 0..7 {
         let h = plomero_realm_create(lvl);
         let p = plomero_realm_snapshot(h);
         let snap = unsafe { CStr::from_ptr(p).to_str().unwrap().to_string() };
@@ -100,7 +100,7 @@ fn json_numbers_are_formatted_correctly() {
 
 #[test]
 fn fuzz_inputs_never_panic_and_stay_in_bounds() {
-    for lvl in 0..6 {
+    for lvl in 0..7 {
         let mut w = build_realm_world(lvl);
         let mut seed = 12345u32 + lvl as u32;
         for f in 0..6000 {
@@ -131,7 +131,7 @@ fn reachable(w: &RealmWorld) -> Vec<bool> {
             return false;
         }
         // Las compuertas del tiempo se abren con placas (y el eco)
-        if !is_solid(t) || t == tile::CRACKED || t == tile::GATE || t == tile::BEAT_RED || t == tile::BEAT_BLUE {
+        if !is_solid(t) || t == tile::CRACKED || t == tile::GATE || t == tile::BEAT_RED || t == tile::BEAT_BLUE || t == tile::ICE_WALL || t == tile::BRAZIER {
             return true;
         }
         w.realm == RealmId::Roots && tile_hardness(t, true) < i32::MAX
@@ -160,7 +160,7 @@ fn reachable(w: &RealmWorld) -> Vec<bool> {
 
 #[test]
 fn every_objective_and_treasure_is_reachable_and_not_buried() {
-    for lvl in 0..6 {
+    for lvl in 0..7 {
         let w = build_realm_world(lvl);
         let seen = reachable(&w);
         let ok = |x: f32, y: f32| -> bool {
@@ -170,7 +170,8 @@ fn every_objective_and_treasure_is_reachable_and_not_buried() {
                 return false;
             }
             let i = r as usize * w.cols + c as usize;
-            seen[i] && !is_solid(w.tiles[i])
+            // Un muro de hielo se derrite con el fuego (R-7)
+            seen[i] && (!is_solid(w.tiles[i]) || w.tiles[i] == tile::ICE_WALL)
         };
         let realm = w.realm.as_str();
         for f in &w.fragments {
@@ -282,7 +283,7 @@ fn every_objective_and_treasure_is_reachable_and_not_buried() {
 
 #[test]
 fn spawn_lands_on_ground_in_every_realm() {
-    for lvl in 0..6 {
+    for lvl in 0..7 {
         let mut w = build_realm_world(lvl);
         run(&mut w, 0, 60);
         assert!(w.player.on_ground, "{} no aterriza", w.realm.as_str());
@@ -622,7 +623,7 @@ fn roots_drilling_gives_blocks_and_builds_dirt() {
 
 #[test]
 fn quest_accept_find_and_complete() {
-    for lvl in 0..6 {
+    for lvl in 0..7 {
         let mut w = build_realm_world(lvl);
         run(&mut w, 0, 20);
         let q = w.quest.clone().expect("cada reino tiene una misión");
@@ -677,7 +678,7 @@ fn bubble_elevator_lifts_fast() {
 
 #[test]
 fn save_and_load_round_trip() {
-    for lvl in 0..6 {
+    for lvl in 0..7 {
         let mut w = build_realm_world(lvl);
         run(&mut w, 0, 20);
         // Progreso: abrir un cofre, tomar un fragmento/encender faro, cambiar mapa
@@ -717,7 +718,7 @@ fn save_and_load_round_trip() {
         assert_eq!(w2.paint[(r + 1) * w2.cols + c], paint::GREEN);
         assert_eq!(w2.explored[3], 1);
         // Un guardado de otro reino no se aplica
-        let mut other = build_realm_world((lvl + 1) % 6);
+        let mut other = build_realm_world((lvl + 1) % 7);
         assert!(!other.apply_save(&text));
         // Sigue funcionando tras cargar
         run(&mut w2, R, 30);
@@ -961,7 +962,7 @@ fn storm_titan_needs_stun_from_arena_rod() {
 
 #[test]
 fn fishing_cast_bite_and_catch_in_every_realm() {
-    for lvl in 0..6 {
+    for lvl in 0..7 {
         let mut w = build_realm_world(lvl);
         run(&mut w, 0, 10);
         let s = w.fishing_spots[0].clone();
@@ -1544,4 +1545,185 @@ fn music_save_keeps_bells_and_restores_beat_blocks() {
     assert_eq!(w2.bells_rung().0, 1);
     assert_eq!(tile_of(&w2, 89, 78), tile::BEAT_RED);
     assert_eq!(tile_of(&w2, 93, 78), tile::BEAT_BLUE_OFF);
+}
+
+// ---------------------------------------------------------------------------
+// R-7 Glaciar Aurora
+// ---------------------------------------------------------------------------
+fn ice_world() -> RealmWorld {
+    let mut w = build_realm_world(6);
+    assert_eq!(w.realm, RealmId::Ice);
+    run(&mut w, 0, 10);
+    w
+}
+
+#[test]
+fn ice_shard_freezes_the_lake_into_a_bridge() {
+    let mut w = ice_world();
+    assert_eq!(tile_of(&w, 76, 80), tile::WATER);
+    // En la punta del primer témpano, mirando al agua
+    place_on(&mut w, 73.0 * TS, 80.0 * TS);
+    run(&mut w, 0, 4);
+    w.player.facing = 1.0;
+    let evs = run(&mut w, X, 1);
+    assert!(has_sfx(&evs, "ice_shot"));
+    let mut froze = false;
+    for _ in 0..80 {
+        let evs = run(&mut w, 0, 1);
+        froze |= has_sfx(&evs, "freeze");
+    }
+    assert!(froze, "la esquirla congela el agua");
+    let frozen: Vec<i32> = (74..88).filter(|&c| tile_of(&w, c, 80) == tile::FROZEN).collect();
+    assert!(frozen.len() >= 5, "puente de hielo ({frozen:?})");
+    assert!(w.frozen_made >= 5);
+    // El agua debajo sigue líquida
+    assert!(is_water(tile_of(&w, frozen[0], 81)));
+    // Se puede caminar sobre el hielo
+    let c = frozen[2];
+    place_on(&mut w, c as f32 * TS + 4.0, 80.0 * TS);
+    run(&mut w, 0, 20);
+    assert!(w.player.on_ground && !w.player.swimming, "camina sobre el agua congelada");
+}
+
+#[test]
+fn ice_is_slippery() {
+    let mut w = ice_world();
+    // Corre sobre el hielo de la entrada de la arena y suelta: sigue deslizándose
+    place_on(&mut w, 304.0 * TS, 80.0 * TS);
+    run(&mut w, R, 30);
+    let v_ice = w.player.vx;
+    run(&mut w, 0, 10);
+    assert!(w.player.vx > v_ice * 0.5, "en el hielo cuesta frenar ({})", w.player.vx);
+    // En la nieve frena enseguida
+    place_on(&mut w, 30.0 * TS, 80.0 * TS);
+    run(&mut w, R, 30);
+    run(&mut w, 0, 10);
+    assert!(w.player.vx.abs() < 0.01, "en la nieve se frena ({})", w.player.vx);
+}
+
+#[test]
+fn ice_flame_melts_walls_and_lights_braziers() {
+    let mut w = ice_world();
+    assert_eq!(tile_of(&w, 55, 79), tile::ICE_WALL);
+    // Frente a la cascada congelada de la aldea
+    place_on(&mut w, 53.0 * TS, 80.0 * TS);
+    run(&mut w, 0, 4);
+    w.player.facing = 1.0;
+    let evs = run(&mut w, Y, 1);
+    assert!(has_sfx(&evs, "flame"));
+    assert!(has_sfx(&evs, "melt"), "derrite el muro");
+    assert_eq!(tile_of(&w, 55, 79), tile::AIR);
+    assert_eq!(tile_of(&w, 55, 78), tile::AIR);
+    assert_eq!(w.flames_used, 1);
+    // Brasero de la aldea: premio y vida la primera vez
+    place_on(&mut w, 23.0 * TS, 80.0 * TS);
+    run(&mut w, 0, 30);
+    w.player.facing = 1.0;
+    w.player.hp = 1;
+    let orbs0 = w.orbs;
+    let evs = run(&mut w, Y, 1);
+    assert!(has_sfx(&evs, "brazier"));
+    assert_eq!(w.orbs, orbs0 + 5);
+    assert_eq!(w.player.hp, w.player.max_hp);
+    assert_eq!(w.bells_rung().0, 1);
+    // Guardar y cargar conserva el brasero y el muro derretido
+    let save = w.to_save_string();
+    let mut w2 = build_realm_world(6);
+    assert!(w2.apply_save(&save));
+    assert_eq!(w2.bells_rung().0, 1);
+    assert_eq!(tile_of(&w2, 55, 79), tile::AIR);
+    assert_eq!(w2.flames_used, w.flames_used);
+}
+
+#[test]
+fn ice_cold_water_hurts() {
+    let mut w = ice_world();
+    place_on(&mut w, 78.0 * TS, 84.0 * TS);
+    w.player.invuln = 0;
+    let hp0 = w.player.hp;
+    let mut info = String::new();
+    for f in 0..120 {
+        run(&mut w, 0, 1);
+        if f % 30 == 0 {
+            info += &format!("[{} {} {} {}]", w.player.swimming, w.cold, w.player.y / TS, w.player.invuln);
+        }
+    }
+    assert!(w.player.hp < hp0, "el agua helada duele {info}");
+}
+
+#[test]
+fn ice_braziers_melt_the_yetis_armor() {
+    let mut w = ice_world();
+    for f in &mut w.fragments {
+        f.taken = true;
+    }
+    let mut evs = Vec::new();
+    w.on_fragment_collected(&mut evs);
+    assert!(w.guardian.as_ref().unwrap().active);
+    assert_eq!(w.guardian.as_ref().unwrap().kind, GuardianKind::Yeti);
+    assert_eq!(w.shrines[1].name, "CUEVA DEL YETI");
+    let s1 = w.shrines[1].clone();
+    place_on(&mut w, s1.x - 60.0, s1.y);
+    w.player.invuln = 9999;
+    run(&mut w, 0, 3);
+    let hp0 = w.guardian.as_ref().unwrap().hp;
+    w.damage_guardian(&mut evs, 2, None);
+    assert_eq!(w.guardian.as_ref().unwrap().hp, hp0, "la armadura lo protege");
+    let arena: Vec<(i32, i32)> = w.bells.iter().filter(|b| b.arena).map(|b| (b.c, b.r)).collect();
+    assert_eq!(arena.len(), 3);
+    let mut evs = Vec::new();
+    for (c, r) in arena {
+        w.light_brazier(&mut evs, c, r);
+    }
+    assert!(w.guardian.as_ref().unwrap().stun > 0, "armadura derretida");
+    run(&mut w, 0, 40);
+    let g = w.guardian.as_ref().unwrap().clone();
+    assert_eq!(g.state, 2, "mareado");
+    w.player.x = g.x + g.w * 0.5 - w.player.w * 0.5;
+    w.player.y = g.y - w.player.h - 2.0;
+    w.player.vy = 6.0;
+    w.player.on_ground = false;
+    run(&mut w, 0, 2);
+    assert!(w.guardian.as_ref().unwrap().hp < hp0, "pisotón al Yeti sin armadura");
+}
+
+#[test]
+fn ice_enemies_slide_throw_and_fall() {
+    let mut w = ice_world();
+    w.player.invuln = 9999;
+    // Carámbano: cae cuando pasas debajo
+    let ii = w.enemies.iter().position(|e| e.kind == EnemyKind::Icicle).unwrap();
+    let (ix, iy) = (w.enemies[ii].x, w.enemies[ii].y);
+    place_on(&mut w, ix - 4.0, 96.0 * TS);
+    let mut fell = false;
+    for _ in 0..80 {
+        w.player.invuln = 9999;
+        run(&mut w, 0, 1);
+        fell |= !w.enemies[ii].alive || w.enemies[ii].y > iy + 40.0;
+    }
+    assert!(fell, "el carámbano cae");
+    // Muñeco de nieve: lanza bolas de nieve
+    let si = w.enemies.iter().position(|e| e.kind == EnemyKind::Snowman).unwrap();
+    let sx = w.enemies[si].x;
+    let sy = w.enemies[si].y + w.enemies[si].h;
+    place_on(&mut w, sx - 180.0, sy);
+    let mut threw = false;
+    for _ in 0..170 {
+        w.player.invuln = 9999;
+        let evs = run(&mut w, 0, 1);
+        threw |= has_sfx(&evs, "snow_throw");
+    }
+    assert!(threw, "el muñeco lanza bolas de nieve");
+    // Pingüino: se lanza deslizándose
+    let pi = w.enemies.iter().position(|e| e.kind == EnemyKind::Penguin).unwrap();
+    let px = w.enemies[pi].x;
+    let py = w.enemies[pi].y + w.enemies[pi].h;
+    place_on(&mut w, px - 200.0, py);
+    let mut slid = false;
+    for _ in 0..260 {
+        w.player.invuln = 9999;
+        run(&mut w, 0, 1);
+        slid |= w.enemies[pi].state == 1;
+    }
+    assert!(slid, "el pingüino se desliza de panza");
 }

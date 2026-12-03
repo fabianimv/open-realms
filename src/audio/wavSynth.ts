@@ -873,6 +873,76 @@ export function synthesizeSfxWav(id: SfxId): Uint8Array {
         ],
         0.07
       );
+    case 'ice_shot':
+      // Esquirla de hielo: un tintineo cristalino que baja
+      return renderToneEvents(
+        [
+          { wave: 'pulse12', startSec: 0, durSec: 0.05, freqStart: midiFreq(96), gain: 0.1 },
+          { wave: 'triangle', startSec: 0.02, durSec: 0.16, freqStart: midiFreq(88), freqEnd: midiFreq(79), gain: 0.16, decay: true },
+        ],
+        0.2
+      );
+    case 'freeze':
+      // El agua se congela: crujido brillante y un arpegio frío
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.18, freqStart: 9000, freqEnd: 4000, gain: 0.12, decay: true },
+          ...[84, 88, 91, 96].map((m, i) => ({
+            wave: 'pulse12' as const,
+            startSec: 0.03 + i * 0.045,
+            durSec: 0.09,
+            freqStart: midiFreq(m),
+            gain: 0.08,
+            decay: true,
+          })),
+        ],
+        0.26
+      );
+    case 'melt':
+      // Hielo que se derrite: siseo de vapor
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.36, freqStart: 6000, freqEnd: 1500, gain: 0.16, decay: true },
+          { wave: 'triangle', startSec: 0, durSec: 0.2, freqStart: midiFreq(72), freqEnd: midiFreq(60), gain: 0.08, decay: true },
+        ],
+        0.38
+      );
+    case 'flame':
+      // Llamarada: soplido grave con chisporroteo
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.28, freqStart: 1800, freqEnd: 600, gain: 0.22, decay: true },
+          { wave: 'pulse50', startSec: 0, durSec: 0.12, freqStart: midiFreq(45), freqEnd: midiFreq(52), gain: 0.08, decay: true },
+          { wave: 'noise', startSec: 0.08, durSec: 0.05, freqStart: 8000, gain: 0.06, decay: true },
+        ],
+        0.3
+      );
+    case 'brazier':
+      // Brasero encendido: fogata que prende y una nota cálida
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.2, freqStart: 2500, freqEnd: 900, gain: 0.16, decay: true },
+          { wave: 'triangle', startSec: 0.05, durSec: 0.22, freqStart: midiFreq(67), gain: 0.16, decay: true },
+          { wave: 'triangle', startSec: 0.12, durSec: 0.26, freqStart: midiFreq(74), gain: 0.14, decay: true },
+        ],
+        0.4
+      );
+    case 'snow_throw':
+      // Bola de nieve lanzada
+      return renderToneEvents(
+        [{ wave: 'noise', startSec: 0, durSec: 0.12, freqStart: 3000, freqEnd: 1200, gain: 0.12, decay: true }],
+        0.14
+      );
+    case 'icicle':
+      // Carámbano que se rompe contra el suelo
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.14, freqStart: 9500, gain: 0.16, decay: true },
+          { wave: 'pulse12', startSec: 0, durSec: 0.05, freqStart: midiFreq(100), gain: 0.07, decay: true },
+          { wave: 'pulse12', startSec: 0.05, durSec: 0.05, freqStart: midiFreq(95), gain: 0.05, decay: true },
+        ],
+        0.16
+      );
     case 'zap':
       // Rayito del Nubarrón
       return renderToneEvents(

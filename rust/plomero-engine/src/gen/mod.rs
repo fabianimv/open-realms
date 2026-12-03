@@ -5,6 +5,7 @@
 
 mod clock;
 mod music;
+mod ice;
 mod ink;
 mod magnet;
 mod roots;
@@ -191,6 +192,9 @@ pub fn empty_world(realm: RealmId, cols: usize, rows: usize) -> RealmWorld {
         bells: Vec::new(),
         piano_col: -1,
         piano_notes: 0,
+        frozen_made: 0,
+        flames_used: 0,
+        cold: 0,
         rng: 0x9e37_79b9 ^ (realm as u32 * 7919 + 1),
         combo: 0,
         combo_timer: 0,
@@ -716,6 +720,19 @@ impl Gen {
         });
     }
 
+    /// Brasero (R-7): se enciende con el fuego (Y). Los de la arena derriten
+    /// la armadura del Yeti. Reutiliza la lista de campanas.
+    pub fn brazier(&mut self, c: i32, r: i32, arena: bool) {
+        self.set(c, r, tile::BRAZIER);
+        self.w.bells.push(Bell {
+            c,
+            r,
+            lit: 0,
+            arena,
+            rung: false,
+        });
+    }
+
     pub fn portal_at_shrine(&mut self, idx: usize) {
         if let Some(s) = self.w.shrines.get(idx) {
             self.w.portal_x = s.x;
@@ -789,15 +806,16 @@ impl Gen {
 }
 
 pub fn build_realm_world(level_index: usize) -> RealmWorld {
-    let mut w = match level_index % 6 {
+    let mut w = match level_index % 7 {
         0 => roots::build(),
         1 => ink::build(),
         2 => magnet::build(),
         3 => storm::build(),
         4 => clock::build(),
-        _ => music::build(),
+        5 => music::build(),
+        _ => ice::build(),
     };
-    w.level_index = level_index % 6;
+    w.level_index = level_index % 7;
     w.music = crate::sim::music_for(&w);
     w.music_candidate = w.music;
     w.pristine_tiles = w.tiles.clone();

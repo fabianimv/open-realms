@@ -54,6 +54,13 @@ const plan: Array<{
   fish?: boolean;
   hook?: boolean;
 }> = [
+  { realm: 6, name: 'frame_ice_village', frames: 60, input: { right: true } },
+  { realm: 6, name: 'frame_ice_lake', frames: 6, pos: [73, 79], actions: [[{ right: true }, 1], [{ fire: true }, 1], [{}, 40], [{ fire: true, up: true }, 1], [{}, 30]] },
+  { realm: 6, name: 'frame_ice_cave', shrine: 3, frames: 40, input: { right: true } },
+  { realm: 6, name: 'frame_ice_flame', frames: 2, pos: [53, 79], actions: [[{ right: true }, 1], [{}, 30], [{ spin: true }, 1], [{}, 3]] },
+  { realm: 6, name: 'frame_ice_slide', shrine: 4, frames: 26, input: { right: true } },
+  { realm: 6, name: 'frame_ice_peaks', shrine: 5, frames: 40 },
+  { realm: 6, name: 'frame_ice_boss', frames: 150, boss: true },
   { realm: 5, name: 'frame_music_plaza', frames: 60, input: { right: true } },
   { realm: 5, name: 'frame_music_piano', shrine: 2, frames: 40, input: { right: true } },
   { realm: 5, name: 'frame_music_drums', frames: 10, pos: [126, 79], actions: [[{}, 8], [{ right: true }, 14]] },

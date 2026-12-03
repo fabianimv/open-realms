@@ -121,6 +121,9 @@ interface StepDelta {
   bellsTotal?: number;
   pianoNotes?: number;
   metroUsed?: number;
+  frozenMade?: number;
+  flamesUsed?: number;
+  cold?: number;
   lastCatch?: string;
   fishing?: [number, number, number] | null;
   rod?: string;
@@ -256,6 +259,9 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
     bellsTotal: 0,
     pianoNotes: 0,
     metroUsed: 0,
+    frozenMade: 0,
+    flamesUsed: 0,
+    cold: 0,
     introTimer: 240,
     player: {
       x: 0,
@@ -369,6 +375,9 @@ export function applyDelta(w: RealmView, d: StepDelta): void {
   w.bellsTotal = d.bellsTotal ?? 0;
   w.pianoNotes = d.pianoNotes ?? 0;
   w.metroUsed = d.metroUsed ?? 0;
+  w.frozenMade = d.frozenMade ?? 0;
+  w.flamesUsed = d.flamesUsed ?? 0;
+  w.cold = d.cold ?? 0;
   w.lastCatch = d.lastCatch ?? '';
   w.fishing = d.fishing ?? null;
   if (d.rod) applyFlags(d.rod, w.rods.length, (i, v) => (w.rods[i].charged = v));

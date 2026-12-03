@@ -492,6 +492,14 @@ export function buildTileArt(): TileArt[] {
     speckle(pc, 171, hex('#4a3220'), hex('#33200f'), hex('#5e4430'), 0.16, 0.1);
     pc.rect(0, 15, 16, 1, hex('#33200f'));
     add('bg_cave', pc);
+    // Cueva de hielo (R-7): azul profundo con vetas heladas
+    const ice = canvas();
+    speckle(ice, 181, hex('#1c3557'), hex('#132744'), hex('#27497a'), 0.16, 0.1);
+    ice.line(2, 3, 6, 7, hex('#3a6aa3'));
+    ice.line(10, 9, 13, 12, hex('#3a6aa3'));
+    ice.set(12, 2, hex('#7cc7f2'));
+    ice.rect(0, 15, 16, 1, hex('#132744'));
+    add('bg_icecave', ice);
     const wood = canvas();
     for (let y = 0; y < S; y++) {
       for (let x = 0; x < S; x++) {
@@ -819,6 +827,87 @@ export function buildTileArt(): TileArt[] {
     pc.rect(4, 4, 1, 5, hex('#fff6d0'));
     pc.outline(hex('#3a2208'));
     add(lit ? 't_bell_lit' : 't_bell', pc);
+  }
+  // ICE: hielo de glaciar, celeste con brillos y grietas finas (2 variantes)
+  for (let v = 0; v < 2; v++) {
+    const pc = canvas();
+    pc.rect(0, 0, S, S, hex('#7fd3f2'));
+    pc.rect(0, 0, S, 2, hex('#e6fbff'));
+    pc.rect(0, 2, S, 1, hex('#b8ecff'));
+    pc.rect(0, S - 2, S, 2, hex('#4aa8d8'));
+    for (let k = 0; k < 3; k++) pc.line(2 + k * 5 + v * 2, 4, 1 + k * 5 + v * 2, 9, hex('#c9f3ff'));
+    pc.line(v ? 3 : 9, 11, v ? 7 : 13, 13, hex('#5bb8e2'));
+    pc.set(v ? 12 : 4, 6, hex('#ffffff'));
+    add(`t_ice_${v}`, pc);
+  }
+  // SNOW: nieve compacta con sombras azuladas y destellos
+  {
+    const pc = canvas();
+    pc.rect(0, 0, S, S, hex('#eef6ff'));
+    pc.rect(0, 0, S, 1, hex('#ffffff'));
+    pc.rect(0, 10, S, 6, hex('#d6e6f7'));
+    pc.rect(0, 14, S, 2, hex('#b9cfe8'));
+    for (const [x, y] of [[3, 4], [11, 7], [7, 12], [14, 3]]) pc.set(x, y, hex('#a9c4e6'));
+    pc.set(5, 2, hex('#ffffff'));
+    pc.set(12, 11, hex('#ffffff'));
+    add('t_snow', pc);
+  }
+  // FROZEN: agua congelada (más clara, con vetas blancas y burbujas atrapadas)
+  {
+    const pc = canvas();
+    pc.rect(0, 0, S, S, hex('#a6e4f7'));
+    pc.rect(0, 0, S, 2, hex('#f2fdff'));
+    pc.rect(0, S - 3, S, 3, hex('#5fb6dd'));
+    pc.line(1, 5, 7, 3, hex('#ffffff'));
+    pc.line(8, 9, 14, 6, hex('#e6fbff'));
+    pc.set(4, 10, hex('#6fc3e6'));
+    pc.set(11, 12, hex('#6fc3e6'));
+    pc.set(13, 3, hex('#ffffff'));
+    add('t_frozen', pc);
+  }
+  // ICE_WALL: muro de hielo grueso, azul profundo con reflejos verticales
+  {
+    const pc = canvas();
+    pc.rect(0, 0, S, S, hex('#3b8fd0'));
+    pc.rect(0, 0, 1, S, hex('#7cc7f2'));
+    pc.rect(S - 1, 0, 1, S, hex('#1f5f99'));
+    pc.rect(3, 1, 2, 14, hex('#9edcff'));
+    pc.rect(4, 2, 1, 6, hex('#e6fbff'));
+    pc.rect(10, 3, 1, 10, hex('#6ab8ea'));
+    pc.line(7, 9, 12, 14, hex('#2a6fae'));
+    add('t_ice_wall', pc);
+  }
+  // BRAZIER: brasero de hierro con cuenco redondo y brasas (apagado / encendido)
+  for (const state of ['off', 'lit_0', 'lit_1']) {
+    const pc = canvas();
+    const iron = hex('#4b5563');
+    const ironD = hex('#2b313b');
+    // Cuenco
+    for (let y = 0; y < 5; y++) pc.rect(1 + y, 7 + y, 14 - y * 2, 1, y === 0 ? hex('#9ca3af') : y % 2 ? ironD : iron);
+    // Pie y trípode
+    pc.rect(7, 12, 2, 2, ironD);
+    pc.line(7, 13, 3, 15, ironD);
+    pc.line(8, 13, 12, 15, ironD);
+    pc.rect(7, 14, 2, 2, ironD);
+    if (state === 'off') {
+      // Ceniza y brasas apagadas
+      pc.rect(3, 6, 10, 1, hex('#57534e'));
+      pc.set(5, 5, hex('#78716c'));
+      pc.set(8, 5, hex('#7f1d1d'));
+      pc.set(10, 5, hex('#78716c'));
+    } else {
+      const f = state === 'lit_1';
+      pc.rect(3, 6, 10, 1, hex('#f97316'));
+      pc.set(5, 6, hex('#fde047'));
+      pc.set(10, 6, hex('#fde047'));
+      pc.disc(8, f ? 3.6 : 4.2, 3.3, hex('#ea580c'));
+      pc.disc(f ? 7 : 9, f ? 2.2 : 2.8, 2.2, hex('#fb923c'));
+      pc.disc(8, 4.4, 1.5, hex('#fef08a'));
+      pc.set(f ? 4 : 12, 1, hex('#fdba74'));
+      pc.set(f ? 11 : 5, 0, hex('#fde047'));
+    }
+    pc.outline(hex('#14161c'));
+    add(state === 'off' ? 't_brazier' : `t_brazier_${state}`, pc);
   }
   return out;
 }

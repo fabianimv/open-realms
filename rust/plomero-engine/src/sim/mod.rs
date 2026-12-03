@@ -6,6 +6,7 @@ mod actors;
 mod build;
 mod clock;
 pub(crate) mod music;
+pub(crate) mod ice;
 mod fishing;
 mod interact;
 mod storm;
@@ -89,6 +90,7 @@ pub fn music_for(w: &RealmWorld) -> &'static str {
         }
         RealmId::Clock => "clock",
         RealmId::Music => "symphony",
+        RealmId::Ice => "aurora",
     }
 }
 
@@ -459,6 +461,7 @@ impl RealmWorld {
         self.update_storm(&mut events, view_w);
         self.update_clock(&mut events);
         self.update_symphony(&mut events);
+        self.update_glacier(&mut events);
         self.explore();
         self.update_music();
         self.update_camera(view_w, view_h);
@@ -634,7 +637,24 @@ impl RealmWorld {
                 self.fx(fxk::DUST, x, y, fxc::SKY, 2);
             }
         } else {
-            let accel = if self.player.on_ground { 0.42 } else { 0.28 };
+            // En el hielo cuesta frenar y arrancar (R-7)
+            let on_ice = self.player.on_ground && {
+                let fc0 = ((self.player.x + 2.0) / TS).floor() as i32;
+                let fc1 = ((self.player.x + self.player.w - 2.0) / TS).floor() as i32;
+                let fr = ((self.player.y + self.player.h + 1.0) / TS).floor() as i32;
+                is_slippery(self.tile_at(fc0, fr)) || is_slippery(self.tile_at(fc1, fr))
+            };
+            let accel = if on_ice {
+                if dir_x == 0.0 {
+                    0.05
+                } else {
+                    0.13
+                }
+            } else if self.player.on_ground {
+                0.42
+            } else {
+                0.28
+            };
             let target_vx = dir_x * max_speed;
             let p = &mut self.player;
             if (p.vx - target_vx).abs() <= accel {

@@ -25,6 +25,7 @@ const TRACKS: Array<{ id: BgmTrackId; name: string; desc: string; icon: string }
   { id: 'storm', name: 'Tormenta', desc: 'R-4 bajo los rayos', icon: '⚡' },
   { id: 'clock', name: 'Caja de Música', desc: 'R-5: la Relojería Eterna', icon: '⏰' },
   { id: 'symphony', name: 'Sinfonía Celeste', desc: 'R-6: marcha al compás de los bloques', icon: '🎼' },
+  { id: 'aurora', name: 'Vals de la Aurora', desc: 'R-7: cristal y copos bajo la aurora', icon: '❄️' },
   { id: 'boss', name: 'Guardián', desc: 'La batalla contra los jefes', icon: '🔥' },
 ];
 
