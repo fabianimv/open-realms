@@ -244,6 +244,28 @@ function tileFrameName(w: RealmView, t: number, c: number, r: number, frame: num
       return w.timeFreeze > 0 ? 't_belt_r_0' : `t_belt_r_${Math.floor(frame / 5) % 2}`;
     case T.BELT_L:
       return w.timeFreeze > 0 ? 't_belt_l_0' : `t_belt_l_${Math.floor(frame / 5) % 2}`;
+    case T.BEAT_RED:
+    case T.BEAT_BLUE: {
+      // En el último tiempo del compás los bloques que se van a apagar parpadean
+      const name = t === T.BEAT_RED ? 'red' : 'blue';
+      const warn = w.beatTimer >= 90 && Math.floor(frame / 5) % 2 === 0;
+      return warn ? `t_beat_${name}_off` : `t_beat_${name}`;
+    }
+    case T.BEAT_RED_OFF:
+      return 't_beat_red_off';
+    case T.BEAT_BLUE_OFF:
+      return 't_beat_blue_off';
+    case T.DRUM:
+      return 't_drum';
+    case T.PIANO:
+      // Teclas negras entre do-re, re-mi, fa-sol, sol-la y la-si
+      return [0, 1, 3, 4, 5].includes(((c % 7) + 7) % 7) ? 't_piano_1' : 't_piano_0';
+    case T.BELL: {
+      for (let i = 0; i < w.bells.length; i += 5) {
+        if (w.bells[i] === c && w.bells[i + 1] === r) return w.bells[i + 2] > 0 && frame % 8 < 5 ? 't_bell_lit' : 't_bell';
+      }
+      return 't_bell';
+    }
     default:
       return null;
   }
@@ -411,6 +433,52 @@ function drawBackground(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: numbe
     }
     return;
   }
+  if (w.realm === 'music') {
+    const parY = Math.max(-220, Math.min(80, -(w.cameraY - 60 * TS) * 0.3));
+    skyBands(c, viewW, viewH, ['#1f1640', '#2f1d5a', '#45246e', '#64307e', '#8c3f88', '#b4538c', '#d9708e']);
+    layer(c, a, 'bg_stars', w.cameraX, 0.02, 0, 256, viewW, SC, 0.5);
+    // Luna con forma de disco de vinilo
+    const mx = viewW * 0.2;
+    const my = 90 + parY * 0.3;
+    circle(c, mx, my, 34, '#2a2040');
+    for (let k = 0; k < 4; k++) ring(c, mx, my, 14 + k * 5, '#3c2f5c', 1);
+    circle(c, mx, my, 10, '#ec4899');
+    circle(c, mx, my, 2.5, '#2a2040');
+    layer(c, a, 'bg_music_clouds', w.cameraX + t * 5, 0.05, 30 + parY * 0.2, 112, viewW, SC, 0.85);
+    // Pentagramas ondulando en el cielo con notas que viajan
+    const beatPulse = 1 + Math.max(0, 1 - (w.beatTimer % 30) / 8) * 0.6;
+    for (let band = 0; band < 2; band++) {
+      const baseY = 150 + band * 70 + parY * 0.5;
+      stroke.setColor(col(band ? '#f9a8d4' : '#c4b5fd'));
+      stroke.setAlphaf(0.28);
+      stroke.setStrokeWidth(1.5);
+      for (let line = 0; line < 5; line++) {
+        const path = Skia.PathBuilder.Make();
+        for (let x = 0; x <= viewW; x += 16) {
+          const wx = x + w.cameraX * (0.08 + band * 0.04);
+          const y = baseY + line * 7 + Math.sin(wx * 0.006 + t * 0.01 + band) * 14 * (band ? 0.7 : 1);
+          if (x === 0) path.moveTo(x, y);
+          else path.lineTo(x, y);
+        }
+        c.drawPath(path.build(), stroke);
+      }
+      stroke.setAlphaf(1);
+      for (let i = 0; i < 7; i++) {
+        const x = (((i * 137 + band * 61 - w.cameraX * (0.08 + band * 0.04) - t * 0.6) % (viewW + 40)) + viewW + 40) % (viewW + 40) - 20;
+        const wx = x + w.cameraX * (0.08 + band * 0.04);
+        const y = baseY + ((i * 3) % 5) * 7 + Math.sin(wx * 0.006 + t * 0.01 + band) * 14 * (band ? 0.7 : 1);
+        const hexN = band ? '#fbcfe8' : '#ddd6fe';
+        fill.setColor(col(hexN));
+        fill.setAlphaf(0.55);
+        c.drawOval(Skia.XYWHRect(x - 4 * beatPulse, y - 3 * beatPulse, 8 * beatPulse, 6 * beatPulse), fill);
+        c.drawRect(Skia.XYWHRect(x + 3, y - 16, 1.5, 16), fill);
+        fill.setAlphaf(1);
+      }
+    }
+    layer(c, a, 'bg_music_far', w.cameraX, 0.2, 150 + parY, 220, viewW);
+    rect(c, 0, 368 + parY, viewW, viewH, '#8e64ac');
+    return;
+  }
   // R-3
   if (depth > 0) {
     const d = Math.min(1, depth / 50);
@@ -507,8 +575,8 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         if (up && dn) batch.add(fWood, cc * TS, r * TS);
         continue;
       }
-      if (w.realm === 'clock') {
-        // Interiores (taller, salón): techo grueso arriba y suelo abajo
+      if (w.realm === 'clock' || w.realm === 'music') {
+        // Interiores (taller, salón, órgano): techo grueso arriba y suelo abajo
         let top = -1;
         for (let k = 1; k <= 11 && top < 0; k++) if (r - k >= 0 && isSolidTile(w.tiles[(r - k) * w.cols + cc])) top = r - k;
         if (top < 1 || !isSolidTile(w.tiles[(top - 1) * w.cols + cc])) continue;
@@ -619,6 +687,32 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
     }
   }
   batch.flush(c);
+
+  // Campanas vibrando (y las del escenario avisan cuando el Maestro está activo)
+  if (w.realm === 'music') {
+    const bossOn = !!w.guardian && w.guardian.active && !w.guardian.defeated && w.guardian.stun <= 0;
+    for (let i = 0; i < w.bells.length; i += 5) {
+      const bx = w.bells[i] * TS + 16;
+      const by = w.bells[i + 1] * TS + 16;
+      if (!inView(bx, by, 80)) continue;
+      const lit = w.bells[i + 2];
+      if (lit > 0) {
+        const k = (t % 24) / 24;
+        ring(c, bx, by, 14 + k * 22, '#fde68a', 2.5 * (1 - k) + 0.5);
+        fill.setColor(col('#fde047'));
+        fill.setAlphaf(0.18);
+        c.drawCircle(bx, by, 24, fill);
+        fill.setAlphaf(1);
+      } else if (w.bells[i + 3] === 1 && bossOn) {
+        ring(c, bx, by, 20 + Math.sin(t * 0.2) * 3, '#f9a8d4', 2);
+      } else if (w.bells[i + 3] === 0 && w.bells[i + 4] === 0) {
+        fill.setColor(col('#fde68a'));
+        fill.setAlphaf(0.1 + Math.sin(t * 0.1 + i) * 0.05);
+        c.drawCircle(bx, by, 20, fill);
+        fill.setAlphaf(1);
+      }
+    }
+  }
 
   // 5. Objetos del mundo
   for (const sf of w.sunflowers) {
@@ -764,7 +858,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         break;
       case 'quest_item':
         batch.center(
-          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : w.realm === 'clock' ? 'o_quest_key' : 'o_quest_gear',
+          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : w.realm === 'clock' ? 'o_quest_key' : w.realm === 'music' ? 'o_quest_baton' : 'o_quest_gear',
           pk.x,
           pk.y + bob
         );
@@ -803,7 +897,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
     const n = w.npcs[i];
     if (!inView(n.x, n.y, 60)) continue;
     let sprite: string = n.kind;
-    if (n.kind === 'merchant') sprite = w.realm === 'roots' ? 'owl' : w.realm === 'ink' ? 'parrot' : w.realm === 'storm' ? 'crane' : w.realm === 'clock' ? 'owl' : 'mechanic';
+    if (n.kind === 'merchant') sprite = w.realm === 'roots' ? 'owl' : w.realm === 'ink' ? 'parrot' : w.realm === 'storm' ? 'crane' : w.realm === 'clock' ? 'owl' : w.realm === 'music' ? 'parrot' : 'mechanic';
     const faceLeft = w.player.x + 10 < n.x;
     const hop = w.talk === i ? Math.round(Math.abs(Math.sin(t * 0.15)) * -2) : 0;
     batch.foot(`n_${sprite}${faceLeft ? '_l' : ''}`, n.x, n.y + 2 + hop);
@@ -877,6 +971,10 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       case 'windup':
         fr = flap(e.state === 1 ? 4 : 7);
         break;
+      case 'note_hopper':
+      case 'cymbal':
+        fr = e.state;
+        break;
       case 'gull':
       case 'bat':
         fr = flap(8);
@@ -898,7 +996,8 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       e.kind === 'crab' ||
       e.kind === 'eraser' ||
       e.kind === 'inkling' ||
-      e.kind === 'windup'
+      e.kind === 'windup' ||
+      e.kind === 'note_hopper'
     ) {
       batch.foot(name, cx, e.y + e.h + 2);
     } else {
@@ -927,6 +1026,17 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       fill.setAlphaf(0.16 + (t % 6 < 3 ? 0.1 : 0));
       c.drawCircle(ex, ey, 20, fill);
       fill.setAlphaf(1);
+    } else if (e.kind === 'cymbal' && e.state > 0) {
+      if (e.state === 1) {
+        // Aviso: se abren y vibran
+        ring(c, ex, ey, 30 + (t % 6), '#fde68a', 1.5);
+      } else {
+        fill.setColor(col('#fde047'));
+        fill.setAlphaf(0.3);
+        c.drawCircle(ex, ey, 64, fill);
+        fill.setAlphaf(1);
+        ring(c, ex, ey, 64, '#fef08a', 3);
+      }
     } else if (e.kind === 'windup' && e.state === 1 && w.timeFreeze <= 0) {
       const lbl = 'zzz';
       if (font) text(c, font, lbl, ex + 8, e.y - 4 - (t % 30) * 0.3, '#fde68a', 0.34);
@@ -998,6 +1108,26 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         }
       }
     }
+    if (g.kind === 'maestro') {
+      const gy = g.y + g.h / 2;
+      if (g.stun <= 0) {
+        // Notas girando a su alrededor: está protegido
+        for (let i = 0; i < 8; i++) {
+          const ang = t * 0.04 + (i / 8) * Math.PI * 2;
+          const nx = gx + Math.cos(ang) * 58;
+          const ny = gy + Math.sin(ang) * 50;
+          fill.setColor(col(i % 2 ? '#f9a8d4' : '#c4b5fd'));
+          c.drawOval(Skia.XYWHRect(nx - 4, ny - 3, 8, 6), fill);
+          c.drawRect(Skia.XYWHRect(nx + 3, ny - 12, 1.5, 12), fill);
+        }
+      } else {
+        for (let i = 0; i < 3; i++) {
+          const ang = t * 0.12 + i * 2.1;
+          circle(c, gx + Math.cos(ang) * 24, g.y + 2 + Math.sin(ang) * 6, 3, '#fde047');
+        }
+        arc(c, gx, g.y - 16, 12, '#fde047', 3, Math.min(1, g.stun / 260) * 360);
+      }
+    }
     if (g.kind === 'storm_titan') {
       const gy = g.y + g.h / 2;
       if (g.stun <= 0) {
@@ -1029,7 +1159,9 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
               ? `b_titan${g.stun > 0 ? 1 : 0}${left}`
               : g.kind === 'clock_master'
                 ? `b_clock_master${w.timeFreeze > 0 ? 1 : 0}${left}`
-                : 'b_leviathan0';
+                : g.kind === 'maestro'
+                  ? `b_maestro${g.stun > 0 ? 1 : 0}${left}`
+                  : 'b_leviathan0';
       if (g.kind === 'magnet_leviathan') {
         c.save();
         c.translate(gx, g.y + g.h / 2);
@@ -1208,6 +1340,18 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
     } else if (pr.kind === 'bolt') {
       bolt(c, pr.x, pr.y - 14, pr.y + 6, pr.id + Math.floor(t / 3), 2.5, '#fde047', 1);
       bolt(c, pr.x, pr.y - 14, pr.y + 6, pr.id + Math.floor(t / 3), 1, '#ffffff', 1);
+    } else if (pr.kind === 'note') {
+      // Tus notas son pastel; las del Maestro (color >= 4) son moradas oscuras
+      const hexN = pr.color >= 4 ? '#86198f' : ['#f9a8d4', '#c4b5fd', '#93c5fd', '#fde68a'][pr.color % 4];
+      fill.setColor(col(hexN));
+      fill.setAlphaf(0.3);
+      c.drawCircle(pr.x, pr.y, 11, fill);
+      fill.setAlphaf(1);
+      const wob = Math.sin(t * 0.4 + pr.id) * 2;
+      c.drawOval(Skia.XYWHRect(pr.x - 5, pr.y - 3 + wob, 9, 7), fill);
+      c.drawRect(Skia.XYWHRect(pr.x + 3, pr.y - 13 + wob, 2, 13), fill);
+      c.drawRect(Skia.XYWHRect(pr.x + 3, pr.y - 13 + wob, 6, 2), fill);
+      circle(c, pr.x - 2, pr.y - 1 + wob, 1.2, '#ffffff');
     } else if (pr.kind === 'gear') {
       const rot = w.timeFreeze > 0 ? pr.id : t * 0.3 + pr.id;
       for (let i = 0; i < 8; i++) {
@@ -1655,6 +1799,19 @@ function drawAtmosphere(c: SkCanvas, w: RealmView, viewW: number, viewH: number)
     }
     return;
   }
+  if (w.realm === 'music') {
+    // Notitas que flotan y suben con el ritmo
+    for (let i = 0; i < 10; i++) {
+      const x = ((i * 173 - w.cameraX * 0.4 + Math.sin(t * 0.02 + i) * 20) % viewW + viewW) % viewW;
+      const y = (((i * 97 - t * (0.5 + (i % 3) * 0.2)) % viewH) + viewH) % viewH;
+      fill.setColor(col(i % 2 ? '#fbcfe8' : '#ddd6fe'));
+      fill.setAlphaf(0.4);
+      c.drawOval(Skia.XYWHRect(x - 3, y - 2, 6, 4), fill);
+      c.drawRect(Skia.XYWHRect(x + 2, y - 9, 1, 9), fill);
+    }
+    fill.setAlphaf(1);
+    return;
+  }
   // R-2: destellos de tinta en el aire
   fill.setColor(col('#ffd6f5'));
   fill.setAlphaf(0.6);
@@ -1745,6 +1902,18 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
     };
     meter(tx + 12, 'PAUSA', w.freezeCool > 0 ? 1 - w.freezeCool / 240 : 1, w.timeFreeze > 0, '#7dd3fc');
     meter(tx + 62, 'ECO', w.echoCool > 0 ? 1 - w.echoCool / 150 : 1, w.echo !== null, '#c4b5fd');
+  } else if (w.realm === 'music') {
+    // Compás: 4 tiempos (el actual brilla) en el color que está sólido ahora
+    const on = w.beatPhase === 0 ? '#f87171' : '#60a5fa';
+    const beat = Math.floor(w.beatTimer / 30);
+    for (let i = 0; i < 4; i++) {
+      const cur = i === beat;
+      circle(c, tx + 12 + i * 11, 19, cur ? 4.5 : 3, cur ? on : i === 3 ? '#fde68a' : '#475569');
+    }
+    if (w.metroCool > 0) arc(c, tx + 66, 19, 6, '#f9a8d4', 2.5, (1 - w.metroCool / 40) * 360);
+    else circle(c, tx + 66, 19, 6, '#f9a8d4');
+    text(c, font, 'Y', tx + 63, 23, '#1e293b', 0.36);
+    text(c, font, `${w.bellsRung}/${w.bellsTotal}`, tx + 76, 24, '#fde68a', 0.4);
   } else {
     icon(c, a, p.polarity === 1 ? 'h_pol_n' : 'h_pol_s', tx + 8, 12);
     const ox = Math.round((p.oxygen / p.maxOxygen) * 100);

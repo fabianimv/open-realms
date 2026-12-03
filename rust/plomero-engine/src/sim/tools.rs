@@ -78,6 +78,15 @@ impl RealmWorld {
                     self.time_echo(events);
                 }
             }
+            RealmId::Music => {
+                if (fire_pressed || input.fire) && self.player.tool_cooldown <= 0 {
+                    self.shoot_note(events, input);
+                    self.player.tool_cooldown = if fire_pressed { 12 } else { 18 };
+                }
+                if spin_pressed {
+                    self.metronome(events);
+                }
+            }
         }
     }
 
@@ -466,6 +475,10 @@ impl RealmWorld {
             RealmId::Clock => {
                 self.fx(fxk::RING, cx, fy, fxc::GOLD, 18);
                 self.fx(fxk::DUST, cx, fy, fxc::ORANGE, 12);
+            }
+            RealmId::Music => {
+                self.fx(fxk::RING, cx, fy, fxc::PINK, 18);
+                self.fx(fxk::SPARKLE, cx, fy, fxc::GOLD, 12);
             }
         }
 

@@ -5,6 +5,7 @@
 mod actors;
 mod build;
 mod clock;
+pub(crate) mod music;
 mod fishing;
 mod interact;
 mod storm;
@@ -87,6 +88,7 @@ pub fn music_for(w: &RealmWorld) -> &'static str {
             }
         }
         RealmId::Clock => "clock",
+        RealmId::Music => "symphony",
     }
 }
 
@@ -456,6 +458,7 @@ impl RealmWorld {
         self.step_projectiles(&mut events);
         self.update_storm(&mut events, view_w);
         self.update_clock(&mut events);
+        self.update_symphony(&mut events);
         self.explore();
         self.update_music();
         self.update_camera(view_w, view_h);

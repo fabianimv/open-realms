@@ -2,7 +2,7 @@
 // REINOS ABIERTOS 3.0 — Tipos compartidos (vista del mundo que simula Rust)
 // ============================================================================
 
-export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock';
+export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music';
 
 export const LOGICAL_HEIGHT = 360;
 export const REALM_TILE = 32;
@@ -31,6 +31,7 @@ export type BgmTrackId =
   | 'abyss'
   | 'storm'
   | 'clock'
+  | 'symphony'
   | 'boss';
 
 export const ALL_BGM: BgmTrackId[] = [
@@ -44,12 +45,15 @@ export const ALL_BGM: BgmTrackId[] = [
   'abyss',
   'storm',
   'clock',
+  'symphony',
   'boss',
 ];
 
 export const ALL_SFX = [
   'achievement',
   'arena_wave',
+  'beat_flip',
+  'bell',
   'bite',
   'boss_defeat',
   'boss_hit',
@@ -66,13 +70,16 @@ export const ALL_SFX = [
   'chase_growl',
   'checkpoint',
   'chest',
+  'chord',
   'clock',
   'coin',
   'combo',
   'crumble',
   'cuckoo',
+  'cymbal',
   'die',
   'drill',
+  'drum',
   'echo',
   'echo_open',
   'fragment',
@@ -92,8 +99,18 @@ export const ALL_SFX = [
   'land',
   'magnet_launch',
   'menu_select',
+  'metronome',
+  'note',
   'one_up',
   'paint',
+  'piano_0',
+  'piano_1',
+  'piano_2',
+  'piano_3',
+  'piano_4',
+  'piano_5',
+  'piano_6',
+  'piano_7',
   'portal',
   'power_down',
   'powerup',
@@ -183,8 +200,16 @@ export const T = {
   GATE_OPEN: 36,
   BELT_R: 37,
   BELT_L: 38,
+  BEAT_RED: 39,
+  BEAT_RED_OFF: 40,
+  BEAT_BLUE: 41,
+  BEAT_BLUE_OFF: 42,
+  DRUM: 43,
+  // 44 libre (chr(48 + 44) sería la barra invertida en el JSON)
+  PIANO: 45,
+  BELL: 46,
 } as const;
-export const TILE_COUNT = 39;
+export const TILE_COUNT = 47;
 
 export function isSolidTile(t: number): boolean {
   return !(
@@ -200,7 +225,9 @@ export function isSolidTile(t: number): boolean {
     t === T.LEAVES ||
     t === T.ANCHOR ||
     t === T.CLOUD_SEA ||
-    t === T.GATE_OPEN
+    t === T.GATE_OPEN ||
+    t === T.BEAT_RED_OFF ||
+    t === T.BEAT_BLUE_OFF
   );
 }
 
@@ -254,9 +281,11 @@ export type EnemyKind =
   | 'pendulum'
   | 'cuckoo'
   | 'windup'
+  | 'note_hopper'
+  | 'cymbal'
   | 'hawk';
 
-export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master';
+export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro';
 
 export type PickupKind =
   | 'orb'
@@ -300,9 +329,11 @@ export type DecorKind =
   | 'anchor'
   | 'antenna'
   | 'clock'
-  | 'gear';
+  | 'gear'
+  | 'organ'
+  | 'harp';
 
-export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear';
+export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note';
 
 export interface PlayerView {
   x: number;
@@ -622,6 +653,16 @@ export interface RealmView {
   freezesUsed: number;
   echoesUsed: number;
   echoOpens: number;
+  /** R-6: fase del compás (0 rojos / 1 azules), reloj del compás (0..120) y recarga del metrónomo */
+  beatPhase: number;
+  beatTimer: number;
+  metroCool: number;
+  /** Campanas planas: [c, r, vibrando, arena(0/1), sonó(0/1), ...] */
+  bells: number[];
+  bellsRung: number;
+  bellsTotal: number;
+  pianoNotes: number;
+  metroUsed: number;
   /** Fotogramas restantes del cartel de entrada (sólo cliente) */
   introTimer: number;
   player: PlayerView;
@@ -697,6 +738,16 @@ export const REALM_METAS: RealmMeta[] = [
     toolY: 'ECO',
     accent: '#d97706',
   },
+  {
+    id: 'music',
+    code: 'R-6',
+    name: 'SINFONÍA CELESTE',
+    tagline: 'Los bloques cambian con cada compás: tambores, piano gigante y el Maestro Sinfónico',
+    guardianName: 'MAESTRO SINFÓNICO',
+    toolX: 'NOTA',
+    toolY: 'COMPÁS',
+    accent: '#ec4899',
+  },
 ];
 
 export const REALM_COUNT = REALM_METAS.length;
@@ -723,6 +774,7 @@ export interface PlayerStats {
   hooks: number;
   freezes: number;
   echoOpens: number;
+  pianoNotes: number;
 }
 
 export interface SaveProgress {

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ACHIEVEMENTS } from '../game/achievements';
 import { REALM_METAS, type SaveProgress } from '../game/types';
 
@@ -12,6 +12,7 @@ interface Props {
   onNewRealm: (realmIndex: number) => void;
   onOpenSettings: () => void;
   onOpenAchievements: () => void;
+  onOpenMusic: () => void;
 }
 
 function formatTime(frames: number | null): string {
@@ -22,7 +23,7 @@ function formatTime(frames: number | null): string {
   return `${m}:${s < 10 ? '0' : ''}${s}`;
 }
 
-const FEATURES = ['Aldeas y NPCs', 'Tienda', 'Cofres', 'Secretos', 'Pesca', 'Gancho', 'Tormentas', 'Detener el tiempo', 'Jefes', 'Día/noche'];
+const FEATURES = ['Aldeas y NPCs', 'Tienda', 'Cofres', 'Secretos', 'Pesca', 'Gancho', 'Tormentas', 'Detener el tiempo', 'Ritmo', 'Jefes', 'Día/noche'];
 
 export const TitleScreen: React.FC<Props> = ({
   visible,
@@ -33,6 +34,7 @@ export const TitleScreen: React.FC<Props> = ({
   onNewRealm,
   onOpenSettings,
   onOpenAchievements,
+  onOpenMusic,
 }) => {
   if (!visible) return null;
   return (
@@ -44,6 +46,9 @@ export const TitleScreen: React.FC<Props> = ({
         <View style={styles.topRight}>
           <Text style={styles.statText}>★ {progress.highScore.toLocaleString()}</Text>
           <Text style={styles.statText}>● {progress.totalOrbs}</Text>
+          <Pressable style={styles.trophyBtn} onPress={onOpenMusic}>
+            <Text style={styles.gearText}>🎵 MÚSICA</Text>
+          </Pressable>
           <Pressable style={styles.trophyBtn} onPress={onOpenAchievements}>
             <Text style={styles.gearText}>
               🏆 {progress.achievements.length}/{ACHIEVEMENTS.length}
@@ -68,7 +73,7 @@ export const TitleScreen: React.FC<Props> = ({
         </View>
       </View>
 
-      <View style={styles.cardsRow}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cardsRow}>
         {REALM_METAS.map((meta, idx) => {
           const rec = progress.realms[idx];
           return (
@@ -106,7 +111,7 @@ export const TitleScreen: React.FC<Props> = ({
             </Pressable>
           );
         })}
-      </View>
+      </ScrollView>
     </View>
   );
 };
@@ -180,10 +185,9 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     overflow: 'hidden',
   },
-  cardsRow: { flexDirection: 'row', gap: 6, justifyContent: 'center', alignItems: 'stretch' },
+  cardsRow: { flexGrow: 1, flexDirection: 'row', gap: 6, justifyContent: 'center', alignItems: 'stretch' },
   card: {
-    flex: 1,
-    maxWidth: 230,
+    width: 150,
     backgroundColor: 'rgba(15, 23, 42, 0.93)',
     borderRadius: 14,
     borderWidth: 2,

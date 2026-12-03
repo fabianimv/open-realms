@@ -54,6 +54,15 @@ const plan: Array<{
   fish?: boolean;
   hook?: boolean;
 }> = [
+  { realm: 5, name: 'frame_music_plaza', frames: 60, input: { right: true } },
+  { realm: 5, name: 'frame_music_piano', shrine: 2, frames: 40, input: { right: true } },
+  { realm: 5, name: 'frame_music_drums', frames: 10, pos: [126, 79], actions: [[{}, 8], [{ right: true }, 14]] },
+  { realm: 5, name: 'frame_music_bridge', shrine: 4, frames: 40 },
+  { realm: 5, name: 'frame_music_bridge_flip', shrine: 4, frames: 4, actions: [[{}, 30], [{ spin: true }, 1], [{}, 4]] },
+  { realm: 5, name: 'frame_music_organ', shrine: 5, frames: 40 },
+  { realm: 5, name: 'frame_music_notes', frames: 4, pos: [40, 80], actions: [[{ fire: true }, 1], [{}, 6], [{ fire: true, up: true }, 1], [{}, 8]] },
+  { realm: 5, name: 'frame_music_boss', frames: 150, boss: true },
+  { realm: 5, name: 'frame_music_arena', frames: 6, boss: true, pos: [314, 74], actions: [[{}, 60], [{ fire: true, up: true }, 1], [{}, 5]] },
   { realm: 4, name: 'frame_clock_plaza', frames: 60, input: { right: true } },
   { realm: 4, name: 'frame_clock_taller', shrine: 5, frames: 40 },
   { realm: 4, name: 'frame_clock_freeze', frames: 10, pos: [101, 80], actions: [[{ fire: true }, 1], [{}, 30]] },

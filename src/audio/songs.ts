@@ -438,6 +438,40 @@ function clockSong(): Song {
   };
 }
 
+/**
+ * R-6 Sinfonía Celeste: marcha alegre en Re mayor a 120 bpm. Un compás dura
+ * exactamente 2 s, lo mismo que tarda en cambiar el compás de los bloques.
+ */
+function symphonySong(): Song {
+  const ch = ['D', 'A', 'Bm', 'F#m', 'G', 'D', 'G', 'A', 'D', 'F#m', 'Bm', 'G', 'Em', 'A', 'D', 'A7'];
+  const lead = bars(
+    'D5 . F#5 . A5 . D6 . . . A5 . F#5 . A5 .',
+    'E6 . . . C#6 . A5 . E5 . A5 . C#6 . . .',
+    'D6 . B5 . F#5 . B5 . D6 . F#6 . E6 . D6 .',
+    'C#6 . . . A5 . F#5 . C#5 . . . - . . .',
+    'B5 . D6 . G6 . . . F#6 . E6 . D6 . B5 .',
+    'A5 . . . F#5 . A5 . D6 . . . A5 . . .',
+    'G5 . B5 . D6 . G6 . F#6 . D6 . B5 . D6 .',
+    'E6 . . . A5 . C#6 . E6 . . . - . . .',
+    'F#6 . E6 . D6 . A5 . F#5 . A5 . D6 . F#6 .',
+    'E6 . . . C#6 . A5 . F#5 . . . A5 . C#6 .',
+    'D6 . . . B5 . F#5 . D5 . F#5 . B5 . D6 .',
+    'G6 . F#6 . E6 . D6 . B5 . . . G5 . . .',
+    'E5 . G5 . B5 . E6 . G6 . . . E6 . B5 .',
+    'C#6 . E6 . A6 . . . G6 . E6 . C#6 . A5 .',
+    'D6 . . . F#6 . . . A6 . . . F#6 . . .',
+    'E6 . G6 . E6 . C#6 . A5 . . . - . . .'
+  );
+  return {
+    bpm: 120,
+    stepsPerBeat: 4,
+    lead: { inst: { ...LEAD, gain: 0.17, echo: 0.25 }, steps: lead },
+    harmony: { inst: ARP_ECHO, steps: arp(ch, '0 . 2 . 1+ . 2 . 0+ . 2 . 1+ . 2 .', 4) },
+    bass: { inst: BASS, steps: bassLine(ch, 'R . . . 5 . R . 8 . . . 5 . 3 .') },
+    drums: { steps: drumLoop('K . . . S . . H K . K . S . H .', 16), gain: 0.12 },
+  };
+}
+
 const BUILDERS: Record<BgmTrackId, () => Song> = {
   title: titleSong,
   roots_day: rootsDaySong,
@@ -449,6 +483,7 @@ const BUILDERS: Record<BgmTrackId, () => Song> = {
   abyss: abyssSong,
   storm: stormSong,
   clock: clockSong,
+  symphony: symphonySong,
   boss: bossSong,
 };
 

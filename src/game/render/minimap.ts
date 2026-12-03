@@ -44,6 +44,11 @@ const TILE_RGB: Record<number, [number, number, number]> = {
   [T.GATE]: [120, 90, 60],
   [T.BELT_R]: [91, 101, 119],
   [T.BELT_L]: [91, 101, 119],
+  [T.BEAT_RED]: [232, 67, 63],
+  [T.BEAT_BLUE]: [63, 123, 230],
+  [T.DRUM]: [232, 67, 63],
+  [T.PIANO]: [247, 244, 236],
+  [T.BELL]: [255, 216, 77],
 };
 
 interface Cache {

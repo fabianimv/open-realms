@@ -32,9 +32,9 @@ function input(p: Partial<InputState> = {}): InputState {
 const SFX = new Set<string>(ALL_SFX);
 const BGM = new Set<string>(ALL_BGM);
 
-console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.3 (${jsEngine.version()}) ===`);
+console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.4 (${jsEngine.version()}) ===`);
 
-check(REALM_COUNT === 5, '5 reinos');
+check(REALM_COUNT === 6, '6 reinos');
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
   const w = s.world;
@@ -208,7 +208,55 @@ for (let i = 0; i < REALM_COUNT; i++) {
   destroyRealmSession(s);
 }
 
-// Pesca en los cinco reinos
+// R-6 Sinfonía Celeste: bloques del compás, notas, tambores, piano y campanas
+{
+  const s = createRealmSession(5, jsEngine);
+  const w = s.world;
+  check(w.realm === 'music' && w.name === 'SINFONÍA CELESTE', 'R-6: Sinfonía Celeste');
+  check(w.tiles.some((t) => t === 39) && w.tiles.some((t) => t === 42), 'R-6: bloques rojos y azules del compás');
+  check(w.tiles.some((t) => t === 43) && w.tiles.some((t) => t === 45), 'R-6: tambores y teclado gigante');
+  check(w.tiles.some((t) => t === 46) && (w.bellsTotal ?? 0) >= 4, `R-6: campanas del reino (${w.bellsTotal})`);
+  for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 12000, 4000);
+  check(w.guardian?.kind === 'maestro', 'R-6: guardián Maestro Sinfónico');
+  check(w.enemies.some((e) => e.kind === 'note_hopper') && w.enemies.some((e) => e.kind === 'cymbal'), 'R-6: corcheas saltarinas y platillos');
+  // Y: el metrónomo cambia el compás
+  const phase0 = w.beatPhase;
+  let evs = stepRealmSession(s, input({ spin: true }), 700, 360);
+  check(evs.some((e) => e.type === 'sfx' && e.id === 'metronome') && w.beatPhase !== phase0, 'R-6: Y (metrónomo) cambia el compás');
+  check(w.metroUsed === 1, 'R-6: cuenta los metrónomos');
+  // El compás cambia solo cada 2 segundos
+  const phase1 = w.beatPhase;
+  let flipped = false;
+  for (let f = 0; f < 130 && !flipped; f++) {
+    stepRealmSession(s, input(), 700, 360);
+    flipped = w.beatPhase !== phase1;
+  }
+  check(flipped, 'R-6: el compás cambia solo cada 2 s');
+  // X: lanza una nota
+  for (let f = 0; f < 20; f++) stepRealmSession(s, input(), 700, 360);
+  evs = stepRealmSession(s, input({ fire: true }), 700, 360);
+  check(evs.some((e) => e.type === 'sfx' && e.id === 'note') && w.projectiles.some((p) => p.kind === 'note'), 'R-6: X lanza una nota');
+  // Tambor de la plaza: rebote altísimo
+  Engine.pe_debug(s.handle, 5, (34 << 16) | 79);
+  let drum = false;
+  for (let f = 0; f < 40 && !drum; f++) {
+    evs = stepRealmSession(s, input(), 700, 360);
+    drum = evs.some((e) => e.type === 'sfx' && e.id === 'drum');
+  }
+  check(drum && w.player.vy < -10, 'R-6: el tambor te lanza por los aires');
+  // Teclado gigante: cada tecla suena
+  Engine.pe_debug(s.handle, 5, (64 << 16) | 79);
+  const notes: string[] = [];
+  for (let f = 0; f < 80; f++) {
+    w.player.invuln = 99;
+    evs = stepRealmSession(s, input({ right: true }), 700, 360);
+    for (const e of evs) if (e.type === 'sfx' && e.id.startsWith('piano_')) notes.push(e.id);
+  }
+  check(new Set(notes).size >= 3 && (w.pianoNotes ?? 0) >= 3, `R-6: el piano gigante toca notas (${notes.length})`);
+  destroyRealmSession(s);
+}
+
+// Pesca en los seis reinos
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
   const w = s.world;
@@ -255,7 +303,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
     lastRealmIndex: 0,
     realms: {},
     achievements: [] as string[],
-    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0 },
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0 },
   };
   const ch = s.world.chests[0];
   Engine.pe_debug(s.handle, 5, (Math.floor(ch.x / REALM_TILE) << 16) | Math.floor(ch.y / REALM_TILE));
@@ -284,4 +332,4 @@ if (failures > 0) {
   console.error(`\n✗ Fallaron ${failures} comprobaciones.`);
   process.exit(1);
 }
-console.log('\n✔ REINOS ABIERTOS 3.3: TODAS LAS PRUEBAS PASARON 🦀🌍');
+console.log('\n✔ REINOS ABIERTOS 3.4: TODAS LAS PRUEBAS PASARON 🦀🌍');

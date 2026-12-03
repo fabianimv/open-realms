@@ -42,7 +42,7 @@ fn place_on(w: &mut RealmWorld, x: f32, foot_y: f32) {
 fn ffi_lifecycle_and_valid_json_for_all_realms() {
     let ver = unsafe { CStr::from_ptr(plomero_engine_version()).to_str().unwrap() };
     assert!(ver.starts_with("plomero-reinos-rust 3"));
-    for lvl in 0..5 {
+    for lvl in 0..6 {
         let h = plomero_realm_create(lvl);
         let p = plomero_realm_snapshot(h);
         let snap = unsafe { CStr::from_ptr(p).to_str().unwrap().to_string() };
@@ -100,7 +100,7 @@ fn json_numbers_are_formatted_correctly() {
 
 #[test]
 fn fuzz_inputs_never_panic_and_stay_in_bounds() {
-    for lvl in 0..5 {
+    for lvl in 0..6 {
         let mut w = build_realm_world(lvl);
         let mut seed = 12345u32 + lvl as u32;
         for f in 0..6000 {
@@ -131,7 +131,7 @@ fn reachable(w: &RealmWorld) -> Vec<bool> {
             return false;
         }
         // Las compuertas del tiempo se abren con placas (y el eco)
-        if !is_solid(t) || t == tile::CRACKED || t == tile::GATE {
+        if !is_solid(t) || t == tile::CRACKED || t == tile::GATE || t == tile::BEAT_RED || t == tile::BEAT_BLUE {
             return true;
         }
         w.realm == RealmId::Roots && tile_hardness(t, true) < i32::MAX
@@ -160,7 +160,7 @@ fn reachable(w: &RealmWorld) -> Vec<bool> {
 
 #[test]
 fn every_objective_and_treasure_is_reachable_and_not_buried() {
-    for lvl in 0..5 {
+    for lvl in 0..6 {
         let w = build_realm_world(lvl);
         let seen = reachable(&w);
         let ok = |x: f32, y: f32| -> bool {
@@ -282,7 +282,7 @@ fn every_objective_and_treasure_is_reachable_and_not_buried() {
 
 #[test]
 fn spawn_lands_on_ground_in_every_realm() {
-    for lvl in 0..5 {
+    for lvl in 0..6 {
         let mut w = build_realm_world(lvl);
         run(&mut w, 0, 60);
         assert!(w.player.on_ground, "{} no aterriza", w.realm.as_str());
@@ -622,7 +622,7 @@ fn roots_drilling_gives_blocks_and_builds_dirt() {
 
 #[test]
 fn quest_accept_find_and_complete() {
-    for lvl in 0..5 {
+    for lvl in 0..6 {
         let mut w = build_realm_world(lvl);
         run(&mut w, 0, 20);
         let q = w.quest.clone().expect("cada reino tiene una misión");
@@ -677,7 +677,7 @@ fn bubble_elevator_lifts_fast() {
 
 #[test]
 fn save_and_load_round_trip() {
-    for lvl in 0..5 {
+    for lvl in 0..6 {
         let mut w = build_realm_world(lvl);
         run(&mut w, 0, 20);
         // Progreso: abrir un cofre, tomar un fragmento/encender faro, cambiar mapa
@@ -717,7 +717,7 @@ fn save_and_load_round_trip() {
         assert_eq!(w2.paint[(r + 1) * w2.cols + c], paint::GREEN);
         assert_eq!(w2.explored[3], 1);
         // Un guardado de otro reino no se aplica
-        let mut other = build_realm_world((lvl + 1) % 5);
+        let mut other = build_realm_world((lvl + 1) % 6);
         assert!(!other.apply_save(&text));
         // Sigue funcionando tras cargar
         run(&mut w2, R, 30);
@@ -961,7 +961,7 @@ fn storm_titan_needs_stun_from_arena_rod() {
 
 #[test]
 fn fishing_cast_bite_and_catch_in_every_realm() {
-    for lvl in 0..5 {
+    for lvl in 0..6 {
         let mut w = build_realm_world(lvl);
         run(&mut w, 0, 10);
         let s = w.fishing_spots[0].clone();
@@ -1351,4 +1351,197 @@ fn clock_enemies_attack() {
         w.step(input(0), 640.0, 360.0);
     }
     assert!((w.enemies[wi].x - x0).abs() > 10.0, "el soldadito marcha");
+}
+
+// ---------------------------------------------------------------------------
+// R-6 Sinfonía Celeste
+// ---------------------------------------------------------------------------
+fn music_world() -> RealmWorld {
+    let mut w = build_realm_world(5);
+    assert_eq!(w.realm, RealmId::Music);
+    run(&mut w, 0, 10);
+    w
+}
+
+fn tile_of(w: &RealmWorld, c: i32, r: i32) -> u8 {
+    w.tiles[r as usize * w.cols + c as usize]
+}
+
+#[test]
+fn music_beat_blocks_flip_each_bar_and_with_the_metronome() {
+    let mut w = music_world();
+    // Puente del teclado: rojo (89,78) y azul (93,78)
+    assert_eq!(w.beat_phase, 0);
+    assert_eq!(tile_of(&w, 89, 78), tile::BEAT_RED);
+    assert_eq!(tile_of(&w, 93, 78), tile::BEAT_BLUE_OFF);
+    let left = crate::sim::music::BAR - w.beat_timer;
+    run(&mut w, 0, left as usize + 1);
+    assert_eq!(w.beat_phase, 1, "cambia al final del compás");
+    assert_eq!(tile_of(&w, 89, 78), tile::BEAT_RED_OFF);
+    assert_eq!(tile_of(&w, 93, 78), tile::BEAT_BLUE);
+    // Y adelanta el cambio
+    let evs = run(&mut w, Y, 1);
+    assert!(has_sfx(&evs, "metronome"));
+    assert_eq!(w.beat_phase, 0);
+    assert_eq!(tile_of(&w, 89, 78), tile::BEAT_RED);
+    assert_eq!(w.metro_used, 1);
+    // Con espera: un segundo Y inmediato no cambia nada
+    run(&mut w, 0, 1);
+    run(&mut w, Y, 1);
+    assert_eq!(w.beat_phase, 0);
+}
+
+#[test]
+fn music_beat_blocks_never_trap_you() {
+    let mut w = music_world();
+    // Jugador dentro del bloque azul apagado (93,78) justo antes del cambio
+    w.player.x = 93.0 * TS + 4.0;
+    w.player.y = 78.0 * TS - 10.0;
+    w.player.invuln = 999;
+    w.beat_timer = 0;
+    let mut evs = Vec::new();
+    w.flip_beat(&mut evs, false);
+    assert_eq!(w.beat_phase, 1);
+    assert_eq!(tile_of(&w, 93, 78), tile::BEAT_BLUE_OFF, "espera a que salgas");
+    assert!(!w.beat_pending.is_empty());
+    w.player.x = 80.0 * TS;
+    w.player.y = 70.0 * TS;
+    run(&mut w, 0, 1);
+    assert_eq!(tile_of(&w, 93, 78), tile::BEAT_BLUE, "se enciende al salir");
+}
+
+#[test]
+fn music_drum_bounces_high_and_piano_plays_notes() {
+    let mut w = music_world();
+    // Tambor de la plaza (34,80)
+    place_on(&mut w, 34.0 * TS + 32.0, 80.0 * TS);
+    let y0 = w.player.y;
+    let evs = run(&mut w, 0, 3);
+    assert!(has_sfx(&evs, "drum"), "el tambor suena");
+    let mut top = w.player.y;
+    for _ in 0..40 {
+        run(&mut w, 0, 1);
+        top = top.min(w.player.y);
+    }
+    assert!(y0 - top > 5.5 * TS, "rebota muy alto ({})", (y0 - top) / TS);
+    // Teclado gigante: correr suena varias notas distintas
+    place_on(&mut w, 64.0 * TS, 80.0 * TS);
+    run(&mut w, 0, 4);
+    let n0 = w.piano_notes;
+    let evs = run(&mut w, R, 40);
+    let notes = evs
+        .iter()
+        .filter(|e| matches!(e, RealmEvent::Sfx(s) if s.starts_with("piano_")))
+        .count();
+    assert!(notes >= 3, "toca notas al correr ({notes})");
+    assert!(w.piano_notes >= n0 + 3);
+}
+
+#[test]
+fn music_notes_ring_bells_and_the_chord_stuns_the_maestro() {
+    let mut w = music_world();
+    // Una campana del reino: premio la primera vez
+    let b = w.bells.iter().find(|b| !b.arena).unwrap().clone();
+    let orbs0 = w.orbs;
+    let mut evs = Vec::new();
+    w.ring_bell(&mut evs, b.c, b.r);
+    assert!(has_sfx(&evs, "bell"));
+    assert_eq!(w.orbs, orbs0 + 5);
+    assert_eq!(w.bells_rung().0, 1);
+    // X dispara una nota que viaja
+    place_on(&mut w, 30.0 * TS, 80.0 * TS);
+    run(&mut w, 0, 2);
+    let evs = run(&mut w, X, 1);
+    assert!(has_sfx(&evs, "note"));
+    assert!(w
+        .projectiles
+        .iter()
+        .any(|p| p.kind == ProjectileKind::Note && p.player_owned));
+    // El Maestro: protegido hasta que suenan las tres campanas del escenario
+    for f in &mut w.fragments {
+        f.taken = true;
+    }
+    let mut evs = Vec::new();
+    w.on_fragment_collected(&mut evs);
+    assert!(w.guardian.as_ref().unwrap().active);
+    assert_eq!(w.shrines[1].name, "ESCENARIO");
+    let s1 = w.shrines[1].clone();
+    place_on(&mut w, s1.x - 60.0, s1.y);
+    w.player.invuln = 9999;
+    run(&mut w, 0, 3);
+    let hp0 = w.guardian.as_ref().unwrap().hp;
+    w.damage_guardian(&mut evs, 2, None);
+    assert_eq!(w.guardian.as_ref().unwrap().hp, hp0, "protegido sin el acorde");
+    let arena: Vec<(i32, i32)> = w
+        .bells
+        .iter()
+        .filter(|b| b.arena)
+        .map(|b| (b.c, b.r))
+        .collect();
+    assert_eq!(arena.len(), 3);
+    let mut evs = Vec::new();
+    for (c, r) in arena {
+        w.ring_bell(&mut evs, c, r);
+    }
+    assert!(has_sfx(&evs, "chord"), "acorde perfecto");
+    assert!(w.guardian.as_ref().unwrap().stun > 0);
+    run(&mut w, 0, 60);
+    let g = w.guardian.as_ref().unwrap().clone();
+    assert!(g.y + g.h > 78.0 * TS, "baja al suelo ({})", (g.y + g.h) / TS);
+    w.player.x = g.x + g.w * 0.5 - w.player.w * 0.5;
+    w.player.y = g.y - w.player.h - 2.0;
+    w.player.vy = 6.0;
+    w.player.on_ground = false;
+    run(&mut w, 0, 2);
+    assert!(w.guardian.as_ref().unwrap().hp < hp0, "pisotón al Maestro aturdido");
+}
+
+#[test]
+fn music_enemies_hop_and_clash() {
+    let mut w = music_world();
+    let hi = w
+        .enemies
+        .iter()
+        .position(|e| e.kind == EnemyKind::NoteHopper)
+        .unwrap();
+    let hx = w.enemies[hi].x;
+    place_on(&mut w, hx - 160.0, 80.0 * TS);
+    w.player.invuln = 9999;
+    let mut airborne = false;
+    for _ in 0..130 {
+        run(&mut w, 0, 1);
+        airborne |= w.enemies[hi].state == 1;
+    }
+    assert!(airborne, "la corchea brinca al compás");
+    let ci = w
+        .enemies
+        .iter()
+        .position(|e| e.kind == EnemyKind::Cymbal)
+        .unwrap();
+    let mut clash = false;
+    for _ in 0..170 {
+        let e = w.enemies[ci].clone();
+        w.player.x = e.x + 40.0;
+        w.player.y = e.y;
+        w.player.invuln = 0;
+        w.player.hp = w.player.max_hp;
+        let evs = run(&mut w, 0, 1);
+        clash |= has_sfx(&evs, "cymbal") && has_sfx(&evs, "power_down");
+    }
+    assert!(clash, "los platillos chocan y duelen");
+}
+
+#[test]
+fn music_save_keeps_bells_and_restores_beat_blocks() {
+    let mut w = music_world();
+    let b = w.bells.iter().find(|b| !b.arena).unwrap().clone();
+    let mut evs = Vec::new();
+    w.ring_bell(&mut evs, b.c, b.r);
+    w.flip_beat(&mut evs, true);
+    let data = w.to_save_string();
+    let mut w2 = build_realm_world(5);
+    assert!(w2.apply_save(&data));
+    assert_eq!(w2.bells_rung().0, 1);
+    assert_eq!(tile_of(&w2, 89, 78), tile::BEAT_RED);
+    assert_eq!(tile_of(&w2, 93, 78), tile::BEAT_BLUE_OFF);
 }

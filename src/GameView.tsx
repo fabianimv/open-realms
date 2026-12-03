@@ -21,6 +21,7 @@ import {
 import { drawRealm, drawToast, type Toast } from './game/render/renderer';
 import {
   LOGICAL_HEIGHT,
+  REALM_COUNT,
   REALM_METAS,
   type BgmTrackId,
   type GameEvent,
@@ -43,6 +44,7 @@ import {
   saveSettings,
 } from './storage/saveStorage';
 import { AchievementsModal } from './ui/AchievementsModal';
+import { MusicRoomModal } from './ui/MusicRoomModal';
 import { PauseModal } from './ui/PauseModal';
 import { TitleScreen } from './ui/TitleScreen';
 import { WorldMapModal } from './ui/WorldMapModal';
@@ -79,8 +81,10 @@ export const GameView: React.FC = () => {
   const [realmIndex, setRealmIndex] = useState(0);
   const [modalMode, setModalMode] = useState<'none' | 'pause' | 'settings'>('none');
   const [mapOpen, setMapOpen] = useState(false);
-  const [saves, setSaves] = useState<boolean[]>([false, false, false]);
+  const [saves, setSaves] = useState<boolean[]>(() => Array(REALM_COUNT).fill(false));
   const [achOpen, setAchOpen] = useState(false);
+  const [musicOpen, setMusicOpen] = useState(false);
+  const [musicTrack, setMusicTrack] = useState<BgmTrackId | null>(null);
 
   const progressRef = useRef<SaveProgress>(DEFAULT_PROGRESS);
   const settingsRef = useRef<GameSettings>(DEFAULT_SETTINGS);
@@ -92,7 +96,7 @@ export const GameView: React.FC = () => {
   const inputRef = useRef<InputState>(emptyInput());
   const sessionRef = useRef<RealmSession>(createRealmSession(0, engine));
   const framePicture = useSharedValue(createPicture(() => {}));
-  const savesRef = useRef<boolean[]>([false, false, false]);
+  const savesRef = useRef<boolean[]>(Array(REALM_COUNT).fill(false));
   const trackerRef = useRef(new AchievementTracker());
   const toastRef = useRef<Toast | null>(null);
   const toastQueue = useRef<Toast[]>([]);
@@ -410,6 +414,11 @@ export const GameView: React.FC = () => {
           soundManager.playSfx('menu_select');
           setAchOpen(true);
         }}
+        onOpenMusic={() => {
+          soundManager.playSfx('menu_select');
+          setMusicTrack(musicRef.current);
+          setMusicOpen(true);
+        }}
         onOpenSettings={() => {
           pausedRef.current = true;
           setModalMode('settings');
@@ -417,6 +426,19 @@ export const GameView: React.FC = () => {
       />
 
       <AchievementsModal visible={achOpen} progress={progress} onClose={() => setAchOpen(false)} />
+
+      <MusicRoomModal
+        visible={musicOpen}
+        playing={musicTrack}
+        onPlay={(track) => {
+          playMusic(track);
+          setMusicTrack(track);
+        }}
+        onClose={() => {
+          setMusicOpen(false);
+          playMusic('title');
+        }}
+      />
 
       <WorldMapModal visible={mapOpen} world={sessionRef.current.world} onTeleport={teleport} onClose={closeMap} />
 

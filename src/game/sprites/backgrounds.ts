@@ -181,6 +181,36 @@ export function buildBackgrounds(): BgLayer[] {
     out.push({ name: 'bg_clock_far', pc: far });
     out.push({ name: 'bg_clock_clouds', pc: cloudStrip(W, 56, 29, hex('#ffb59a', 170), hex('#e9877a', 170)) });
   }
+  // R-6: teatro de la ópera con cúpulas y columnas, entre colinas lilas
+  {
+    const far = new PixelCanvas(W, 110);
+    const body = hex('#5a3a78');
+    const lit = hex('#7a52a0');
+    const win = hex('#ffd98a');
+    for (let i = 0; i < 3; i++) {
+      const cx = Math.floor((i / 3) * W + 40 + hash2(i, 1, 71) * 30);
+      const half = 22 + Math.floor(hash2(i, 2, 71) * 10);
+      const top = 50 + Math.floor(hash2(i, 3, 71) * 14);
+      // Cúpula
+      far.disc(cx, top, half * 0.6, lit);
+      far.rect(cx, top - Math.floor(half * 0.6) - 6, 1, 6, hex('#ffd98a'));
+      // Frontón y fachada
+      for (let y = 0; y < 8; y++) far.rect(cx - Math.floor((y / 8) * half), top + y, Math.max(1, Math.floor((y / 8) * half * 2)), 1, body);
+      far.rect(cx - half, top + 8, half * 2, 110 - top - 8, body);
+      far.rect(cx - half, top + 8, half * 2, 2, lit);
+      // Columnas y ventanas encendidas
+      for (let k = -half + 4; k < half - 2; k += 6) {
+        far.rect(cx + k, top + 12, 2, 24, lit);
+        far.rect(cx + k + 3, top + 16, 2, 4, win);
+      }
+    }
+    for (let x = 0; x < W; x++) {
+      const y = 92 + Math.round(Math.sin((x / W) * Math.PI * 4 + 1) * 4);
+      for (let yy = y; yy < 110; yy++) far.set(x, yy, yy < y + 2 ? hex('#c49ad8') : hex('#8e64ac'));
+    }
+    out.push({ name: 'bg_music_far', pc: far });
+    out.push({ name: 'bg_music_clouds', pc: cloudStrip(W, 56, 37, hex('#ffc6e4', 170), hex('#e99acb', 170)) });
+  }
   // Estrellas (para cielos nocturnos)
   {
     const stars = new PixelCanvas(W, 128);

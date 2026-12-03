@@ -4,6 +4,7 @@
 // ============================================================================
 
 mod clock;
+mod music;
 mod ink;
 mod magnet;
 mod roots;
@@ -181,6 +182,15 @@ pub fn empty_world(realm: RealmId, cols: usize, rows: usize) -> RealmWorld {
         history_head: 0,
         time_gates: Vec::new(),
         echo_opens: 0,
+        beat_phase: 0,
+        beat_timer: 0,
+        beat_cells: Vec::new(),
+        beat_pending: Vec::new(),
+        metro_cool: 0,
+        metro_used: 0,
+        bells: Vec::new(),
+        piano_col: -1,
+        piano_notes: 0,
         rng: 0x9e37_79b9 ^ (realm as u32 * 7919 + 1),
         combo: 0,
         combo_timer: 0,
@@ -682,6 +692,30 @@ impl Gen {
         });
     }
 
+    /// Bloques del compás (R-6): rojos empiezan sólidos y los azules apagados.
+    pub fn beat_blocks(&mut self, c: i32, r: i32, w: i32, h: i32, red: bool) {
+        for rr in r..r + h {
+            for cc in c..c + w {
+                self.set(cc, rr, if red { tile::BEAT_RED } else { tile::BEAT_BLUE_OFF });
+                let idx = rr as usize * self.w.cols + cc as usize;
+                self.w.beat_cells.retain(|&(i, _)| i != idx);
+                self.w.beat_cells.push((idx, red));
+            }
+        }
+    }
+
+    /// Campana (R-6): suena con una nota. Las de la arena aturden al Maestro.
+    pub fn bell(&mut self, c: i32, r: i32, arena: bool) {
+        self.set(c, r, tile::BELL);
+        self.w.bells.push(Bell {
+            c,
+            r,
+            lit: 0,
+            arena,
+            rung: false,
+        });
+    }
+
     pub fn portal_at_shrine(&mut self, idx: usize) {
         if let Some(s) = self.w.shrines.get(idx) {
             self.w.portal_x = s.x;
@@ -755,14 +789,15 @@ impl Gen {
 }
 
 pub fn build_realm_world(level_index: usize) -> RealmWorld {
-    let mut w = match level_index % 5 {
+    let mut w = match level_index % 6 {
         0 => roots::build(),
         1 => ink::build(),
         2 => magnet::build(),
         3 => storm::build(),
-        _ => clock::build(),
+        4 => clock::build(),
+        _ => music::build(),
     };
-    w.level_index = level_index % 5;
+    w.level_index = level_index % 6;
     w.music = crate::sim::music_for(&w);
     w.music_candidate = w.music;
     w.pristine_tiles = w.tiles.clone();
