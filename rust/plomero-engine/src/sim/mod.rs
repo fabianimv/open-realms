@@ -8,6 +8,7 @@ mod clock;
 pub(crate) mod music;
 pub(crate) mod ice;
 pub(crate) mod power;
+pub(crate) mod brawl;
 mod fishing;
 mod interact;
 mod storm;
@@ -49,6 +50,9 @@ pub fn music_for(w: &RealmWorld) -> &'static str {
     }
     if w.player.star_timer > 0 {
         return "power";
+    }
+    if w.active_brawl.is_some() {
+        return "boss";
     }
     let pc = (((w.player.x + w.player.w * 0.5) / TS) as i32).clamp(0, w.cols as i32 - 1);
     let pr = ((w.player.y + w.player.h * 0.5) / TS) as i32;
@@ -461,6 +465,7 @@ impl RealmWorld {
         self.update_chests(&mut events);
         self.update_secrets(&mut events);
         self.update_trials(&mut events);
+        self.update_brawls(&mut events, up_pressed);
         self.step_enemies(&mut events);
         self.step_guardian(&mut events);
         self.step_projectiles(&mut events);

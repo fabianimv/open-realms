@@ -1844,3 +1844,171 @@ fn golden_enemies_are_tougher_and_drop_ten_orbs() {
         assert!(w.enemies[gi].golden);
     }
 }
+
+// ---------------------------------------------------------------------------
+// 3.7: Desafío de Combate en todos los reinos
+// ---------------------------------------------------------------------------
+
+#[test]
+fn every_realm_has_a_combat_arena() {
+    for lvl in 0..7 {
+        let w = build_realm_world(lvl);
+        assert_eq!(w.brawls.len(), 1, "reino {} con desafío de combate", lvl);
+        let b = &w.brawls[0];
+        assert_eq!(b.enemies.len(), crate::gen::BRAWL_SLOTS);
+        for &i in &b.enemies {
+            assert!(w.enemies[i].arena && !w.enemies[i].alive, "reservados y dormidos");
+        }
+        for dc in -7..=7 {
+            let c = b.c + dc;
+            let ground = w.tile_at(c, b.foot_row);
+            assert!(is_stable_ground(ground), "suelo firme {} ({},{}) = {}", lvl, c, b.foot_row, ground);
+            for k in 1..=5 {
+                let t = w.tile_at(c, b.foot_row - k);
+                assert!(!is_solid(t) && !is_water(t), "aire sobre la arena {} ({},{})", lvl, c, b.foot_row - k);
+            }
+        }
+        for n in &w.npcs {
+            assert!(
+                (n.x - b.x).abs() > 6.0 * TS || (n.y - b.y).abs() > 4.0 * TS,
+                "el tótem no choca con un aldeano en {}",
+                lvl
+            );
+        }
+        for kind in &b.kinds {
+            assert!(kind.can_be_golden(), "enemigo derrotable en la arena");
+        }
+        for e in w.enemies.iter().filter(|e| !e.arena) {
+            let (ec, er) = (((e.home_x + e.w * 0.5) / TS) as i32, ((e.home_y + e.h - 1.0) / TS) as i32);
+            assert!(
+                (ec - b.c).abs() > 2 || (er - b.foot_row).abs() > 3,
+                "{:?} encima del tótem en {}",
+                e.kind,
+                lvl
+            );
+        }
+    }
+}
+
+fn start_brawl_at_totem(w: &mut RealmWorld) -> Vec<RealmEvent> {
+    let (bx, by) = (w.brawls[0].x, w.brawls[0].y);
+    place_on(w, bx, by);
+    w.player.invuln = 9999;
+    run(w, 0, 3);
+    w.player.invuln = 9999;
+    run(w, UP, 1)
+}
+
+#[test]
+fn combat_challenge_three_waves_and_reward() {
+    for lvl in 0..7 {
+        let mut w = build_realm_world(lvl);
+        run(&mut w, 0, 10);
+        let evs = start_brawl_at_totem(&mut w);
+        assert!(has_sfx(&evs, "arena_wave"), "empieza la oleada en {}", lvl);
+        assert_eq!(w.active_brawl, Some(0));
+        assert_eq!(crate::sim::music_for(&w), "boss");
+        let orbs = w.orbs;
+        let mut waves_seen = vec![];
+        let mut golden_seen = false;
+        let mut won = false;
+        for _ in 0..2000 {
+            w.player.invuln = 9999;
+            // Golpea a todo enemigo vivo de la oleada
+            let slots = w.brawls[0].enemies.clone();
+            let mut evs = Vec::new();
+            for &i in &slots {
+                if w.enemies[i].alive {
+                    golden_seen |= w.enemies[i].golden;
+                    w.enemies[i].hurt_timer = 0;
+                    w.damage_enemy(&mut evs, i, 99, 1.0);
+                }
+            }
+            let wave = w.brawls[0].wave;
+            if waves_seen.last() != Some(&wave) {
+                waves_seen.push(wave);
+            }
+            let evs = run(&mut w, 0, 1);
+            if has_sfx(&evs, "boss_defeat") {
+                won = true;
+                break;
+            }
+        }
+        assert!(won, "supera las 3 oleadas en {}", lvl);
+        assert_eq!(waves_seen, vec![1, 2, 3], "tres oleadas en {}", lvl);
+        assert!(golden_seen, "la última oleada trae un dorado");
+        assert_eq!(w.brawls[0].wins, 1);
+        assert_eq!(w.brawl_wins, 1);
+        assert!(w.active_brawl.is_none());
+        assert!(w.orbs >= orbs + 30, "premio de +30 orbes");
+        assert!(w.brawls[0].enemies.iter().all(|&i| !w.enemies[i].alive));
+        // Recién superado: descanso antes de repetir
+        let _ = start_brawl_at_totem(&mut w);
+        assert!(w.active_brawl.is_none(), "espera antes de repetir");
+        // El progreso se guarda
+        let text = w.to_save_string();
+        let mut w2 = build_realm_world(lvl);
+        assert!(w2.apply_save(&text));
+        assert_eq!((w2.brawls[0].wins, w2.brawl_wins), (1, 1));
+    }
+}
+
+#[test]
+fn combat_challenge_fails_on_timeout_or_leaving() {
+    let mut w = build_realm_world(6);
+    run(&mut w, 0, 10);
+    start_brawl_at_totem(&mut w);
+    assert!(w.active_brawl.is_some());
+    // Se acaba el tiempo
+    w.brawls[0].timer = 2;
+    w.brawls[0].pause = 0;
+    let mut failed = false;
+    for _ in 0..5 {
+        w.player.invuln = 9999;
+        let evs = run(&mut w, 0, 1);
+        failed |= has_sfx(&evs, "goal_locked");
+    }
+    assert!(failed && w.active_brawl.is_none(), "se pierde al acabarse el tiempo");
+    assert!(w.brawls[0].enemies.iter().all(|&i| !w.enemies[i].alive), "los enemigos se retiran");
+    assert_eq!(w.brawls[0].wins, 0);
+    // Reintento tras el descanso, y salir de la arena lo cancela
+    run(&mut w, 0, 130);
+    start_brawl_at_totem(&mut w);
+    assert!(w.active_brawl.is_some());
+    let bx = w.brawls[0].x;
+    let by = w.brawls[0].y;
+    place_on(&mut w, bx + 25.0 * TS, by);
+    w.player.invuln = 9999;
+    run(&mut w, 0, 2);
+    assert!(w.active_brawl.is_none(), "salir de la arena cancela el desafío");
+    // Los enemigos de la arena no reaparecen solos
+    run(&mut w, 0, 2500);
+    assert!(w.brawls[0].enemies.iter().all(|&i| !w.enemies[i].alive));
+}
+
+#[test]
+fn combat_challenge_enemies_stay_in_the_arena() {
+    for lvl in 0..7 {
+        let mut w = build_realm_world(lvl);
+        run(&mut w, 0, 10);
+        start_brawl_at_totem(&mut w);
+        let (bx, by) = (w.brawls[0].x, w.brawls[0].y);
+        for _ in 0..180 {
+            w.player.invuln = 9999;
+            run(&mut w, 0, 1);
+        }
+        assert_eq!(w.active_brawl, Some(0), "sigue el desafío en {}", lvl);
+        assert_eq!(w.brawl_left(0), 3, "la primera oleada sigue en pie en {}", lvl);
+        for &i in &w.brawls[0].enemies[..3] {
+            let e = &w.enemies[i];
+            assert!(
+                (e.x + e.w * 0.5 - bx).abs() < 11.0 * TS && (e.y + e.h - by).abs() < 7.0 * TS,
+                "{:?} se queda en la arena de {} ({:.0},{:.0})",
+                e.kind,
+                lvl,
+                (e.x - bx) / TS,
+                (e.y - by) / TS
+            );
+        }
+    }
+}

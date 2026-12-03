@@ -167,6 +167,8 @@ pub fn build() -> RealmWorld {
     g.shrine(209, GROUND, "PUENTE DEL COMPÁS", tile::MARBLE);
     g.shrine(258, 96, "ÓRGANO SUBTERRÁNEO", tile::MARBLE);
     g.portal_at_shrine(1);
+    // Desafío de Combate (3.7): tres oleadas de enemigos del reino
+    g.brawl("ESCENARIO DEL DUELO", 263, 80, &[EnemyKind::NoteHopper, EnemyKind::Cymbal]);
     g.guardian(GuardianKind::Maestro, "MAESTRO SINFÓNICO", 329, 74, 56.0, 10);
 
     // Partituras perdidas (objetivos)

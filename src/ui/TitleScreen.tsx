@@ -1,6 +1,7 @@
 import React from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ACHIEVEMENTS } from '../game/achievements';
+import { MEDAL_ICON } from '../game/medals';
 import { REALM_METAS, type SaveProgress } from '../game/types';
 
 interface Props {
@@ -81,6 +82,7 @@ export const TitleScreen: React.FC<Props> = ({
               <View style={styles.cardHeader}>
                 <Text style={[styles.cardCode, { backgroundColor: meta.accent }]}>{meta.code}</Text>
                 <Text style={styles.cardClear}>
+                  {(rec?.medal ?? 0) > 0 ? `${MEDAL_ICON[rec!.medal]} ` : ''}
                   {saves[idx] ? '▶ CONTINUAR' : rec?.cleared ? '👑 VENCIDO' : '▶ JUGAR'}
                 </Text>
               </View>

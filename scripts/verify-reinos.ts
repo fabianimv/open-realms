@@ -6,6 +6,7 @@
 import * as Engine from '../src/engine/generated/plomeroEngine';
 import { jsEngine } from '../src/engine/jsEngine';
 import { AchievementTracker } from '../src/game/achievements';
+import { medalChecks, realmMedal } from '../src/game/medals';
 import {
   createRealmSession,
   destroyRealmSession,
@@ -32,7 +33,7 @@ function input(p: Partial<InputState> = {}): InputState {
 const SFX = new Set<string>(ALL_SFX);
 const BGM = new Set<string>(ALL_BGM);
 
-console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.6 (${jsEngine.version()}) ===`);
+console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.7 (${jsEngine.version()}) ===`);
 
 check(REALM_COUNT === 7, '7 reinos');
 for (let i = 0; i < REALM_COUNT; i++) {
@@ -359,10 +360,51 @@ for (let i = 0; i < REALM_COUNT; i++) {
     lastRealmIndex: 0,
     realms: {},
     achievements: [] as string[],
-    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, starKills: 9, goldenKills: 9 },
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, starKills: 9, goldenKills: 9, brawls: 0 },
   };
   const r = tracker.update(w, prog);
   check(r.unlocked.some((a) => a.id === 'prisma') && r.unlocked.some((a) => a.id === 'fiebre_oro'), `${w.code}: logros "Arcoíris imparable" y "Fiebre del oro"`);
+  destroyRealmSession(s);
+}
+
+// 3.7: Desafío de Combate (3 oleadas) y medallas de reino
+for (let i = 0; i < REALM_COUNT; i++) {
+  const s = createRealmSession(i, jsEngine);
+  const w = s.world;
+  check(w.brawls.length === 1, `${w.code}: tótem de combate (${w.brawls[0]?.name ?? '-'})`);
+  const b = w.brawls[0];
+  Engine.pe_debug(s.handle, 5, (Math.floor(b.x / REALM_TILE) << 16) | Math.round(b.y / REALM_TILE));
+  for (let f = 0; f < 4; f++) stepRealmSession(s, input(), 700, 360);
+  const evs = stepRealmSession(s, input({ up: true }), 700, 360);
+  for (let f = 0; f < 3; f++) stepRealmSession(s, input(), 700, 360);
+  const ab = w.activeBrawl;
+  check(
+    !!ab && ab.wave === 1 && ab.left === 3 && evs.some((e) => e.type === 'sfx' && e.id === 'arena_wave') && w.music === 'boss',
+    `${w.code}: ▲ empieza la oleada 1/3 (${ab?.left ?? 0} enemigos, música ${w.music})`
+  );
+  // Medallas: bronce/plata/oro según lo completado
+  check(realmMedal(w) === 0 && medalChecks(w).length === 6, `${w.code}: sin medalla al empezar`);
+  const silver = { ...w, cleared: true, relics: w.relicsTotal, chestsOpened: w.chests.length };
+  check(realmMedal(silver) === 2, `${w.code}: medalla de plata con guardián, reliquias y cofres`);
+  const gold = { ...silver, secretsFound: w.secrets.length, questState: 3, brawls: w.brawls.map((x) => ({ ...x, won: true })) };
+  check(realmMedal(gold) === 3, `${w.code}: medalla de oro al 100%`);
+  if (i === 0) {
+    const tracker = new AchievementTracker();
+    tracker.begin(gold);
+    const prog = {
+      highScore: 0,
+      totalOrbs: 0,
+      lastRealmIndex: 0,
+      realms: {},
+      achievements: [] as string[],
+      stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, starKills: 0, goldenKills: 0, brawls: 0 },
+    };
+    const r = tracker.update(gold, prog);
+    const rec = (r.progress.realms as Record<number, { medal: number }>)[0];
+    check(r.medal === 3 && rec?.medal === 3 && r.unlocked.some((a) => a.id === 'perfeccionista'), 'la medalla de oro se guarda y da el logro "Perfeccionista"');
+    const again = tracker.update(gold, r.progress);
+    check(again.medal === null, 'la medalla no se repite');
+  }
   destroyRealmSession(s);
 }
 
@@ -394,7 +436,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
     lastRealmIndex: 0,
     realms: {},
     achievements: [] as string[],
-    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, starKills: 0, goldenKills: 0 },
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, starKills: 0, goldenKills: 0, brawls: 0 },
   };
   const ch = s.world.chests[0];
   Engine.pe_debug(s.handle, 5, (Math.floor(ch.x / REALM_TILE) << 16) | Math.floor(ch.y / REALM_TILE));
@@ -423,4 +465,4 @@ if (failures > 0) {
   console.error(`\n✗ Fallaron ${failures} comprobaciones.`);
   process.exit(1);
 }
-console.log('\n✔ REINOS ABIERTOS 3.6: TODAS LAS PRUEBAS PASARON 🦀🌍');
+console.log('\n✔ REINOS ABIERTOS 3.7: TODAS LAS PRUEBAS PASARON 🦀🌍');

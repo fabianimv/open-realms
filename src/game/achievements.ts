@@ -4,8 +4,9 @@
 // (así continuar una partida guardada no cuenta dos veces lo mismo).
 // ============================================================================
 
+import { realmMedal } from './medals';
 import { fragmentsCollected } from './realmBridge';
-import type { PlayerStats, RealmView, SaveProgress } from './types';
+import type { PlayerStats, RealmRecord, RealmView, SaveProgress } from './types';
 
 export interface AchievementDef {
   id: string;
@@ -48,6 +49,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'yeti', title: 'Cazador de leyendas', desc: 'Derrota al Yeti Glacial' },
   { id: 'prisma', title: 'Arcoíris imparable', desc: 'Arrolla 10 enemigos con la Estrella Prisma' },
   { id: 'fiebre_oro', title: 'Fiebre del oro', desc: 'Derrota 10 enemigos dorados' },
+  { id: 'gladiador', title: 'Gladiador', desc: 'Supera un Desafío de Combate' },
+  { id: 'veterano', title: 'Veterano de la arena', desc: 'Supera 10 Desafíos de Combate' },
+  { id: 'perfeccionista', title: 'Perfeccionista', desc: 'Gana la medalla de oro en un reino' },
+  { id: 'leyenda_dorada', title: 'Leyenda dorada', desc: 'Gana la medalla de oro en los 7 reinos' },
 ];
 
 function popcount(n: number): number {
@@ -76,6 +81,7 @@ interface Snapshot {
   frozen: number;
   starKills: number;
   goldenKills: number;
+  brawls: number;
 }
 
 function snap(w: RealmView): Snapshot {
@@ -96,6 +102,7 @@ function snap(w: RealmView): Snapshot {
     frozen: w.frozenMade,
     starKills: w.starKills,
     goldenKills: w.goldenKills,
+    brawls: w.brawlWins,
   };
 }
 
@@ -113,7 +120,7 @@ export class AchievementTracker {
    * Suma lo nuevo al progreso y devuelve los logros recién desbloqueados.
    * No muta `prog`: devuelve el progreso actualizado (o el mismo si no cambió).
    */
-  update(w: RealmView, prog: SaveProgress): { progress: SaveProgress; unlocked: AchievementDef[] } {
+  update(w: RealmView, prog: SaveProgress): { progress: SaveProgress; unlocked: AchievementDef[]; medal: number | null } {
     if (this.world !== w || !this.base) this.begin(w);
     const now = snap(w);
     const b = this.base!;
@@ -139,9 +146,30 @@ export class AchievementTracker {
     add('frozen', now.frozen - b.frozen);
     add('starKills', now.starKills - b.starKills);
     add('goldenKills', now.goldenKills - b.goldenKills);
+    add('brawls', now.brawls - b.brawls);
     if (now.questDone && !b.questDone) add('quests', 1);
     if (now.bossDown && !b.bossDown) add('bosses', 1);
     this.base = now;
+
+    // Medalla del reino: sólo sube
+    let realms = prog.realms;
+    let medalUp: number | null = null;
+    const m = realmMedal(w);
+    const prevRec: RealmRecord = prog.realms[w.levelIndex] ?? {
+      cleared: false,
+      bestScore: 0,
+      bestTimeFrames: null,
+      bestExploredPct: 0,
+      bestRelics: 0,
+      bestSecrets: 0,
+      medal: 0,
+    };
+    if (m > (prevRec.medal ?? 0)) {
+      realms = { ...prog.realms, [w.levelIndex]: { ...prevRec, medal: m } };
+      medalUp = m;
+      changed = true;
+    }
+    const golds = Object.values(realms).filter((r) => (r?.medal ?? 0) >= 3).length;
 
     const have = new Set(prog.achievements);
     const unlocked: AchievementDef[] = [];
@@ -183,14 +211,19 @@ export class AchievementTracker {
       yeti: w.realm === 'ice' && w.guardian?.defeated === true,
       prisma: stats.starKills >= 10,
       fiebre_oro: stats.goldenKills >= 10,
+      gladiador: stats.brawls >= 1,
+      veterano: stats.brawls >= 10,
+      perfeccionista: golds >= 1,
+      leyenda_dorada: golds >= 7,
     };
     for (const a of ACHIEVEMENTS) {
       if (!have.has(a.id) && cond[a.id]) unlocked.push(a);
     }
-    if (!changed && unlocked.length === 0) return { progress: prog, unlocked };
+    if (!changed && unlocked.length === 0) return { progress: prog, unlocked, medal: null };
     return {
-      progress: { ...prog, stats, achievements: [...prog.achievements, ...unlocked.map((a) => a.id)] },
+      progress: { ...prog, realms, stats, achievements: [...prog.achievements, ...unlocked.map((a) => a.id)] },
       unlocked,
+      medal: medalUp,
     };
   }
 }

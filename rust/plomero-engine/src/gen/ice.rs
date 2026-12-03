@@ -146,6 +146,8 @@ pub fn build() -> RealmWorld {
     g.shrine(231, 62, "CIMA DEL TOBOGÁN", tile::SNOW);
     g.shrine(295, 57, "MIRADOR DE LA AURORA", tile::SNOW);
     g.portal_at_shrine(1);
+    // Desafío de Combate (3.7): tres oleadas de enemigos del reino
+    g.brawl("CAMPO DE BATALLA NEVADO", 180, 80, &[EnemyKind::Penguin, EnemyKind::Snowman, EnemyKind::Penguin]);
     g.guardian(GuardianKind::Yeti, "YETI GLACIAL", 329, GROUND, 60.0, 12);
 
     // Cristales de aurora (objetivos)

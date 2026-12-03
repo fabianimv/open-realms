@@ -10,6 +10,7 @@ import { soundManager } from './audio/soundManager';
 import { ArcadeTouchControls } from './controls/ArcadeTouchControls';
 import { getEngine } from './engine/engine';
 import { AchievementTracker } from './game/achievements';
+import { MEDAL_ICON, MEDAL_NAME } from './game/medals';
 import {
   createRealmSession,
   destroyRealmSession,
@@ -265,9 +266,16 @@ export const GameView: React.FC = () => {
             }
             if (++achCheck >= 30) {
               achCheck = 0;
-              const { progress: np, unlocked } = trackerRef.current.update(sess.world, progressRef.current);
+              const { progress: np, unlocked, medal } = trackerRef.current.update(sess.world, progressRef.current);
               if (np !== progressRef.current) progressRef.current = np;
-              if (unlocked.length > 0) {
+              if (medal) {
+                toastQueue.current.push({
+                  title: `${MEDAL_ICON[medal]} ¡MEDALLA DE ${MEDAL_NAME[medal]}!`,
+                  desc: medal < 3 ? `${sess.world.name}: mira en PAUSA qué falta para la siguiente` : `${sess.world.name} completado al 100%`,
+                  t: 200,
+                });
+              }
+              if (unlocked.length > 0 || medal) {
                 for (const a of unlocked) toastQueue.current.push({ title: a.title, desc: a.desc, t: 180 });
                 soundManager.playSfx('achievement');
                 haptics.trigger('success');
@@ -446,6 +454,7 @@ export const GameView: React.FC = () => {
         visible={modalMode !== 'none'}
         mode={modalMode === 'settings' ? 'settings' : 'pause'}
         realmIndex={realmIndex}
+        world={modalMode === 'pause' && !inTitleRef.current ? sessionRef.current.world : null}
         settings={settings}
         onResume={() => {
           if (inTitleRef.current) {

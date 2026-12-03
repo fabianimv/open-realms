@@ -1,6 +1,7 @@
 import React from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-import { REALM_METAS, type GameSettings } from '../game/types';
+import { MEDAL_ICON, MEDAL_NAME, medalChecks, realmMedal } from '../game/medals';
+import { REALM_METAS, type GameSettings, type RealmView } from '../game/types';
 
 const CONTROL_SCALES: Array<[number, string]> = [
   [1.0, 'NORMAL'],
@@ -28,6 +29,7 @@ interface Props {
   visible: boolean;
   mode: 'pause' | 'settings';
   realmIndex: number;
+  world: RealmView | null;
   settings: GameSettings;
   onResume: () => void;
   onRestart: () => void;
@@ -41,6 +43,7 @@ export const PauseModal: React.FC<Props> = ({
   visible,
   mode,
   realmIndex,
+  world,
   settings,
   onResume,
   onRestart,
@@ -80,6 +83,21 @@ export const PauseModal: React.FC<Props> = ({
                 <Text style={styles.btnTxt}>🏠 GUARDAR Y SALIR</Text>
               </Pressable>
             </View>
+
+            {world && (
+              <View style={styles.medalBox}>
+                <Text style={styles.medalTitle}>
+                  {MEDAL_ICON[realmMedal(world)]} MEDALLA DEL REINO: {MEDAL_NAME[realmMedal(world)]}
+                </Text>
+                <View style={styles.medalRow}>
+                  {medalChecks(world).map((c) => (
+                    <Text key={c.label} style={[styles.medalItem, c.done && styles.medalDone]}>
+                      {c.done ? '✓' : '○'} {MEDAL_ICON[c.tier]} {c.label}
+                    </Text>
+                  ))}
+                </View>
+              </View>
+            )}
 
             <Text style={styles.help}>
               A saltar/nadar/planear • B dash • X herramienta • Y secundaria (mantén: volver al santuario) • ▲ hablar y
@@ -147,6 +165,18 @@ export const PauseModal: React.FC<Props> = ({
 };
 
 const styles = StyleSheet.create({
+  medalBox: {
+    marginTop: 8,
+    padding: 8,
+    borderRadius: 10,
+    backgroundColor: 'rgba(30, 41, 59, 0.85)',
+    borderWidth: 1,
+    borderColor: '#fbbf24',
+  },
+  medalTitle: { color: '#fde68a', fontSize: 11, fontWeight: '900', letterSpacing: 0.5 },
+  medalRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
+  medalItem: { color: '#94a3b8', fontSize: 10, fontWeight: '700' },
+  medalDone: { color: '#86efac' },
   help: { color: '#94a3b8', fontSize: 9.5, lineHeight: 13, marginTop: 8, textAlign: 'center' },
   backdrop: {
     ...StyleSheet.absoluteFill,

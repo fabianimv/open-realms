@@ -241,6 +241,8 @@ pub fn build() -> RealmWorld {
     g.shrine(258, 97, "LABORATORIO HUNDIDO", tile::METAL);
     g.shrine(124, 6, "BÓVEDA MAGNÉTICA", tile::METAL);
     g.portal_at_shrine(1);
+    // Desafío de Combate (3.7): tres oleadas de enemigos del reino
+    g.brawl("MUELLE DE COMBATE", 304, 44, &[EnemyKind::Crab, EnemyKind::Drone, EnemyKind::Beetle]);
     g.guardian(
         GuardianKind::MagnetLeviathan,
         "NÚCLEO LEVIATÁN",

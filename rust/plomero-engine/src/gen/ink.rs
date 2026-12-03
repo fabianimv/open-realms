@@ -156,6 +156,8 @@ pub fn build() -> RealmWorld {
     g.shrine(307, 60, "ARRECIFE ESTE", tile::SAND);
     g.shrine(380, 52, "FARO ESTE", tile::SAND);
     g.portal_at_shrine(1);
+    // Desafío de Combate (3.7): tres oleadas de enemigos del reino
+    g.brawl("ISLOTE DEL DUELO", 101, 54, &[EnemyKind::Crab, EnemyKind::Eraser, EnemyKind::Gull]);
     g.guardian(
         GuardianKind::ChromaKraken,
         "KRAKEN CROMÁTICO",

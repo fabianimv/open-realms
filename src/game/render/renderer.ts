@@ -819,6 +819,10 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
     if (!inView(tr.x, tr.y, 60)) continue;
     batch.foot('o_totem', tr.x, tr.y + 1);
   }
+  for (const b of w.brawls) {
+    if (!inView(b.x, b.y, 60)) continue;
+    batch.foot(b.won ? 'o_brawl_won' : 'o_brawl', b.x, b.y + 1);
+  }
   for (const b of w.beacons) {
     if (!inView(b.x, b.y, 80)) continue;
     batch.foot('o_beacon', b.x, b.y + 1);
@@ -1465,6 +1469,14 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         }
       }
     } else if (p.onGround) {
+      if (!w.activeBrawl) {
+        for (const b of w.brawls) {
+          if (Math.abs(b.x - pcx) < 34 && Math.abs(b.y - foot) < 24) {
+            const label = b.won ? '▲: REVANCHA' : '▲: DESAFÍO DE COMBATE';
+            text(c, font, label, pcx - textWidth(font, label, 0.42) / 2, p.y - 12 + Math.sin(t * 0.12) * 2, '#fca5a5', 0.42);
+          }
+        }
+      }
       for (const f of w.fishingSpots) {
         if (Math.abs(f.x - pcx) < 30 && Math.abs(f.y - foot) < 20) {
           const label = 'X: PESCAR';
@@ -2290,6 +2302,23 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
     const lx = (viewW - lw) / 2;
     rrect(c, lx, 58, lw, 24, 8, secs < 5 ? 'rgba(127, 29, 29, 0.9)' : 'rgba(10, 14, 30, 0.88)');
     text(c, font, label, lx + 12, 75, secs < 5 ? '#fecaca' : '#fef08a', 0.44);
+  }
+
+  // Desafío de Combate: oleada, tiempo y enemigos que quedan
+  if (w.activeBrawl) {
+    const ab = w.activeBrawl;
+    const br = w.brawls[ab.idx];
+    const secs = Math.max(0, ab.timer / 60);
+    const label = `${br?.name ?? ''}  OLEADA ${ab.wave}/3  ${secs.toFixed(1)}s  QUEDAN ${ab.left}`;
+    const lw = textWidth(font, label, 0.44) + 24;
+    const lx = (viewW - lw) / 2;
+    rrect(c, lx, 58, lw, 24, 8, secs < 10 ? 'rgba(127, 29, 29, 0.9)' : 'rgba(40, 12, 12, 0.88)');
+    text(c, font, label, lx + 12, 75, secs < 10 ? '#fecaca' : '#fdba74', 0.44);
+    if (ab.pause > 0) {
+      const big = `¡OLEADA ${ab.wave}!`;
+      const k = 1 + Math.max(0, ab.pause - 50) / 40;
+      text(c, font, big, viewW / 2 - textWidth(font, big, 0.9 * k) / 2, viewH * 0.36, ab.pause % 10 < 6 ? '#fb923c' : '#fde68a', 0.9 * k);
+    }
   }
 
   // Combo

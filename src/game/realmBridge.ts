@@ -71,6 +71,7 @@ interface Snapshot {
     shop: Array<{ kind: string; label: string; price: number }>;
   }>;
   trials: Array<{ name: string; x: number; y: number; time: number; rings: Array<[number, number]> }>;
+  brawls?: Array<{ name: string; x: number; y: number }>;
   secrets: Array<[number, number, number, number]>;
   decor: Array<[DecorKind, number, number]>;
 }
@@ -142,6 +143,9 @@ interface StepDelta {
   chs: string;
   sec: string;
   trd: string;
+  brw?: string;
+  brawlWins?: number;
+  brawl?: [number, number, number, number, number] | null;
   npcLines: number[];
   sold: number[];
   trial: [number, number, number] | null;
@@ -205,6 +209,8 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
     chests: snap.chests.map(([x, y, hidden, heart]) => ({ x, y, hidden: hidden === 1, heart: heart === 1, opened: false })),
     npcs: snap.npcs.map((n) => ({ ...n, line: 0, soldMask: 0 })),
     trials: snap.trials.map((t) => ({ ...t, done: false })),
+    brawls: (snap.brawls ?? []).map((b) => ({ ...b, won: false })),
+    brawlWins: 0,
     secrets: snap.secrets.map(([x, y, w, h]) => ({ x, y, w, h, found: false })),
     decor: snap.decor.map(([kind, x, y]) => ({ kind, x, y })),
     portal: { x: snap.portalX, y: snap.portalY, open: false },
@@ -324,6 +330,7 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
     enemies: [],
     projectiles: [],
     activeTrial: null,
+    activeBrawl: null,
     particles: [],
     floatTexts: [],
     engineBackend: backend,
@@ -433,6 +440,10 @@ export function applyDelta(w: RealmView, d: StepDelta): void {
   applyFlags(d.chs, w.chests.length, (i, v) => (w.chests[i].opened = v));
   applyFlags(d.sec, w.secrets.length, (i, v) => (w.secrets[i].found = v));
   applyFlags(d.trd, w.trials.length, (i, v) => (w.trials[i].done = v));
+  if (d.brw) applyFlags(d.brw, w.brawls.length, (i, v) => (w.brawls[i].won = v));
+  w.brawlWins = d.brawlWins ?? 0;
+  const br = d.brawl;
+  w.activeBrawl = br ? { idx: br[0], wave: br[1], timer: br[2], left: br[3], pause: br[4] } : null;
   for (let i = 0; i < w.npcs.length; i++) {
     w.npcs[i].line = d.npcLines[i] ?? 0;
     w.npcs[i].soldMask = d.sold[i] ?? 0;
