@@ -599,5 +599,74 @@ export function buildTileArt(): TileArt[] {
     fl.set(11, 1, hex('#ffd84d'));
     add('tuft_1', fl);
   }
+  // ---- Ronda 5: Cumbres del Trueno ----
+  // ANCHOR: anillo dorado para el gancho, con su soporte
+  {
+    const pc = canvas();
+    const gold = hex('#ffd84d');
+    const goldD = hex('#c98a12');
+    const goldL = hex('#fff4c0');
+    pc.rect(7, 0, 2, 4, hex('#5b6577'));
+    pc.rect(5, 0, 6, 1, hex('#9aa6b8'));
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const d = Math.hypot(x - 7.5, y - 9.5);
+        if (d >= 3.4 && d <= 5.6) pc.set(x, y, x + y < 16 ? goldL : x + y > 19 ? goldD : gold);
+      }
+    }
+    pc.set(5, 6, hex('#ffffff'));
+    add('t_anchor', pc);
+  }
+  // MARBLE x2: mármol blanco con vetas
+  for (let v = 0; v < 2; v++) {
+    const pc = canvas();
+    cobble(pc, 201 + v, hex('#e8e4f0'), hex('#a9a3bd'), hex('#ffffff'), 3);
+    for (let k = 0; k < 9; k++) {
+      const x = Math.floor(hash2(k, v, 203) * S);
+      const y = Math.floor(hash2(v, k, 204) * S);
+      pc.set(x, y, hex('#c7c0da'));
+      pc.set(Math.min(S - 1, x + 1), Math.min(S - 1, y + 1), hex('#c7c0da'));
+    }
+    add(`t_marble_${v}`, pc);
+  }
+  // CLOUD_SEA (2 cuadros) + superficie: mar de nubes espesas
+  for (let f = 0; f < 2; f++) {
+    const pc = canvas();
+    speckle(pc, 211 + f, hex('#d9d4f2'), hex('#b4acd9'), hex('#f4f2ff'), 0.1, 0.12);
+    add(`t_cloud_sea_${f}`, pc);
+    const top = canvas();
+    speckle(top, 221 + f, hex('#d9d4f2'), hex('#b4acd9'), hex('#f4f2ff'), 0.1, 0.12);
+    for (let x = 0; x < S; x++) {
+      const bump = Math.round(1.5 + Math.sin((x + f * 4) * 0.7) * 1.5);
+      for (let y = 0; y < bump; y++) top.clear(x, y);
+      top.set(x, bump, hex('#ffffff'));
+      top.set(x, bump + 1, hex('#ffffff'));
+    }
+    add(`t_cloud_sea_top_${f}`, top);
+  }
+  // CRUMBLE: nube gris agrietada (se cae al pisarla)
+  {
+    const pc = canvas();
+    const body = hex('#c9c3df');
+    const dark = hex('#8d86ad');
+    const light = hex('#f1eefc');
+    for (let x = 0; x < S; x++) {
+      const t0 = 1 + Math.round(Math.sin(x * 0.9) * 1.2 + 1);
+      for (let y = t0; y < 13; y++) pc.set(x, y, y < t0 + 2 ? light : y > 10 ? dark : body);
+    }
+    for (const [x, y] of [
+      [4, 4],
+      [5, 5],
+      [5, 6],
+      [6, 7],
+      [11, 5],
+      [10, 6],
+      [10, 7],
+      [11, 8],
+      [11, 9],
+    ])
+      pc.set(x, y, dark);
+    add('t_crumble', pc);
+  }
   return out;
 }

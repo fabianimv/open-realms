@@ -22,6 +22,7 @@ import {
   type ProjectileKind,
   type RealmId,
   type RealmView,
+  type RodView,
   type UpgradesView,
 } from './types';
 
@@ -54,7 +55,9 @@ interface Snapshot {
   shrines: Array<{ id: number; x: number; y: number; active: boolean; name: string }>;
   fragments: Array<{ id: number; x: number; y: number; hint: string }>;
   beacons: Array<{ id: number; x: number; y: number; color: PaintColor }>;
-  zones: Array<{ x: number; y: number; w: number; h: number; kind: 'updraft' | 'bubbles' }>;
+  zones: Array<{ x: number; y: number; w: number; h: number; kind: 'updraft' | 'bubbles' | 'storm' }>;
+  rods?: Array<[number, number, number]>;
+  fishingSpots?: Array<[number, number, number, number]>;
   sunflowers: Array<[number, number]>;
   pickups: Array<[number, PickupKind, number, number, number, number?]>;
   explored?: string;
@@ -97,6 +100,15 @@ interface StepDelta {
   talk: number;
   questState: number;
   built: number;
+  fishCaught?: number;
+  goldenFish?: number;
+  starsCaught?: number;
+  hooksUsed?: number;
+  lastCatch?: string;
+  fishing?: [number, number, number] | null;
+  rod?: string;
+  rodGlow?: number[];
+  strikes?: Array<[number, number, number, number, number, number]>;
   player: Omit<PlayerView, 'w' | 'h'>;
   upgrades: UpgradesView;
   guardian: GuardianView | null;
@@ -201,6 +213,15 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
     quest: snap.quest,
     questState: snap.quest ? 0 : -1,
     blocksPlaced: 0,
+    rods: (snap.rods ?? []).map(([x, y, arena]): RodView => ({ x, y, arena: arena === 1, charged: false, glow: 0 })),
+    strikes: [],
+    fishingSpots: (snap.fishingSpots ?? []).map(([x, y, bobX, bobY]) => ({ x, y, bobX, bobY })),
+    fishing: null,
+    lastCatch: '',
+    fishCaught: 0,
+    goldenFish: 0,
+    starsCaught: 0,
+    hooksUsed: 0,
     introTimer: 240,
     player: {
       x: 0,
@@ -234,6 +255,10 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
       deathTimer: 0,
       blocks: 0,
       maxBlocks: 30,
+      hooked: false,
+      hookX: 0,
+      hookY: 0,
+      gusts: 1,
     },
     upgrades: {
       doubleJump: false,
@@ -247,6 +272,8 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
       dashTurbo: false,
       rapidInk: false,
       pulseAmp: false,
+      longHook: false,
+      doubleGust: false,
     },
     guardian: null,
     enemies: [],
@@ -287,6 +314,20 @@ export function applyDelta(w: RealmView, d: StepDelta): void {
   w.talk = d.talk;
   w.questState = d.questState;
   w.blocksPlaced = d.built;
+  w.fishCaught = d.fishCaught ?? 0;
+  w.goldenFish = d.goldenFish ?? 0;
+  w.starsCaught = d.starsCaught ?? 0;
+  w.hooksUsed = d.hooksUsed ?? 0;
+  w.lastCatch = d.lastCatch ?? '';
+  w.fishing = d.fishing ?? null;
+  if (d.rod) applyFlags(d.rod, w.rods.length, (i, v) => (w.rods[i].charged = v));
+  if (d.rodGlow) for (let i = 0; i < w.rods.length; i++) w.rods[i].glow = d.rodGlow[i] ?? 0;
+  const st = d.strikes ?? [];
+  w.strikes.length = st.length;
+  for (let i = 0; i < st.length; i++) {
+    const [x, top, bottom, warn, hit, fromBoss] = st[i];
+    w.strikes[i] = { x, top, bottom, warn, hit, fromBoss: fromBoss === 1 };
+  }
   if (w.introTimer > 0) w.introTimer--;
   Object.assign(w.player, d.player);
   w.upgrades = d.upgrades;
@@ -412,5 +453,6 @@ export function fragmentsCollected(w: RealmView): number {
   let n = 0;
   for (const f of w.fragments) if (f.taken) n++;
   for (const b of w.beacons) if (b.lit) n++;
+  for (const r of w.rods) if (r.charged && !r.arena) n++;
   return n;
 }

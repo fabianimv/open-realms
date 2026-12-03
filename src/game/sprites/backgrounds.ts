@@ -127,6 +127,32 @@ export function buildBackgrounds(): BgLayer[] {
     }
     out.push({ name: 'bg_rays', pc: rays });
   }
+  // R-4: agujas de roca entre nubes y nubarrones oscuros
+  {
+    const far = new PixelCanvas(W, 100);
+    const c = hex('#4b4370');
+    const lit = hex('#6e64a0');
+    for (let i = 0; i < 7; i++) {
+      const cx = Math.floor((i / 7) * W + hash2(i, 1, 51) * 18);
+      const top = 12 + Math.floor(hash2(i, 2, 51) * 40);
+      const half = 5 + Math.floor(hash2(i, 3, 51) * 6);
+      for (let y = top; y < 100; y++) {
+        const w = Math.min(half, 1 + Math.floor((y - top) / 3));
+        far.rect(cx - w, y, w * 2, 1, c);
+        far.set(cx - w, y, lit);
+      }
+      // Pararrayos en la punta
+      far.rect(cx, top - 8, 1, 8, hex('#9aa6b8'));
+      far.set(cx, top - 9, hex('#ffd84d'));
+    }
+    for (let x = 0; x < W; x++) {
+      const y = 84 + Math.round(Math.sin((x / W) * Math.PI * 8) * 3);
+      for (let yy = y; yy < 100; yy++) far.set(x, yy, yy < y + 2 ? hex('#cfc8ee') : hex('#9d95c8'));
+    }
+    out.push({ name: 'bg_storm_far', pc: far });
+    out.push({ name: 'bg_storm_clouds', pc: cloudStrip(W, 64, 17, hex('#59507e', 220), hex('#3a3358', 220)) });
+    out.push({ name: 'bg_storm_mist', pc: cloudStrip(W, 48, 23, hex('#e6e2fa', 200), hex('#c9c3e6', 200)) });
+  }
   // Estrellas (para cielos nocturnos)
   {
     const stars = new PixelCanvas(W, 128);

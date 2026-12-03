@@ -223,13 +223,47 @@ function tileFrameName(w: RealmView, t: number, c: number, r: number, frame: num
       return 't_pipe';
     case T.BUILT:
       return 't_built';
+    case T.ANCHOR:
+      return 't_anchor';
+    case T.MARBLE:
+      return `t_marble_${v % 2}`;
+    case T.CRUMBLE:
+      return 't_crumble';
     default:
       return null;
   }
 }
 
 function isLiquid(t: number): boolean {
-  return t === T.WATER || t === T.KELP || t === T.INK_SEA;
+  return t === T.WATER || t === T.KELP || t === T.INK_SEA || t === T.CLOUD_SEA;
+}
+
+/** Primera fila sólida en la columna de x a partir de la altura y (para rayos). */
+function groundBelow(w: RealmView, x: number, y: number): number {
+  const c = Math.floor(x / TS);
+  if (c < 0 || c >= w.cols) return y + 400;
+  for (let r = Math.max(0, Math.floor(y / TS)); r < w.rows; r++) {
+    if (isSolidTile(w.tiles[r * w.cols + c])) return r * TS;
+  }
+  return w.rows * TS;
+}
+
+/** Rayo en zigzag (determinista por posición y fotograma). */
+function bolt(c: SkCanvas, x: number, top: number, bottom: number, seed: number, width: number, hex: string, alpha: number): void {
+  const path = Skia.PathBuilder.Make();
+  path.moveTo(x, top);
+  const n = Math.max(3, Math.floor((bottom - top) / 26));
+  for (let i = 1; i < n; i++) {
+    const k = Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453;
+    const off = ((k - Math.floor(k)) - 0.5) * 26;
+    path.lineTo(x + off, top + ((bottom - top) * i) / n);
+  }
+  path.lineTo(x, bottom);
+  stroke.setColor(col(hex));
+  stroke.setAlphaf(alpha);
+  stroke.setStrokeWidth(width);
+  c.drawPath(path.build(), stroke);
+  stroke.setAlphaf(1);
 }
 
 // ---------------------------------------------------------------------------
@@ -293,6 +327,16 @@ function drawBackground(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: numbe
     layer(c, a, 'bg_ink_far', w.cameraX, 0.15, 180 + parY, 140, viewW);
     layer(c, a, 'bg_ink_sea', w.cameraX + t * 4, 0.3, 300 + parY, 200, viewW);
     rect(c, 0, 348 + parY, viewW, viewH, '#7a1f86');
+    return;
+  }
+  if (w.realm === 'storm') {
+    const parY = Math.max(-220, Math.min(80, -(w.cameraY - 60 * TS) * 0.3));
+    skyBands(c, viewW, viewH, ['#1d1838', '#261f48', '#2f2758', '#3a3168', '#463c7a', '#55498c', '#66599c']);
+    layer(c, a, 'bg_stars', w.cameraX, 0.02, 0, 256, viewW, SC, 0.35);
+    layer(c, a, 'bg_storm_clouds', w.cameraX + t * 10, 0.05, 6 + parY * 0.2, 128, viewW);
+    layer(c, a, 'bg_storm_far', w.cameraX, 0.12, 120 + parY, 200, viewW);
+    layer(c, a, 'bg_storm_mist', w.cameraX + t * 5, 0.22, 250 + parY, 96, viewW, SC, 0.85);
+    rect(c, 0, 340 + parY, viewW, viewH, '#9d95c8');
     return;
   }
   // R-3
@@ -412,6 +456,25 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         c.drawRect(Skia.XYWHRect(z.x + 10 + ((i * 37) % Math.max(10, z.w - 20)), yy, 2, 14), fill);
       }
       fill.setAlphaf(1);
+    } else if (z.kind === 'storm') {
+      // Lluvia oblicua dentro de la zona de tormenta
+      const xa = Math.max(z.x, cx0 - 20);
+      const xb = Math.min(z.x + z.w, cx0 + viewW + 20);
+      const ya = Math.max(z.y, cy0 - 20);
+      const yb = Math.min(z.y + z.h, cy0 + viewH + 20);
+      if (xb > xa && yb > ya) {
+        fill.setColor(col('#1a1530'));
+        fill.setAlphaf(0.16);
+        c.drawRect(Skia.XYWHRect(xa, ya, xb - xa, yb - ya), fill);
+        fill.setColor(col('#c7d2fe'));
+        fill.setAlphaf(0.45);
+        for (let i = 0; i < 60; i++) {
+          const rx = xa + ((i * 97 + t * 4) % Math.max(1, xb - xa));
+          const ry = ya + ((i * 53 + t * 13) % Math.max(1, yb - ya));
+          c.drawRect(Skia.XYWHRect(rx, ry, 1.5, 11), fill);
+        }
+        fill.setAlphaf(1);
+      }
     } else {
       for (let i = 0; i < 10; i++) {
         const by = z.y + z.h - ((t * 2 + i * 61) % z.h);
@@ -458,7 +521,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       const x = cc * TS;
       const y = r * TS;
       batch.add(a.frames.get(name), x, y);
-      if (isSolidTile(tt) && tt !== T.GLASS) {
+      if (isSolidTile(tt) && tt !== T.GLASS && tt !== T.CRUMBLE) {
         const up = r > 0 ? w.tiles[idx - w.cols] : T.AIR;
         const dn = r < w.rows - 1 ? w.tiles[idx + w.cols] : T.BEDROCK;
         const lf = cc > 0 ? w.tiles[idx - 1] : T.BEDROCK;
@@ -496,7 +559,36 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
     if (!inView(b.x, b.y, 80)) continue;
     batch.foot('o_beacon', b.x, b.y + 1);
   }
+  for (const r of w.rods) {
+    if (!inView(r.x, r.y, 80)) continue;
+    batch.foot(r.charged || r.glow > 0 ? 'o_rod_on' : 'o_rod', r.x, r.y + 1);
+  }
+  // Lugares de pesca: cartel junto al agua
+  for (const f of w.fishingSpots) {
+    if (!inView(f.x, f.y, 80)) continue;
+    batch.foot('d_sign', f.x - (f.bobX > f.x ? 14 : -14), f.y + 2);
+  }
   batch.flush(c);
+  for (const r of w.rods) {
+    if (!inView(r.x, r.y, 120) || !(r.charged || r.glow > 0)) continue;
+    const tipY = r.y - 36;
+    fill.setColor(col(r.arena ? '#a5f3fc' : '#fde047'));
+    fill.setAlphaf(r.glow > 0 ? 0.25 + (r.glow / 120) * 0.45 : 0.16 + Math.sin(t * 0.1 + r.x) * 0.06);
+    c.drawCircle(r.x, tipY, r.glow > 0 ? 26 : 14, fill);
+    fill.setAlphaf(1);
+    if (r.glow > 60 && t % 4 < 2) bolt(c, r.x, tipY - 18, tipY + 30, t + r.x, 1.5, '#fef9c3', 0.9);
+  }
+  for (const f of w.fishingSpots) {
+    if (!inView(f.bobX, f.bobY, 60)) continue;
+    if (w.fishing && w.fishingSpots[w.fishing[0]] === f) continue;
+    // Ondas donde pican los peces
+    const k = (t % 90) / 90;
+    stroke.setColor(col('#ffffff'));
+    stroke.setAlphaf(0.5 * (1 - k));
+    stroke.setStrokeWidth(1.5);
+    c.drawOval(Skia.XYWHRect(f.bobX - 6 - k * 14, f.bobY - 3 - k * 3, 12 + k * 28, 6 + k * 6), stroke);
+    stroke.setAlphaf(1);
+  }
   // Luces de faros, santuarios y tótems
   for (const b of w.beacons) {
     if (!inView(b.x, b.y, 120)) continue;
@@ -589,7 +681,11 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         batch.center('o_relic', pk.x, pk.y + bob);
         break;
       case 'quest_item':
-        batch.center(w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : 'o_quest_gear', pk.x, pk.y + bob);
+        batch.center(
+          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : 'o_quest_gear',
+          pk.x,
+          pk.y + bob
+        );
         break;
       default:
         batch.center('o_' + pk.kind, pk.x, pk.y + bob);
@@ -625,7 +721,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
     const n = w.npcs[i];
     if (!inView(n.x, n.y, 60)) continue;
     let sprite: string = n.kind;
-    if (n.kind === 'merchant') sprite = w.realm === 'roots' ? 'owl' : w.realm === 'ink' ? 'parrot' : 'mechanic';
+    if (n.kind === 'merchant') sprite = w.realm === 'roots' ? 'owl' : w.realm === 'ink' ? 'parrot' : w.realm === 'storm' ? 'crane' : 'mechanic';
     const faceLeft = w.player.x + 10 < n.x;
     const hop = w.talk === i ? Math.round(Math.abs(Math.sin(t * 0.15)) * -2) : 0;
     batch.foot(`n_${sprite}${faceLeft ? '_l' : ''}`, n.x, n.y + 2 + hop);
@@ -650,21 +746,64 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
   // 7. Enemigos y guardián
   for (const e of w.enemies) {
     if (e.hurt > 0 && Math.floor(t / 2) % 2 === 0) continue;
-    const fr = e.kind === 'puffer' ? e.state : e.kind === 'inkling' ? e.state : Math.floor(e.tick / (e.kind === 'gull' || e.kind === 'bat' ? 8 : 12)) % 2;
+    // El tiburón sumergido sólo asoma la aleta (se dibuja sobre el mar)
+    if (e.kind === 'ink_shark' && e.state === 0) continue;
+    const flap = (period: number) => Math.floor(e.tick / period) % 2;
+    let fr: number;
+    switch (e.kind) {
+      case 'puffer':
+      case 'inkling':
+      case 'chomper':
+      case 'turret':
+      case 'storm_cloud':
+        fr = e.state ? 1 : 0;
+        break;
+      case 'gargoyle':
+        fr = e.state === 0 ? 0 : 1;
+        break;
+      case 'hawk':
+        fr = e.state === 1 ? 1 : flap(7);
+        break;
+      case 'gull':
+      case 'bat':
+        fr = flap(8);
+        break;
+      case 'eel':
+      case 'ink_shark':
+        fr = flap(10);
+        break;
+      default:
+        fr = flap(12);
+    }
     const name = `e_${e.kind}${fr}${e.dir < 0 ? '_l' : ''}`;
     const cx = e.x + e.w / 2;
-    if (e.kind === 'gull' || e.kind === 'drone' || e.kind === 'jelly' || e.kind === 'shade' || e.kind === 'bat' || e.kind === 'puffer') {
-      batch.center(name, cx, e.y + e.h / 2);
-    } else {
+    if (e.kind === 'chomper' || e.kind === 'turret' || e.kind === 'mole' || e.kind === 'beetle' || e.kind === 'crab' || e.kind === 'eraser' || e.kind === 'inkling') {
       batch.foot(name, cx, e.y + e.h + 2);
+    } else {
+      batch.center(name, cx, e.y + e.h / 2);
     }
   }
   batch.flush(c);
   for (const e of w.enemies) {
+    const ex = e.x + e.w / 2;
+    const ey = e.y + e.h / 2;
     if (e.kind === 'shade') {
       fill.setColor(col('#a855f7'));
       fill.setAlphaf(0.18);
-      c.drawCircle(e.x + e.w / 2, e.y + e.h / 2, 22, fill);
+      c.drawCircle(ex, ey, 22, fill);
+      fill.setAlphaf(1);
+    } else if (e.kind === 'eel' && e.state === 2) {
+      // Descarga eléctrica: no la pises
+      fill.setColor(col('#fde047'));
+      fill.setAlphaf(0.22 + (t % 4 < 2 ? 0.12 : 0));
+      c.drawCircle(ex, ey, 24, fill);
+      fill.setAlphaf(1);
+      if (t % 3 === 0) bolt(c, ex - 18, ey - 10, ey + 10, t + e.idx, 1.5, '#fef08a', 0.9);
+      if (t % 3 === 1) bolt(c, ex + 18, ey - 10, ey + 10, t + e.idx * 3, 1.5, '#fef08a', 0.9);
+    } else if ((e.kind === 'storm_cloud' || e.kind === 'turret' || e.kind === 'chomper') && e.state === 1) {
+      fill.setColor(col(e.kind === 'chomper' ? '#86efac' : e.kind === 'turret' ? '#fca5a5' : '#fde047'));
+      fill.setAlphaf(0.18 + (t % 6 < 3 ? 0.1 : 0));
+      c.drawCircle(ex, ey, e.kind === 'storm_cloud' ? 26 : 18, fill);
       fill.setAlphaf(1);
     }
   }
@@ -689,9 +828,36 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       c.drawCircle(gx, g.y + g.h / 2, 50, fill);
       fill.setAlphaf(1);
     }
+    if (g.kind === 'storm_titan') {
+      const gy = g.y + g.h / 2;
+      if (g.stun <= 0) {
+        // Escudo de trueno: anillo chisporroteante
+        fill.setColor(col('#a5f3fc'));
+        fill.setAlphaf(0.14 + Math.sin(t * 0.3) * 0.05);
+        c.drawCircle(gx, gy, 54, fill);
+        fill.setAlphaf(1);
+        ring(c, gx, gy, 52 + Math.sin(t * 0.25) * 2, '#67e8f9', 2);
+        if (t % 5 < 2) bolt(c, gx - 52, gy - 10, gy + 30, t, 1.5, '#e0f2fe', 0.8);
+        if (t % 7 < 2) bolt(c, gx + 52, gy - 30, gy + 10, t + 9, 1.5, '#e0f2fe', 0.8);
+      } else {
+        // Aturdido: estrellitas girando sobre la cabeza
+        for (let i = 0; i < 3; i++) {
+          const ang = t * 0.12 + i * 2.1;
+          circle(c, gx + Math.cos(ang) * 24, g.y + 4 + Math.sin(ang) * 6, 3, '#fde047');
+        }
+        const k = Math.min(1, g.stun / 60);
+        arc(c, gx, g.y - 14, 10, '#fde047', 3, k * 360);
+      }
+    }
     if (!flash) {
       const name =
-        g.kind === 'king_mole' ? `b_king_mole0${left}` : g.kind === 'chroma_kraken' ? `b_kraken${Math.floor(t / 16) % 2}${left}` : 'b_leviathan0';
+        g.kind === 'king_mole'
+          ? `b_king_mole0${left}`
+          : g.kind === 'chroma_kraken'
+            ? `b_kraken${Math.floor(t / 16) % 2}${left}`
+            : g.kind === 'storm_titan'
+              ? `b_titan${g.stun > 0 ? 1 : 0}${left}`
+              : 'b_leviathan0';
       if (g.kind === 'magnet_leviathan') {
         c.save();
         c.translate(gx, g.y + g.h / 2);
@@ -735,6 +901,61 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       }
       fill.setAlphaf(1);
     }
+    if (p.hooked) {
+      // Cuerda del gancho
+      const hx = pcx + p.facing * 6;
+      const hy = p.y + 10;
+      stroke.setColor(col('#3b2a1a'));
+      stroke.setStrokeWidth(3);
+      c.drawLine(hx, hy, p.hookX, p.hookY, stroke);
+      stroke.setColor(col('#d6a35c'));
+      stroke.setStrokeWidth(1.5);
+      c.drawLine(hx, hy, p.hookX, p.hookY, stroke);
+      circle(c, p.hookX, p.hookY, 4, '#9aa6b8');
+      circle(c, p.hookX - 1, p.hookY - 1, 1.5, '#ffffff');
+    }
+    if (w.fishing) {
+      const spot = w.fishingSpots[w.fishing[0]];
+      if (spot) {
+        const state = w.fishing[1];
+        const dir = spot.bobX > pcx ? 1 : -1;
+        const tipX = pcx + dir * 22;
+        const tipY = p.y - 10;
+        const dip = state === 2 ? 4 + (t % 6 < 3 ? 2 : 0) : Math.sin(t * 0.08) * 1.5;
+        const bx = spot.bobX;
+        const by = spot.bobY + dip - 3;
+        // Caña
+        stroke.setColor(col('#8b5a2b'));
+        stroke.setStrokeWidth(2.5);
+        c.drawLine(pcx + dir * 4, p.y + 14, tipX, tipY, stroke);
+        // Sedal con algo de curva
+        const path = Skia.PathBuilder.Make();
+        path.moveTo(tipX, tipY);
+        path.quadTo((tipX + bx) / 2, Math.max(tipY, by) + 18, bx, by);
+        stroke.setColor(col('#e2e8f0'));
+        stroke.setStrokeWidth(1);
+        stroke.setAlphaf(0.85);
+        c.drawPath(path.build(), stroke);
+        stroke.setAlphaf(1);
+        if (state < 3) {
+          circle(c, bx, by, 4, '#ffffff');
+          circle(c, bx, by - 2, 3, '#ef4444');
+        }
+        if (state === 2) {
+          const k = (t % 20) / 20;
+          ring(c, bx, by + 3, 6 + k * 14, '#ffffff', 2 * (1 - k) + 0.5);
+          const label = '¡PICA! (A)';
+          if (t % 10 < 7) text(c, font, label, pcx - textWidth(font, label, 0.5) / 2, p.y - 18, '#fde047', 0.5);
+        }
+      }
+    } else if (p.onGround) {
+      for (const f of w.fishingSpots) {
+        if (Math.abs(f.x - pcx) < 30 && Math.abs(f.y - foot) < 20) {
+          const label = 'X: PESCAR';
+          text(c, font, label, pcx - textWidth(font, label, 0.42) / 2, p.y - 12 + Math.sin(t * 0.12) * 2, '#a5f3fc', 0.42);
+        }
+      }
+    }
     if (!blink) {
       if (p.gliding) batch.foot(`tool_glider${p.facing < 0 ? '_l' : ''}`, pcx, p.y + 4);
       batch.foot(playerFrame(w), pcx, foot + 2);
@@ -761,6 +982,37 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
     } else if (pr.kind === 'rock') {
       circle(c, pr.x, pr.y, 8, '#5e3417');
       circle(c, pr.x - 2, pr.y - 2, 4, '#9a5b2e');
+    } else if (pr.kind === 'star') {
+      // Estrella fugaz con estela
+      stroke.setColor(col('#fde68a'));
+      stroke.setStrokeWidth(2);
+      stroke.setAlphaf(0.5);
+      c.drawLine(pr.x, pr.y, pr.x + 17, pr.y - 31, stroke);
+      stroke.setAlphaf(1);
+      fill.setColor(col('#fef08a'));
+      fill.setAlphaf(0.35);
+      c.drawCircle(pr.x, pr.y, 10, fill);
+      fill.setAlphaf(1);
+      const path = Skia.PathBuilder.Make();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 === 0 ? 7 : 3;
+        const ang = -Math.PI / 2 + (i * Math.PI) / 5 + t * 0.08;
+        const x = pr.x + Math.cos(ang) * r;
+        const y = pr.y + Math.sin(ang) * r;
+        if (i === 0) path.moveTo(x, y);
+        else path.lineTo(x, y);
+      }
+      path.close();
+      fill.setColor(col('#facc15'));
+      c.drawPath(path.build(), fill);
+      circle(c, pr.x - 1, pr.y - 1, 1.5, '#ffffff');
+    } else if (pr.kind === 'bolt') {
+      bolt(c, pr.x, pr.y - 14, pr.y + 6, pr.id + Math.floor(t / 3), 2.5, '#fde047', 1);
+      bolt(c, pr.x, pr.y - 14, pr.y + 6, pr.id + Math.floor(t / 3), 1, '#ffffff', 1);
+    } else if (pr.kind === 'seed') {
+      circle(c, pr.x, pr.y, 6, '#22783a');
+      circle(c, pr.x - 1, pr.y - 1, 4, '#4cc45a');
+      rect(c, pr.x - 1, pr.y - 9, 2, 4, '#a6f08a');
     } else {
       const hex = pr.color === 1 ? '#3b82f6' : pr.color === 2 ? '#f97316' : '#22c55e';
       if (pr.kind === 'boss_orb') {
@@ -789,12 +1041,47 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       const surface = !isLiquid(up) && !isSolidTile(up);
       let name: string;
       if (tt === T.INK_SEA) name = surface ? `t_ink_top_${wf}` : `t_ink_${wf}`;
+      else if (tt === T.CLOUD_SEA) name = surface ? `t_cloud_sea_top_${(wf + cc) % 2}` : `t_cloud_sea_${wf}`;
       else if (tt === T.KELP) name = `t_kelp_${(wf + cc) % 2}`;
       else name = surface ? `t_water_top_${(wf + cc) % 2}` : `t_water_${wf}`;
       batch.add(a.frames.get(name), cc * TS, r * TS);
     }
   }
   batch.flush(c);
+
+  // Aletas de tiburón asomando sobre el mar de tinta
+  for (const e of w.enemies) {
+    if (e.kind !== 'ink_shark' || e.state !== 0) continue;
+    const fx = e.x + e.w / 2;
+    const surf = Math.floor(e.y / TS) * TS;
+    batch.foot('o_shark_fin', fx, surf + 3);
+    stroke.setColor(col('#f0abfc'));
+    stroke.setAlphaf(0.6);
+    stroke.setStrokeWidth(1.5);
+    c.drawLine(fx - e.dir * 10, surf + 2, fx - e.dir * 22, surf + 2, stroke);
+    stroke.setAlphaf(1);
+  }
+  batch.flush(c);
+
+  // Rayos: aviso (columna parpadeante) y descarga
+  for (const st of w.strikes) {
+    if (st.x < cx0 - 60 || st.x > cx0 + viewW + 60) continue;
+    if (st.warn > 0) {
+      const ground = groundBelow(w, st.x, st.top);
+      const blinkOn = st.warn < 24 ? t % 4 < 2 : t % 10 < 6;
+      fill.setColor(col(st.fromBoss ? '#a5f3fc' : '#fde047'));
+      fill.setAlphaf(blinkOn ? 0.22 : 0.08);
+      c.drawRect(Skia.XYWHRect(st.x - 14, st.top, 28, ground - st.top), fill);
+      fill.setAlphaf(1);
+      ring(c, st.x, ground - 3, 10 + (st.warn % 12), st.fromBoss ? '#67e8f9' : '#facc15', 2);
+      circle(c, st.x, st.top + 6, 6 + Math.sin(t * 0.5) * 2, '#e0e7ff');
+    } else if (st.hit > 0) {
+      const a2 = Math.min(1, st.hit / 8);
+      bolt(c, st.x, st.top, st.bottom, st.x + st.hit, 9, '#fde047', 0.35 * a2);
+      bolt(c, st.x, st.top, st.bottom, st.x + st.hit, 4, '#fef9c3', a2);
+      bolt(c, st.x, st.top, st.bottom, st.x + st.hit, 1.5, '#ffffff', a2);
+    }
+  }
 
   // 11. Partículas y textos flotantes
   for (const pa of w.particles) {
@@ -1106,6 +1393,25 @@ function drawAtmosphere(c: SkCanvas, w: RealmView, viewW: number, viewH: number)
     }
     return;
   }
+  if (w.realm === 'storm') {
+    const flash = w.strikes.reduce((m, s2) => Math.max(m, s2.hit), 0);
+    if (flash > 8) {
+      fill.setColor(col('#f5f3ff'));
+      fill.setAlphaf(((flash - 8) / 6) * 0.35);
+      c.drawRect(Skia.XYWHRect(0, 0, viewW, viewH), fill);
+      fill.setAlphaf(1);
+    }
+    // Brillos de viento
+    fill.setColor(col('#e0e7ff'));
+    fill.setAlphaf(0.5);
+    for (let i = 0; i < 10; i++) {
+      const x = ((i * 173 - w.cameraX * 0.6 - t * 1.6) % viewW + viewW) % viewW;
+      const y = ((i * 97 + Math.sin(t * 0.03 + i) * 16) % viewH + viewH) % viewH;
+      c.drawRect(Skia.XYWHRect(x, y, 8, 1), fill);
+    }
+    fill.setAlphaf(1);
+    return;
+  }
   // R-2: destellos de tinta en el aire
   fill.setColor(col('#ffd6f5'));
   fill.setAlphaf(0.6);
@@ -1169,6 +1475,16 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
     const names = { 1: 'AZUL', 2: 'NARANJA', 3: 'VERDE' } as const;
     icon(c, a, `h_drop_${p.paintColor}`, tx + 8, 12);
     text(c, font, names[p.paintColor], tx + 22, 24, p.paintColor === 1 ? '#93c5fd' : p.paintColor === 2 ? '#fdba74' : '#86efac', s);
+  } else if (w.realm === 'storm') {
+    // Ráfagas disponibles + gancho
+    const max = w.upgrades.doubleGust ? 2 : 1;
+    text(c, font, 'RÁF', tx + 8, 24, '#c7d2fe', 0.42);
+    for (let i = 0; i < max; i++) {
+      const on = i < p.gusts;
+      circle(c, tx + 44 + i * 12, 19, 4.5, on ? '#a5f3fc' : '#334155');
+      if (on) circle(c, tx + 43 + i * 12, 18, 1.5, '#ffffff');
+    }
+    if (w.upgrades.longHook) text(c, font, 'LARGO', tx + 68, 24, '#fde68a', 0.36);
   } else {
     icon(c, a, p.polarity === 1 ? 'h_pol_n' : 'h_pol_s', tx + 8, 12);
     const ox = Math.round((p.oxygen / p.maxOxygen) * 100);
@@ -1212,6 +1528,16 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
           tx2 = b.x;
           ty2 = b.y;
           label = 'FARO';
+        }
+      }
+      for (const r of w.rods) {
+        if (r.charged || r.arena) continue;
+        const d = Math.hypot(r.x - pcx, r.y - pcy);
+        if (d < best) {
+          best = d;
+          tx2 = r.x;
+          ty2 = r.y;
+          label = 'RAYO';
         }
       }
     }

@@ -1,5 +1,5 @@
 // ============================================================================
-// Actores: enemigos con IA propia, los 3 Guardianes y los proyectiles.
+// Actores: enemigos con IA propia, los 4 Guardianes y los proyectiles.
 // ============================================================================
 
 use super::paint_fx;
@@ -197,7 +197,7 @@ impl RealmWorld {
                         e.vy = 0.0;
                         e.on_ground = true;
                     }
-                    if tb == tile::INK_SEA || e.y > self.rows as f32 * TS {
+                    if is_hazard_sea(tb) || e.y > self.rows as f32 * TS {
                         e.x = e.home_x;
                         e.y = e.home_y;
                         e.vy = 0.0;
@@ -270,6 +270,238 @@ impl RealmWorld {
                         self.enemies[idx].y += 2.0;
                     }
                 }
+                EnemyKind::Chomper => {
+                    // Planta Mordisco: fija en el suelo, escupe semillas en arco
+                    let e = &mut self.enemies[idx];
+                    e.vy = (e.vy + 0.45).min(8.0);
+                    e.y = (e.y + e.vy).min(e.home_y);
+                    if e.y >= e.home_y {
+                        e.vy = 0.0;
+                    }
+                    e.dir = if dx > 0.0 { 1.0 } else { -1.0 };
+                    e.timer += 1;
+                    let near = dx.abs() < 300.0 && dy.abs() < 200.0;
+                    e.state = (near && e.timer > 86) as u8;
+                    if near && e.timer >= 110 {
+                        e.timer = 0;
+                        let (sx, sy) = (e.x + e.w * 0.5, e.y + 6.0);
+                        let vx = (dx / 46.0).clamp(-4.6, 4.6);
+                        self.spawn_enemy_shot(ProjectileKind::Seed, sx, sy, vx, -6.6, paint::GREEN);
+                        events.push(RealmEvent::Sfx("seed_spit"));
+                    } else if !near {
+                        e.timer = e.timer.min(60);
+                    }
+                }
+                EnemyKind::InkShark => {
+                    // Tiburón de Tinta: patrulla el mar y salta si pasas por encima
+                    let e = &mut self.enemies[idx];
+                    match e.state {
+                        0 => {
+                            e.x += e.dir * 1.6;
+                            e.y = e.home_y + ((e.tick as f32) * 0.08).sin() * 3.0;
+                            if (e.x - e.home_x).abs() > 180.0 {
+                                e.dir = -e.dir;
+                                e.x = e.home_x + 180.0 * (e.x - e.home_x).signum();
+                            }
+                            e.timer += 1;
+                            if e.timer > 70 && dx.abs() < 110.0 && dy < 0.0 && dy > -260.0 {
+                                e.state = 1;
+                                e.timer = 0;
+                                e.vy = -11.2;
+                                e.vx = (dx / 30.0).clamp(-3.0, 3.0);
+                                e.dir = if dx > 0.0 { 1.0 } else { -1.0 };
+                                events.push(RealmEvent::Sfx("splash"));
+                            }
+                        }
+                        _ => {
+                            e.x += e.vx;
+                            e.vy += 0.42;
+                            e.y += e.vy;
+                            if e.vy > 0.0 && e.y >= e.home_y {
+                                e.y = e.home_y;
+                                e.vy = 0.0;
+                                e.state = 0;
+                                let (x, y) = (e.x + e.w * 0.5, e.home_y);
+                                self.fx(fxk::SPLASH, x, y, fxc::MAGENTA, 10);
+                            }
+                        }
+                    }
+                }
+                EnemyKind::Eel => {
+                    // Anguila Eléctrica: nada bajo el agua; se electrifica a ratos
+                    let e = &mut self.enemies[idx];
+                    let t = e.tick as f32;
+                    e.state = if (e.tick % 240) < 50 { 2 } else { 0 };
+                    let d = dx.hypot(dy);
+                    if d < 190.0 && e.state != 2 {
+                        let dd = d.max(1.0);
+                        e.x += (dx / dd) * 1.9;
+                        e.y += (dy / dd) * 1.4;
+                        e.dir = if dx > 0.0 { 1.0 } else { -1.0 };
+                        e.state = 1;
+                    } else {
+                        e.x += e.dir * 1.1;
+                        e.y += (e.home_y + (t * 0.07).sin() * 18.0 - e.y) * 0.06;
+                        if (e.x - e.home_x).abs() > 150.0 {
+                            e.dir = -e.dir;
+                        }
+                    }
+                    if e.state == 2 && e.tick % 240 == 1 {
+                        let (x, y) = (e.x + e.w * 0.5, e.y + e.h * 0.5);
+                        self.fx(fxk::SPARKLE, x, y, fxc::YELLOW, 8);
+                    }
+                    let c = ((self.enemies[idx].x + self.enemies[idx].w * 0.5) / TS).floor() as i32;
+                    let r = ((self.enemies[idx].y + 2.0) / TS).floor() as i32;
+                    if !is_water(self.tile_at(c, r)) {
+                        self.enemies[idx].y += 2.0;
+                    }
+                }
+                EnemyKind::Turret => {
+                    // Torreta: gira hacia ti, avisa y dispara una bola de energía
+                    let e = &mut self.enemies[idx];
+                    e.dir = if dx > 0.0 { 1.0 } else { -1.0 };
+                    let near = dx.abs() < 340.0 && dy.abs() < 70.0;
+                    if near {
+                        e.timer += 1;
+                    } else {
+                        e.timer = 0;
+                    }
+                    e.state = (e.timer > 110) as u8;
+                    if e.timer >= 140 {
+                        e.timer = 0;
+                        let (sx, sy) = (e.x + e.w * 0.5 + e.dir * 12.0, e.y + 9.0);
+                        let vx = e.dir * 4.4;
+                        self.spawn_enemy_shot(
+                            ProjectileKind::BossOrb,
+                            sx,
+                            sy,
+                            vx,
+                            0.0,
+                            paint::ORANGE,
+                        );
+                        events.push(RealmEvent::Sfx("boss_shot"));
+                    }
+                }
+                EnemyKind::Gargoyle => {
+                    // Gárgola: estatua en su torre que se lanza en picada
+                    let e = &mut self.enemies[idx];
+                    match e.state {
+                        0 => {
+                            e.y = e.home_y + ((e.tick as f32) * 0.05).sin() * 2.0;
+                            if e.timer > 0 {
+                                e.timer -= 1;
+                            } else if dx.abs() < 210.0 && dy > -40.0 && dy < 280.0 {
+                                e.state = 1;
+                                e.timer = 56;
+                                let d = dx.hypot(dy).max(1.0);
+                                e.vx = (dx / d) * 4.0;
+                                e.vy = (dy / d) * 4.0;
+                                e.dir = if dx > 0.0 { 1.0 } else { -1.0 };
+                                events.push(RealmEvent::Sfx("gargoyle"));
+                            }
+                        }
+                        1 => {
+                            e.x += e.vx;
+                            e.y += e.vy;
+                            e.vy -= 0.05;
+                            e.timer -= 1;
+                            if e.timer <= 0 {
+                                e.state = 2;
+                            }
+                        }
+                        _ => {
+                            let hx = e.home_x - e.x;
+                            let hy = e.home_y - e.y;
+                            let d = hx.hypot(hy);
+                            if d < 3.0 {
+                                e.x = e.home_x;
+                                e.y = e.home_y;
+                                e.state = 0;
+                                e.timer = 100;
+                            } else {
+                                e.x += hx / d * 2.0;
+                                e.y += hy / d * 2.0;
+                                e.dir = if hx > 0.0 { 1.0 } else { -1.0 };
+                            }
+                        }
+                    }
+                }
+                EnemyKind::StormCloud => {
+                    // Nubarrón: te persigue por arriba y suelta rayitos
+                    let e = &mut self.enemies[idx];
+                    let t = e.tick as f32;
+                    if dx.abs() < 320.0 && dy > 0.0 && dy < 380.0 {
+                        e.x += dx.clamp(-1.3, 1.3);
+                        e.dir = if dx > 0.0 { 1.0 } else { -1.0 };
+                        e.timer += 1;
+                    } else {
+                        e.x += (e.home_x - e.x).clamp(-0.8, 0.8);
+                        e.timer = e.timer.min(40);
+                    }
+                    e.y = e.home_y + (t * 0.05).sin() * 8.0;
+                    e.state = (e.timer > 70) as u8;
+                    if e.timer >= 100 && dx.abs() < 60.0 {
+                        e.timer = 0;
+                        let (sx, sy) = (e.x + e.w * 0.5, e.y + e.h);
+                        self.spawn_enemy_shot(
+                            ProjectileKind::Bolt,
+                            sx,
+                            sy,
+                            0.0,
+                            3.5,
+                            paint::ORANGE,
+                        );
+                        events.push(RealmEvent::Sfx("zap"));
+                    }
+                }
+                EnemyKind::Hawk => {
+                    // Halcón: patrulla rápido y cae en picada en diagonal
+                    let e = &mut self.enemies[idx];
+                    match e.state {
+                        0 => {
+                            e.x += e.dir * 2.2;
+                            e.y = e.home_y + ((e.tick as f32) * 0.09).sin() * 10.0;
+                            if (e.x - e.home_x).abs() > 220.0 {
+                                e.dir = -e.dir;
+                                e.x = e.home_x + 220.0 * (e.x - e.home_x).signum();
+                            }
+                            if e.timer > 0 {
+                                e.timer -= 1;
+                            } else if dx.abs() < 240.0
+                                && dx * e.dir > 0.0
+                                && dy > 20.0
+                                && dy < 300.0
+                            {
+                                e.state = 1;
+                                e.timer = 60;
+                                let d = dx.hypot(dy).max(1.0);
+                                e.vx = (dx / d) * 5.0;
+                                e.vy = (dy / d) * 5.0;
+                                events.push(RealmEvent::Sfx("hawk"));
+                            }
+                        }
+                        1 => {
+                            e.x += e.vx;
+                            e.y += e.vy;
+                            e.vy -= 0.12;
+                            e.timer -= 1;
+                            if e.timer <= 0 || e.y < e.home_y - 10.0 {
+                                e.state = 2;
+                            }
+                        }
+                        _ => {
+                            e.y += (e.home_y - e.y).clamp(-2.4, 2.4);
+                            e.x += e.dir * 2.0;
+                            if (e.y - e.home_y).abs() < 3.0 {
+                                e.state = 0;
+                                e.timer = 90;
+                                if (e.x - e.home_x).abs() > 220.0 {
+                                    e.dir = (e.home_x - e.x).signum();
+                                }
+                            }
+                        }
+                    }
+                }
                 EnemyKind::Bat => {
                     let e = &mut self.enemies[idx];
                     match e.state {
@@ -321,7 +553,8 @@ impl RealmWorld {
                 && p.y + p.h > e.y + 2.0
                 && p.y < e.y + e.h
             {
-                let spiky = e.kind == EnemyKind::Puffer && e.state == 1;
+                let spiky = (e.kind == EnemyKind::Puffer && e.state == 1)
+                    || (e.kind == EnemyKind::Eel && e.state == 2);
                 let stomp = p.vy > 0.0 && p.y + p.h - p.vy <= e.y + e.h * 0.55 && !spiky;
                 let ex = e.x + e.w * 0.5;
                 if stomp || p.dash_timer > 0 || p.slamming {
@@ -373,6 +606,13 @@ impl RealmWorld {
             self.text(gx, gy - 14.0, "¡INVIERTE TU POLO (Y)!", fxc::SKY);
             events.push(RealmEvent::Sfx("goal_locked"));
             return;
+        } else if g.kind == GuardianKind::StormTitan {
+            if g.stun <= 0 {
+                self.text(gx, gy - 14.0, "¡ESCUDO DE TRUENO!", fxc::YELLOW);
+                events.push(RealmEvent::Sfx("goal_locked"));
+                return;
+            }
+            g.stun = (g.stun - 70).max(1);
         }
 
         let Some(ref mut g) = self.guardian else {
@@ -456,6 +696,7 @@ impl RealmWorld {
         let py = self.pcy();
         let player_grounded = self.player.on_ground;
         let mut shots: Vec<(ProjectileKind, f32, f32, f32, f32, u8)> = Vec::new();
+        let mut bolts: Vec<(f32, f32)> = Vec::new();
         let mut quake = false;
 
         // Física de suelo para el Topo Rey
@@ -583,6 +824,44 @@ impl RealmWorld {
                         }
                     }
                 }
+                GuardianKind::StormTitan => {
+                    // Flota con escudo de trueno; sus rayos te siguen. Si caen en
+                    // un pararrayos de la arena, queda aturdido y baja al suelo.
+                    let floor_y = g.home_y + 7.0 * TS;
+                    if g.stun > 0 {
+                        g.stun -= 1;
+                        g.state = 1;
+                        g.y = (g.y + 4.0).min(floor_y);
+                        if g.stun == 0 {
+                            g.state_timer = 1;
+                        }
+                    } else {
+                        g.state = 0;
+                        let t = g.state_timer as f32 * 0.022 * rage;
+                        let tx = g.home_x + t.sin() * 300.0;
+                        let ty = g.home_y + (t * 2.3).sin() * 22.0;
+                        g.x += (tx - g.x) * 0.08;
+                        g.y += (ty - g.y) * 0.06;
+                        let period = if g.phase == 2 { 95 } else { 140 };
+                        if g.state_timer % period == 0 {
+                            bolts.push((px, g.y + g.h));
+                            if g.phase == 2 {
+                                let off = if px > gx { -150.0 } else { 150.0 };
+                                bolts.push((px + off, g.y + g.h));
+                            }
+                        }
+                        if g.phase == 2 && g.state_timer % 70 == 35 {
+                            shots.push((
+                                ProjectileKind::Bolt,
+                                gx,
+                                g.y + g.h,
+                                0.0,
+                                3.0,
+                                paint::ORANGE,
+                            ));
+                        }
+                    }
+                }
             }
         }
 
@@ -606,6 +885,12 @@ impl RealmWorld {
         for (k, x, y, vx, vy, c) in shots {
             self.spawn_enemy_shot(k, x, y, vx, vy, c);
         }
+        if !bolts.is_empty() {
+            events.push(RealmEvent::Sfx("thunder_warn"));
+        }
+        for (x, top) in bolts {
+            self.spawn_strike(x, top, true);
+        }
 
         // Contacto con el jugador
         let Some(g) = self.guardian.as_ref() else {
@@ -619,6 +904,7 @@ impl RealmWorld {
         {
             let stomp = p.vy > 0.0 && p.y + p.h - p.vy <= g.y + g.h * 0.5;
             let gx = g.x + g.w * 0.5;
+            let dazed = g.kind == GuardianKind::StormTitan && g.stun > 0;
             if stomp || p.slamming {
                 self.player.vy = -10.5;
                 self.player.slamming = false;
@@ -627,7 +913,7 @@ impl RealmWorld {
                 self.player.vx = -self.player.facing * 6.0;
                 self.player.dash_timer = 0;
                 self.damage_guardian(events, 1, None);
-            } else {
+            } else if !dazed {
                 self.hurt_player(events, gx);
             }
         }
@@ -645,13 +931,33 @@ impl RealmWorld {
                 }
                 continue;
             }
-            if pr.kind == ProjectileKind::Paint {
-                pr.vy += 0.30;
-            } else if pr.kind == ProjectileKind::Rock {
-                pr.vy += 0.25;
+            match pr.kind {
+                ProjectileKind::Paint => pr.vy += 0.30,
+                ProjectileKind::Rock => pr.vy += 0.25,
+                ProjectileKind::Seed => pr.vy += 0.28,
+                ProjectileKind::Bolt => pr.vy = (pr.vy + 0.18).min(9.0),
+                _ => {}
             }
             pr.x += pr.vx;
             pr.y += pr.vy;
+
+            if pr.kind == ProjectileKind::Star {
+                // Estrella fugaz: se atrapa tocándola (también con la luciérnaga cerca)
+                if (pr.x - self.pcx()).abs() < 28.0 && (pr.y - self.pcy()).abs() < 30.0 {
+                    self.stars_caught += 1;
+                    self.orbs += 3;
+                    self.score += 150;
+                    self.fx(fxk::SPARKLE, pr.x, pr.y, fxc::GOLD, 12);
+                    self.text(pr.x, pr.y - 10.0, "+3", fxc::GOLD);
+                    events.push(RealmEvent::Sfx("star"));
+                } else if pr.life > 0 && pr.y < self.rows as f32 * TS {
+                    if pr.life % 4 == 0 {
+                        self.fx(fxk::SPARKLE, pr.x, pr.y, fxc::YELLOW, 1);
+                    }
+                    keep.push(pr);
+                }
+                continue;
+            }
 
             if !pr.player_owned {
                 if (pr.x - self.pcx()).abs() < 16.0 && (pr.y - self.pcy()).abs() < 18.0 {
@@ -659,11 +965,19 @@ impl RealmWorld {
                     self.hurt_player(events, px);
                     pr.life = 0;
                 }
-                if pr.kind == ProjectileKind::Rock {
+                if matches!(
+                    pr.kind,
+                    ProjectileKind::Rock | ProjectileKind::Seed | ProjectileKind::Bolt
+                ) {
                     let c = (pr.x / TS).floor() as i32;
                     let r = (pr.y / TS).floor() as i32;
                     if self.solid_at(c, r) {
-                        self.fx(fxk::DEBRIS, pr.x, pr.y, fxc::BROWN, 8);
+                        let col = match pr.kind {
+                            ProjectileKind::Seed => fxc::GREEN,
+                            ProjectileKind::Bolt => fxc::YELLOW,
+                            _ => fxc::BROWN,
+                        };
+                        self.fx(fxk::DEBRIS, pr.x, pr.y, col, 8);
                         pr.life = 0;
                     }
                 }
@@ -743,7 +1057,7 @@ impl RealmWorld {
                 self.fx(fxk::BURST, pr.x, pr.y, paint_fx(pr.color), 10);
                 pr.life = 0;
                 events.push(RealmEvent::Sfx("splat"));
-            } else if t == tile::INK_SEA || is_water(t) {
+            } else if is_hazard_sea(t) || is_water(t) {
                 pr.life = 0;
             }
 

@@ -274,6 +274,15 @@ impl RealmWorld {
                             self.upgrades.magnet_boots = true;
                             "¡BOTAS IMÁN! Más alcance y más impulso magnético"
                         }
+                        PickupKind::UpLongHook => {
+                            self.upgrades.long_hook = true;
+                            "¡GANCHO LARGO! Alcanzas anillos mucho más lejanos"
+                        }
+                        PickupKind::UpDoubleGust => {
+                            self.upgrades.double_gust = true;
+                            self.player.gusts = 2;
+                            "¡RÁFAGA DOBLE! Dos impulsos de viento (Y) en el aire"
+                        }
                         _ => "¡MEJORA CONSEGUIDA!",
                     };
                     self.player.max_hp = (self.player.max_hp + 1).min(MAX_HP_CAP);

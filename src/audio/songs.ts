@@ -372,6 +372,39 @@ function bossSong(): Song {
   };
 }
 
+// ---------------------------------------------------------------------------
+// TORMENTA — "Cumbres del Trueno" (mi menor, épico y con viento)
+// ---------------------------------------------------------------------------
+function stormSong(): Song {
+  const ch = ['Em', 'C', 'D', 'B7', 'Em', 'C', 'Am', 'B7', 'C', 'D', 'Em', 'Em', 'Am', 'C', 'B7', 'B7'];
+  const lead = bars(
+    'E5 . . . B4 . E5 . G5 . . . F#5 . E5 .',
+    'G5 . . . E5 . . . C5 . . . E5 . G5 .',
+    'A5 . . . F#5 . . . D5 . . . F#5 . A5 .',
+    'B5 . . . . . A5 . F#5 . . . D#5 . . .',
+    'E5 . G5 . B5 . . . E6 . . . D6 . B5 .',
+    'C6 . . . G5 . . . E5 . . . G5 . C6 .',
+    'A5 . . . C6 . . . E6 . . . C6 . A5 .',
+    'B5 . . . D#6 . . . F#6 . . . - . . .',
+    'G6 . . . E6 . . . C6 . . . E6 . G6 .',
+    'F#6 . . . D6 . . . A5 . . . D6 . F#6 .',
+    'G6 . F#6 . E6 . . . B5 . . . G5 . B5 .',
+    'E6 . . . . . . . - . . . B5 . . .',
+    'C6 . . . B5 . . . A5 . . . E5 . A5 .',
+    'G5 . . . A5 . . . C6 . . . E6 . . .',
+    'D#6 . . . C6 . . . B5 . . . A5 . F#5 .',
+    'D#5 . . . F#5 . . . B5 . . . - . . .'
+  );
+  return {
+    bpm: 152,
+    stepsPerBeat: 4,
+    lead: { inst: { ...LEAD, echo: 0.35 }, steps: lead },
+    harmony: { inst: ARP, steps: arp(ch, '0 1 2 0+ 2 1 0 1 0 1 2 0+ 2 1 2 1', 4) },
+    bass: { inst: BASS, steps: bassLine(ch, 'R . R R 8 . R . R . R R 5 . 8 .') },
+    drums: { steps: drumLoop('K . H . S . H K K K H . S . H H', 16, 'K . S S K . S S K S K S S S S S'), gain: 0.15 },
+  };
+}
+
 const BUILDERS: Record<BgmTrackId, () => Song> = {
   title: titleSong,
   roots_day: rootsDaySong,
@@ -381,6 +414,7 @@ const BUILDERS: Record<BgmTrackId, () => Song> = {
   sky: skySong,
   magnet: magnetSong,
   abyss: abyssSong,
+  storm: stormSong,
   boss: bossSong,
 };
 

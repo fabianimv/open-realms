@@ -15,8 +15,10 @@ function makeNativeEngine(): EngineBackend | null {
   if (!mod) return null;
   try {
     const version = mod.engineVersion();
-    // Sólo se usa un binario nativo con el mismo protocolo (v3)
-    if (!version.includes(' 3.')) return null;
+    // Sólo se usa el binario nativo si es exactamente la misma versión que el
+    // motor JS incluido en este bundle: así una actualización OTA (EAS Update)
+    // con reinos o mecánicas nuevas nunca corre sobre un motor nativo viejo.
+    if (version !== jsEngine.version()) return null;
   } catch {
     return null;
   }

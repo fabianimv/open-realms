@@ -4,7 +4,9 @@
 
 mod actors;
 mod build;
+mod fishing;
 mod interact;
+mod storm;
 mod tools;
 
 use crate::types::*;
@@ -66,6 +68,21 @@ pub fn music_for(w: &RealmWorld) -> &'static str {
                 "abyss"
             } else {
                 "magnet"
+            }
+        }
+        RealmId::Storm => {
+            let (px, py) = (w.pcx(), w.pcy());
+            let in_storm = w.zones.iter().any(|z| {
+                z.kind == ZoneKind::Storm
+                    && px > z.x
+                    && px < z.x + z.w
+                    && py > z.y
+                    && py < z.y + z.h
+            });
+            if in_storm {
+                "storm"
+            } else {
+                "sky"
             }
         }
     }
@@ -155,7 +172,8 @@ impl RealmWorld {
     pub fn fragments_collected(&self) -> i32 {
         let f_cnt = self.fragments.iter().filter(|f| f.taken).count() as i32;
         let b_cnt = self.beacons.iter().filter(|b| b.lit).count() as i32;
-        f_cnt + b_cnt
+        let r_cnt = self.rods.iter().filter(|r| r.charged && !r.arena).count() as i32;
+        f_cnt + b_cnt + r_cnt
     }
 
     pub fn explored_pct(&self) -> u32 {
@@ -401,8 +419,12 @@ impl RealmWorld {
             events.push(RealmEvent::Sfx("wrench_throw"));
         }
 
-        // Herramientas (X) y secundaria (Y)
-        self.use_tools(&mut events, input, fire_pressed, spin_pressed);
+        // Pesca (X junto a un lugar de pesca); si no, herramientas (X) y secundaria (Y)
+        let was_fishing = self.fishing.is_some();
+        if !self.update_fishing(&mut events, input, fire_pressed, jump_pressed) {
+            self.use_tools(&mut events, input, fire_pressed, spin_pressed);
+        }
+        let jump_pressed = jump_pressed && !was_fishing && self.fishing.is_none();
 
         // Construir bloques (🧱) y recarga lenta para no quedar varado
         if build_pressed {
@@ -430,6 +452,7 @@ impl RealmWorld {
         self.step_enemies(&mut events);
         self.step_guardian(&mut events);
         self.step_projectiles(&mut events);
+        self.update_storm(&mut events, view_w);
         self.explore();
         self.update_music();
         self.update_camera(view_w, view_h);
@@ -537,7 +560,16 @@ impl RealmWorld {
             max_speed = if input.run { 3.8 } else { 2.8 };
         }
 
-        if self.player.climbing {
+        let hooked = self.player.hooked;
+        let jump_pressed = if hooked {
+            self.hook_physics(events, input, jump_pressed);
+            false
+        } else {
+            jump_pressed
+        };
+        if hooked {
+            // El péndulo del gancho ya calculó la velocidad
+        } else if self.player.climbing {
             self.player.vx = dir_x * 2.5;
             self.player.vy = (input.down as i32 - input.up as i32) as f32 * 3.2;
             self.player.air_jumps = if self.upgrades.double_jump { 1 } else { 0 };
@@ -653,6 +685,7 @@ impl RealmWorld {
         if p.on_ground {
             p.coyote = COYOTE;
             p.air_jumps = if self.upgrades.double_jump { 1 } else { 0 };
+            p.gusts = if self.upgrades.double_gust { 2 } else { 1 };
         } else if p.coyote > 0 {
             p.coyote -= 1;
         }
@@ -809,6 +842,7 @@ impl RealmWorld {
                             events.push(RealmEvent::Sfx("land"));
                         }
                         if !hit_one_way
+                            && t != tile::CRUMBLE
                             && !is_solid(self.tile_at(c, bc - 1))
                             && !is_water(self.tile_at(c, bc - 1))
                         {
@@ -835,6 +869,9 @@ impl RealmWorld {
             }
         }
         if self.player.on_ground {
+            if self.player.hooked {
+                self.player.hooked = false;
+            }
             if self.combo > 0 && self.combo_timer == 0 {
                 self.combo = 0;
             }
@@ -872,13 +909,20 @@ impl RealmWorld {
         let feet_c = (self.pcx() / TS).floor() as i32;
         let feet_r = ((self.player.y + self.player.h - 2.0) / TS).floor() as i32;
         let center_t = self.tile_at(feet_c, feet_r);
-        if center_t == tile::SPIKES || center_t == tile::INK_SEA {
+        if center_t == tile::SPIKES || is_hazard_sea(center_t) {
             let sx = self.pcx();
             self.player.invuln = 0;
             self.hurt_player(events, sx);
-            if center_t == tile::INK_SEA && self.player.hp > 0 {
+            if is_hazard_sea(center_t) && self.player.hp > 0 {
                 let (x, y) = (self.pcx(), self.player.y + self.player.h);
-                self.fx(fxk::SPLASH, x, y, fxc::MAGENTA, 14);
+                let col = if center_t == tile::CLOUD_SEA {
+                    fxc::WHITE
+                } else {
+                    fxc::MAGENTA
+                };
+                self.fx(fxk::SPLASH, x, y, col, 14);
+                self.player.hooked = false;
+                self.fishing = None;
                 self.player.x = self.player.last_safe_x;
                 self.player.y = self.player.last_safe_y;
                 self.player.vx = 0.0;
@@ -1007,7 +1051,18 @@ impl RealmWorld {
     pub fn update_camera(&mut self, view_w: f32, view_h: f32) {
         let look_y = if self.player.vy > 7.0 { 60.0 } else { 0.0 };
         let tx = self.pcx() + self.player.facing * 48.0 - view_w * 0.5;
-        let ty = self.pcy() - view_h * 0.52 + look_y;
+        let mut ty = self.pcy() - view_h * 0.52 + look_y;
+        // Pescando: baja la cámara para ver el corcho (sin perder al jugador)
+        if let Some(spot) = self.fishing.and_then(|(i, _, _)| self.fishing_spots.get(i)) {
+            ty = ty.max(spot.bob_y + 60.0 - view_h).min(self.player.y - 40.0);
+        }
+        // Jefe que flota sobre ti (Titán): sube la cámara para verlo, sin perderte
+        if let Some(g) = &self.guardian {
+            if g.active && !g.defeated && (g.x + g.w * 0.5 - self.pcx()).abs() < view_w * 0.75 {
+                let p = &self.player;
+                ty = ty.min(g.y - 36.0).max(p.y + p.h + 56.0 - view_h);
+            }
+        }
         let max_x = (self.cols as f32 * TS - view_w).max(0.0);
         let max_y = (self.rows as f32 * TS - view_h).max(0.0);
         self.camera_x += (tx.clamp(0.0, max_x) - self.camera_x) * 0.14;

@@ -616,5 +616,121 @@ export function synthesizeSfxWav(id: SfxId): Uint8Array {
         ],
         0.14
       );
+    // ---- Ronda 5: Cumbres del Trueno, pesca y enemigos nuevos ----
+    case 'hook':
+      // Gancho: silbido que sube + "clanc" metálico
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.09, freqStart: 1200, freqEnd: 4200, gain: 0.12 },
+          { wave: 'pulse12', startSec: 0, durSec: 0.09, freqStart: 300, freqEnd: 1400, gain: 0.16 },
+          { wave: 'pulse25', startSec: 0.09, durSec: 0.05, freqStart: midiFreq(93), gain: 0.2 },
+          { wave: 'pulse12', startSec: 0.1, durSec: 0.12, freqStart: midiFreq(100), gain: 0.1 },
+        ],
+        0.24
+      );
+    case 'gust':
+      // Ráfaga: soplido de ruido que barre hacia arriba
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.32, freqStart: 300, freqEnd: 3200, gain: 0.22 },
+          { wave: 'triangle', startSec: 0, durSec: 0.22, freqStart: 180, freqEnd: 720, gain: 0.18 },
+        ],
+        0.34
+      );
+    case 'thunder_warn':
+      // Aviso de rayo: zumbido eléctrico que crece
+      return renderToneEvents(
+        [
+          { wave: 'pulse12', startSec: 0, durSec: 0.5, freqStart: 110, freqEnd: 220, gain: 0.1, decay: false },
+          { wave: 'pulse12', startSec: 0, durSec: 0.5, freqStart: 113, freqEnd: 226, gain: 0.08, decay: false },
+          { wave: 'noise', startSec: 0.2, durSec: 0.3, freqStart: 3000, gain: 0.05, decay: false },
+        ],
+        0.52
+      );
+    case 'thunder':
+      // Trueno: chasquido brillante + retumbo grave
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.06, freqStart: 6000, gain: 0.4 },
+          { wave: 'noise', startSec: 0.04, durSec: 0.9, freqStart: 700, freqEnd: 60, gain: 0.34 },
+          { wave: 'triangle', startSec: 0.02, durSec: 0.7, freqStart: 90, freqEnd: 40, gain: 0.3 },
+        ],
+        0.95
+      );
+    case 'cast':
+      // Lanzar el sedal: zumbido del carrete + "plop"
+      return renderToneEvents(
+        [
+          { wave: 'pulse12', startSec: 0, durSec: 0.18, freqStart: 900, freqEnd: 500, gain: 0.08 },
+          { wave: 'noise', startSec: 0, durSec: 0.18, freqStart: 2500, freqEnd: 1500, gain: 0.06 },
+          { wave: 'triangle', startSec: 0.2, durSec: 0.08, freqStart: 700, freqEnd: 240, gain: 0.26 },
+        ],
+        0.3
+      );
+    case 'bite':
+      // ¡Pica!: dos tirones agudos
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.06, freqStart: midiFreq(84), gain: 0.24 },
+          { wave: 'pulse25', startSec: 0.09, durSec: 0.06, freqStart: midiFreq(88), gain: 0.24 },
+          { wave: 'triangle', startSec: 0, durSec: 0.16, freqStart: 520, freqEnd: 300, gain: 0.2 },
+        ],
+        0.2
+      );
+    case 'catch':
+      // Captura: chapoteo + fanfarria corta
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.1, freqStart: 1400, freqEnd: 400, gain: 0.16 },
+          ...[72, 76, 79, 84].map((m, i) => ({ wave: 'pulse50' as WaveKind, startSec: 0.08 + i * 0.06, durSec: i === 3 ? 0.22 : 0.06, freqStart: midiFreq(m), gain: 0.18 })),
+          { wave: 'triangle', startSec: 0.26, durSec: 0.26, freqStart: midiFreq(48), gain: 0.2 },
+        ],
+        0.55
+      );
+    case 'star':
+      // Estrella fugaz: campanitas descendentes
+      return renderToneEvents(
+        [
+          ...[100, 96, 91, 88].map((m, i) => ({ wave: 'pulse12' as WaveKind, startSec: i * 0.045, durSec: 0.12, freqStart: midiFreq(m), gain: 0.13 })),
+          { wave: 'triangle', startSec: 0, durSec: 0.3, freqStart: midiFreq(84), gain: 0.1 },
+        ],
+        0.36
+      );
+    case 'seed_spit':
+      // Planta Mordisco: "ptú"
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.04, freqStart: 2600, gain: 0.14 },
+          { wave: 'pulse25', startSec: 0.01, durSec: 0.1, freqStart: 420, freqEnd: 180, gain: 0.22 },
+        ],
+        0.13
+      );
+    case 'zap':
+      // Rayito del Nubarrón
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.16, freqStart: 5000, freqEnd: 1200, gain: 0.18 },
+          { wave: 'pulse12', startSec: 0, durSec: 0.14, freqStart: 1600, freqEnd: 400, gain: 0.12 },
+        ],
+        0.18
+      );
+    case 'gargoyle':
+      // Gárgola despierta: crujido de piedra + chillido
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.14, freqStart: 500, freqEnd: 200, gain: 0.22 },
+          { wave: 'pulse25', startSec: 0.08, durSec: 0.2, freqStart: 700, freqEnd: 1300, gain: 0.14 },
+        ],
+        0.3
+      );
+    case 'hawk':
+      // Halcón en picada: chillido que cae
+      return renderToneEvents(
+        [
+          { wave: 'pulse12', startSec: 0, durSec: 0.28, freqStart: 2400, freqEnd: 1100, gain: 0.14 },
+          { wave: 'noise', startSec: 0.05, durSec: 0.25, freqStart: 1800, freqEnd: 900, gain: 0.06 },
+        ],
+        0.3
+      );
   }
 }

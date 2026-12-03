@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { GameSettings, SaveProgress } from '../game/types';
+import { REALM_COUNT, type GameSettings, type RealmRecord, type SaveProgress } from '../game/types';
 
 const PROGRESS_KEY = '@reinos_abiertos_rust_progress_v3';
 const SETTINGS_KEY = '@reinos_abiertos_rust_settings_v2';
@@ -32,21 +32,21 @@ export async function clearRealmSave(idx: number): Promise<void> {
 
 export async function listRealmSaves(): Promise<boolean[]> {
   const out: boolean[] = [];
-  for (let i = 0; i < 3; i++) out.push((await loadRealmSave(i)) != null);
+  for (let i = 0; i < REALM_COUNT; i++) out.push((await loadRealmSave(i)) != null);
   return out;
+}
+
+function emptyRecord(): RealmRecord {
+  return { cleared: false, bestScore: 0, bestTimeFrames: null, bestExploredPct: 0, bestRelics: 0, bestSecrets: 0 };
 }
 
 export const DEFAULT_PROGRESS: SaveProgress = {
   achievements: [],
-  stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0 },
+  stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0 },
   highScore: 0,
   totalOrbs: 0,
   lastRealmIndex: 0,
-  realms: {
-    0: { cleared: false, bestScore: 0, bestTimeFrames: null, bestExploredPct: 0, bestRelics: 0, bestSecrets: 0 },
-    1: { cleared: false, bestScore: 0, bestTimeFrames: null, bestExploredPct: 0, bestRelics: 0, bestSecrets: 0 },
-    2: { cleared: false, bestScore: 0, bestTimeFrames: null, bestExploredPct: 0, bestRelics: 0, bestSecrets: 0 },
-  },
+  realms: Object.fromEntries(Array.from({ length: REALM_COUNT }, (_, i) => [i, emptyRecord()])),
 };
 
 export const DEFAULT_SETTINGS: GameSettings = {
@@ -59,7 +59,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
 
 export function sanitizeProgress(parsed: Partial<SaveProgress> = {}): SaveProgress {
   const realms: SaveProgress['realms'] = { ...DEFAULT_PROGRESS.realms };
-  for (const idx of [0, 1, 2]) {
+  for (let idx = 0; idx < REALM_COUNT; idx++) {
     const r = parsed.realms?.[idx];
     if (r) {
       realms[idx] = {
@@ -76,7 +76,10 @@ export function sanitizeProgress(parsed: Partial<SaveProgress> = {}): SaveProgre
     highScore: typeof parsed.highScore === 'number' ? parsed.highScore : 0,
     totalOrbs: typeof parsed.totalOrbs === 'number' ? parsed.totalOrbs : 0,
     lastRealmIndex:
-      parsed.lastRealmIndex === 0 || parsed.lastRealmIndex === 1 || parsed.lastRealmIndex === 2
+      typeof parsed.lastRealmIndex === 'number' &&
+      Number.isInteger(parsed.lastRealmIndex) &&
+      parsed.lastRealmIndex >= 0 &&
+      parsed.lastRealmIndex < REALM_COUNT
         ? parsed.lastRealmIndex
         : 0,
     realms,

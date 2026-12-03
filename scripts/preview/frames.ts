@@ -51,7 +51,19 @@ const plan: Array<{
   intro?: boolean;
   companion?: boolean;
   toast?: boolean;
+  fish?: boolean;
+  hook?: boolean;
 }> = [
+  { realm: 3, name: 'frame_storm_port', frames: 60, input: { right: true } },
+  { realm: 3, name: 'frame_storm_mirador', shrine: 2, frames: 40 },
+  { realm: 3, name: 'frame_storm_tower', shrine: 3, frames: 60 },
+  { realm: 3, name: 'frame_storm_nest', shrine: 4, frames: 40 },
+  { realm: 3, name: 'frame_storm_garden', shrine: 5, frames: 40 },
+  { realm: 3, name: 'frame_storm_boss', frames: 150, boss: true },
+  { realm: 3, name: 'frame_storm_hook', frames: 0, hook: true },
+  { realm: 3, name: 'frame_storm_fish', frames: 50, fish: true },
+  { realm: 0, name: 'frame_roots_fish', frames: 50, fish: true },
+  { realm: 1, name: 'frame_ink_fish', frames: 50, fish: true },
   { realm: 0, name: 'frame_intro', frames: 0, intro: true },
   { realm: 0, name: 'frame_companion', frames: 30, pos: [128, 78], companion: true, toast: true },
   { realm: 1, name: 'frame_ink_bridge', frames: 4, pos: [64, 60], actions: buildRight },
@@ -89,6 +101,31 @@ for (const p of plan) {
     for (let f = 0; f < 20; f++) stepRealmSession(s, blank(), VW, VH);
   }
   for (const [inp, n] of p.actions ?? []) for (let f = 0; f < n; f++) stepRealmSession(s, blank(inp), VW, VH);
+  if (p.fish) {
+    const spot = s.world.fishingSpots[0];
+    Engine.pe_debug(s.handle, 5, (Math.floor(spot.x / 32) << 16) | Math.round(spot.y / 32));
+    for (let f = 0; f < 10; f++) stepRealmSession(s, blank(), VW, VH);
+    stepRealmSession(s, blank({ fire: true }), VW, VH);
+  }
+  if (p.hook) {
+    const w = s.world;
+    const at = (c: number, r: number) => w.tiles[r * w.cols + c];
+    let done = false;
+    for (let i = 0; i < w.tiles.length && !done; i++) {
+      if (w.tiles[i] !== 29) continue;
+      const c = i % w.cols;
+      const r = Math.floor(i / w.cols);
+      for (let g = r + 2; g <= r + 5 && !done; g++) {
+        if (at(c - 2, g) === 0 || at(c - 2, g - 1) !== 0 || at(c - 2, g - 2) !== 0) continue;
+        Engine.pe_debug(s.handle, 5, ((c - 2) << 16) | g);
+        for (let f = 0; f < 10; f++) stepRealmSession(s, blank(), VW, VH);
+        stepRealmSession(s, blank({ fire: true }), VW, VH);
+        done = w.player.hooked;
+      }
+    }
+    for (let f = 0; f < 22 && w.player.hooked; f++) stepRealmSession(s, blank({ right: true }), VW, VH);
+    w.player.invuln = 0;
+  }
   if (p.companion) Engine.pe_debug(s.handle, 6, 0);
   s.world.introTimer = p.intro ? 150 : 0;
   if (p.companion) for (let f = 0; f < 40; f++) {

@@ -646,5 +646,17 @@ pub fn build() -> RealmWorld {
         "PIPA: ¡Mi pelota! ¡Eres lo máximo!",
     );
     g.pickup(PickupKind::BigOrb, 140, 76, 0);
+    // ------------------------------------------------------------------
+    // Ronda 5: Plantas Mordisco y lugares de pesca (estanque y lago)
+    // ------------------------------------------------------------------
+    for (c, dir) in [(105, 1.0), (186, -1.0), (256, 1.0), (330, -1.0)] {
+        g.enemy(EnemyKind::Chomper, c, surf[c as usize], dir);
+    }
+    g.fishing_spot(266, 41, 1);
+    for c in 215..219 {
+        g.set(c, 74, tile::PLANK);
+    }
+    g.fishing_spot(217, 74, 1);
+
     g.finish(0)
 }

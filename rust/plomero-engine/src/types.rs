@@ -12,14 +12,16 @@ pub enum RealmId {
     Roots = 0,
     Ink = 1,
     Magnet = 2,
+    Storm = 3,
 }
 
 impl RealmId {
     pub fn from_index(idx: usize) -> Self {
-        match idx % 3 {
+        match idx % 4 {
             0 => RealmId::Roots,
             1 => RealmId::Ink,
-            _ => RealmId::Magnet,
+            2 => RealmId::Magnet,
+            _ => RealmId::Storm,
         }
     }
 
@@ -28,6 +30,7 @@ impl RealmId {
             RealmId::Roots => "roots",
             RealmId::Ink => "ink",
             RealmId::Magnet => "magnet",
+            RealmId::Storm => "storm",
         }
     }
 }
@@ -63,7 +66,15 @@ pub mod tile {
     pub const KELP: u8 = 27;
     /// Bloque construido por el jugador (caja de madera en R-2)
     pub const BUILT: u8 = 28;
-    pub const COUNT: u8 = 29;
+    /// Anillo de gancho (no sólido): punto de agarre para columpiarse (R-4)
+    pub const ANCHOR: u8 = 29;
+    /// Mármol de la ciudadela celeste (sólido)
+    pub const MARBLE: u8 = 30;
+    /// Mar de nubes de tormenta: dañino, devuelve al último suelo seguro
+    pub const CLOUD_SEA: u8 = 31;
+    /// Nube frágil: se desmorona al pisarla y reaparece
+    pub const CRUMBLE: u8 = 32;
+    pub const COUNT: u8 = 33;
 }
 
 pub fn is_solid(t: u8) -> bool {
@@ -79,7 +90,14 @@ pub fn is_solid(t: u8) -> bool {
             | tile::SPIKES
             | tile::INK_SEA
             | tile::LEAVES
+            | tile::ANCHOR
+            | tile::CLOUD_SEA
     )
+}
+
+/// Mares dañinos (tinta, nubes de tormenta): dañan y devuelven a suelo seguro.
+pub fn is_hazard_sea(t: u8) -> bool {
+    t == tile::INK_SEA || t == tile::CLOUD_SEA
 }
 
 pub fn is_one_way(t: u8, is_night: bool) -> bool {
@@ -218,6 +236,13 @@ pub enum EnemyKind {
     Beetle,
     Puffer,
     Inkling,
+    Chomper,
+    InkShark,
+    Eel,
+    Turret,
+    Gargoyle,
+    StormCloud,
+    Hawk,
 }
 
 impl EnemyKind {
@@ -234,6 +259,13 @@ impl EnemyKind {
             EnemyKind::Beetle => "beetle",
             EnemyKind::Puffer => "puffer",
             EnemyKind::Inkling => "inkling",
+            EnemyKind::Chomper => "chomper",
+            EnemyKind::InkShark => "ink_shark",
+            EnemyKind::Eel => "eel",
+            EnemyKind::Turret => "turret",
+            EnemyKind::Gargoyle => "gargoyle",
+            EnemyKind::StormCloud => "storm_cloud",
+            EnemyKind::Hawk => "hawk",
         }
     }
 
@@ -251,6 +283,13 @@ impl EnemyKind {
             EnemyKind::Beetle => (28.0, 22.0, 3),
             EnemyKind::Puffer => (24.0, 24.0, 2),
             EnemyKind::Inkling => (22.0, 20.0, 2),
+            EnemyKind::Chomper => (24.0, 28.0, 3),
+            EnemyKind::InkShark => (30.0, 20.0, 2),
+            EnemyKind::Eel => (30.0, 14.0, 2),
+            EnemyKind::Turret => (24.0, 24.0, 3),
+            EnemyKind::Gargoyle => (26.0, 22.0, 3),
+            EnemyKind::StormCloud => (32.0, 20.0, 2),
+            EnemyKind::Hawk => (28.0, 18.0, 2),
         }
     }
 
@@ -292,6 +331,7 @@ pub enum GuardianKind {
     KingMole,
     ChromaKraken,
     MagnetLeviathan,
+    StormTitan,
 }
 
 impl GuardianKind {
@@ -300,6 +340,7 @@ impl GuardianKind {
             GuardianKind::KingMole => "king_mole",
             GuardianKind::ChromaKraken => "chroma_kraken",
             GuardianKind::MagnetLeviathan => "magnet_leviathan",
+            GuardianKind::StormTitan => "storm_titan",
         }
     }
 }
@@ -327,6 +368,8 @@ pub struct Guardian {
     pub home_x: f32,
     pub home_y: f32,
     pub on_ground: bool,
+    /// Fotogramas restantes de aturdimiento (Titán: sin escudo)
+    pub stun: i32,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -343,6 +386,8 @@ pub enum PickupKind {
     UpPaintGreen,
     UpOxygen,
     UpMagnetBoots,
+    UpLongHook,
+    UpDoubleGust,
     BlockCrate,
     QuestItem,
 }
@@ -362,6 +407,8 @@ impl PickupKind {
             PickupKind::UpPaintGreen => "up_paint_green",
             PickupKind::UpOxygen => "up_oxygen",
             PickupKind::UpMagnetBoots => "up_magnet_boots",
+            PickupKind::UpLongHook => "up_long_hook",
+            PickupKind::UpDoubleGust => "up_double_gust",
             PickupKind::BlockCrate => "block_crate",
             PickupKind::QuestItem => "quest_item",
         }
@@ -376,6 +423,8 @@ impl PickupKind {
                 | PickupKind::UpPaintGreen
                 | PickupKind::UpOxygen
                 | PickupKind::UpMagnetBoots
+                | PickupKind::UpLongHook
+                | PickupKind::UpDoubleGust
         )
     }
 }
@@ -423,6 +472,8 @@ pub struct Beacon {
 pub enum ZoneKind {
     Updraft,
     Bubbles,
+    /// Tormenta eléctrica: caen rayos sobre la columna del jugador
+    Storm,
 }
 
 #[derive(Clone, Debug)]
@@ -651,6 +702,12 @@ pub enum ProjectileKind {
     Shockwave,
     BossOrb,
     Rock,
+    /// Estrella fugaz (se atrapa para ganar orbes)
+    Star,
+    /// Rayito que deja caer el Nubarrón
+    Bolt,
+    /// Semilla escupida por la Planta Mordisco
+    Seed,
 }
 
 impl ProjectileKind {
@@ -661,6 +718,9 @@ impl ProjectileKind {
             ProjectileKind::Shockwave => "shockwave",
             ProjectileKind::BossOrb => "boss_orb",
             ProjectileKind::Rock => "rock",
+            ProjectileKind::Star => "star",
+            ProjectileKind::Bolt => "bolt",
+            ProjectileKind::Seed => "seed",
         }
     }
 }
@@ -693,6 +753,8 @@ pub struct Upgrades {
     pub dash_turbo: bool,
     pub rapid_ink: bool,
     pub pulse_amp: bool,
+    pub long_hook: bool,
+    pub double_gust: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -755,6 +817,41 @@ pub struct Player {
     pub death_timer: i32,
     pub blocks: i32,
     pub max_blocks: i32,
+    pub hooked: bool,
+    pub hook_x: f32,
+    pub hook_y: f32,
+    pub rope: f32,
+    pub gusts: i32,
+}
+
+/// Pararrayos: se carga cuando un rayo cae cerca. Los de arena aturden al Titán.
+#[derive(Clone, Debug)]
+pub struct Rod {
+    pub x: f32,
+    pub y: f32,
+    pub charged: bool,
+    pub arena: bool,
+    pub glow: i32,
+}
+
+/// Rayo: aviso en la columna `x` y luego impacto.
+#[derive(Clone, Debug)]
+pub struct Strike {
+    pub x: f32,
+    pub top: f32,
+    pub bottom: f32,
+    pub warn: i32,
+    pub hit: i32,
+    pub from_boss: bool,
+}
+
+/// Lugar de pesca: X lanza el sedal, A recoge cuando pica.
+#[derive(Clone, Debug)]
+pub struct FishingSpot {
+    pub x: f32,
+    pub y: f32,
+    pub bob_x: f32,
+    pub bob_y: f32,
 }
 
 #[derive(Clone, Debug)]
@@ -866,6 +963,21 @@ pub struct RealmWorld {
     /// Copia del mapa recién generado (el guardado sólo guarda diferencias)
     pub pristine_tiles: Vec<u8>,
     pub pristine_paint: Vec<u8>,
+    pub rods: Vec<Rod>,
+    pub strikes: Vec<Strike>,
+    pub storm_timer: i32,
+    /// Casillas de nube frágil: (índice, temporizador, fase 0 temblando / 1 rota)
+    pub crumbles: Vec<(usize, i32, u8)>,
+    pub fishing_spots: Vec<FishingSpot>,
+    /// Pesca: (lugar, estado 0 nada / 1 esperando / 2 ¡pica! / 3 atrapado, temporizador)
+    pub fishing: Option<(usize, u8, i32)>,
+    pub last_catch: &'static str,
+    pub fish_caught: i32,
+    pub golden_fish: i32,
+    pub star_timer: i32,
+    pub stars_caught: i32,
+    pub hooks_used: i32,
+    pub rng: u32,
     pub combo: i32,
     pub combo_timer: i32,
     // Cambios incrementales para que el puente JSON sea liviano a 60 Hz

@@ -13,7 +13,7 @@ import {
   stepRealmSession,
   teleportRealmSession,
 } from '../src/game/realmBridge';
-import { ALL_BGM, ALL_SFX, REALM_TILE, type GameEvent, type InputState } from '../src/game/types';
+import { ALL_BGM, ALL_SFX, REALM_COUNT, REALM_TILE, type GameEvent, type InputState } from '../src/game/types';
 
 let failures = 0;
 function check(cond: boolean, msg: string): void {
@@ -32,15 +32,20 @@ function input(p: Partial<InputState> = {}): InputState {
 const SFX = new Set<string>(ALL_SFX);
 const BGM = new Set<string>(ALL_BGM);
 
-console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.0 (${jsEngine.version()}) ===`);
+console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.2 (${jsEngine.version()}) ===`);
 
-for (let i = 0; i < 3; i++) {
+check(REALM_COUNT === 4, '4 reinos');
+for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
   const w = s.world;
   console.log(`\n[${w.code}] ${w.name} — ${w.cols}x${w.rows} tiles`);
   check(w.cols * w.rows === w.tiles.length, 'tiles completos');
   check(w.cols >= 350, 'mundo amplio (>= 350 columnas)');
-  check(w.fragments.length + w.beacons.length === w.fragmentsNeeded, `${w.fragmentsNeeded} objetivos`);
+  check(
+    w.fragments.length + w.beacons.length + w.rods.filter((r) => !r.arena).length === w.fragmentsNeeded,
+    `${w.fragmentsNeeded} objetivos`
+  );
+  check(w.fishingSpots.length >= 2, `lugares de pesca (${w.fishingSpots.length})`);
   check(w.shrines.length >= 6, `>= 6 santuarios (${w.shrines.length})`);
   check(w.npcs.length >= 3 && w.npcs.some((n) => n.shop.length > 0), 'aldeanos y tienda');
   check(w.chests.length >= 8, `>= 8 cofres (${w.chests.length})`);
@@ -109,7 +114,7 @@ for (let i = 0; i < 3; i++) {
 }
 
 // Construcción y misiones (nuevas en 3.1)
-for (let i = 0; i < 3; i++) {
+for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
   const w = s.world;
   check(w.quest !== null && w.pickups.some((p) => p.kind === 'quest_item'), `${w.code}: misión de aldeano con objeto perdido`);
@@ -122,6 +127,62 @@ for (let i = 0; i < 3; i++) {
     const evs = stepRealmSession(s, input({ build: true }), 700, 360);
     check(w.player.blocks === before - 1 && evs.some((e) => e.type === 'sfx' && e.id === 'build'), `${w.code}: construir un bloque en el aire`);
   }
+  destroyRealmSession(s);
+}
+
+// R-4 Cumbres del Trueno: gancho, ráfaga, pararrayos, Titán y estrellas
+{
+  const s = createRealmSession(3, jsEngine);
+  const w = s.world;
+  check(w.realm === 'storm' && w.name === 'CUMBRES DEL TRUENO', 'R-4: Cumbres del Trueno');
+  check(w.rods.filter((r) => !r.arena).length === 6 && w.rods.some((r) => r.arena), 'R-4: 6 pararrayos + 2 de la arena');
+  check(w.zones.some((z) => z.kind === 'storm'), 'R-4: zonas de tormenta');
+  check(w.tiles.some((t) => t === 29) && w.tiles.some((t) => t === 32), 'R-4: anillos de gancho y nubes frágiles');
+  for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 700, 360);
+  check(w.guardian?.kind === 'storm_titan', 'R-4: guardián Titán del Trueno');
+  // Ráfaga en el aire
+  for (let f = 0; f < 6; f++) stepRealmSession(s, input({ jump: true }), 700, 360);
+  const evs = stepRealmSession(s, input({ spin: true }), 700, 360);
+  check(evs.some((e) => e.type === 'sfx' && e.id === 'gust') && w.player.gusts === 0, 'R-4: Y lanza una ráfaga en el aire');
+  // Gancho: ponte bajo un anillo (sobre suelo firme) y pulsa X
+  let hooked = false;
+  for (let i = 0; i < w.tiles.length && !hooked; i++) {
+    if (w.tiles[i] !== 29) continue;
+    const c = i % w.cols;
+    const r = Math.floor(i / w.cols);
+    for (const dc of [-2, 2]) {
+      for (let g = r + 2; g <= r + 5 && !hooked; g++) {
+        const at = (cc: number, rr: number) => w.tiles[rr * w.cols + cc];
+        if (at(c + dc, g) === 0 || at(c + dc, g - 1) !== 0 || at(c + dc, g - 2) !== 0) continue;
+        Engine.pe_debug(s.handle, 5, ((c + dc) << 16) | g);
+        for (let f = 0; f < 10; f++) stepRealmSession(s, input(), 700, 360);
+        stepRealmSession(s, input({ fire: true }), 700, 360);
+        hooked = w.player.hooked;
+        stepRealmSession(s, input(), 700, 360);
+      }
+    }
+  }
+  check(hooked, 'R-4: X engancha un anillo y te columpias');
+  check(w.hooksUsed >= 1, 'R-4: cuenta los ganchos usados');
+  destroyRealmSession(s);
+}
+
+// Pesca en los cuatro reinos
+for (let i = 0; i < REALM_COUNT; i++) {
+  const s = createRealmSession(i, jsEngine);
+  const w = s.world;
+  const spot = w.fishingSpots[0];
+  Engine.pe_debug(s.handle, 5, (Math.floor(spot.x / REALM_TILE) << 16) | Math.round(spot.y / REALM_TILE));
+  for (let f = 0; f < 8; f++) stepRealmSession(s, input(), 700, 360);
+  stepRealmSession(s, input({ fire: true }), 700, 360);
+  let bite = false;
+  for (let f = 0; f < 320 && !bite; f++) {
+    w.player.invuln = 99;
+    const evs = stepRealmSession(s, input(), 700, 360);
+    bite = evs.some((e) => e.type === 'sfx' && e.id === 'bite');
+  }
+  stepRealmSession(s, input({ jump: true }), 700, 360);
+  check(bite && w.lastCatch.length > 0, `${w.code}: pescar (${w.lastCatch || 'nada'})`);
   destroyRealmSession(s);
 }
 
@@ -153,7 +214,7 @@ for (let i = 0; i < 3; i++) {
     lastRealmIndex: 0,
     realms: {},
     achievements: [] as string[],
-    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0 },
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0 },
   };
   const ch = s.world.chests[0];
   Engine.pe_debug(s.handle, 5, (Math.floor(ch.x / REALM_TILE) << 16) | Math.floor(ch.y / REALM_TILE));
@@ -182,4 +243,4 @@ if (failures > 0) {
   console.error(`\n✗ Fallaron ${failures} comprobaciones.`);
   process.exit(1);
 }
-console.log('\n✔ REINOS ABIERTOS 3.0: TODAS LAS PRUEBAS PASARON 🦀🌍');
+console.log('\n✔ REINOS ABIERTOS 3.2: TODAS LAS PRUEBAS PASARON 🦀🌍');

@@ -423,5 +423,14 @@ pub fn build() -> RealmWorld {
         "CAPITANA: El catalejo está en un islote bajo la Isla Central. Los géiseres de viento te suben de vuelta.",
         "CAPITANA: ¡Mi catalejo! Ahora veo todo el archipiélago.",
     );
+    // ------------------------------------------------------------------
+    // Ronda 5: Tiburones de Tinta y pesca desde los islotes
+    // ------------------------------------------------------------------
+    for (c, dir) in [(50, 1.0), (130, -1.0), (270, 1.0), (340, -1.0)] {
+        g.enemy(EnemyKind::InkShark, c, 92, dir);
+    }
+    g.fishing_spot(27, 87, 1);
+    g.fishing_spot(251, 87, 1);
+
     g.finish(0)
 }

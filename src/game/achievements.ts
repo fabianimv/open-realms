@@ -25,13 +25,18 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'ojo_halcon', title: 'Ojo de halcón', desc: 'Descubre todos los secretos de un reino' },
   { id: 'imparable', title: 'Imparable', desc: 'Logra un combo x5' },
   { id: 'matagigantes', title: 'Matagigantes', desc: 'Derrota a un guardián' },
-  { id: 'leyenda', title: 'Leyenda de los Reinos', desc: 'Completa los 3 reinos' },
+  { id: 'leyenda', title: 'Leyenda de los Reinos', desc: 'Completa los 4 reinos' },
   { id: 'rico', title: 'Bolsillos llenos', desc: 'Ten 300 orbes a la vez' },
   { id: 'contrarreloj', title: 'Contrarreloj', desc: 'Supera un desafío de anillos' },
   { id: 'abismo', title: 'Hasta el fondo', desc: 'Toca el fondo de la Fosa Abisal' },
   { id: 'estrellas', title: 'Bajo las estrellas', desc: 'Explora Raíces Hondas de noche' },
   { id: 'fragmentos', title: 'Rompecabezas', desc: 'Reúne los 6 objetivos de un reino' },
   { id: 'sobreviviente', title: 'Corazón de hierro', desc: 'Llega a 10 corazones' },
+  { id: 'pescador', title: 'Paciencia de pescador', desc: 'Pesca 10 peces' },
+  { id: 'pez_dorado', title: '¡Pez dorado!', desc: 'Pesca un pez dorado' },
+  { id: 'tarzan', title: 'Rey de la liana', desc: 'Usa el gancho 50 veces' },
+  { id: 'cazaestrellas', title: 'Cazaestrellas', desc: 'Atrapa 20 estrellas fugaces' },
+  { id: 'pararrayos', title: 'Domador de rayos', desc: 'Carga los 6 pararrayos de las Cumbres' },
 ];
 
 function popcount(n: number): number {
@@ -50,6 +55,10 @@ interface Snapshot {
   questDone: boolean;
   bossDown: boolean;
   rings: number;
+  fish: number;
+  goldenFish: number;
+  stars: number;
+  hooks: number;
 }
 
 function snap(w: RealmView): Snapshot {
@@ -60,6 +69,10 @@ function snap(w: RealmView): Snapshot {
     questDone: w.questState === 3,
     bossDown: w.guardian?.defeated === true,
     rings: w.trials.filter((t) => t.done).length,
+    fish: w.fishCaught,
+    goldenFish: w.goldenFish,
+    stars: w.starsCaught,
+    hooks: w.hooksUsed,
   };
 }
 
@@ -93,6 +106,10 @@ export class AchievementTracker {
     add('blocks', now.blocks - b.blocks);
     add('buys', now.buys - b.buys);
     add('rings', now.rings - b.rings);
+    add('fish', now.fish - b.fish);
+    add('goldenFish', now.goldenFish - b.goldenFish);
+    add('stars', now.stars - b.stars);
+    add('hooks', now.hooks - b.hooks);
     if (now.questDone && !b.questDone) add('quests', 1);
     if (now.bossDown && !b.bossDown) add('bosses', 1);
     this.base = now;
@@ -114,13 +131,18 @@ export class AchievementTracker {
       ojo_halcon: w.secrets.length > 0 && w.secretsFound >= w.secrets.length,
       imparable: w.combo >= 5,
       matagigantes: stats.bosses >= 1,
-      leyenda: cleared >= 3,
+      leyenda: cleared >= 4,
       rico: w.orbs >= 300,
       contrarreloj: stats.rings >= 1,
       abismo: w.realm === 'magnet' && prow >= 118,
       estrellas: w.realm === 'roots' && w.isNight,
       fragmentos: fragmentsCollected(w) >= w.fragmentsNeeded,
       sobreviviente: w.player.maxHp >= 10,
+      pescador: stats.fish >= 10,
+      pez_dorado: stats.goldenFish >= 1,
+      tarzan: stats.hooks >= 50,
+      cazaestrellas: stats.stars >= 20,
+      pararrayos: w.realm === 'storm' && w.rods.length > 0 && w.rods.every((r) => r.arena || r.charged),
     };
     for (const a of ACHIEVEMENTS) {
       if (!have.has(a.id) && cond[a.id]) unlocked.push(a);
