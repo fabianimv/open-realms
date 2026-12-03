@@ -32,9 +32,9 @@ function input(p: Partial<InputState> = {}): InputState {
 const SFX = new Set<string>(ALL_SFX);
 const BGM = new Set<string>(ALL_BGM);
 
-console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.2 (${jsEngine.version()}) ===`);
+console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.3 (${jsEngine.version()}) ===`);
 
-check(REALM_COUNT === 4, '4 reinos');
+check(REALM_COUNT === 5, '5 reinos');
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
   const w = s.world;
@@ -167,7 +167,48 @@ for (let i = 0; i < REALM_COUNT; i++) {
   destroyRealmSession(s);
 }
 
-// Pesca en los cuatro reinos
+// R-5 Relojería Eterna: detener el tiempo, eco del pasado, placas y compuertas
+{
+  const s = createRealmSession(4, jsEngine);
+  const w = s.world;
+  check(w.realm === 'clock' && w.name === 'RELOJERÍA ETERNA', 'R-5: Relojería Eterna');
+  check(w.tiles.some((t) => t === 34) && w.tiles.some((t) => t === 35), 'R-5: placas de presión y compuertas');
+  check(w.tiles.some((t) => t === 37) && w.tiles.some((t) => t === 38), 'R-5: cintas transportadoras');
+  // Vista enorme para que el motor envíe todos los enemigos del reino
+  for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 12000, 4000);
+  check(w.guardian?.kind === 'clock_master', 'R-5: guardián Gran Relojero');
+  check(
+    w.enemies.some((e) => e.kind === 'pendulum') && w.enemies.some((e) => e.kind === 'cuckoo') && w.enemies.some((e) => e.kind === 'windup'),
+    'R-5: péndulos, cucús y soldaditos de cuerda'
+  );
+  // X detiene el tiempo: los péndulos se quedan quietos
+  const pend = w.enemies.find((e) => e.kind === 'pendulum')!;
+  let evs = stepRealmSession(s, input({ fire: true }), 12000, 4000);
+  check(evs.some((e) => e.type === 'sfx' && e.id === 'time_stop') && w.timeFreeze > 0, 'R-5: X detiene el tiempo');
+  const px0 = pend.x;
+  for (let f = 0; f < 40; f++) stepRealmSession(s, input(), 12000, 4000);
+  const p2 = w.enemies.find((e) => e.idx === pend.idx)!;
+  check(Math.abs(p2.x - px0) < 0.01, 'R-5: el péndulo se congela');
+  check(w.freezesUsed === 1, 'R-5: cuenta las pausas');
+  // Y: eco (vuelves 2 s atrás y tu eco queda donde estabas)
+  for (let f = 0; f < 200; f++) stepRealmSession(s, input(), 700, 360);
+  for (let f = 0; f < 70; f++) stepRealmSession(s, input({ right: true }), 700, 360);
+  const xNow = w.player.x;
+  evs = stepRealmSession(s, input({ spin: true }), 700, 360);
+  check(evs.some((e) => e.type === 'sfx' && e.id === 'echo') && w.echo !== null && w.player.x < xNow - 40, 'R-5: Y crea un eco y te devuelve atrás');
+  // Placa del tutorial: abre la compuerta de la columna 63
+  Engine.pe_debug(s.handle, 5, (60 << 16) | 80);
+  let opened = false;
+  for (let f = 0; f < 6 && !opened; f++) {
+    evs = stepRealmSession(s, input(), 700, 360);
+    opened = evs.some((e) => e.type === 'sfx' && e.id === 'gate_open');
+  }
+  const gateOpen = [77, 78, 79].some((r) => w.tiles[r * w.cols + 63] === 36);
+  check(opened && gateOpen && w.platesDown.length >= 2, 'R-5: pisar la placa abre la compuerta');
+  destroyRealmSession(s);
+}
+
+// Pesca en los cinco reinos
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
   const w = s.world;
@@ -214,7 +255,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
     lastRealmIndex: 0,
     realms: {},
     achievements: [] as string[],
-    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0 },
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0 },
   };
   const ch = s.world.chests[0];
   Engine.pe_debug(s.handle, 5, (Math.floor(ch.x / REALM_TILE) << 16) | Math.floor(ch.y / REALM_TILE));
@@ -243,4 +284,4 @@ if (failures > 0) {
   console.error(`\n✗ Fallaron ${failures} comprobaciones.`);
   process.exit(1);
 }
-console.log('\n✔ REINOS ABIERTOS 3.2: TODAS LAS PRUEBAS PASARON 🦀🌍');
+console.log('\n✔ REINOS ABIERTOS 3.3: TODAS LAS PRUEBAS PASARON 🦀🌍');

@@ -668,5 +668,84 @@ export function buildTileArt(): TileArt[] {
       pc.set(x, y, dark);
     add('t_crumble', pc);
   }
+
+  // ---------------- R-5 Relojería Eterna ----------------
+  // BRASS x2: planchas de latón remachadas
+  for (let v = 0; v < 2; v++) {
+    const pc = canvas();
+    const base = hex('#c9962e');
+    const light = hex('#f2c75c');
+    const dark = hex('#8a5a1a');
+    pc.rect(0, 0, S, S, base);
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const n = hash2(x + v * 31, y, 331);
+        if (n < 0.08) pc.set(x, y, shade(base, 1.1));
+        else if (n > 0.94) pc.set(x, y, shade(base, 0.9));
+      }
+    }
+    pc.rect(0, 0, S, 1, light);
+    pc.rect(0, 0, 1, S, light);
+    pc.rect(0, S - 1, S, 1, dark);
+    pc.rect(S - 1, 0, 1, S, dark);
+    pc.rect(0, 7 + v, S, 1, dark);
+    for (const [x, y] of [[2, 2], [S - 3, 2], [2, S - 3], [S - 3, S - 3]]) {
+      pc.set(x, y, hex('#fff1b8'));
+      pc.set(x + 1, y + 1, dark);
+    }
+    add(`t_brass_${v}`, pc);
+  }
+  // PLATE: placa de presión dorada (arriba / pisada y brillando)
+  for (const down of [false, true]) {
+    const pc = canvas();
+    pc.rect(0, 0, S, S, hex('#7a4a22'));
+    for (let y = 4; y < S; y += 4) pc.rect(0, y, S, 1, hex('#5a3418'));
+    const top = down ? 2 : 0;
+    pc.rect(1, top, S - 2, 4 - top, down ? hex('#fff1a8') : hex('#f2c75c'));
+    pc.rect(1, top, S - 2, 1, hex('#ffffff'));
+    pc.rect(1, 3, S - 2, 1, hex('#a8721e'));
+    pc.rect(6, top + 1, 4, 1, down ? hex('#ffffff') : hex('#ffe58a'));
+    add(down ? 't_plate_down' : 't_plate', pc);
+  }
+  // GATE: rejas de hierro con marco de latón; abierta: sólo el marco
+  {
+    const pc = canvas();
+    pc.rect(0, 0, S, S, hex('#2b2f3a'));
+    for (let x = 1; x < S; x += 4) {
+      pc.rect(x, 0, 2, S, hex('#7f8aa3'));
+      pc.set(x, 0, hex('#c9d2e3'));
+    }
+    pc.rect(0, 0, S, 2, hex('#c9962e'));
+    pc.rect(0, S - 2, S, 2, hex('#8a5a1a'));
+    pc.rect(6, 6, 4, 4, hex('#f2c75c'));
+    pc.set(7, 7, hex('#2b2f3a'));
+    pc.set(8, 8, hex('#2b2f3a'));
+    add('t_gate', pc);
+    const op = canvas();
+    op.rect(0, 0, 2, S, hex('#8a5a1a'));
+    op.rect(S - 2, 0, 2, S, hex('#8a5a1a'));
+    op.rect(0, 0, S, 1, hex('#c9962e'));
+    add('t_gate_open', op);
+  }
+  // BELT: cinta transportadora con flechas que avanzan (2 cuadros por sentido)
+  for (const dir of ['r', 'l']) {
+    for (let f = 0; f < 2; f++) {
+      const pc = canvas();
+      pc.rect(0, 0, S, S, hex('#3a3f4b'));
+      pc.rect(0, 0, S, 2, hex('#6b7280'));
+      pc.rect(0, S - 3, S, 3, hex('#23262e'));
+      for (let k = 0; k < 2; k++) {
+        const x0 = (k * 8 + f * 4) % S;
+        for (let i = 0; i < 3; i++) {
+          const xx = dir === 'r' ? x0 + i : x0 + 2 - i;
+          pc.set(xx % S, 4 + i, hex('#f2c75c'));
+          pc.set(xx % S, 10 - i, hex('#f2c75c'));
+        }
+      }
+      // rodillos
+      for (const x of [2, 8, 14]) pc.set(x, S - 2, hex('#9aa6b8'));
+      add(`t_belt_${dir}_${f}`, pc);
+    }
+  }
   return out;
 }

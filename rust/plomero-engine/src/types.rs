@@ -13,15 +13,17 @@ pub enum RealmId {
     Ink = 1,
     Magnet = 2,
     Storm = 3,
+    Clock = 4,
 }
 
 impl RealmId {
     pub fn from_index(idx: usize) -> Self {
-        match idx % 4 {
+        match idx % 5 {
             0 => RealmId::Roots,
             1 => RealmId::Ink,
             2 => RealmId::Magnet,
-            _ => RealmId::Storm,
+            3 => RealmId::Storm,
+            _ => RealmId::Clock,
         }
     }
 
@@ -31,6 +33,7 @@ impl RealmId {
             RealmId::Ink => "ink",
             RealmId::Magnet => "magnet",
             RealmId::Storm => "storm",
+            RealmId::Clock => "clock",
         }
     }
 }
@@ -74,7 +77,17 @@ pub mod tile {
     pub const CLOUD_SEA: u8 = 31;
     /// Nube frágil: se desmorona al pisarla y reaparece
     pub const CRUMBLE: u8 = 32;
-    pub const COUNT: u8 = 33;
+    /// Latón de la relojería (sólido)
+    pub const BRASS: u8 = 33;
+    /// Placa de presión: abre compuertas mientras alguien (tú o tu eco) la pisa
+    pub const PLATE: u8 = 34;
+    /// Compuerta cerrada (sólida) y abierta (se atraviesa)
+    pub const GATE: u8 = 35;
+    pub const GATE_OPEN: u8 = 36;
+    /// Cintas transportadoras (sólidas): arrastran a la derecha / izquierda
+    pub const BELT_R: u8 = 37;
+    pub const BELT_L: u8 = 38;
+    pub const COUNT: u8 = 39;
 }
 
 pub fn is_solid(t: u8) -> bool {
@@ -92,6 +105,7 @@ pub fn is_solid(t: u8) -> bool {
             | tile::LEAVES
             | tile::ANCHOR
             | tile::CLOUD_SEA
+            | tile::GATE_OPEN
     )
 }
 
@@ -243,6 +257,12 @@ pub enum EnemyKind {
     Gargoyle,
     StormCloud,
     Hawk,
+    /// Péndulo con cuchilla (R-5): invencible; sólo se detiene congelando el tiempo
+    Pendulum,
+    /// Cucú: sale de su reloj y dispara engranajes
+    Cuckoo,
+    /// Soldadito de cuerda: marcha rápido y se para a darse cuerda
+    Windup,
 }
 
 impl EnemyKind {
@@ -266,6 +286,9 @@ impl EnemyKind {
             EnemyKind::Gargoyle => "gargoyle",
             EnemyKind::StormCloud => "storm_cloud",
             EnemyKind::Hawk => "hawk",
+            EnemyKind::Pendulum => "pendulum",
+            EnemyKind::Cuckoo => "cuckoo",
+            EnemyKind::Windup => "windup",
         }
     }
 
@@ -290,13 +313,20 @@ impl EnemyKind {
             EnemyKind::Gargoyle => (26.0, 22.0, 3),
             EnemyKind::StormCloud => (32.0, 20.0, 2),
             EnemyKind::Hawk => (28.0, 18.0, 2),
+            EnemyKind::Pendulum => (28.0, 28.0, 99),
+            EnemyKind::Cuckoo => (26.0, 24.0, 2),
+            EnemyKind::Windup => (24.0, 26.0, 2),
         }
     }
 
     pub fn is_walker(&self) -> bool {
         matches!(
             self,
-            EnemyKind::Mole | EnemyKind::Eraser | EnemyKind::Crab | EnemyKind::Beetle
+            EnemyKind::Mole
+                | EnemyKind::Eraser
+                | EnemyKind::Crab
+                | EnemyKind::Beetle
+                | EnemyKind::Windup
         )
     }
 }
@@ -332,6 +362,7 @@ pub enum GuardianKind {
     ChromaKraken,
     MagnetLeviathan,
     StormTitan,
+    ClockMaster,
 }
 
 impl GuardianKind {
@@ -341,6 +372,7 @@ impl GuardianKind {
             GuardianKind::ChromaKraken => "chroma_kraken",
             GuardianKind::MagnetLeviathan => "magnet_leviathan",
             GuardianKind::StormTitan => "storm_titan",
+            GuardianKind::ClockMaster => "clock_master",
         }
     }
 }
@@ -658,6 +690,8 @@ pub enum DecorKind {
     Pillar,
     Anchor,
     Antenna,
+    Clock,
+    Gear,
 }
 
 impl DecorKind {
@@ -683,6 +717,8 @@ impl DecorKind {
             DecorKind::Pillar => "pillar",
             DecorKind::Anchor => "anchor",
             DecorKind::Antenna => "antenna",
+            DecorKind::Clock => "clock",
+            DecorKind::Gear => "gear",
         }
     }
 }
@@ -708,6 +744,8 @@ pub enum ProjectileKind {
     Bolt,
     /// Semilla escupida por la Planta Mordisco
     Seed,
+    /// Engranaje lanzado por el Cucú y el Gran Relojero
+    Gear,
 }
 
 impl ProjectileKind {
@@ -721,6 +759,7 @@ impl ProjectileKind {
             ProjectileKind::Star => "star",
             ProjectileKind::Bolt => "bolt",
             ProjectileKind::Seed => "seed",
+            ProjectileKind::Gear => "gear",
         }
     }
 }
@@ -854,6 +893,19 @@ pub struct FishingSpot {
     pub bob_y: f32,
 }
 
+/// Compuerta del tiempo: se abre mientras se pisan sus placas (todas si `need_all`).
+#[derive(Clone, Debug)]
+pub struct TimeGate {
+    pub plates: Vec<(i32, i32)>,
+    pub gates: Vec<(i32, i32)>,
+    pub need_all: bool,
+    pub open: bool,
+    /// Sigue abierta unos instantes tras soltar la placa
+    pub hold: i32,
+    /// Ya se contó que el eco la sostuvo (logro y aviso)
+    pub echo_credit: bool,
+}
+
 #[derive(Clone, Debug)]
 pub enum RealmEvent {
     Sfx(&'static str),
@@ -977,6 +1029,20 @@ pub struct RealmWorld {
     pub star_timer: i32,
     pub stars_caught: i32,
     pub hooks_used: i32,
+    /// R-5: tiempo congelado (X) y espera hasta poder volver a congelarlo
+    pub time_freeze: i32,
+    pub freeze_cool: i32,
+    pub freezes_used: i32,
+    /// R-5: eco temporal (Y): posición del eco (x, y del jugador) y vida restante
+    pub echo: Option<(f32, f32, i32)>,
+    pub echo_cool: i32,
+    pub echoes_used: i32,
+    /// Posiciones recientes del jugador (para volver 2 s atrás)
+    pub history: Vec<(f32, f32)>,
+    pub history_head: usize,
+    pub time_gates: Vec<TimeGate>,
+    /// Veces que tu eco abrió una compuerta (logro)
+    pub echo_opens: i32,
     pub rng: u32,
     pub combo: i32,
     pub combo_timer: i32,

@@ -32,9 +32,9 @@ fn worlds() -> &'static Mutex<HashMap<u32, RealmWorld>> {
     WORLDS.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-pub const VERSION: &str = "plomero-reinos-rust 3.2.0";
+pub const VERSION: &str = "plomero-reinos-rust 3.3.0";
 #[cfg(not(target_arch = "wasm32"))]
-static VERSION_CSTR: &[u8] = b"plomero-reinos-rust 3.2.0\0";
+static VERSION_CSTR: &[u8] = b"plomero-reinos-rust 3.3.0\0";
 
 fn create(level_index: u32) -> u32 {
     let id = NEXT_HANDLE.fetch_add(1, Ordering::Relaxed);
@@ -301,10 +301,10 @@ pub extern "C" fn pe_debug(handle: u32, cmd: u32, arg: u32) -> u32 {
                     w.on_fragment_collected(&mut evs);
                     if let Some(g) = &w.guardian {
                         // El Titán flota: el suelo de su arena está 7 casillas más abajo
-                        let floor = if g.kind == types::GuardianKind::StormTitan {
-                            7.0 * types::TS
-                        } else {
-                            0.0
+                        let floor = match g.kind {
+                            types::GuardianKind::StormTitan => 7.0 * types::TS,
+                            types::GuardianKind::ClockMaster => 6.0 * types::TS,
+                            _ => 0.0,
                         };
                         let (gx, gy) = (g.home_x, g.home_y + g.h + floor);
                         w.player.x = gx - 160.0;

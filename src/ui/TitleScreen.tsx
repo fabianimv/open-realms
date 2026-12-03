@@ -22,7 +22,7 @@ function formatTime(frames: number | null): string {
   return `${m}:${s < 10 ? '0' : ''}${s}`;
 }
 
-const FEATURES = ['Aldeas y NPCs', 'Tienda', 'Cofres', 'Secretos', 'Pesca', 'Gancho', 'Tormentas', 'Jefes', 'Día/noche'];
+const FEATURES = ['Aldeas y NPCs', 'Tienda', 'Cofres', 'Secretos', 'Pesca', 'Gancho', 'Tormentas', 'Detener el tiempo', 'Jefes', 'Día/noche'];
 
 export const TitleScreen: React.FC<Props> = ({
   visible,
@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     overflow: 'hidden',
   },
-  cardsRow: { flexDirection: 'row', gap: 8, justifyContent: 'center', alignItems: 'stretch' },
+  cardsRow: { flexDirection: 'row', gap: 6, justifyContent: 'center', alignItems: 'stretch' },
   card: {
     flex: 1,
     maxWidth: 230,
@@ -202,7 +202,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   cardClear: { color: '#fde047', fontSize: 10, fontWeight: '900' },
-  cardTitle: { color: '#f8fafc', fontSize: 13, fontWeight: '900', marginBottom: 2 },
+  cardTitle: { color: '#f8fafc', fontSize: 12, fontWeight: '900', marginBottom: 2 },
   cardTagline: { color: '#94a3b8', fontSize: 10, lineHeight: 13, marginBottom: 6 },
   cardFooter: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', rowGap: 2 },
   metaPill: { color: '#e2e8f0', fontSize: 9.5, fontWeight: '800' },

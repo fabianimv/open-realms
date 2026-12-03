@@ -22,6 +22,9 @@ import { isSolidTile, PAINT, REALM_TILE, T, type RealmView } from '../types';
 import { bgShader, getRenderAssets, type RenderAssets, type SpriteFrame } from './assets';
 import { getMinimap } from './minimap';
 
+/** Largo de la cadena del péndulo (igual que PENDULUM_LEN en el motor). */
+const PENDULUM_LEN = 112;
+
 const TS = REALM_TILE;
 const SC = 2; // escala del pixel-art
 
@@ -229,6 +232,18 @@ function tileFrameName(w: RealmView, t: number, c: number, r: number, frame: num
       return `t_marble_${v % 2}`;
     case T.CRUMBLE:
       return 't_crumble';
+    case T.BRASS:
+      return `t_brass_${v % 2}`;
+    case T.PLATE:
+      return w.platesDown.some((p, i) => i % 2 === 0 && p === c && w.platesDown[i + 1] === r) ? 't_plate_down' : 't_plate';
+    case T.GATE:
+      return 't_gate';
+    case T.GATE_OPEN:
+      return 't_gate_open';
+    case T.BELT_R:
+      return w.timeFreeze > 0 ? 't_belt_r_0' : `t_belt_r_${Math.floor(frame / 5) % 2}`;
+    case T.BELT_L:
+      return w.timeFreeze > 0 ? 't_belt_l_0' : `t_belt_l_${Math.floor(frame / 5) % 2}`;
     default:
       return null;
   }
@@ -339,6 +354,63 @@ function drawBackground(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: numbe
     rect(c, 0, 340 + parY, viewW, viewH, '#9d95c8');
     return;
   }
+  if (w.realm === 'clock') {
+    const parY = Math.max(-220, Math.min(80, -(w.cameraY - 60 * TS) * 0.3));
+    const frozen = w.timeFreeze > 0;
+    skyBands(
+      c,
+      viewW,
+      viewH,
+      frozen
+        ? ['#1e2a4a', '#28375a', '#33456a', '#3f547a', '#4c648a', '#5a749a', '#6a84a8']
+        : ['#2a1838', '#46204a', '#6a2a56', '#93385c', '#bd5560', '#de7a62', '#f2a66a']
+    );
+    // Sol de atardecer como una gran esfera de reloj
+    const sx = viewW * 0.74;
+    const sy = 120 + parY * 0.4;
+    circle(c, sx, sy, 46, frozen ? '#c7d7ef' : '#ffcf8a');
+    circle(c, sx, sy, 40, frozen ? '#e6eefa' : '#ffe9b0');
+    for (let i = 0; i < 12; i++) {
+      const ang = (i / 12) * Math.PI * 2;
+      circle(c, sx + Math.cos(ang) * 33, sy + Math.sin(ang) * 33, i % 3 === 0 ? 3 : 1.5, '#b9784a');
+    }
+    // Agujas: dan una vuelta por minuto (y se paran si el tiempo está detenido)
+    const clockT = frozen ? w.frame - (210 - w.timeFreeze) : w.frame;
+    const hand = (len: number, ang: number, width: number) => {
+      stroke.setColor(col('#6b3a14'));
+      stroke.setStrokeWidth(width);
+      c.drawLine(sx, sy, sx + Math.sin(ang) * len, sy - Math.cos(ang) * len, stroke);
+    };
+    hand(28, (clockT / 3600) * Math.PI * 2, 2);
+    hand(18, (clockT / 43200) * Math.PI * 2 + 1.2, 3.5);
+    circle(c, sx, sy, 3, '#6b3a14');
+    layer(c, a, 'bg_clock_clouds', w.cameraX + (frozen ? 0 : t * 6), 0.05, 20 + parY * 0.2, 112, viewW, SC, 0.8);
+    // Engranajes gigantes girando lentamente (parallax)
+    const spin = frozen ? 0 : t;
+    const gb = new Batch(a);
+    a.spritePaint.setAlphaf(0.4);
+    for (let i = 0; i < 4; i++) {
+      const gx = ((((i * 420 - w.cameraX * 0.15) % 1680) + 1680) % 1680) - 120;
+      const gy = 250 + parY + (i % 2) * 60;
+      if (gx < -160 || gx > viewW + 160) continue;
+      c.save();
+      c.translate(gx, gy);
+      c.rotate(((i % 2 ? -spin : spin) * 0.25) % 360, 0, 0);
+      gb.center('d_gear', 0, 0, SC * (i % 2 ? 2 : 3));
+      gb.flush(c);
+      c.restore();
+    }
+    a.spritePaint.setAlphaf(1);
+    layer(c, a, 'bg_clock_far', w.cameraX, 0.2, 150 + parY, 220, viewW);
+    rect(c, 0, 368 + parY, viewW, viewH, '#7a4660');
+    if (frozen) {
+      fill.setColor(col('#9fd3ff'));
+      fill.setAlphaf(0.12);
+      c.drawRect(Skia.XYWHRect(0, 0, viewW, viewH), fill);
+      fill.setAlphaf(1);
+    }
+    return;
+  }
   // R-3
   if (depth > 0) {
     const d = Math.min(1, depth / 50);
@@ -433,6 +505,16 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         for (let k = 1; k <= 4 && !up; k++) up = r - k >= 0 && isSolidTile(w.tiles[(r - k) * w.cols + cc]);
         for (let k = 1; k <= 4 && !dn; k++) dn = r + k < w.rows && isSolidTile(w.tiles[(r + k) * w.cols + cc]);
         if (up && dn) batch.add(fWood, cc * TS, r * TS);
+        continue;
+      }
+      if (w.realm === 'clock') {
+        // Interiores (taller, salón): techo grueso arriba y suelo abajo
+        let top = -1;
+        for (let k = 1; k <= 11 && top < 0; k++) if (r - k >= 0 && isSolidTile(w.tiles[(r - k) * w.cols + cc])) top = r - k;
+        if (top < 1 || !isSolidTile(w.tiles[(top - 1) * w.cols + cc])) continue;
+        let dn = false;
+        for (let k = 1; k <= 11 && !dn; k++) dn = r + k < w.rows && isSolidTile(w.tiles[(r + k) * w.cols + cc]);
+        if (dn) batch.add(fWood, cc * TS, r * TS);
         continue;
       }
       const sr = w.surface[cc];
@@ -682,7 +764,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         break;
       case 'quest_item':
         batch.center(
-          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : 'o_quest_gear',
+          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : w.realm === 'clock' ? 'o_quest_key' : 'o_quest_gear',
           pk.x,
           pk.y + bob
         );
@@ -721,7 +803,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
     const n = w.npcs[i];
     if (!inView(n.x, n.y, 60)) continue;
     let sprite: string = n.kind;
-    if (n.kind === 'merchant') sprite = w.realm === 'roots' ? 'owl' : w.realm === 'ink' ? 'parrot' : w.realm === 'storm' ? 'crane' : 'mechanic';
+    if (n.kind === 'merchant') sprite = w.realm === 'roots' ? 'owl' : w.realm === 'ink' ? 'parrot' : w.realm === 'storm' ? 'crane' : w.realm === 'clock' ? 'owl' : 'mechanic';
     const faceLeft = w.player.x + 10 < n.x;
     const hop = w.talk === i ? Math.round(Math.abs(Math.sin(t * 0.15)) * -2) : 0;
     batch.foot(`n_${sprite}${faceLeft ? '_l' : ''}`, n.x, n.y + 2 + hop);
@@ -744,6 +826,28 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
   drawFish(c, batch, w, viewW, viewH);
 
   // 7. Enemigos y guardián
+  // Cadenas de los péndulos (detrás de la cuchilla)
+  for (const e of w.enemies) {
+    if (e.kind !== 'pendulum') continue;
+    const bx = e.x + e.w / 2;
+    const by = e.y + e.h / 2;
+    if (!inView(bx, by - 60, 160)) continue;
+    const ang = e.state / 100 - 1.2;
+    const pvx = bx - Math.sin(ang) * PENDULUM_LEN;
+    const pvy = by - Math.cos(ang) * PENDULUM_LEN;
+    stroke.setColor(col('#3c2a14'));
+    stroke.setStrokeWidth(4);
+    c.drawLine(pvx, pvy, bx, by, stroke);
+    stroke.setColor(col('#d19a1c'));
+    stroke.setStrokeWidth(2);
+    c.drawLine(pvx, pvy, bx, by, stroke);
+    for (let k = 1; k < 7; k++) {
+      const q = k / 7;
+      circle(c, pvx + (bx - pvx) * q, pvy + (by - pvy) * q, 2.2, '#8a5a12');
+    }
+    circle(c, pvx, pvy, 7, '#5b3a1a');
+    circle(c, pvx, pvy, 4, '#ffd84d');
+  }
   for (const e of w.enemies) {
     if (e.hurt > 0 && Math.floor(t / 2) % 2 === 0) continue;
     // El tiburón sumergido sólo asoma la aleta (se dibuja sobre el mar)
@@ -764,6 +868,15 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       case 'hawk':
         fr = e.state === 1 ? 1 : flap(7);
         break;
+      case 'pendulum':
+        fr = flap(3);
+        break;
+      case 'cuckoo':
+        fr = e.state === 1 ? 1 : 0;
+        break;
+      case 'windup':
+        fr = flap(e.state === 1 ? 4 : 7);
+        break;
       case 'gull':
       case 'bat':
         fr = flap(8);
@@ -777,7 +890,16 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
     }
     const name = `e_${e.kind}${fr}${e.dir < 0 ? '_l' : ''}`;
     const cx = e.x + e.w / 2;
-    if (e.kind === 'chomper' || e.kind === 'turret' || e.kind === 'mole' || e.kind === 'beetle' || e.kind === 'crab' || e.kind === 'eraser' || e.kind === 'inkling') {
+    if (
+      e.kind === 'chomper' ||
+      e.kind === 'turret' ||
+      e.kind === 'mole' ||
+      e.kind === 'beetle' ||
+      e.kind === 'crab' ||
+      e.kind === 'eraser' ||
+      e.kind === 'inkling' ||
+      e.kind === 'windup'
+    ) {
       batch.foot(name, cx, e.y + e.h + 2);
     } else {
       batch.center(name, cx, e.y + e.h / 2);
@@ -800,11 +922,33 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       fill.setAlphaf(1);
       if (t % 3 === 0) bolt(c, ex - 18, ey - 10, ey + 10, t + e.idx, 1.5, '#fef08a', 0.9);
       if (t % 3 === 1) bolt(c, ex + 18, ey - 10, ey + 10, t + e.idx * 3, 1.5, '#fef08a', 0.9);
+    } else if (e.kind === 'cuckoo' && e.state === 1 && w.timeFreeze <= 0) {
+      fill.setColor(col('#fdba74'));
+      fill.setAlphaf(0.16 + (t % 6 < 3 ? 0.1 : 0));
+      c.drawCircle(ex, ey, 20, fill);
+      fill.setAlphaf(1);
+    } else if (e.kind === 'windup' && e.state === 1 && w.timeFreeze <= 0) {
+      const lbl = 'zzz';
+      if (font) text(c, font, lbl, ex + 8, e.y - 4 - (t % 30) * 0.3, '#fde68a', 0.34);
     } else if ((e.kind === 'storm_cloud' || e.kind === 'turret' || e.kind === 'chomper') && e.state === 1) {
       fill.setColor(col(e.kind === 'chomper' ? '#86efac' : e.kind === 'turret' ? '#fca5a5' : '#fde047'));
       fill.setAlphaf(0.18 + (t % 6 < 3 ? 0.1 : 0));
       c.drawCircle(ex, ey, e.kind === 'storm_cloud' ? 26 : 18, fill);
       fill.setAlphaf(1);
+    }
+  }
+
+  if (w.timeFreeze > 0) {
+    // Todo lo congelado lleva un halo de escarcha azul
+    for (const e of w.enemies) {
+      const ex = e.x + e.w / 2;
+      const ey = e.y + e.h / 2;
+      if (!inView(ex, ey, 40)) continue;
+      fill.setColor(col('#bae6fd'));
+      fill.setAlphaf(0.22);
+      c.drawCircle(ex, ey, Math.max(e.w, e.h) * 0.75, fill);
+      fill.setAlphaf(1);
+      ring(c, ex, ey, Math.max(e.w, e.h) * 0.75, '#e0f2fe', 1.2);
     }
   }
 
@@ -827,6 +971,32 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       fill.setAlphaf(0.22);
       c.drawCircle(gx, g.y + g.h / 2, 50, fill);
       fill.setAlphaf(1);
+    }
+    if (g.kind === 'clock_master') {
+      const gy = g.y + g.h / 2;
+      if (w.timeFreeze <= 0) {
+        // Escudo del tiempo: 12 marcas doradas girando
+        for (let i = 0; i < 12; i++) {
+          const ang = t * 0.03 + (i / 12) * Math.PI * 2;
+          const r2 = 58 + Math.sin(t * 0.1 + i) * 2;
+          circle(c, gx + Math.cos(ang) * r2, gy + Math.sin(ang) * r2, i % 3 === 0 ? 4 : 2.2, '#fbbf24');
+        }
+        fill.setColor(col('#fde68a'));
+        fill.setAlphaf(0.1 + Math.sin(t * 0.2) * 0.04);
+        c.drawCircle(gx, gy, 58, fill);
+        fill.setAlphaf(1);
+      } else {
+        // Congelado: escarcha y el tiempo que te queda para golpearlo
+        fill.setColor(col('#bae6fd'));
+        fill.setAlphaf(0.25);
+        c.drawCircle(gx, gy, 50, fill);
+        fill.setAlphaf(1);
+        arc(c, gx, g.y - 16, 12, '#e0f2fe', 3, (w.timeFreeze / 210) * 360);
+        for (let i = 0; i < 3; i++) {
+          const ang = t * 0.12 + i * 2.1;
+          circle(c, gx + Math.cos(ang) * 26, g.y + 2 + Math.sin(ang) * 6, 3, '#e0f2fe');
+        }
+      }
     }
     if (g.kind === 'storm_titan') {
       const gy = g.y + g.h / 2;
@@ -857,7 +1027,9 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
             ? `b_kraken${Math.floor(t / 16) % 2}${left}`
             : g.kind === 'storm_titan'
               ? `b_titan${g.stun > 0 ? 1 : 0}${left}`
-              : 'b_leviathan0';
+              : g.kind === 'clock_master'
+                ? `b_clock_master${w.timeFreeze > 0 ? 1 : 0}${left}`
+                : 'b_leviathan0';
       if (g.kind === 'magnet_leviathan') {
         c.save();
         c.translate(gx, g.y + g.h / 2);
@@ -881,7 +1053,34 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
     }
   }
 
-  // 8. Jugador
+  // 8. Eco del pasado y silueta de a dónde te lleva el rebobinado
+  if (w.realm === 'clock') {
+    const p = w.player;
+    if (w.rewindTo && Math.hypot(w.rewindTo[0] - p.x, w.rewindTo[1] - p.y) > 24) {
+      const rx = w.rewindTo[0] + p.w / 2;
+      const ry = w.rewindTo[1] + p.h;
+      a.spritePaint.setAlphaf(0.22 + Math.sin(t * 0.15) * 0.06);
+      batch.foot(`p_idle0${p.facing < 0 ? '_l' : ''}`, rx, ry + 2);
+      batch.flush(c);
+      a.spritePaint.setAlphaf(1);
+      ring(c, rx, ry - 2, 8 + (t % 20) * 0.3, '#c4b5fd', 1.2);
+    }
+    if (w.echo) {
+      const [ex, ey, et] = w.echo;
+      const ecx = ex + p.w / 2;
+      fill.setColor(col('#a855f7'));
+      fill.setAlphaf(0.22 + Math.sin(t * 0.25) * 0.06);
+      c.drawCircle(ecx, ey + p.h / 2, 24, fill);
+      fill.setAlphaf(1);
+      a.spritePaint.setAlphaf(et < 60 && t % 6 < 3 ? 0.25 : 0.55);
+      batch.foot(`p_idle${Math.floor(t / 20) % 2}${p.facing < 0 ? '_l' : ''}`, ecx, ey + p.h + 2);
+      batch.flush(c);
+      a.spritePaint.setAlphaf(1);
+      arc(c, ecx, ey - 12, 7, '#d8b4fe', 2.5, (et / 300) * 360);
+    }
+  }
+
+  // 9. Jugador
   {
     const p = w.player;
     const blink = p.invuln > 0 && p.deathTimer === 0 && Math.floor(t / 3) % 2 === 0;
@@ -974,7 +1173,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
     }
   }
 
-  // 9. Proyectiles
+  // 10. Proyectiles
   for (const pr of w.projectiles) {
     if (pr.kind === 'pulse' || pr.kind === 'shockwave') {
       const k = 1 - pr.life / Math.max(1, pr.maxLife);
@@ -1009,6 +1208,15 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
     } else if (pr.kind === 'bolt') {
       bolt(c, pr.x, pr.y - 14, pr.y + 6, pr.id + Math.floor(t / 3), 2.5, '#fde047', 1);
       bolt(c, pr.x, pr.y - 14, pr.y + 6, pr.id + Math.floor(t / 3), 1, '#ffffff', 1);
+    } else if (pr.kind === 'gear') {
+      const rot = w.timeFreeze > 0 ? pr.id : t * 0.3 + pr.id;
+      for (let i = 0; i < 8; i++) {
+        const ang = rot + (i / 8) * Math.PI * 2;
+        circle(c, pr.x + Math.cos(ang) * 8, pr.y + Math.sin(ang) * 8, 2.6, '#8a5a12');
+      }
+      circle(c, pr.x, pr.y, 7.5, '#d19a1c');
+      circle(c, pr.x - 1.5, pr.y - 1.5, 4, '#ffd84d');
+      circle(c, pr.x, pr.y, 2, '#5b3a1a');
     } else if (pr.kind === 'seed') {
       circle(c, pr.x, pr.y, 6, '#22783a');
       circle(c, pr.x - 1, pr.y - 1, 4, '#4cc45a');
@@ -1030,7 +1238,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
     }
   }
 
-  // 10. Agua y mar de tinta por encima (el jugador se ve sumergido)
+  // 11. Agua y mar de tinta por encima (el jugador se ve sumergido)
   const wf = Math.floor(t / 20) % 2;
   for (let r = r0; r <= r1; r++) {
     for (let cc = c0; cc <= c1; cc++) {
@@ -1083,7 +1291,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
     }
   }
 
-  // 11. Partículas y textos flotantes
+  // 12. Partículas y textos flotantes
   for (const pa of w.particles) {
     const k = pa.life / pa.maxLife;
     fill.setColor(col(pa.color));
@@ -1113,7 +1321,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
 
   c.restore();
 
-  // 12. Ambiente, clima e iluminación (espacio de pantalla)
+  // 13. Ambiente, clima e iluminación (espacio de pantalla)
   drawAtmosphere(c, w, viewW, viewH);
 
   // Compañera luciérnaga (Imán de Orbes): brilla incluso en la oscuridad
@@ -1412,6 +1620,41 @@ function drawAtmosphere(c: SkCanvas, w: RealmView, viewW: number, viewH: number)
     fill.setAlphaf(1);
     return;
   }
+  if (w.realm === 'clock') {
+    // Polvo dorado flotando en la luz del atardecer (quieto si el tiempo está detenido)
+    const tt = w.timeFreeze > 0 ? w.frame - (210 - w.timeFreeze) : t;
+    fill.setColor(col('#ffe9b0'));
+    fill.setAlphaf(0.55);
+    for (let i = 0; i < 14; i++) {
+      const x = ((i * 151 - w.cameraX * 0.5 + tt * 0.4) % viewW + viewW) % viewW;
+      const y = ((i * 89 + Math.sin(tt * 0.02 + i) * 18 - tt * 0.2) % viewH + viewH) % viewH;
+      c.drawRect(Skia.XYWHRect(x, y, 2, 2), fill);
+    }
+    fill.setAlphaf(1);
+    if (w.timeFreeze > 0) {
+      // Mundo en pausa: velo azulado, viñeta y un gran reloj fantasma
+      const k = Math.min(1, (210 - w.timeFreeze) / 12, w.timeFreeze / 20);
+      fill.setColor(col('#93c5fd'));
+      fill.setAlphaf(0.14 * k);
+      c.drawRect(Skia.XYWHRect(0, 0, viewW, viewH), fill);
+      fill.setAlphaf(1);
+      darkness(c, viewW, viewH, viewW / 2, viewH / 2, 0.35 * k, Math.max(viewW, viewH) * 0.42, '#0b1530');
+      const cx = viewW / 2;
+      const cy = viewH / 2;
+      const R = Math.min(viewW, viewH) * 0.42;
+      stroke.setColor(col('#e0f2fe'));
+      stroke.setAlphaf(0.16 * k);
+      stroke.setStrokeWidth(3);
+      c.drawCircle(cx, cy, R, stroke);
+      for (let i = 0; i < 12; i++) {
+        const ang = (i / 12) * Math.PI * 2;
+        c.drawLine(cx + Math.cos(ang) * (R - 12), cy + Math.sin(ang) * (R - 12), cx + Math.cos(ang) * R, cy + Math.sin(ang) * R, stroke);
+      }
+      stroke.setAlphaf(1);
+      arc(c, cx, cy, R + 6, '#bae6fd', 4, (w.timeFreeze / 210) * 360);
+    }
+    return;
+  }
   // R-2: destellos de tinta en el aire
   fill.setColor(col('#ffd6f5'));
   fill.setAlphaf(0.6);
@@ -1485,6 +1728,23 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
       if (on) circle(c, tx + 43 + i * 12, 18, 1.5, '#ffffff');
     }
     if (w.upgrades.longHook) text(c, font, 'LARGO', tx + 68, 24, '#fde68a', 0.36);
+  } else if (w.realm === 'clock') {
+    // PAUSA (X) y ECO (Y): llenos = listos; si no, la aguja marca la recarga
+    const meter = (x: number, label: string, ready: number, active: boolean, hexOn: string) => {
+      circle(c, x, 19, 7, '#1e293b');
+      if (active) {
+        circle(c, x, 19, 7, hexOn);
+        circle(c, x, 19, 3, '#ffffff');
+      } else if (ready >= 1) {
+        circle(c, x, 19, 7, hexOn);
+        circle(c, x - 2, 17, 2, '#ffffff');
+      } else {
+        arc(c, x, 19, 6, hexOn, 2.5, ready * 360);
+      }
+      text(c, font, label, x + 10, 24, active || ready >= 1 ? hexOn : '#94a3b8', 0.38);
+    };
+    meter(tx + 12, 'PAUSA', w.freezeCool > 0 ? 1 - w.freezeCool / 240 : 1, w.timeFreeze > 0, '#7dd3fc');
+    meter(tx + 62, 'ECO', w.echoCool > 0 ? 1 - w.echoCool / 150 : 1, w.echo !== null, '#c4b5fd');
   } else {
     icon(c, a, p.polarity === 1 ? 'h_pol_n' : 'h_pol_s', tx + 8, 12);
     const ox = Math.round((p.oxygen / p.maxOxygen) * 100);

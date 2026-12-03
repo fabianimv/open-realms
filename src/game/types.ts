@@ -2,7 +2,7 @@
 // REINOS ABIERTOS 3.0 — Tipos compartidos (vista del mundo que simula Rust)
 // ============================================================================
 
-export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm';
+export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock';
 
 export const LOGICAL_HEIGHT = 360;
 export const REALM_TILE = 32;
@@ -15,8 +15,8 @@ export interface InputState {
   down: boolean;
   jump: boolean; // A: Saltar / Nadar / Planear / Doble Salto
   run: boolean; // B: Correr / Dash
-  fire: boolean; // X: Herramienta (Taladro / Tinta / Pulso / Gancho) — y pescar
-  spin: boolean; // Y: Semilla / Color / Polo / Ráfaga — mantener: volver al santuario
+  fire: boolean; // X: Herramienta (Taladro / Tinta / Pulso / Gancho / Pausa) — y pescar
+  spin: boolean; // Y: Semilla / Color / Polo / Ráfaga / Eco — mantener: volver al santuario
   build: boolean; // 🧱: colocar un bloque
 }
 
@@ -30,6 +30,7 @@ export type BgmTrackId =
   | 'magnet'
   | 'abyss'
   | 'storm'
+  | 'clock'
   | 'boss';
 
 export const ALL_BGM: BgmTrackId[] = [
@@ -42,25 +43,26 @@ export const ALL_BGM: BgmTrackId[] = [
   'magnet',
   'abyss',
   'storm',
+  'clock',
   'boss',
 ];
 
 export const ALL_SFX = [
   'achievement',
   'arena_wave',
+  'bite',
   'boss_defeat',
   'boss_hit',
   'boss_roar',
   'boss_shot',
   'bounce',
-  'build',
   'break_block',
+  'build',
   'bump',
-  'bite',
   'buy',
+  'cape_spin',
   'cast',
   'catch',
-  'cape_spin',
   'chase_growl',
   'checkpoint',
   'chest',
@@ -68,10 +70,15 @@ export const ALL_SFX = [
   'coin',
   'combo',
   'crumble',
+  'cuckoo',
   'die',
   'drill',
+  'echo',
+  'echo_open',
   'fragment',
   'gargoyle',
+  'gate_close',
+  'gate_open',
   'gem',
   'goal_locked',
   'gravity_flip',
@@ -108,6 +115,9 @@ export const ALL_SFX = [
   'talk',
   'thunder',
   'thunder_warn',
+  'tick',
+  'time_resume',
+  'time_stop',
   'treasure',
   'vault_open',
   'wall_jump',
@@ -167,8 +177,14 @@ export const T = {
   MARBLE: 30,
   CLOUD_SEA: 31,
   CRUMBLE: 32,
+  BRASS: 33,
+  PLATE: 34,
+  GATE: 35,
+  GATE_OPEN: 36,
+  BELT_R: 37,
+  BELT_L: 38,
 } as const;
-export const TILE_COUNT = 33;
+export const TILE_COUNT = 39;
 
 export function isSolidTile(t: number): boolean {
   return !(
@@ -183,7 +199,8 @@ export function isSolidTile(t: number): boolean {
     t === T.INK_SEA ||
     t === T.LEAVES ||
     t === T.ANCHOR ||
-    t === T.CLOUD_SEA
+    t === T.CLOUD_SEA ||
+    t === T.GATE_OPEN
   );
 }
 
@@ -234,9 +251,12 @@ export type EnemyKind =
   | 'turret'
   | 'gargoyle'
   | 'storm_cloud'
+  | 'pendulum'
+  | 'cuckoo'
+  | 'windup'
   | 'hawk';
 
-export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan';
+export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master';
 
 export type PickupKind =
   | 'orb'
@@ -278,9 +298,11 @@ export type DecorKind =
   | 'tent'
   | 'pillar'
   | 'anchor'
-  | 'antenna';
+  | 'antenna'
+  | 'clock'
+  | 'gear';
 
-export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed';
+export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear';
 
 export interface PlayerView {
   x: number;
@@ -590,6 +612,16 @@ export interface RealmView {
   goldenFish: number;
   starsCaught: number;
   hooksUsed: number;
+  /** R-5: tiempo detenido / recarga, eco [x, y, vida], destino del eco y placas pisadas */
+  timeFreeze: number;
+  freezeCool: number;
+  echoCool: number;
+  echo: [number, number, number] | null;
+  rewindTo: [number, number] | null;
+  platesDown: number[];
+  freezesUsed: number;
+  echoesUsed: number;
+  echoOpens: number;
   /** Fotogramas restantes del cartel de entrada (sólo cliente) */
   introTimer: number;
   player: PlayerView;
@@ -655,6 +687,16 @@ export const REALM_METAS: RealmMeta[] = [
     toolY: 'RÁFAGA',
     accent: '#7c3aed',
   },
+  {
+    id: 'clock',
+    code: 'R-5',
+    name: 'RELOJERÍA ETERNA',
+    tagline: 'Detén el tiempo, trabaja con tu eco del pasado y vence al Gran Relojero',
+    guardianName: 'GRAN RELOJERO',
+    toolX: 'PAUSA',
+    toolY: 'ECO',
+    accent: '#d97706',
+  },
 ];
 
 export const REALM_COUNT = REALM_METAS.length;
@@ -679,6 +721,8 @@ export interface PlayerStats {
   goldenFish: number;
   stars: number;
   hooks: number;
+  freezes: number;
+  echoOpens: number;
 }
 
 export interface SaveProgress {

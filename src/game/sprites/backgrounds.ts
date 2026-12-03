@@ -153,6 +153,34 @@ export function buildBackgrounds(): BgLayer[] {
     out.push({ name: 'bg_storm_clouds', pc: cloudStrip(W, 64, 17, hex('#59507e', 220), hex('#3a3358', 220)) });
     out.push({ name: 'bg_storm_mist', pc: cloudStrip(W, 48, 23, hex('#e6e2fa', 200), hex('#c9c3e6', 200)) });
   }
+  // R-5: torres de reloj al atardecer y engranajes de latón
+  {
+    const far = new PixelCanvas(W, 110);
+    const body = hex('#6b3a50');
+    const lit = hex('#8a4e62');
+    for (let i = 0; i < 5; i++) {
+      const cx = Math.floor((i / 5) * W + 18 + hash2(i, 1, 61) * 20);
+      const top = 18 + Math.floor(hash2(i, 2, 61) * 36);
+      const half = 7 + Math.floor(hash2(i, 3, 61) * 5);
+      // Aguja del techo
+      for (let y = 0; y < 12; y++) far.rect(cx - Math.floor((y * half) / 12), top - 12 + y, Math.max(1, Math.floor((y * half * 2) / 12)), 1, hex('#4a2638'));
+      far.rect(cx - half, top, half * 2, 110 - top, body);
+      far.rect(cx - half, top, 2, 110 - top, lit);
+      // Esfera iluminada
+      far.disc(cx, top + 10, half - 2, hex('#f2b04a'));
+      far.disc(cx, top + 10, half - 3, hex('#ffe9b0'));
+      far.line(cx, top + 10, cx, top + 5, hex('#6b3a14'));
+      far.line(cx, top + 10, cx + 3, top + 11, hex('#6b3a14'));
+      // Ventanitas
+      for (let y = top + 22; y < 96; y += 9) far.rect(cx - 2, y, 3, 4, hash2(i, y, 62) > 0.4 ? hex('#ffd84d') : hex('#3a1f2c'));
+    }
+    for (let x = 0; x < W; x++) {
+      const y = 96 + Math.round(Math.sin((x / W) * Math.PI * 6) * 2);
+      for (let yy = y; yy < 110; yy++) far.set(x, yy, yy < y + 2 ? hex('#a0607a') : hex('#7a4660'));
+    }
+    out.push({ name: 'bg_clock_far', pc: far });
+    out.push({ name: 'bg_clock_clouds', pc: cloudStrip(W, 56, 29, hex('#ffb59a', 170), hex('#e9877a', 170)) });
+  }
   // Estrellas (para cielos nocturnos)
   {
     const stars = new PixelCanvas(W, 128);

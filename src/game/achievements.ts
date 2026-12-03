@@ -19,13 +19,13 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'arquitecto', title: 'Arquitecto', desc: 'Construye 50 bloques' },
   { id: 'cliente', title: 'Cliente frecuente', desc: 'Compra 5 cosas en las tiendas' },
   { id: 'samaritano', title: 'Buen samaritano', desc: 'Completa una misión de un aldeano' },
-  { id: 'heroe', title: 'Héroe del pueblo', desc: 'Completa las 3 misiones' },
+  { id: 'heroe', title: 'Héroe del pueblo', desc: 'Completa 3 misiones de aldeanos' },
   { id: 'explorador', title: 'Explorador', desc: 'Explora el 50% de un reino' },
   { id: 'coleccionista', title: 'Coleccionista', desc: 'Junta las 5 reliquias de un reino' },
   { id: 'ojo_halcon', title: 'Ojo de halcón', desc: 'Descubre todos los secretos de un reino' },
   { id: 'imparable', title: 'Imparable', desc: 'Logra un combo x5' },
   { id: 'matagigantes', title: 'Matagigantes', desc: 'Derrota a un guardián' },
-  { id: 'leyenda', title: 'Leyenda de los Reinos', desc: 'Completa los 4 reinos' },
+  { id: 'leyenda', title: 'Leyenda de los Reinos', desc: 'Completa los 5 reinos' },
   { id: 'rico', title: 'Bolsillos llenos', desc: 'Ten 300 orbes a la vez' },
   { id: 'contrarreloj', title: 'Contrarreloj', desc: 'Supera un desafío de anillos' },
   { id: 'abismo', title: 'Hasta el fondo', desc: 'Toca el fondo de la Fosa Abisal' },
@@ -37,6 +37,9 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'tarzan', title: 'Rey de la liana', desc: 'Usa el gancho 50 veces' },
   { id: 'cazaestrellas', title: 'Cazaestrellas', desc: 'Atrapa 20 estrellas fugaces' },
   { id: 'pararrayos', title: 'Domador de rayos', desc: 'Carga los 6 pararrayos de las Cumbres' },
+  { id: 'cronos', title: 'Señor del tiempo', desc: 'Detén el tiempo 25 veces' },
+  { id: 'eco', title: 'Equipo con mi eco', desc: 'Tu eco sostiene 5 compuertas' },
+  { id: 'relojero', title: 'Tic-tac final', desc: 'Derrota al Gran Relojero' },
 ];
 
 function popcount(n: number): number {
@@ -59,6 +62,8 @@ interface Snapshot {
   goldenFish: number;
   stars: number;
   hooks: number;
+  freezes: number;
+  echoOpens: number;
 }
 
 function snap(w: RealmView): Snapshot {
@@ -73,6 +78,8 @@ function snap(w: RealmView): Snapshot {
     goldenFish: w.goldenFish,
     stars: w.starsCaught,
     hooks: w.hooksUsed,
+    freezes: w.freezesUsed,
+    echoOpens: w.echoOpens,
   };
 }
 
@@ -110,6 +117,8 @@ export class AchievementTracker {
     add('goldenFish', now.goldenFish - b.goldenFish);
     add('stars', now.stars - b.stars);
     add('hooks', now.hooks - b.hooks);
+    add('freezes', now.freezes - b.freezes);
+    add('echoOpens', now.echoOpens - b.echoOpens);
     if (now.questDone && !b.questDone) add('quests', 1);
     if (now.bossDown && !b.bossDown) add('bosses', 1);
     this.base = now;
@@ -131,7 +140,7 @@ export class AchievementTracker {
       ojo_halcon: w.secrets.length > 0 && w.secretsFound >= w.secrets.length,
       imparable: w.combo >= 5,
       matagigantes: stats.bosses >= 1,
-      leyenda: cleared >= 4,
+      leyenda: cleared >= 5,
       rico: w.orbs >= 300,
       contrarreloj: stats.rings >= 1,
       abismo: w.realm === 'magnet' && prow >= 118,
@@ -143,6 +152,9 @@ export class AchievementTracker {
       tarzan: stats.hooks >= 50,
       cazaestrellas: stats.stars >= 20,
       pararrayos: w.realm === 'storm' && w.rods.length > 0 && w.rods.every((r) => r.arena || r.charged),
+      cronos: stats.freezes >= 25,
+      eco: stats.echoOpens >= 5,
+      relojero: w.realm === 'clock' && w.guardian?.defeated === true,
     };
     for (const a of ACHIEVEMENTS) {
       if (!have.has(a.id) && cond[a.id]) unlocked.push(a);

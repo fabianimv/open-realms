@@ -3,6 +3,7 @@
 // (con ruido determinista) y poblarlos de vida: NPCs, cofres, desafíos...
 // ============================================================================
 
+mod clock;
 mod ink;
 mod magnet;
 mod roots;
@@ -170,6 +171,16 @@ pub fn empty_world(realm: RealmId, cols: usize, rows: usize) -> RealmWorld {
         star_timer: 0,
         stars_caught: 0,
         hooks_used: 0,
+        time_freeze: 0,
+        freeze_cool: 0,
+        freezes_used: 0,
+        echo: None,
+        echo_cool: 0,
+        echoes_used: 0,
+        history: Vec::new(),
+        history_head: 0,
+        time_gates: Vec::new(),
+        echo_opens: 0,
         rng: 0x9e37_79b9 ^ (realm as u32 * 7919 + 1),
         combo: 0,
         combo_timer: 0,
@@ -643,6 +654,34 @@ impl Gen {
         });
     }
 
+    /// Compuerta del tiempo: placas en el suelo (fila de los pies) y una
+    /// columna de compuerta de `h` casillas desde `gate_r0`.
+    pub fn time_gate(
+        &mut self,
+        plates: &[(i32, i32)],
+        gate_c: i32,
+        gate_r0: i32,
+        h: i32,
+        need_all: bool,
+    ) {
+        for &(c, r) in plates {
+            self.set(c, r, tile::PLATE);
+        }
+        let mut gates = Vec::new();
+        for r in gate_r0..gate_r0 + h {
+            self.set(gate_c, r, tile::GATE);
+            gates.push((gate_c, r));
+        }
+        self.w.time_gates.push(TimeGate {
+            plates: plates.to_vec(),
+            gates,
+            need_all,
+            open: false,
+            hold: 0,
+            echo_credit: false,
+        });
+    }
+
     pub fn portal_at_shrine(&mut self, idx: usize) {
         if let Some(s) = self.w.shrines.get(idx) {
             self.w.portal_x = s.x;
@@ -716,13 +755,14 @@ impl Gen {
 }
 
 pub fn build_realm_world(level_index: usize) -> RealmWorld {
-    let mut w = match level_index % 4 {
+    let mut w = match level_index % 5 {
         0 => roots::build(),
         1 => ink::build(),
         2 => magnet::build(),
-        _ => storm::build(),
+        3 => storm::build(),
+        _ => clock::build(),
     };
-    w.level_index = level_index % 4;
+    w.level_index = level_index % 5;
     w.music = crate::sim::music_for(&w);
     w.music_candidate = w.music;
     w.pristine_tiles = w.tiles.clone();

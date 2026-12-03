@@ -42,7 +42,7 @@ function emptyRecord(): RealmRecord {
 
 export const DEFAULT_PROGRESS: SaveProgress = {
   achievements: [],
-  stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0 },
+  stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0 },
   highScore: 0,
   totalOrbs: 0,
   lastRealmIndex: 0,

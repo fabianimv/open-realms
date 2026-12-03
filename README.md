@@ -1,4 +1,4 @@
-# Super Plomero Bros — Reinos Abiertos 3.2 🦀
+# Super Plomero Bros — Reinos Abiertos 3.3 🦀
 
 Plataformas 2D de mundo abierto en pixel-art para **Expo (SDK 58)** en horizontal (pensado para iPhone 12). Toda la simulación vive en un **único motor escrito en Rust** que corre en todas partes:
 
@@ -27,8 +27,8 @@ Escanea el QR con la cámara del iPhone y ábrelo en **Expo Go**. El juego se bl
 | ▼ | Agacharse / bajar; **en el aire: Pisotón Sísmico** (rompe grietas y suelos agrietados) |
 | A | Saltar, nadar, doble salto, **planear** (R-2, mantener) |
 | B | **Dash** (atraviesa enemigos y rompe muros agrietados) |
-| X | Herramienta del reino: Taladro / Tinta / Pulso EMP / **Gancho** (R-4) — junto a un cartel de pesca: **pescar** |
-| Y | Secundaria: Semilla / Cambiar color / Invertir polo / **Ráfaga de viento** (R-4) — **mantener: volver al santuario** |
+| X | Herramienta del reino: Taladro / Tinta / Pulso EMP / **Gancho** (R-4) / **Detener el tiempo** (R-5) — junto a un cartel de pesca: **pescar** |
+| Y | Secundaria: Semilla / Cambiar color / Invertir polo / **Ráfaga de viento** (R-4) / **Eco del pasado** (R-5) — **mantener: volver al santuario** |
 | 🧱 | **Construir**: en el aire o nadando pone un bloque bajo tus pies; en el suelo alarga un puente hacia delante. Con ▲: escalón/muro |
 
 La cruceta es grande y prioriza las direcciones puras: si empujas hacia arriba, un leve desvío del pulgar no suma izquierda/derecha (ideal para trepar), y en la enredadera el personaje se centra solo. En **Ajustes → 🎮 Controles** puedes elegir tamaño NORMAL, GRANDES o ENORMES.
@@ -39,9 +39,9 @@ La cruceta es grande y prioriza las direcciones puras: si empujas hacia arriba, 
 - **R-2:** cajas de madera para cruzar el mar de tinta (también salvan una caída). Píntalas de azul para rebotar; el Dash las recupera.
 - **R-3:** bloques imán de polaridad opuesta: pon uno bajo tus pies y pulsa Y para salir disparado del océano.
 - **R-4:** cajas de madera sobre el mar de nubes para tender puentes entre islas.
-- Cajas naranjas en el mundo dan +6 bloques, la tienda vende la *Caja de 20 bloques* y en R-2/R-3/R-4 se recargan solos hasta 6.
+- Cajas naranjas en el mundo dan +6 bloques, la tienda vende la *Caja de 20 bloques* y en R-2 a R-5 se recargan solos hasta 6.
 
-## Los cuatro Reinos
+## Los cinco Reinos
 
 | Reino | Tamaño | Qué hay |
 |---|---|---|
@@ -49,12 +49,14 @@ La cruceta es grande y prioriza las direcciones puras: si empujas hacia arriba, 
 | **R-2 Archipiélago Tinta** | 400×96 | Puerto con faro, cadena de islas sobre un mar de tinta, torre de tinta verde, barco naufragado con bodega secreta, islas del cielo y senderos de nubes con corrientes de aire. Tinta azul rebota, naranja acelera, verde pega. Jefe: **Kraken Cromático** (sólo le duele el color de su aura). |
 | **R-3 Fosa Magnética** | 352×128 | Muelles industriales, bóveda magnética en el cielo, fábrica con pisos y sala secreta en el techo, mar abisal con arrecifes, bosques de algas, laboratorio hundido con bolsa de aire y la fosa más profunda. Jefe: **Núcleo Leviatán** (cambia de polaridad y dispara anillos). |
 | **R-4 Cumbres del Trueno** | 360×110 | Puerto Celeste, Puentes del Viento con anillos para el gancho, Mirador del Viento, Torre Central de mármol, Nido del Halcón sobre el mar de nubes, Jardín Colgante y la Ciudadela. **Nubes frágiles** que se deshacen al pisarlas, **tormentas** cuyos rayos te persiguen al aire libre (refúgiate bajo techo) y **6 pararrayos** que se cargan atrayendo un rayo hasta ellos. Jefe: **Titán del Trueno** — tiene escudo; haz que su propio rayo caiga en un pararrayos de la arena para aturdirlo y golpéalo. |
+| **R-5 Relojería Eterna** | 360×100 | Plaza del Reloj, Taller de Engranajes con cintas transportadoras sobre un foso de púas y un pasillo de **péndulos-cuchilla**, Torre del Péndulo, Salón de los Ecos subterráneo, Jardín de Arena y el Campanario. **Placas de presión** que abren compuertas (algunas necesitan dos placas a la vez: tú y tu eco). Jefe: **Gran Relojero** — el tiempo lo protege; detenlo para que caiga al suelo y golpéalo antes de que vuelva a correr. |
 
 ### Cosas para hacer en cada reino
 
 - **6 objetivos** (fragmentos, faros o pararrayos) que despiertan al guardián.
 - **Gancho (X) y Ráfaga (Y) en R-4:** engánchate a los anillos dorados y balancéate (◀ ▶ impulsan, ▲ ▼ recogen o sueltan cuerda, A te suelta con impulso); la ráfaga te da un salto extra en el aire y aparta enemigos. Mejoras: *Gancho Largo* y *Ráfaga Doble*.
-- **Pesca en los 4 reinos:** busca los carteles junto al agua, pulsa X para lanzar y A cuando pique. Cada reino tiene su pez, más peces plateados, botellas con mapas, alguna bota vieja, corazones extra y el **pez dorado** (orbes y logros).
+- **Detener el tiempo (X) y Eco (Y) en R-5:** X congela todo unos segundos (enemigos, péndulos, disparos, cintas y el jefe; lo congelado no hace daño). Y te devuelve a donde estabas hace 2 s y deja ahí un **eco** violeta que sigue pisando las placas: ¡trabaja en equipo con tu yo del pasado para abrir las compuertas dobles!
+- **Pesca en los 5 reinos:** busca los carteles junto al agua, pulsa X para lanzar y A cuando pique. Cada reino tiene su pez, más peces plateados, botellas con mapas, alguna bota vieja, corazones extra y el **pez dorado** (orbes y logros).
 - **Lluvias de estrellas:** de vez en cuando caen estrellas fugaces; atrápalas para ganar orbes.
 - **5 reliquias**: 3 escondidas + 2 de los **Desafíos de anillos** (tótem → cruza todos los anillos antes de que se acabe el tiempo).
 - **8 cofres** (orbes, semillas o **corazón extra**) y **3–4 salas secretas** tras grietas.
@@ -62,12 +64,12 @@ La cruceta es grande y prioriza las direcciones puras: si empujas hacia arriba, 
 - **Océanos con cosas que hacer:** Ruta de los Islotes y géiseres de viento sobre la tinta; en la fosa, barco hundido, elevadores de burbujas (mantén ▲ o A), salto fuera del agua y cardúmenes de peces.
 - **Aldeanos** con pistas y una **tienda** para gastar orbes: Mapa del Tesoro, Imán de Orbes, Dash Turbo, Corazón Extra, Bolsa de Semillas, Tinta Rápida, Pulso Amplificado.
 - **Santuarios** con viaje rápido (botón MAPA) y regeneración de vida.
-- **18 tipos de enemigos** (topos, escarabajos acorazados, murciélagos que se lanzan, sombras nocturnas, gaviotas, borradores de tinta, saltarines, cangrejos que embisten, drones, medusas, peces globo con púas y, nuevos: **plantas mordisco** que escupen semillas, **tiburones de tinta** que saltan del mar, **anguilas eléctricas**, **torretas**, **gárgolas** que se lanzan en picada, **nubes de tormenta** que sueltan rayos y **halcones**) que reaparecen con el tiempo, y **combos** al encadenar pisotones.
+- **21 tipos de enemigos** (topos, escarabajos acorazados, murciélagos que se lanzan, sombras nocturnas, gaviotas, borradores de tinta, saltarines, cangrejos que embisten, drones, medusas, peces globo con púas y, nuevos: **plantas mordisco** que escupen semillas, **tiburones de tinta** que saltan del mar, **anguilas eléctricas**, **torretas**, **gárgolas** que se lanzan en picada, **nubes de tormenta** que sueltan rayos, **halcones**, **péndulos-cuchilla**, **relojes cucú** que lanzan engranajes y **soldaditos de cuerda** que se paran a darse cuerda) que reaparecen con el tiempo, y **combos** al encadenar pisotones.
 
 ## Partidas guardadas y logros
 
 - **Guardado automático** de cada reino: al activar un santuario, al cumplir una misión, al pausar, al salir de la app y cada 20 s. En la portada, cada reino muestra **▶ CONTINUAR** y la opción **↺ NUEVA PARTIDA**. El motor sólo guarda lo que cambió respecto del mapa original (tierra excavada, bloques, pintura, cofres, mejoras...), así que el guardado ocupa pocos KB.
-- **23 logros** (🏆 en la portada) con aviso en pantalla: primer cofre, cazatesoros, arquitecto, misiones, reliquias, secretos, combos, guardianes, la fosa abisal, de noche bajo las estrellas, pescador, pez dorado, Tarzán del gancho, cazaestrellas, pararrayos y más.
+- **26 logros** (🏆 en la portada) con aviso en pantalla: primer cofre, cazatesoros, arquitecto, misiones, reliquias, secretos, combos, guardianes, la fosa abisal, de noche bajo las estrellas, pescador, pez dorado, Tarzán del gancho, cazaestrellas, pararrayos, señor del tiempo, equipo con mi eco, el Gran Relojero y más.
 - **Compañera luciérnaga**: al comprar el Imán de Orbes te sigue una luciérnaga que ilumina las cuevas.
 - Cartel con el nombre del reino y fundido al entrar.
 
@@ -75,13 +77,13 @@ La cruceta es grande y prioriza las direcciones puras: si empujas hacia arriba, 
 
 - **Pixel-art real**: atlas de 512×256 generado al iniciar (personaje con 18 animaciones, enemigos, jefes, aldeanos, objetos, íconos) + texturas de tiles procedurales (piedra tipo Voronoi, vetas de madera, agua y tinta animadas) y decoración (casas, faro, grúa, mástil, árboles, estatuas). Todo se dibuja por lotes con `drawAtlas` a 2x con filtrado Nearest.
 - **Fondos parallax** por reino, iluminación con linterna en cuevas/noche/abismo, lluvia, luciérnagas, aurora y partículas.
-- **Banda sonora chiptune original**: secuenciador tipo *tracker* de 4 canales (2 pulsos con vibrato, triángulo, ruido) con 10 temas — título, pradera de día, noche, cuevas, calipso de tinta, cielo, fosa industrial, abismo, tormenta y jefe. La música cambia sola según la zona donde estés. Se sintetiza una vez y queda en caché.
+- **Banda sonora chiptune original**: secuenciador tipo *tracker* de 4 canales (2 pulsos con vibrato, triángulo, ruido) con 11 temas — título, pradera de día, noche, cuevas, calipso de tinta, cielo, fosa industrial, abismo, tormenta, caja de música de la relojería y jefe. La música cambia sola según la zona donde estés. Se sintetiza una vez y queda en caché.
 
 ## Arquitectura
 
 ```
 rust/plomero-engine/        Motor Rust (fuente de verdad)
-  src/gen/                  Generadores de los 4 reinos
+  src/gen/                  Generadores de los 5 reinos
   examples/dump.rs          Vuelca un trozo del mapa en ASCII (depuración)
   src/sim/                  Física, herramientas, actores, interacción
   src/json.rs               Serializador JSON manual (rápido también en JS)
@@ -97,7 +99,7 @@ src/audio/                  Tracker chiptune, canciones y efectos
 
 ```bash
 npm run typecheck        # TypeScript estricto
-npm run verify           # Juega los 4 reinos con el motor Rust compilado a JS
+npm run verify           # Juega los 5 reinos con el motor Rust compilado a JS
 npm run rust:test        # cargo test (alcanzabilidad, fuzzing, mecánicas)
 npm run engine:build     # Recompila Rust -> wasm -> JS (requiere rustup target wasm32-unknown-unknown)
 npm run preview:frames   # Capturas reales del juego en preview/*.png (Skia headless)

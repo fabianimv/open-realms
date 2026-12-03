@@ -463,6 +463,47 @@ impl RealmWorld {
         j.kint("goldenFish", self.golden_fish as i64);
         j.kint("starsCaught", self.stars_caught as i64);
         j.kint("hooksUsed", self.hooks_used as i64);
+        if self.realm == RealmId::Clock {
+            j.kint("timeFreeze", self.time_freeze as i64);
+            j.kint("freezeCool", self.freeze_cool as i64);
+            j.kint("echoCool", self.echo_cool as i64);
+            j.key("echo");
+            if let Some((ex, ey, t)) = self.echo {
+                j.ch('[');
+                j.f1(ex);
+                j.ch(',');
+                j.f1(ey);
+                j.ch(',');
+                j.int(t as i64);
+                j.raw("],");
+            } else {
+                j.raw("null,");
+            }
+            j.key("rewindTo");
+            match self.rewind_target() {
+                Some((rx, ry)) if self.echo_cool == 0 => {
+                    j.ch('[');
+                    j.f1(rx);
+                    j.ch(',');
+                    j.f1(ry);
+                    j.raw("],");
+                }
+                _ => j.raw("null,"),
+            }
+            j.key("platesDown");
+            j.ch('[');
+            for (c, r) in self.plates_down() {
+                j.int(c as i64);
+                j.ch(',');
+                j.int(r as i64);
+                j.ch(',');
+            }
+            j.close(']');
+            j.ch(',');
+        }
+        j.kint("freezesUsed", self.freezes_used as i64);
+        j.kint("echoesUsed", self.echoes_used as i64);
+        j.kint("echoOpens", self.echo_opens as i64);
         j.ks("lastCatch", self.last_catch);
         j.key("fishing");
         if let Some((spot, state, timer)) = self.fishing {

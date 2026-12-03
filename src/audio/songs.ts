@@ -405,6 +405,39 @@ function stormSong(): Song {
   };
 }
 
+// ---------------------------------------------------------------------------
+// RELOJERÍA — "Relojería Eterna" (la menor, caja de música con tic-tac)
+// ---------------------------------------------------------------------------
+function clockSong(): Song {
+  const ch = ['Am', 'Fmaj7', 'C', 'G', 'Am', 'Fmaj7', 'Dm', 'E7', 'F', 'G', 'Em', 'Am', 'Dm', 'G', 'Esus4', 'E7'];
+  const lead = bars(
+    'A5 . C6 . E6 . C6 . A5 . E5 . A5 . B5 .',
+    'C6 . . . A5 . F5 . E5 . F5 . A5 . . .',
+    'G5 . E5 . C5 . E5 . G5 . C6 . E6 . D6 .',
+    'D6 . . . B5 . G5 . D5 . . . - . . .',
+    'A5 . C6 . E6 . A6 . G6 . E6 . C6 . E6 .',
+    'F6 . E6 . C6 . A5 . C6 . . . A5 . . .',
+    'D6 . F6 . A6 . F6 . D6 . A5 . F5 . A5 .',
+    'G#5 . . . B5 . . . D6 . . . E6 . . .',
+    'F6 . . . C6 . . . A5 . C6 . F6 . A6 .',
+    'G6 . . . D6 . . . B5 . D6 . G6 . B5 .',
+    'E6 . D6 . B5 . G5 . E5 . G5 . B5 . D6 .',
+    'C6 . . . A5 . . . E5 . . . - . . .',
+    'F5 . A5 . D6 . F6 . A6 . . . F6 . D6 .',
+    'G6 . . . F6 . D6 . B5 . G5 . B5 . D6 .',
+    'E6 . . . A5 . . . B5 . . . E6 . . .',
+    'G#5 . B5 . D6 . E6 . G#6 . . . - . . .'
+  );
+  return {
+    bpm: 128,
+    stepsPerBeat: 4,
+    lead: { inst: { ...LEAD_SOFT, gain: 0.14, echo: 0.42 }, steps: lead },
+    harmony: { inst: ARP, steps: arp(ch, '0 . 1 . 2 . 1 . 0+ . 2 . 1 . 2 .', 4) },
+    bass: { inst: BASS, steps: bassLine(ch, 'R . . . 5 . . . R . . . 5 . 8 .') },
+    drums: { steps: drumLoop('K . H . S . H . K . H . S . H .', 16), gain: 0.1 },
+  };
+}
+
 const BUILDERS: Record<BgmTrackId, () => Song> = {
   title: titleSong,
   roots_day: rootsDaySong,
@@ -415,6 +448,7 @@ const BUILDERS: Record<BgmTrackId, () => Song> = {
   magnet: magnetSong,
   abyss: abyssSong,
   storm: stormSong,
+  clock: clockSong,
   boss: bossSong,
 };
 
