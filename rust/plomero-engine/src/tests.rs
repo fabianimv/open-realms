@@ -1083,3 +1083,33 @@ fn new_enemies_attack() {
         }
     }
 }
+
+#[test]
+fn vine_climb_assist_keeps_you_on_the_vine() {
+    let mut w = build_realm_world(0);
+    run(&mut w, 0, 30);
+    assert!(w.player.on_ground);
+    let c = (w.pcx() / TS) as i32;
+    let g = ((w.player.y + w.player.h) / TS).round() as i32;
+    for r in g - 14..g {
+        for cc in c - 2..=c + 2 {
+            w.tiles[r as usize * w.cols + cc as usize] =
+                if cc == c { tile::VINE } else { tile::AIR };
+        }
+    }
+    let vine_x = c as f32 * TS + TS * 0.5;
+    place_on(&mut w, vine_x + 9.0, g as f32 * TS);
+    run(&mut w, 0, 2);
+    let y0 = w.player.y;
+    run(&mut w, UP, 40);
+    assert!(w.player.climbing, "▲ trepa");
+    assert!(y0 - w.player.y > 3.0 * TS, "sube por la enredadera");
+    assert!(
+        (w.pcx() - vine_x).abs() < 4.0,
+        "se centra solo ({})",
+        w.pcx() - vine_x
+    );
+    // El pulgar roza ▶ mientras sube: sigue en la enredadera
+    run(&mut w, UP | R, 8);
+    assert!(w.player.climbing, "rozar ▶ no te tira de la enredadera");
+}

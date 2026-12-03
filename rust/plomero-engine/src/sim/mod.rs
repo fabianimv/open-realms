@@ -475,23 +475,25 @@ impl RealmWorld {
             self.player.slamming = false;
         }
 
-        let on_vine = {
+        // Columna de la enredadera que toca el jugador (si hay)
+        let vine_col = {
             let p = &self.player;
             let l = ((p.x + 5.0) / TS).floor() as i32;
             let rr = ((p.x + p.w - 5.0) / TS).floor() as i32;
             let t0 = ((p.y + 4.0) / TS).floor() as i32;
             let b0 = ((p.y + p.h - 4.0) / TS).floor() as i32;
-            let mut found = false;
+            let mut found = None;
             'outer: for r in t0..=b0 {
                 for c in l..=rr {
                     if self.tile_at(c, r) == tile::VINE {
-                        found = true;
+                        found = Some(c);
                         break 'outer;
                     }
                 }
             }
             found
         };
+        let on_vine = vine_col.is_some();
         if !on_vine {
             self.player.climbing = false;
         } else if (input.up || (input.down && !self.player.on_ground))
@@ -570,7 +572,14 @@ impl RealmWorld {
         if hooked {
             // El péndulo del gancho ya calculó la velocidad
         } else if self.player.climbing {
-            self.player.vx = dir_x * 2.5;
+            // Trepando arriba/abajo, el lateral apenas desvía y el jugador se
+            // centra solo en la enredadera: no te caes por rozar ◀ ▶.
+            let vertical = input.up || input.down;
+            self.player.vx = dir_x * if vertical { 1.1 } else { 2.5 };
+            if let (Some(c), true) = (vine_col, dir_x == 0.0 && vertical) {
+                let target = c as f32 * TS + TS * 0.5;
+                self.player.vx = ((target - self.pcx()) * 0.25).clamp(-2.0, 2.0);
+            }
             self.player.vy = (input.down as i32 - input.up as i32) as f32 * 3.2;
             self.player.air_jumps = if self.upgrades.double_jump { 1 } else { 0 };
             if jump_pressed {

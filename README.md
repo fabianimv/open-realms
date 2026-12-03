@@ -31,6 +31,8 @@ Escanea el QR con la cámara del iPhone y ábrelo en **Expo Go**. El juego se bl
 | Y | Secundaria: Semilla / Cambiar color / Invertir polo / **Ráfaga de viento** (R-4) — **mantener: volver al santuario** |
 | 🧱 | **Construir**: en el aire o nadando pone un bloque bajo tus pies; en el suelo alarga un puente hacia delante. Con ▲: escalón/muro |
 
+La cruceta es grande y prioriza las direcciones puras: si empujas hacia arriba, un leve desvío del pulgar no suma izquierda/derecha (ideal para trepar), y en la enredadera el personaje se centra solo. En **Ajustes → 🎮 Controles** puedes elegir tamaño NORMAL, GRANDES o ENORMES.
+
 ### Construcción
 
 - **R-1:** la tierra que taladras se guarda como bloques de tierra.
