@@ -101,6 +101,7 @@ pub fn empty_world(realm: RealmId, cols: usize, rows: usize) -> RealmWorld {
             hook_y: 0.0,
             rope: 0.0,
             gusts: 1,
+            star_timer: 0,
         },
         upgrades: Upgrades::default(),
         enemies: Vec::new(),
@@ -194,6 +195,8 @@ pub fn empty_world(realm: RealmId, cols: usize, rows: usize) -> RealmWorld {
         piano_notes: 0,
         frozen_made: 0,
         flames_used: 0,
+        star_kills: 0,
+        golden_kills: 0,
         cold: 0,
         rng: 0x9e37_79b9 ^ (realm as u32 * 7919 + 1),
         combo: 0,
@@ -212,6 +215,9 @@ pub struct Gen {
     pub w: RealmWorld,
     pub rng: Rng,
 }
+
+/// Una Estrella Prisma vuelve a aparecer al minuto de tomarla
+pub const STAR_RESPAWN: i32 = 3600;
 
 pub fn tc(c: i32) -> f32 {
     c as f32 * TS + TS * 0.5
@@ -341,6 +347,10 @@ impl Gen {
 
     pub fn enemy(&mut self, kind: EnemyKind, col: i32, foot_row: i32, dir: f32) {
         let (ew, eh, hp) = kind.stats();
+        // Uno de cada seis enemigos es dorado: aguanta un golpe más y suelta +10 orbes
+        let eligible = self.w.enemies.iter().filter(|e| e.kind.can_be_golden()).count();
+        let golden = kind.can_be_golden() && eligible % 6 == 2;
+        let hp = if golden { hp + 1 } else { hp };
         let cx = tc(col);
         let x = cx - ew * 0.5;
         let y = foot_row as f32 * TS - eh;
@@ -367,6 +377,7 @@ impl Gen {
             on_ground: false,
             night_only: kind == EnemyKind::Shade,
             respawn_timer: 0,
+            golden,
         });
     }
 
@@ -795,6 +806,15 @@ impl Gen {
     }
 
     pub fn finish(mut self, start_shrine: usize) -> RealmWorld {
+        // Dos Estrellas Prisma por reino, flotando sobre santuarios intermedios
+        for si in [2usize, 4] {
+            if let Some(s) = self.w.shrines.get(si) {
+                // Justo sobre el punto de reaparición: se alcanza con un salto recto
+                let c = (s.x / TS).floor() as i32 + 1;
+                let r = (s.y / TS).round() as i32 - 3;
+                self.pickup(PickupKind::SuperStar, c, r, STAR_RESPAWN);
+            }
+        }
         let s = &self.w.shrines[start_shrine];
         self.w.player.x = s.x - self.w.player.w * 0.5 + 26.0;
         self.w.player.y = s.y - self.w.player.h;

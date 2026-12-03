@@ -46,6 +46,8 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'rompehielos', title: 'Constructor de hielo', desc: 'Congela 80 casillas de agua' },
   { id: 'fogatero', title: 'Fogatero', desc: 'Enciende los 6 braseros del Glaciar' },
   { id: 'yeti', title: 'Cazador de leyendas', desc: 'Derrota al Yeti Glacial' },
+  { id: 'prisma', title: 'Arcoíris imparable', desc: 'Arrolla 10 enemigos con la Estrella Prisma' },
+  { id: 'fiebre_oro', title: 'Fiebre del oro', desc: 'Derrota 10 enemigos dorados' },
 ];
 
 function popcount(n: number): number {
@@ -72,6 +74,8 @@ interface Snapshot {
   echoOpens: number;
   pianoNotes: number;
   frozen: number;
+  starKills: number;
+  goldenKills: number;
 }
 
 function snap(w: RealmView): Snapshot {
@@ -90,6 +94,8 @@ function snap(w: RealmView): Snapshot {
     echoOpens: w.echoOpens,
     pianoNotes: w.pianoNotes,
     frozen: w.frozenMade,
+    starKills: w.starKills,
+    goldenKills: w.goldenKills,
   };
 }
 
@@ -131,6 +137,8 @@ export class AchievementTracker {
     add('echoOpens', now.echoOpens - b.echoOpens);
     add('pianoNotes', now.pianoNotes - b.pianoNotes);
     add('frozen', now.frozen - b.frozen);
+    add('starKills', now.starKills - b.starKills);
+    add('goldenKills', now.goldenKills - b.goldenKills);
     if (now.questDone && !b.questDone) add('quests', 1);
     if (now.bossDown && !b.bossDown) add('bosses', 1);
     this.base = now;
@@ -173,6 +181,8 @@ export class AchievementTracker {
       rompehielos: stats.frozen >= 80,
       fogatero: w.realm === 'ice' && w.bellsTotal > 0 && w.bellsRung >= w.bellsTotal,
       yeti: w.realm === 'ice' && w.guardian?.defeated === true,
+      prisma: stats.starKills >= 10,
+      fiebre_oro: stats.goldenKills >= 10,
     };
     for (const a of ACHIEVEMENTS) {
       if (!have.has(a.id) && cond[a.id]) unlocked.push(a);

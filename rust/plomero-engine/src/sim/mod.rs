@@ -7,6 +7,7 @@ mod build;
 mod clock;
 pub(crate) mod music;
 pub(crate) mod ice;
+pub(crate) mod power;
 mod fishing;
 mod interact;
 mod storm;
@@ -45,6 +46,9 @@ pub fn music_for(w: &RealmWorld) -> &'static str {
         if g.active && !g.defeated {
             return "boss";
         }
+    }
+    if w.player.star_timer > 0 {
+        return "power";
     }
     let pc = (((w.player.x + w.player.w * 0.5) / TS) as i32).clamp(0, w.cols as i32 - 1);
     let pr = ((w.player.y + w.player.h * 0.5) / TS) as i32;
@@ -225,6 +229,7 @@ impl RealmWorld {
         self.player.hp = self.player.max_hp;
         self.player.oxygen = self.player.max_oxygen;
         self.player.invuln = 90;
+        self.player.star_timer = 0;
         self.player.death_timer = 0;
         self.player.slamming = false;
         self.player.dash_timer = 0;
@@ -244,6 +249,7 @@ impl RealmWorld {
 
     pub fn hurt_player(&mut self, events: &mut Vec<RealmEvent>, src_x: f32) {
         if self.player.invuln > 0
+            || self.player.star_timer > 0
             || self.player.death_timer > 0
             || self.player.dash_timer > 0
             || self.cleared
@@ -462,6 +468,7 @@ impl RealmWorld {
         self.update_clock(&mut events);
         self.update_symphony(&mut events);
         self.update_glacier(&mut events);
+        self.update_star();
         self.explore();
         self.update_music();
         self.update_camera(view_w, view_h);
@@ -1077,7 +1084,7 @@ impl RealmWorld {
             self.music_hold = 0;
         }
         // Histéresis para no cortar la música al cruzar un borde
-        if self.music_hold > 40 || want == "boss" {
+        if self.music_hold > 40 || want == "boss" || want == "power" || self.music == "power" {
             self.music = want;
             self.music_hold = 0;
         }

@@ -506,6 +506,32 @@ function auroraSong(): Song {
   };
 }
 
+// ---------------------------------------------------------------------------
+// ESTRELLA PRISMA — "Carrera Prisma" (la menor, 168 bpm: diez segundos a toda
+// velocidad; el arpegio sube como un arcoíris y el bajo salta de octava)
+// ---------------------------------------------------------------------------
+function powerSong(): Song {
+  const ch = ['Am', 'F', 'C', 'G', 'Am', 'F', 'G', 'E7'];
+  const lead = bars(
+    'A4 . C5 . E5 . A5 . G5 . E5 . C5 . E5 .',
+    'F5 . . . E5 . C5 . A4 . C5 . F5 . A5 .',
+    'G5 . . . E5 . G5 . C6 . . . B5 . G5 .',
+    'D5 . G5 . B5 . D6 . . . B5 . G5 . D5 .',
+    'E5 . A5 . E5 . C5 . A4 . . . C5 . E5 .',
+    'F5 . A5 . C6 . A5 . F5 . . . E5 . F5 .',
+    'G5 . . . D5 . G5 . B5 . A5 . G5 . F5 .',
+    'E5 . G#5 . B5 . D6 . E6 . . . - . . .'
+  );
+  return {
+    bpm: 168,
+    stepsPerBeat: 4,
+    lead: { inst: { ...LEAD_BRIGHT, gain: 0.15 }, steps: lead },
+    harmony: { inst: { ...ARP, gain: 0.07 }, steps: arp(ch, '0 1 2 0+ 1 2 0+ 1+ 2+ 1+ 0+ 2 1 0+ 2 1', 4) },
+    bass: { inst: BASS, steps: bassLine(ch, 'R . 8 . R . 8 . R . 8 . 5 . 8 .') },
+    drums: { steps: drumLoop('K . H . S . H K K . H . S . H H', 8, 'K . S . S . S S K S S S S S S S'), gain: 0.08 },
+  };
+}
+
 const BUILDERS: Record<BgmTrackId, () => Song> = {
   title: titleSong,
   roots_day: rootsDaySong,
@@ -519,6 +545,7 @@ const BUILDERS: Record<BgmTrackId, () => Song> = {
   clock: clockSong,
   symphony: symphonySong,
   aurora: auroraSong,
+  power: powerSong,
   boss: bossSong,
 };
 

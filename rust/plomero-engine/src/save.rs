@@ -140,6 +140,7 @@ impl RealmWorld {
             format!("{},{}", self.piano_notes, self.metro_used),
         );
         kv("ice", format!("{},{}", self.frozen_made, self.flames_used));
+        kv("pow", format!("{},{}", self.star_kills, self.golden_kills));
         kv("bell", flags(self.bells.iter().map(|b| b.rung)));
         kv("shr", flags(self.shrines.iter().map(|s| s.active)));
         kv("chs", flags(self.chests.iter().map(|c| c.opened)));
@@ -280,6 +281,13 @@ impl RealmWorld {
             if f.len() == 2 {
                 self.frozen_made = f[0].max(0);
                 self.flames_used = f[1].max(0);
+            }
+        }
+        if let Some(v) = map.get("pow") {
+            let f: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+            if f.len() == 2 {
+                self.star_kills = f[0].max(0);
+                self.golden_kills = f[1].max(0);
             }
         }
         if let Some(v) = map.get("bell") {

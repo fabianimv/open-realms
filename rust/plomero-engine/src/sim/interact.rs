@@ -206,6 +206,7 @@ impl RealmWorld {
                     self.text(x, y - 10.0, "+♥", fxc::RED);
                     events.push(RealmEvent::Sfx("heart"));
                 }
+                PickupKind::SuperStar => self.collect_star(events, x, y),
                 PickupKind::BlockCrate => {
                     self.player.blocks = (self.player.blocks + 6).min(self.player.max_blocks);
                     self.text(x, y - 10.0, "+6 BLOQUES", fxc::ORANGE);
