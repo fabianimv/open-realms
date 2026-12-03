@@ -68,9 +68,10 @@ export const ArcadeTouchControls: React.FC<Props> = ({
   const rightMargin = Math.max(insets.right - 14, 12);
   const bottomMargin = Math.max(insets.bottom - 10, 6);
 
-  const dpadSize = Math.round(118 * controlScale);
+  // Cruceta grande: más fácil de acertar arriba/abajo (enredaderas, cadenas)
+  const dpadSize = Math.round(150 * controlScale);
   const dpadCenterX = leftMargin + dpadSize * 0.5;
-  const dpadCenterY = height - bottomMargin - dpadSize * 0.48;
+  const dpadCenterY = height - bottomMargin - dpadSize * 0.5;
 
   const btnRadius = Math.round(29 * controlScale);
   const jumpCenterX = width - rightMargin - btnRadius - 2;
@@ -204,12 +205,26 @@ export const ArcadeTouchControls: React.FC<Props> = ({
         if (tx < width * 0.45) {
           const dx = tx - dpadCenterX;
           const dy = ty - dpadCenterY;
-          if (Math.hypot(dx, dy) <= dpadHalo) {
-            const deadzone = 10 * controlScale;
-            if (dx < -deadzone) next.left = true;
-            else if (dx > deadzone) next.right = true;
-            if (dy > deadzone && Math.abs(dy) > Math.abs(dx) * 0.42) next.down = true;
-            else if (dy < -deadzone && Math.abs(dy) > Math.abs(dx) * 0.42) next.up = true;
+          const dist = Math.hypot(dx, dy);
+          if (dist <= dpadHalo && dist > 12 * controlScale) {
+            // Ángulo respecto de la horizontal (0° = lados, 90° = arriba/abajo).
+            // Las direcciones puras tienen sectores anchos y las diagonales uno
+            // estrecho; además hay histéresis: si ya vas sólo hacia arriba, el
+            // dedo puede desviarse bastante sin que se cuele izquierda/derecha.
+            const a = (Math.atan2(Math.abs(dy), Math.abs(dx)) * 180) / Math.PI;
+            const prev = prevVisualRef.current;
+            const wasVertical = (prev.up || prev.down) && !prev.left && !prev.right;
+            const wasHorizontal = (prev.left || prev.right) && !prev.up && !prev.down;
+            const horizTo = wasHorizontal ? 50 : wasVertical ? 22 : 30;
+            const vertFrom = wasVertical ? 36 : wasHorizontal ? 66 : 58;
+            if (a < vertFrom) {
+              if (dx < 0) next.left = true;
+              else next.right = true;
+            }
+            if (a > horizTo) {
+              if (dy < 0) next.up = true;
+              else next.down = true;
+            }
           }
           continue;
         }
@@ -247,7 +262,7 @@ export const ArcadeTouchControls: React.FC<Props> = ({
 
   if (!visible) return null;
 
-  const armThick = Math.round(36 * controlScale);
+  const armThick = Math.round(50 * controlScale);
   const armLen = Math.round((dpadSize - armThick) / 2 - 5);
 
   return (
@@ -420,7 +435,7 @@ const styles = StyleSheet.create({
   },
   dpadSegmentLeft: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   dpadSegmentRight: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  dpadPivot: { width: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.65)' },
+  dpadPivot: { width: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.65)' },
   dpadPivotDimple: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#0f172a', borderWidth: 1, borderColor: '#475569' },
   dpadCrossUp: {
     position: 'absolute',
@@ -445,8 +460,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(148, 163, 184, 0.65)',
   },
   dpadSegmentActive: { backgroundColor: '#2563eb' },
-  dpadArrow: { color: '#e2e8f0', fontSize: 15, fontWeight: '900' },
-  dpadArrowSmall: { color: '#cbd5e1', fontSize: 11, fontWeight: '900' },
+  dpadArrow: { color: '#e2e8f0', fontSize: 20, fontWeight: '900' },
+  dpadArrowSmall: { color: '#e2e8f0', fontSize: 18, fontWeight: '900' },
   dpadArrowActive: { color: '#ffffff' },
   spinBtn: {
     position: 'absolute',

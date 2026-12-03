@@ -2,6 +2,28 @@ import React from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { REALM_METAS, type GameSettings } from '../game/types';
 
+const CONTROL_SCALES: Array<[number, string]> = [
+  [1.0, 'NORMAL'],
+  [1.15, 'GRANDES'],
+  [1.3, 'ENORMES'],
+];
+
+function closestScale(v: number): number {
+  let best = 0;
+  CONTROL_SCALES.forEach(([s], i) => {
+    if (Math.abs(s - v) < Math.abs(CONTROL_SCALES[best][0] - v)) best = i;
+  });
+  return best;
+}
+
+function nextControlScale(v: number): number {
+  return CONTROL_SCALES[(closestScale(v) + 1) % CONTROL_SCALES.length][0];
+}
+
+function controlScaleLabel(v: number): string {
+  return CONTROL_SCALES[closestScale(v)][1];
+}
+
 interface Props {
   visible: boolean;
   mode: 'pause' | 'settings';
@@ -105,6 +127,12 @@ export const PauseModal: React.FC<Props> = ({
             onPress={() => onUpdateSettings({ showCompass: !settings.showCompass })}
           >
             <Text style={styles.toggleTxt}>🧭 Brújula: {settings.showCompass ? 'ON' : 'OFF'}</Text>
+          </Pressable>
+          <Pressable
+            style={[styles.toggle, settings.controlScale > 1.01 && styles.toggleOn]}
+            onPress={() => onUpdateSettings({ controlScale: nextControlScale(settings.controlScale) })}
+          >
+            <Text style={styles.toggleTxt}>🎮 Controles: {controlScaleLabel(settings.controlScale)}</Text>
           </Pressable>
         </View>
 

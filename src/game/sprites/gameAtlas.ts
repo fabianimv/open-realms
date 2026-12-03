@@ -6,6 +6,7 @@
 import { BOSSES, ENEMIES, HUD, NPCS, OBJECTS, PLAYER, TOOLS } from './art';
 import { AtlasBuilder, fromAscii, type AtlasData } from './atlas';
 import { buildDecorArt } from './decor';
+import { STORM_BOSSES, STORM_ENEMIES, STORM_NPCS, STORM_OBJECTS } from './stormArt';
 import { buildTileArt } from './tiles';
 
 let cached: AtlasData | null = null;
@@ -22,6 +23,10 @@ export function buildGameAtlas(): AtlasData {
     if (name.startsWith('fish')) b.addMirrored('o_' + name, fromAscii(rows));
     else b.add('o_' + name, fromAscii(rows));
   }
+  for (const [name, rows] of Object.entries(STORM_ENEMIES)) b.addMirrored('e_' + name, fromAscii(rows));
+  for (const [name, rows] of Object.entries(STORM_BOSSES)) b.addMirrored('b_' + name, fromAscii(rows));
+  for (const [name, rows] of Object.entries(STORM_NPCS)) b.addMirrored('n_' + name, fromAscii(rows));
+  for (const [name, rows] of Object.entries(STORM_OBJECTS)) b.add('o_' + name, fromAscii(rows));
   for (const [name, rows] of Object.entries(HUD)) b.add('h_' + name, fromAscii(rows));
   for (const t of buildTileArt()) b.add(t.name, t.pc);
   for (const d of buildDecorArt()) {

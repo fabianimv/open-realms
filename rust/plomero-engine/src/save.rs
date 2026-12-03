@@ -51,6 +51,8 @@ impl RealmWorld {
             u.dash_turbo,
             u.rapid_ink,
             u.pulse_amp,
+            u.long_hook,
+            u.double_gust,
         ];
         let mut out = String::with_capacity(8192);
         let mut kv = |k: &str, v: String| {
@@ -90,7 +92,14 @@ impl RealmWorld {
             ),
         );
         kv("up", flags(ups.into_iter()));
-        kv("tiles", diff(&self.tiles, &self.pristine_tiles));
+        // Las nubes frágiles caídas reaparecen: se guardan como intactas
+        let mut tiles = self.tiles.clone();
+        for &(idx, _, phase) in &self.crumbles {
+            if phase == 1 && idx < tiles.len() {
+                tiles[idx] = tile::CRUMBLE;
+            }
+        }
+        kv("tiles", diff(&tiles, &self.pristine_tiles));
         kv("paint", diff(&self.paint, &self.pristine_paint));
         kv("explored", flags(self.explored.iter().map(|&e| e > 0)));
         kv(
@@ -99,6 +108,14 @@ impl RealmWorld {
         );
         kv("frag", flags(self.fragments.iter().map(|f| f.taken)));
         kv("beac", flags(self.beacons.iter().map(|b| b.lit)));
+        kv("rods", flags(self.rods.iter().map(|r| r.charged)));
+        kv(
+            "fun",
+            format!(
+                "{},{},{},{}",
+                self.fish_caught, self.golden_fish, self.stars_caught, self.hooks_used
+            ),
+        );
         kv("shr", flags(self.shrines.iter().map(|s| s.active)));
         kv("chs", flags(self.chests.iter().map(|c| c.opened)));
         kv("sec", flags(self.secrets.iter().map(|s| s.found)));
@@ -204,6 +221,20 @@ impl RealmWorld {
                 b.lit = bit(v, i);
             }
         }
+        if let Some(v) = map.get("rods") {
+            for (i, r) in self.rods.iter_mut().enumerate() {
+                r.charged = bit(v, i);
+            }
+        }
+        if let Some(v) = map.get("fun") {
+            let f: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+            if f.len() == 4 {
+                self.fish_caught = f[0].max(0);
+                self.golden_fish = f[1].max(0);
+                self.stars_caught = f[2].max(0);
+                self.hooks_used = f[3].max(0);
+            }
+        }
         if let Some(v) = map.get("shr") {
             for (i, s) in self.shrines.iter_mut().enumerate() {
                 s.active = s.active || bit(v, i);
@@ -271,6 +302,8 @@ impl RealmWorld {
             u.dash_turbo = bit(v, 8);
             u.rapid_ink = bit(v, 9);
             u.pulse_amp = bit(v, 10);
+            u.long_hook = bit(v, 11);
+            u.double_gust = bit(v, 12);
         }
 
         // Jugador

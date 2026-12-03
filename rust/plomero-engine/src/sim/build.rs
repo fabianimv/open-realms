@@ -5,20 +5,21 @@
 //  - En el suelo: alarga el piso hacia delante (puentes, hasta 3 casillas).
 //    Con ▲: escalón/muro delante, a la altura del cuerpo.
 // R-1 coloca tierra (la ganas taladrando), R-2 cajas de madera pintables y
-// R-3 imanes de polaridad opuesta (¡pon uno bajo tus pies y pulsa Y!).
+// R-3 imanes de polaridad opuesta (¡pon uno bajo tus pies y pulsa Y!) y R-4
+// cajas de madera sobre el mar de nubes.
 // ============================================================================
 
 use crate::types::*;
 
 fn free(t: u8) -> bool {
-    t == tile::AIR || is_water(t) || t == tile::INK_SEA
+    t == tile::AIR || is_water(t) || is_hazard_sea(t)
 }
 
 impl RealmWorld {
     fn block_tile(&self) -> u8 {
         match self.realm {
             RealmId::Roots => tile::DIRT,
-            RealmId::Ink => tile::BUILT,
+            RealmId::Ink | RealmId::Storm => tile::BUILT,
             RealmId::Magnet => {
                 if self.player.polarity == 1 {
                     tile::MAGNET_BLUE
@@ -100,7 +101,7 @@ impl RealmWorld {
         let (x, y) = (c as f32 * TS + 16.0, r as f32 * TS + 16.0);
         let col = match self.realm {
             RealmId::Roots => fxc::DIRT,
-            RealmId::Ink => fxc::ORANGE,
+            RealmId::Ink | RealmId::Storm => fxc::ORANGE,
             RealmId::Magnet => {
                 if t == tile::MAGNET_RED {
                     fxc::RED
@@ -120,6 +121,9 @@ impl RealmWorld {
                     "¡Caja construida! Píntala de azul para rebotar • B (Dash) la recupera"
                 }
                 RealmId::Magnet => "¡Imán construido! Párate encima y pulsa Y para salir disparado",
+                RealmId::Storm => {
+                    "¡Caja sobre las nubes! Puentes entre islas • B (Dash) la recupera"
+                }
             };
             self.show_hint(tip, 300);
         }

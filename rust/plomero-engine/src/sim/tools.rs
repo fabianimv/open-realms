@@ -62,6 +62,14 @@ impl RealmWorld {
                     self.flip_polarity(events);
                 }
             }
+            RealmId::Storm => {
+                if fire_pressed {
+                    self.try_hook(events);
+                }
+                if spin_pressed {
+                    self.gust(events);
+                }
+            }
         }
     }
 
@@ -442,6 +450,10 @@ impl RealmWorld {
             }
             RealmId::Magnet => {
                 self.fx(fxk::RING, cx, fy, fxc::SKY, 18);
+            }
+            RealmId::Storm => {
+                self.fx(fxk::RING, cx, fy, fxc::ICE, 18);
+                self.fx(fxk::DUST, cx, fy, fxc::WHITE, 12);
             }
         }
 

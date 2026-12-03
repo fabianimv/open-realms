@@ -2,7 +2,7 @@
 // REINOS ABIERTOS 3.0 — Tipos compartidos (vista del mundo que simula Rust)
 // ============================================================================
 
-export type RealmId = 'roots' | 'ink' | 'magnet';
+export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm';
 
 export const LOGICAL_HEIGHT = 360;
 export const REALM_TILE = 32;
@@ -15,8 +15,8 @@ export interface InputState {
   down: boolean;
   jump: boolean; // A: Saltar / Nadar / Planear / Doble Salto
   run: boolean; // B: Correr / Dash
-  fire: boolean; // X: Herramienta (Taladro / Tinta / Pulso)
-  spin: boolean; // Y: Semilla / Color / Polo — mantener: volver al santuario
+  fire: boolean; // X: Herramienta (Taladro / Tinta / Pulso / Gancho) — y pescar
+  spin: boolean; // Y: Semilla / Color / Polo / Ráfaga — mantener: volver al santuario
   build: boolean; // 🧱: colocar un bloque
 }
 
@@ -29,9 +29,21 @@ export type BgmTrackId =
   | 'sky'
   | 'magnet'
   | 'abyss'
+  | 'storm'
   | 'boss';
 
-export const ALL_BGM: BgmTrackId[] = ['title', 'roots_day', 'roots_night', 'caves', 'ink', 'sky', 'magnet', 'abyss', 'boss'];
+export const ALL_BGM: BgmTrackId[] = [
+  'title',
+  'roots_day',
+  'roots_night',
+  'caves',
+  'ink',
+  'sky',
+  'magnet',
+  'abyss',
+  'storm',
+  'boss',
+];
 
 export const ALL_SFX = [
   'achievement',
@@ -44,7 +56,10 @@ export const ALL_SFX = [
   'build',
   'break_block',
   'bump',
+  'bite',
   'buy',
+  'cast',
+  'catch',
   'cape_spin',
   'chase_growl',
   'checkpoint',
@@ -56,11 +71,15 @@ export const ALL_SFX = [
   'die',
   'drill',
   'fragment',
+  'gargoyle',
   'gem',
   'goal_locked',
   'gravity_flip',
   'grow',
+  'gust',
+  'hawk',
   'heart',
+  'hook',
   'jump',
   'kick',
   'land',
@@ -75,20 +94,25 @@ export const ALL_SFX = [
   'quest',
   'ring',
   'secret',
+  'seed_spit',
   'slam',
   'spin_jump',
   'splash',
   'splat',
   'spring',
   'stage_clear',
+  'star',
   'stomp',
   'swim',
   'switch_toggle',
   'talk',
+  'thunder',
+  'thunder_warn',
   'treasure',
   'vault_open',
   'wall_jump',
   'wrench_throw',
+  'zap',
 ] as const;
 export type SfxId = (typeof ALL_SFX)[number];
 
@@ -139,8 +163,12 @@ export const T = {
   PIPE: 26,
   KELP: 27,
   BUILT: 28,
+  ANCHOR: 29,
+  MARBLE: 30,
+  CLOUD_SEA: 31,
+  CRUMBLE: 32,
 } as const;
-export const TILE_COUNT = 29;
+export const TILE_COUNT = 33;
 
 export function isSolidTile(t: number): boolean {
   return !(
@@ -153,7 +181,9 @@ export function isSolidTile(t: number): boolean {
     t === T.NIGHT_PLAT ||
     t === T.SPIKES ||
     t === T.INK_SEA ||
-    t === T.LEAVES
+    t === T.LEAVES ||
+    t === T.ANCHOR ||
+    t === T.CLOUD_SEA
   );
 }
 
@@ -197,9 +227,16 @@ export type EnemyKind =
   | 'bat'
   | 'beetle'
   | 'puffer'
-  | 'inkling';
+  | 'inkling'
+  | 'chomper'
+  | 'ink_shark'
+  | 'eel'
+  | 'turret'
+  | 'gargoyle'
+  | 'storm_cloud'
+  | 'hawk';
 
-export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan';
+export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan';
 
 export type PickupKind =
   | 'orb'
@@ -214,6 +251,8 @@ export type PickupKind =
   | 'up_paint_green'
   | 'up_oxygen'
   | 'up_magnet_boots'
+  | 'up_long_hook'
+  | 'up_double_gust'
   | 'block_crate'
   | 'quest_item';
 
@@ -241,7 +280,7 @@ export type DecorKind =
   | 'anchor'
   | 'antenna';
 
-export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock';
+export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed';
 
 export interface PlayerView {
   x: number;
@@ -275,6 +314,10 @@ export interface PlayerView {
   deathTimer: number;
   blocks: number;
   maxBlocks: number;
+  hooked: boolean;
+  hookX: number;
+  hookY: number;
+  gusts: number;
 }
 
 export interface UpgradesView {
@@ -289,6 +332,8 @@ export interface UpgradesView {
   dashTurbo: boolean;
   rapidInk: boolean;
   pulseAmp: boolean;
+  longHook: boolean;
+  doubleGust: boolean;
 }
 
 export interface GuardianView {
@@ -308,6 +353,7 @@ export interface GuardianView {
   polarity: number;
   neededColor: PaintColor;
   onGround: boolean;
+  stun: number;
 }
 
 export interface EnemyView {
@@ -361,7 +407,31 @@ export interface ZoneView {
   y: number;
   w: number;
   h: number;
-  kind: 'updraft' | 'bubbles';
+  kind: 'updraft' | 'bubbles' | 'storm';
+}
+
+export interface RodView {
+  x: number;
+  y: number;
+  arena: boolean;
+  charged: boolean;
+  glow: number;
+}
+
+export interface StrikeView {
+  x: number;
+  top: number;
+  bottom: number;
+  warn: number;
+  hit: number;
+  fromBoss: boolean;
+}
+
+export interface FishingSpotView {
+  x: number;
+  y: number;
+  bobX: number;
+  bobY: number;
 }
 
 export interface ChestView {
@@ -510,6 +580,16 @@ export interface RealmView {
   quest: QuestView | null;
   questState: number;
   blocksPlaced: number;
+  rods: RodView[];
+  strikes: StrikeView[];
+  fishingSpots: FishingSpotView[];
+  /** [lugar, estado (1 espera, 2 ¡pica!, 3 captura), fotogramas] */
+  fishing: [number, number, number] | null;
+  lastCatch: string;
+  fishCaught: number;
+  goldenFish: number;
+  starsCaught: number;
+  hooksUsed: number;
   /** Fotogramas restantes del cartel de entrada (sólo cliente) */
   introTimer: number;
   player: PlayerView;
@@ -565,7 +645,19 @@ export const REALM_METAS: RealmMeta[] = [
     toolY: 'POLO',
     accent: '#2563eb',
   },
+  {
+    id: 'storm',
+    code: 'R-4',
+    name: 'CUMBRES DEL TRUENO',
+    tagline: 'Islas en las nubes, torres de rayos, jardín colgante y el Titán del Trueno',
+    guardianName: 'TITÁN DEL TRUENO',
+    toolX: 'GANCHO',
+    toolY: 'RÁFAGA',
+    accent: '#7c3aed',
+  },
 ];
+
+export const REALM_COUNT = REALM_METAS.length;
 
 export interface RealmRecord {
   cleared: boolean;
@@ -583,6 +675,10 @@ export interface PlayerStats {
   quests: number;
   bosses: number;
   rings: number;
+  fish: number;
+  goldenFish: number;
+  stars: number;
+  hooks: number;
 }
 
 export interface SaveProgress {

@@ -244,14 +244,44 @@ impl RealmWorld {
             j.kf("h", z.h);
             j.ks(
                 "kind",
-                if z.kind == ZoneKind::Updraft {
-                    "updraft"
-                } else {
-                    "bubbles"
+                match z.kind {
+                    ZoneKind::Updraft => "updraft",
+                    ZoneKind::Bubbles => "bubbles",
+                    ZoneKind::Storm => "storm",
                 },
             );
             j.close('}');
             j.ch(',');
+        }
+        j.close(']');
+        j.ch(',');
+
+        j.key("rods");
+        j.ch('[');
+        for r in &self.rods {
+            j.ch('[');
+            j.f1(r.x);
+            j.ch(',');
+            j.f1(r.y);
+            j.ch(',');
+            j.int(r.arena as i64);
+            j.raw("],");
+        }
+        j.close(']');
+        j.ch(',');
+
+        j.key("fishingSpots");
+        j.ch('[');
+        for f in &self.fishing_spots {
+            j.ch('[');
+            j.f1(f.x);
+            j.ch(',');
+            j.f1(f.y);
+            j.ch(',');
+            j.f1(f.bob_x);
+            j.ch(',');
+            j.f1(f.bob_y);
+            j.raw("],");
         }
         j.close(']');
         j.ch(',');
@@ -429,6 +459,23 @@ impl RealmWorld {
         j.kint("combo", self.combo as i64);
         j.kint("talk", self.talk_npc as i64);
         j.kint("built", self.blocks_placed as i64);
+        j.kint("fishCaught", self.fish_caught as i64);
+        j.kint("goldenFish", self.golden_fish as i64);
+        j.kint("starsCaught", self.stars_caught as i64);
+        j.kint("hooksUsed", self.hooks_used as i64);
+        j.ks("lastCatch", self.last_catch);
+        j.key("fishing");
+        if let Some((spot, state, timer)) = self.fishing {
+            j.ch('[');
+            j.int(spot as i64);
+            j.ch(',');
+            j.int(state as i64);
+            j.ch(',');
+            j.int(timer as i64);
+            j.raw("],");
+        } else {
+            j.raw("null,");
+        }
         j.kint(
             "questState",
             self.quest.as_ref().map(|q| q.state as i64).unwrap_or(-1),
@@ -466,6 +513,10 @@ impl RealmWorld {
         j.kint("anim", p.anim as i64);
         j.kint("landTimer", p.land_timer as i64);
         j.kint("deathTimer", p.death_timer as i64);
+        j.kb("hooked", p.hooked);
+        j.kf("hookX", p.hook_x);
+        j.kf("hookY", p.hook_y);
+        j.kint("gusts", p.gusts as i64);
         j.close('}');
         j.ch(',');
 
@@ -483,6 +534,8 @@ impl RealmWorld {
         j.kb("dashTurbo", u.dash_turbo);
         j.kb("rapidInk", u.rapid_ink);
         j.kb("pulseAmp", u.pulse_amp);
+        j.kb("longHook", u.long_hook);
+        j.kb("doubleGust", u.double_gust);
         j.close('}');
         j.ch(',');
 
@@ -505,6 +558,7 @@ impl RealmWorld {
             j.kint("polarity", g.polarity as i64);
             j.kint("neededColor", g.needed_color as i64);
             j.kb("onGround", g.on_ground);
+            j.kint("stun", g.stun as i64);
             j.close('}');
             j.ch(',');
         } else {
@@ -565,6 +619,34 @@ impl RealmWorld {
 
         j.flags("frag", self.fragments.iter().map(|f| f.taken));
         j.flags("beac", self.beacons.iter().map(|b| b.lit));
+        j.flags("rod", self.rods.iter().map(|r| r.charged));
+        j.key("rodGlow");
+        j.ch('[');
+        for r in &self.rods {
+            j.int(r.glow as i64);
+            j.ch(',');
+        }
+        j.close(']');
+        j.ch(',');
+        j.key("strikes");
+        j.ch('[');
+        for st in &self.strikes {
+            j.ch('[');
+            j.f1(st.x);
+            j.ch(',');
+            j.f1(st.top);
+            j.ch(',');
+            j.f1(st.bottom);
+            j.ch(',');
+            j.int(st.warn as i64);
+            j.ch(',');
+            j.int(st.hit as i64);
+            j.ch(',');
+            j.int(st.from_boss as i64);
+            j.raw("],");
+        }
+        j.close(']');
+        j.ch(',');
         j.flags("shr", self.shrines.iter().map(|s| s.active));
         j.flags("chs", self.chests.iter().map(|c| c.opened));
         j.flags("sec", self.secrets.iter().map(|s| s.found));

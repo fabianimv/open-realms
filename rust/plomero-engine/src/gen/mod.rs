@@ -6,6 +6,7 @@
 mod ink;
 mod magnet;
 mod roots;
+mod storm;
 
 use crate::types::*;
 
@@ -92,6 +93,11 @@ pub fn empty_world(realm: RealmId, cols: usize, rows: usize) -> RealmWorld {
             death_timer: 0,
             blocks: 0,
             max_blocks: 30,
+            hooked: false,
+            hook_x: 0.0,
+            hook_y: 0.0,
+            rope: 0.0,
+            gusts: 1,
         },
         upgrades: Upgrades::default(),
         enemies: Vec::new(),
@@ -152,6 +158,19 @@ pub fn empty_world(realm: RealmId, cols: usize, rows: usize) -> RealmWorld {
         blocks_placed: 0,
         pristine_tiles: Vec::new(),
         pristine_paint: Vec::new(),
+        rods: Vec::new(),
+        strikes: Vec::new(),
+        storm_timer: 120,
+        crumbles: Vec::new(),
+        fishing_spots: Vec::new(),
+        fishing: None,
+        last_catch: "",
+        fish_caught: 0,
+        golden_fish: 0,
+        star_timer: 0,
+        stars_caught: 0,
+        hooks_used: 0,
+        rng: 0x9e37_79b9 ^ (realm as u32 * 7919 + 1),
         combo: 0,
         combo_timer: 0,
         dirty_tiles: Vec::new(),
@@ -588,6 +607,39 @@ impl Gen {
             home_x: x,
             home_y: y,
             on_ground: false,
+            stun: 0,
+        });
+    }
+
+    pub fn rod(&mut self, c: i32, foot_row: i32, arena: bool) {
+        if !is_solid(self.get(c, foot_row)) {
+            self.set(c, foot_row, tile::MARBLE);
+        }
+        self.w.rods.push(Rod {
+            x: tc(c),
+            y: foot_row as f32 * TS,
+            charged: false,
+            arena,
+            glow: 0,
+        });
+    }
+
+    /// Lugar de pesca en (c, fila del piso); el corcho cae al primer líquido hacia `dir`.
+    pub fn fishing_spot(&mut self, c: i32, foot_row: i32, dir: i32) {
+        let bc = c + dir * 2;
+        let mut r = foot_row;
+        while r < self.rows() - 1 {
+            let t = self.get(bc, r);
+            if is_water(t) || is_hazard_sea(t) {
+                break;
+            }
+            r += 1;
+        }
+        self.w.fishing_spots.push(FishingSpot {
+            x: tc(c),
+            y: foot_row as f32 * TS,
+            bob_x: tc(bc),
+            bob_y: r as f32 * TS + 4.0,
         });
     }
 
@@ -664,12 +716,13 @@ impl Gen {
 }
 
 pub fn build_realm_world(level_index: usize) -> RealmWorld {
-    let mut w = match level_index % 3 {
+    let mut w = match level_index % 4 {
         0 => roots::build(),
         1 => ink::build(),
-        _ => magnet::build(),
+        2 => magnet::build(),
+        _ => storm::build(),
     };
-    w.level_index = level_index % 3;
+    w.level_index = level_index % 4;
     w.music = crate::sim::music_for(&w);
     w.music_candidate = w.music;
     w.pristine_tiles = w.tiles.clone();

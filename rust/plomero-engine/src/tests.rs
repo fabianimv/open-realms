@@ -42,7 +42,7 @@ fn place_on(w: &mut RealmWorld, x: f32, foot_y: f32) {
 fn ffi_lifecycle_and_valid_json_for_all_realms() {
     let ver = unsafe { CStr::from_ptr(plomero_engine_version()).to_str().unwrap() };
     assert!(ver.starts_with("plomero-reinos-rust 3"));
-    for lvl in 0..3 {
+    for lvl in 0..4 {
         let h = plomero_realm_create(lvl);
         let p = plomero_realm_snapshot(h);
         let snap = unsafe { CStr::from_ptr(p).to_str().unwrap().to_string() };
@@ -100,7 +100,7 @@ fn json_numbers_are_formatted_correctly() {
 
 #[test]
 fn fuzz_inputs_never_panic_and_stay_in_bounds() {
-    for lvl in 0..3 {
+    for lvl in 0..4 {
         let mut w = build_realm_world(lvl);
         let mut seed = 12345u32 + lvl as u32;
         for f in 0..6000 {
@@ -127,7 +127,7 @@ fn fuzz_inputs_never_panic_and_stay_in_bounds() {
 /// Inundación de celdas transitables desde el punto de inicio.
 fn reachable(w: &RealmWorld) -> Vec<bool> {
     let passable = |t: u8| -> bool {
-        if t == tile::INK_SEA || t == tile::BEDROCK {
+        if is_hazard_sea(t) || t == tile::BEDROCK {
             return false;
         }
         if !is_solid(t) || t == tile::CRACKED {
@@ -159,7 +159,7 @@ fn reachable(w: &RealmWorld) -> Vec<bool> {
 
 #[test]
 fn every_objective_and_treasure_is_reachable_and_not_buried() {
-    for lvl in 0..3 {
+    for lvl in 0..4 {
         let w = build_realm_world(lvl);
         let seen = reachable(&w);
         let ok = |x: f32, y: f32| -> bool {
@@ -243,8 +243,37 @@ fn every_objective_and_treasure_is_reachable_and_not_buried() {
         }
         assert!(w.relics_total >= 5, "{realm}: al menos 5 reliquias");
         assert_eq!(
-            w.fragments.len() + w.beacons.len(),
+            w.fragments.len() + w.beacons.len() + w.rods.iter().filter(|r| !r.arena).count(),
             w.fragments_needed as usize
+        );
+        for r in &w.rods {
+            assert!(
+                ok(r.x, r.y - 16.0),
+                "{realm}: pararrayos inalcanzable en {},{}",
+                r.x / TS,
+                r.y / TS
+            );
+            assert!(
+                is_solid(w.tile_at((r.x / TS) as i32, (r.y / TS) as i32)),
+                "{realm}: pararrayos sin base"
+            );
+        }
+        for f in &w.fishing_spots {
+            assert!(
+                ok(f.x, f.y - 16.0),
+                "{realm}: lugar de pesca inalcanzable en {}",
+                f.x / TS
+            );
+            let t = w.tile_at((f.bob_x / TS) as i32, (f.bob_y / TS) as i32);
+            assert!(
+                is_water(t) || is_hazard_sea(t),
+                "{realm}: el corcho no cae al agua en {}",
+                f.bob_x / TS
+            );
+        }
+        assert!(
+            !w.fishing_spots.is_empty(),
+            "{realm}: al menos un lugar de pesca"
         );
         assert!(w.secrets.len() >= 3, "{realm}: al menos 3 secretos");
     }
@@ -252,7 +281,7 @@ fn every_objective_and_treasure_is_reachable_and_not_buried() {
 
 #[test]
 fn spawn_lands_on_ground_in_every_realm() {
-    for lvl in 0..3 {
+    for lvl in 0..4 {
         let mut w = build_realm_world(lvl);
         run(&mut w, 0, 60);
         assert!(w.player.on_ground, "{} no aterriza", w.realm.as_str());
@@ -592,7 +621,7 @@ fn roots_drilling_gives_blocks_and_builds_dirt() {
 
 #[test]
 fn quest_accept_find_and_complete() {
-    for lvl in 0..3 {
+    for lvl in 0..4 {
         let mut w = build_realm_world(lvl);
         run(&mut w, 0, 20);
         let q = w.quest.clone().expect("cada reino tiene una misión");
@@ -647,7 +676,7 @@ fn bubble_elevator_lifts_fast() {
 
 #[test]
 fn save_and_load_round_trip() {
-    for lvl in 0..3 {
+    for lvl in 0..4 {
         let mut w = build_realm_world(lvl);
         run(&mut w, 0, 20);
         // Progreso: abrir un cofre, tomar un fragmento/encender faro, cambiar mapa
@@ -687,7 +716,7 @@ fn save_and_load_round_trip() {
         assert_eq!(w2.paint[(r + 1) * w2.cols + c], paint::GREEN);
         assert_eq!(w2.explored[3], 1);
         // Un guardado de otro reino no se aplica
-        let mut other = build_realm_world((lvl + 1) % 3);
+        let mut other = build_realm_world((lvl + 1) % 4);
         assert!(!other.apply_save(&text));
         // Sigue funcionando tras cargar
         run(&mut w2, R, 30);
@@ -702,4 +731,385 @@ fn save_and_load_round_trip() {
     IN.lock().unwrap().copy_from_slice(text.as_bytes());
     assert_eq!(pe_load(h, text.len() as u32), 1);
     pe_destroy(h);
+}
+
+// ---------------------------------------------------------------------------
+// Ronda 5: Cumbres del Trueno, pesca, enemigos nuevos y estrellas fugaces
+// ---------------------------------------------------------------------------
+
+#[test]
+fn storm_hook_swings_and_releases_with_boost() {
+    let mut w = build_realm_world(3);
+    assert_eq!(w.realm, RealmId::Storm);
+    run(&mut w, 0, 30);
+    assert!(w.player.on_ground);
+    // Un anillo arriba a la derecha
+    let (c, r) = ((w.pcx() / TS) as i32 + 3, (w.pcy() / TS) as i32 - 4);
+    for rr in r..(w.pcy() / TS) as i32 {
+        for cc in c - 4..=c + 1 {
+            w.tiles[rr as usize * w.cols + cc as usize] = tile::AIR;
+        }
+    }
+    w.tiles[r as usize * w.cols + c as usize] = tile::ANCHOR;
+    let evs = run(&mut w, X, 1);
+    assert!(w.player.hooked, "X engancha el anillo");
+    assert!(has_sfx(&evs, "hook"));
+    assert_eq!(w.hooks_used, 1);
+    // Columpiarse: la distancia al anillo nunca supera la cuerda
+    run(&mut w, 0, 1);
+    w.player.on_ground = false;
+    w.player.y -= 20.0;
+    for _ in 0..50 {
+        w.step(input(R), 640.0, 360.0);
+        let d = (w.pcx() - w.player.hook_x).hypot(w.pcy() - w.player.hook_y);
+        if w.player.hooked {
+            assert!(
+                d <= w.player.rope + 14.0,
+                "la cuerda sostiene ({d} > {})",
+                w.player.rope
+            );
+        }
+    }
+    w.player.hooked = true;
+    w.player.on_ground = false;
+    w.player.vy = 2.0;
+    let evs = run(&mut w, A, 1);
+    assert!(!w.player.hooked, "A suelta el gancho");
+    assert!(
+        w.player.vy < -5.0,
+        "salto de impulso al soltar ({})",
+        w.player.vy
+    );
+    assert!(has_sfx(&evs, "spin_jump"));
+
+    // Sin anillos cerca: aviso
+    let mut w = build_realm_world(3);
+    run(&mut w, 0, 30);
+    w.tiles
+        .iter_mut()
+        .filter(|t| **t == tile::ANCHOR)
+        .for_each(|t| *t = tile::AIR);
+    let evs = run(&mut w, X, 1);
+    assert!(!w.player.hooked && has_sfx(&evs, "bump"));
+}
+
+#[test]
+fn storm_gust_gives_air_jumps_and_hits_enemies() {
+    let mut w = build_realm_world(3);
+    run(&mut w, 0, 30);
+    w.player.on_ground = false;
+    w.player.y -= 80.0;
+    w.player.vy = 3.0;
+    assert_eq!(w.player.gusts, 1);
+    let evs = run(&mut w, Y, 1);
+    assert!(has_sfx(&evs, "gust"));
+    assert!(w.player.vy < -8.0, "la ráfaga impulsa hacia arriba");
+    assert_eq!(w.player.gusts, 0);
+    run(&mut w, 0, 2);
+    let evs = run(&mut w, Y, 1);
+    assert!(has_sfx(&evs, "bump"), "sin ráfagas restantes");
+    // Al aterrizar se recarga; con la mejora son dos
+    w.upgrades.double_gust = true;
+    run(&mut w, 0, 120);
+    assert!(w.player.on_ground);
+    assert_eq!(w.player.gusts, 2);
+
+    // Golpea enemigos cercanos
+    let mut w = build_realm_world(3);
+    run(&mut w, 0, 30);
+    let (px, py) = (w.pcx(), w.pcy());
+    let e = &mut w.enemies[0];
+    e.x = px + 30.0;
+    e.y = py - 40.0;
+    e.home_x = e.x;
+    e.home_y = e.y;
+    let hp = e.hp;
+    run(&mut w, Y, 1);
+    assert!(
+        w.enemies[0].hp < hp || !w.enemies[0].alive,
+        "la ráfaga daña"
+    );
+}
+
+#[test]
+fn storm_lightning_charges_rods_and_hurts_in_open() {
+    let mut w = build_realm_world(3);
+    run(&mut w, 0, 20);
+    // Rayo sobre un pararrayos objetivo
+    let rod = w.rods.iter().position(|r| !r.arena).unwrap();
+    let (rx, ry) = (w.rods[rod].x, w.rods[rod].y);
+    w.spawn_strike(rx + 40.0, ry - 12.0 * TS, false);
+    let evs = run(&mut w, 0, 80);
+    assert!(w.rods[rod].charged, "el rayo carga el pararrayos");
+    assert!(has_sfx(&evs, "thunder") && has_sfx(&evs, "fragment"));
+    assert_eq!(w.fragments_collected(), 1);
+
+    // A cielo abierto, sin pararrayos: daña al jugador
+    let mut w = build_realm_world(3);
+    run(&mut w, 0, 20);
+    let hp = w.player.hp;
+    w.player.invuln = 0;
+    let (px, top) = (w.pcx(), w.player.y - 6.0 * TS);
+    w.spawn_strike(px, top, false);
+    run(&mut w, 0, 72);
+    assert!(w.player.hp < hp, "el rayo duele si no te mueves");
+
+    // La tormenta lanza rayos sola dentro de su zona
+    let mut w = build_realm_world(3);
+    run(&mut w, 0, 5);
+    let z = w
+        .zones
+        .iter()
+        .find(|z| z.kind == ZoneKind::Storm)
+        .unwrap()
+        .clone();
+    let base = w
+        .rods
+        .iter()
+        .find(|r| !r.arena && r.x > z.x && r.x < z.x + z.w)
+        .unwrap()
+        .clone();
+    place_on(&mut w, base.x + 3.0 * TS, base.y);
+    let mut warned = false;
+    for _ in 0..400 {
+        let evs = w.step(input(0), 640.0, 360.0);
+        if has_sfx(&evs, "thunder_warn") {
+            warned = true;
+            break;
+        }
+        w.player.invuln = 60;
+    }
+    assert!(warned, "la tormenta avisa y lanza rayos");
+}
+
+#[test]
+fn storm_crumble_clouds_fall_and_return() {
+    let mut w = build_realm_world(3);
+    run(&mut w, 0, 10);
+    let idx = w.tiles.iter().position(|&t| t == tile::CRUMBLE).unwrap();
+    let (c, r) = ((idx % w.cols) as i32, (idx / w.cols) as i32);
+    place_on(&mut w, c as f32 * TS + 16.0, r as f32 * TS);
+    w.player.on_ground = true;
+    let evs = run(&mut w, 0, 40);
+    assert!(has_sfx(&evs, "crumble"));
+    assert_eq!(w.tile_at(c, r), tile::AIR, "la nube frágil cae");
+    // El guardado la conserva intacta
+    assert!(!w.to_save_string().contains(&format!("{idx}:0")));
+    place_on(&mut w, 20.0 * TS, 60.0 * TS);
+    w.player.x = 14.0 * TS;
+    run(&mut w, 0, 320);
+    assert_eq!(w.tile_at(c, r), tile::CRUMBLE, "y reaparece");
+}
+
+#[test]
+fn storm_titan_needs_stun_from_arena_rod() {
+    let mut w = build_realm_world(3);
+    run(&mut w, 0, 10);
+    for r in w.rods.iter_mut().filter(|r| !r.arena) {
+        r.charged = true;
+    }
+    let mut evs = Vec::new();
+    w.on_fragment_collected(&mut evs);
+    assert!(w.guardian.as_ref().unwrap().active, "el Titán despierta");
+    assert_eq!(w.shrines[1].name, "CIUDADELA");
+    let s1 = w.shrines[1].clone();
+    place_on(&mut w, s1.x, s1.y);
+    run(&mut w, 0, 3);
+    assert_eq!(w.music, "boss");
+
+    // Con escudo: el pisotón no hace daño
+    let hp0 = w.guardian.as_ref().unwrap().hp;
+    let (gx, gy) = {
+        let g = w.guardian.as_ref().unwrap();
+        (g.x + g.w * 0.5, g.y)
+    };
+    w.player.x = gx - w.player.w * 0.5;
+    w.player.y = gy - w.player.h - 2.0;
+    w.player.vy = 6.0;
+    w.player.invuln = 60;
+    run(&mut w, 0, 1);
+    assert_eq!(w.guardian.as_ref().unwrap().hp, hp0, "escudo de trueno");
+
+    // Rayo del Titán junto a un pararrayos de la arena → aturdido
+    let arena = w.rods.iter().find(|r| r.arena).unwrap().clone();
+    place_on(&mut w, arena.x + 20.0, arena.y);
+    w.player.invuln = 600;
+    let gy = w.guardian.as_ref().unwrap().y;
+    w.spawn_strike(arena.x + 20.0, gy + 64.0, true);
+    let mut stunned = false;
+    for _ in 0..90 {
+        w.step(input(0), 640.0, 360.0);
+        if w.guardian.as_ref().unwrap().stun > 0 {
+            stunned = true;
+            break;
+        }
+    }
+    assert!(stunned, "el pararrayos aturde al Titán");
+    run(&mut w, 0, 80);
+    let g = w.guardian.as_ref().unwrap().clone();
+    assert!(g.y > g.home_y + 3.0 * TS, "aturdido baja al suelo");
+    w.player.x = g.x + g.w * 0.5 - w.player.w * 0.5;
+    w.player.y = g.y - w.player.h - 2.0;
+    w.player.vy = 6.0;
+    run(&mut w, 0, 1);
+    assert!(
+        w.guardian.as_ref().unwrap().hp < hp0,
+        "aturdido sí recibe daño"
+    );
+}
+
+#[test]
+fn fishing_cast_bite_and_catch_in_every_realm() {
+    for lvl in 0..4 {
+        let mut w = build_realm_world(lvl);
+        run(&mut w, 0, 10);
+        let s = w.fishing_spots[0].clone();
+        place_on(&mut w, s.x, s.y);
+        w.player.invuln = 9999;
+        for e in &mut w.enemies {
+            e.alive = false;
+            e.respawn_timer = 99_999;
+        }
+        run(&mut w, 0, 4);
+        let evs = run(&mut w, X, 1);
+        assert!(
+            has_sfx(&evs, "cast"),
+            "{}: X lanza el sedal",
+            w.realm.as_str()
+        );
+        assert!(matches!(w.fishing, Some((_, 1, _))));
+        let mut bite = false;
+        for _ in 0..300 {
+            let evs = w.step(input(0), 640.0, 360.0);
+            if has_sfx(&evs, "bite") {
+                bite = true;
+                break;
+            }
+        }
+        assert!(bite, "{}: pica un pez", w.realm.as_str());
+        let y0 = w.player.y;
+        let evs = run(&mut w, A, 1);
+        assert!(has_sfx(&evs, "catch") || has_sfx(&evs, "treasure"));
+        assert!(!w.last_catch.is_empty());
+        assert!(
+            (w.player.y - y0).abs() < 1.0,
+            "A recoge el sedal sin saltar"
+        );
+        run(&mut w, 0, 100);
+        assert!(w.fishing.is_none());
+    }
+}
+
+#[test]
+fn falling_stars_are_caught_for_orbs() {
+    let mut w = build_realm_world(3);
+    run(&mut w, 0, 5);
+    w.frame = 0;
+    w.star_timer = 0;
+    let evs = run(&mut w, 0, 40);
+    assert!(has_sfx(&evs, "star"), "aviso de lluvia de estrellas");
+    assert!(w.projectiles.iter().any(|p| p.kind == ProjectileKind::Star));
+    let orbs = w.orbs;
+    let (px, py) = (w.pcx(), w.pcy());
+    w.projectiles.push(Projectile {
+        id: 9999,
+        kind: ProjectileKind::Star,
+        x: px + 30.0,
+        y: py - 6.0,
+        vx: -1.7,
+        vy: 0.1,
+        color: 0,
+        life: 100,
+        max_life: 100,
+        player_owned: false,
+        radius: 6.0,
+    });
+    let hp = w.player.hp;
+    run(&mut w, 0, 4);
+    assert!(w.stars_caught >= 1 && w.orbs >= orbs + 3);
+    assert_eq!(w.player.hp, hp, "las estrellas no hacen daño");
+}
+
+#[test]
+fn new_enemies_attack() {
+    // Planta Mordisco (R-1) escupe semillas, Torreta (R-3) dispara,
+    // Nubarrón (R-4) suelta rayitos y el Tiburón de Tinta (R-2) salta.
+    for (lvl, kind, shot) in [
+        (0, EnemyKind::Chomper, Some(ProjectileKind::Seed)),
+        (2, EnemyKind::Turret, Some(ProjectileKind::BossOrb)),
+        (3, EnemyKind::StormCloud, Some(ProjectileKind::Bolt)),
+        (1, EnemyKind::InkShark, None),
+        (3, EnemyKind::Hawk, None),
+        (3, EnemyKind::Gargoyle, None),
+        (2, EnemyKind::Eel, None),
+    ] {
+        let mut w = build_realm_world(lvl);
+        run(&mut w, 0, 10);
+        let i = w
+            .enemies
+            .iter()
+            .position(|e| e.kind == kind)
+            .unwrap_or_else(|| panic!("{} tiene {}", w.realm.as_str(), kind.as_str()));
+        let e = w.enemies[i].clone();
+        // Jugador cerca (y encima para el tiburón y los voladores)
+        let (tx, ty) = match kind {
+            EnemyKind::Chomper | EnemyKind::Turret => (e.x - 160.0, e.y + e.h),
+            EnemyKind::InkShark => (e.x + e.w * 0.5, e.y - 140.0),
+            EnemyKind::Eel => (e.x - 120.0, e.y + e.h),
+            _ => (e.x + e.w * 0.5 + 40.0, e.y + 200.0),
+        };
+        let mut moved = false;
+        let mut fired = false;
+        for _ in 0..260 {
+            w.player.x = tx - w.player.w * 0.5;
+            w.player.y = ty - w.player.h;
+            w.player.vx = 0.0;
+            w.player.vy = 0.0;
+            w.player.invuln = 999;
+            w.step(input(0), 640.0, 360.0);
+            let en = &w.enemies[i];
+            if (en.x - e.x).abs() > 8.0 || (en.y - e.y).abs() > 8.0 || en.state != 0 {
+                moved = true;
+            }
+            if let Some(k) = shot {
+                if w.projectiles.iter().any(|p| p.kind == k && !p.player_owned) {
+                    fired = true;
+                }
+            }
+        }
+        assert!(moved, "{} reacciona al jugador", kind.as_str());
+        if shot.is_some() {
+            assert!(fired, "{} dispara", kind.as_str());
+        }
+    }
+}
+
+#[test]
+fn vine_climb_assist_keeps_you_on_the_vine() {
+    let mut w = build_realm_world(0);
+    run(&mut w, 0, 30);
+    assert!(w.player.on_ground);
+    let c = (w.pcx() / TS) as i32;
+    let g = ((w.player.y + w.player.h) / TS).round() as i32;
+    for r in g - 14..g {
+        for cc in c - 2..=c + 2 {
+            w.tiles[r as usize * w.cols + cc as usize] =
+                if cc == c { tile::VINE } else { tile::AIR };
+        }
+    }
+    let vine_x = c as f32 * TS + TS * 0.5;
+    place_on(&mut w, vine_x + 9.0, g as f32 * TS);
+    run(&mut w, 0, 2);
+    let y0 = w.player.y;
+    run(&mut w, UP, 40);
+    assert!(w.player.climbing, "▲ trepa");
+    assert!(y0 - w.player.y > 3.0 * TS, "sube por la enredadera");
+    assert!(
+        (w.pcx() - vine_x).abs() < 4.0,
+        "se centra solo ({})",
+        w.pcx() - vine_x
+    );
+    // El pulgar roza ▶ mientras sube: sigue en la enredadera
+    run(&mut w, UP | R, 8);
+    assert!(w.player.climbing, "rozar ▶ no te tira de la enredadera");
 }

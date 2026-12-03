@@ -530,5 +530,17 @@ pub fn build() -> RealmWorld {
     g.w.npcs[2]
         .lines
         .push("¡Con 🧱 puedes hacer puentes de imanes sobre el mar!");
+    // ------------------------------------------------------------------
+    // Ronda 5: Anguilas Eléctricas, Torretas de la fábrica y pesca en muelles
+    // ------------------------------------------------------------------
+    for (c, r) in [(100, 66), (120, 88), (230, 76), (280, 82)] {
+        g.enemy(EnemyKind::Eel, c, r, 1.0);
+    }
+    for (c, r, dir) in [(172, 46, -1.0), (194, 34, -1.0), (316, 44, 1.0)] {
+        g.enemy(EnemyKind::Turret, c, r, dir);
+    }
+    g.fishing_spot(61, 44, 1);
+    g.fishing_spot(130, 42, 1);
+
     g.finish(0)
 }

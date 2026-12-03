@@ -55,6 +55,8 @@ export const WorldMapModal: React.FC<Props> = ({ visible, world, onTeleport, onC
       };
       for (const f of world.fragments) if (!f.taken) dot(f.x, f.y, 3.5, '#f472b6', '#ffffff');
       for (const b of world.beacons) if (!b.lit) dot(b.x, b.y - 30, 3.5, b.color === 1 ? '#3b82f6' : b.color === 2 ? '#f97316' : '#22c55e', '#ffffff');
+      for (const r of world.rods) if (!r.charged && !r.arena) dot(r.x, r.y - 30, 3.5, '#facc15', '#ffffff');
+      for (const f of world.fishingSpots) dot(f.x, f.y - 10, 2.5, '#38bdf8', '#e0f2fe');
       if (world.upgrades.treasureMap) {
         for (const ch of world.chests) if (!ch.opened) dot(ch.x, ch.y - 10, 2.5, '#f59e0b');
         for (const pk of world.pickups) if (pk.kind === 'relic' && !pk.taken) dot(pk.x, pk.y, 2.5, '#fde047');
