@@ -104,6 +104,15 @@ interface StepDelta {
   goldenFish?: number;
   starsCaught?: number;
   hooksUsed?: number;
+  timeFreeze?: number;
+  freezeCool?: number;
+  echoCool?: number;
+  echo?: [number, number, number] | null;
+  rewindTo?: [number, number] | null;
+  platesDown?: number[];
+  freezesUsed?: number;
+  echoesUsed?: number;
+  echoOpens?: number;
   lastCatch?: string;
   fishing?: [number, number, number] | null;
   rod?: string;
@@ -222,6 +231,15 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
     goldenFish: 0,
     starsCaught: 0,
     hooksUsed: 0,
+    timeFreeze: 0,
+    freezeCool: 0,
+    echoCool: 0,
+    echo: null,
+    rewindTo: null,
+    platesDown: [],
+    freezesUsed: 0,
+    echoesUsed: 0,
+    echoOpens: 0,
     introTimer: 240,
     player: {
       x: 0,
@@ -318,6 +336,15 @@ export function applyDelta(w: RealmView, d: StepDelta): void {
   w.goldenFish = d.goldenFish ?? 0;
   w.starsCaught = d.starsCaught ?? 0;
   w.hooksUsed = d.hooksUsed ?? 0;
+  w.timeFreeze = d.timeFreeze ?? 0;
+  w.freezeCool = d.freezeCool ?? 0;
+  w.echoCool = d.echoCool ?? 0;
+  w.echo = d.echo ?? null;
+  w.rewindTo = d.rewindTo ?? null;
+  w.platesDown = d.platesDown ?? [];
+  w.freezesUsed = d.freezesUsed ?? 0;
+  w.echoesUsed = d.echoesUsed ?? 0;
+  w.echoOpens = d.echoOpens ?? 0;
   w.lastCatch = d.lastCatch ?? '';
   w.fishing = d.fishing ?? null;
   if (d.rod) applyFlags(d.rod, w.rods.length, (i, v) => (w.rods[i].charged = v));

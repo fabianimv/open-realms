@@ -54,6 +54,14 @@ const plan: Array<{
   fish?: boolean;
   hook?: boolean;
 }> = [
+  { realm: 4, name: 'frame_clock_plaza', frames: 60, input: { right: true } },
+  { realm: 4, name: 'frame_clock_taller', shrine: 5, frames: 40 },
+  { realm: 4, name: 'frame_clock_freeze', frames: 10, pos: [101, 80], actions: [[{ fire: true }, 1], [{}, 30]] },
+  { realm: 4, name: 'frame_clock_tower', shrine: 2, frames: 40 },
+  { realm: 4, name: 'frame_clock_echo', frames: 10, pos: [186, 96], actions: [[{ right: true }, 50], [{ spin: true }, 1], [{}, 6]] },
+  { realm: 4, name: 'frame_clock_garden', shrine: 4, frames: 40 },
+  { realm: 4, name: 'frame_clock_boss', frames: 150, boss: true },
+  { realm: 4, name: 'frame_clock_boss_frozen', frames: 150, boss: true, actions: [[{ fire: true }, 1], [{}, 20]] },
   { realm: 3, name: 'frame_storm_port', frames: 60, input: { right: true } },
   { realm: 3, name: 'frame_storm_mirador', shrine: 2, frames: 40 },
   { realm: 3, name: 'frame_storm_tower', shrine: 3, frames: 60 },

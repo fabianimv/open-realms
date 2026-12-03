@@ -99,6 +99,12 @@ impl RealmWorld {
                 tiles[idx] = tile::CRUMBLE;
             }
         }
+        // Las compuertas del tiempo se guardan cerradas
+        for g in &self.time_gates {
+            for &(c, r) in &g.gates {
+                tiles[r as usize * self.cols + c as usize] = tile::GATE;
+            }
+        }
         kv("tiles", diff(&tiles, &self.pristine_tiles));
         kv("paint", diff(&self.paint, &self.pristine_paint));
         kv("explored", flags(self.explored.iter().map(|&e| e > 0)));
@@ -114,6 +120,13 @@ impl RealmWorld {
             format!(
                 "{},{},{},{}",
                 self.fish_caught, self.golden_fish, self.stars_caught, self.hooks_used
+            ),
+        );
+        kv(
+            "time",
+            format!(
+                "{},{},{}",
+                self.freezes_used, self.echoes_used, self.echo_opens
             ),
         );
         kv("shr", flags(self.shrines.iter().map(|s| s.active)));
@@ -233,6 +246,14 @@ impl RealmWorld {
                 self.golden_fish = f[1].max(0);
                 self.stars_caught = f[2].max(0);
                 self.hooks_used = f[3].max(0);
+            }
+        }
+        if let Some(v) = map.get("time") {
+            let f: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+            if f.len() == 3 {
+                self.freezes_used = f[0].max(0);
+                self.echoes_used = f[1].max(0);
+                self.echo_opens = f[2].max(0);
             }
         }
         if let Some(v) = map.get("shr") {

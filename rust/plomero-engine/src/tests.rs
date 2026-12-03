@@ -42,7 +42,7 @@ fn place_on(w: &mut RealmWorld, x: f32, foot_y: f32) {
 fn ffi_lifecycle_and_valid_json_for_all_realms() {
     let ver = unsafe { CStr::from_ptr(plomero_engine_version()).to_str().unwrap() };
     assert!(ver.starts_with("plomero-reinos-rust 3"));
-    for lvl in 0..4 {
+    for lvl in 0..5 {
         let h = plomero_realm_create(lvl);
         let p = plomero_realm_snapshot(h);
         let snap = unsafe { CStr::from_ptr(p).to_str().unwrap().to_string() };
@@ -100,7 +100,7 @@ fn json_numbers_are_formatted_correctly() {
 
 #[test]
 fn fuzz_inputs_never_panic_and_stay_in_bounds() {
-    for lvl in 0..4 {
+    for lvl in 0..5 {
         let mut w = build_realm_world(lvl);
         let mut seed = 12345u32 + lvl as u32;
         for f in 0..6000 {
@@ -130,7 +130,8 @@ fn reachable(w: &RealmWorld) -> Vec<bool> {
         if is_hazard_sea(t) || t == tile::BEDROCK {
             return false;
         }
-        if !is_solid(t) || t == tile::CRACKED {
+        // Las compuertas del tiempo se abren con placas (y el eco)
+        if !is_solid(t) || t == tile::CRACKED || t == tile::GATE {
             return true;
         }
         w.realm == RealmId::Roots && tile_hardness(t, true) < i32::MAX
@@ -159,7 +160,7 @@ fn reachable(w: &RealmWorld) -> Vec<bool> {
 
 #[test]
 fn every_objective_and_treasure_is_reachable_and_not_buried() {
-    for lvl in 0..4 {
+    for lvl in 0..5 {
         let w = build_realm_world(lvl);
         let seen = reachable(&w);
         let ok = |x: f32, y: f32| -> bool {
@@ -281,7 +282,7 @@ fn every_objective_and_treasure_is_reachable_and_not_buried() {
 
 #[test]
 fn spawn_lands_on_ground_in_every_realm() {
-    for lvl in 0..4 {
+    for lvl in 0..5 {
         let mut w = build_realm_world(lvl);
         run(&mut w, 0, 60);
         assert!(w.player.on_ground, "{} no aterriza", w.realm.as_str());
@@ -621,7 +622,7 @@ fn roots_drilling_gives_blocks_and_builds_dirt() {
 
 #[test]
 fn quest_accept_find_and_complete() {
-    for lvl in 0..4 {
+    for lvl in 0..5 {
         let mut w = build_realm_world(lvl);
         run(&mut w, 0, 20);
         let q = w.quest.clone().expect("cada reino tiene una misión");
@@ -676,7 +677,7 @@ fn bubble_elevator_lifts_fast() {
 
 #[test]
 fn save_and_load_round_trip() {
-    for lvl in 0..4 {
+    for lvl in 0..5 {
         let mut w = build_realm_world(lvl);
         run(&mut w, 0, 20);
         // Progreso: abrir un cofre, tomar un fragmento/encender faro, cambiar mapa
@@ -716,7 +717,7 @@ fn save_and_load_round_trip() {
         assert_eq!(w2.paint[(r + 1) * w2.cols + c], paint::GREEN);
         assert_eq!(w2.explored[3], 1);
         // Un guardado de otro reino no se aplica
-        let mut other = build_realm_world((lvl + 1) % 4);
+        let mut other = build_realm_world((lvl + 1) % 5);
         assert!(!other.apply_save(&text));
         // Sigue funcionando tras cargar
         run(&mut w2, R, 30);
@@ -960,7 +961,7 @@ fn storm_titan_needs_stun_from_arena_rod() {
 
 #[test]
 fn fishing_cast_bite_and_catch_in_every_realm() {
-    for lvl in 0..4 {
+    for lvl in 0..5 {
         let mut w = build_realm_world(lvl);
         run(&mut w, 0, 10);
         let s = w.fishing_spots[0].clone();
@@ -1112,4 +1113,242 @@ fn vine_climb_assist_keeps_you_on_the_vine() {
     // El pulgar roza ▶ mientras sube: sigue en la enredadera
     run(&mut w, UP | R, 8);
     assert!(w.player.climbing, "rozar ▶ no te tira de la enredadera");
+}
+
+fn clock_world() -> RealmWorld {
+    let mut w = build_realm_world(4);
+    assert_eq!(w.realm, RealmId::Clock);
+    run(&mut w, 0, 10);
+    w
+}
+
+#[test]
+fn clock_freeze_stops_pendulums_enemies_and_shots() {
+    let mut w = clock_world();
+    let idx = w
+        .enemies
+        .iter()
+        .position(|e| e.kind == EnemyKind::Pendulum)
+        .unwrap();
+    let (ex, ey) = (w.enemies[idx].x, w.enemies[idx].y);
+    place_on(&mut w, ex - 40.0, GROUND_ROW_PX);
+    w.player.invuln = 999;
+    run(&mut w, 0, 5);
+    let evs = run(&mut w, X, 1);
+    assert!(w.time_freeze > 0, "X detiene el tiempo");
+    assert!(has_sfx(&evs, "time_stop"));
+    let frozen_at = (w.enemies[idx].x, w.enemies[idx].y);
+    run(&mut w, 0, 60);
+    assert_eq!(
+        (w.enemies[idx].x, w.enemies[idx].y),
+        frozen_at,
+        "el péndulo queda quieto"
+    );
+    let _ = (ex, ey);
+    // Un disparo enemigo queda suspendido
+    w.projectiles.push(Projectile {
+        id: 9999,
+        kind: ProjectileKind::Gear,
+        x: w.pcx() + 200.0,
+        y: w.pcy(),
+        vx: -3.0,
+        vy: 0.0,
+        color: paint::ORANGE,
+        life: 100,
+        max_life: 100,
+        player_owned: false,
+        radius: 8.0,
+    });
+    let gx = w.pcx() + 200.0;
+    run(&mut w, 0, 20);
+    let gear = w.projectiles.iter().find(|p| p.id == 9999).unwrap();
+    assert_eq!(gear.x, gx, "el engranaje no avanza");
+    // Al terminar: recarga, y X no vuelve a congelar hasta que se recargue
+    run(&mut w, 0, 220);
+    assert_eq!(w.time_freeze, 0);
+    assert!(w.freeze_cool > 0);
+    run(&mut w, X, 1);
+    assert_eq!(w.time_freeze, 0, "en recarga no congela");
+    assert_ne!(
+        (w.enemies[idx].x, w.enemies[idx].y),
+        frozen_at,
+        "el péndulo vuelve a moverse"
+    );
+}
+
+const GROUND_ROW_PX: f32 = 80.0 * TS;
+
+#[test]
+fn clock_echo_returns_two_seconds_and_holds_a_far_gate() {
+    let mut w = clock_world();
+    // Compuerta del eco simple del taller (placa a 9 casillas)
+    let gi = w
+        .time_gates
+        .iter()
+        .position(|g| g.gates[0].0 == 131)
+        .unwrap();
+    let (plate_c, _) = w.time_gates[gi].plates[0];
+    let start_x = 129.0 * TS + 16.0;
+    place_on(&mut w, start_x, GROUND_ROW_PX);
+    w.player.invuln = 9999;
+    run(&mut w, 0, 90);
+    // Corre hasta la placa
+    for _ in 0..200 {
+        w.step(input(L), 640.0, 360.0);
+        if ((w.pcx() / TS) as i32) <= plate_c {
+            break;
+        }
+    }
+    run(&mut w, 0, 4);
+    assert!(w.time_gates[gi].open, "la placa abre la compuerta");
+    let evs = run(&mut w, Y, 1);
+    assert!(has_sfx(&evs, "echo"));
+    assert!(w.echo.is_some(), "queda un eco en la placa");
+    assert!(
+        (w.pcx() - start_x).abs() < 40.0,
+        "vuelves junto a la compuerta ({} vs {})",
+        w.pcx(),
+        start_x
+    );
+    run(&mut w, 0, 60);
+    assert!(w.time_gates[gi].open, "el eco sostiene la compuerta");
+    assert_eq!(w.echo_opens, 1);
+    assert_eq!(w.tile_at(131, 78), tile::GATE_OPEN);
+    // Cruza
+    run(&mut w, R, 40);
+    assert!(w.pcx() > 132.0 * TS, "pasa por la compuerta");
+    // Cuando el eco se desvanece, la compuerta se cierra
+    run(&mut w, R, 260);
+    assert!(w.echo.is_none());
+    assert_eq!(w.tile_at(131, 78), tile::GATE);
+    // Sin moverse no hay eco
+    run(&mut w, 0, 200);
+    run(&mut w, Y, 1);
+    assert!(w.echo.is_none(), "quieto no se crea eco");
+}
+
+#[test]
+fn clock_double_plate_needs_you_and_your_echo() {
+    let mut w = clock_world();
+    let gi = w.time_gates.iter().position(|g| g.need_all).unwrap();
+    let a = w.time_gates[gi].plates[0];
+    let b = w.time_gates[gi].plates[1];
+    let foot = b.1 as f32 * TS;
+    // Sólo una placa: no abre
+    place_on(&mut w, a.0 as f32 * TS + 16.0, foot);
+    w.player.invuln = 9999;
+    run(&mut w, 0, 30);
+    assert!(!w.time_gates[gi].open, "una placa no basta");
+    // En B un rato, camina a A, eco → tú en B y tu eco en A
+    place_on(&mut w, b.0 as f32 * TS + 16.0, foot);
+    run(&mut w, 0, 90);
+    for _ in 0..200 {
+        w.step(input(L), 640.0, 360.0);
+        if ((w.pcx() / TS) as i32) <= a.0 {
+            break;
+        }
+    }
+    run(&mut w, 0, 3);
+    run(&mut w, Y, 1);
+    run(&mut w, 0, 5);
+    assert!(
+        w.time_gates[gi].open,
+        "tú y tu eco abren la compuerta doble"
+    );
+    run(&mut w, R, 45);
+    assert!(
+        w.pcx() > (w.time_gates[gi].gates[0].0 as f32 + 1.0) * TS,
+        "llegas a cruzar"
+    );
+}
+
+#[test]
+fn clock_belts_carry_you_unless_time_is_frozen() {
+    let mut w = clock_world();
+    let i = w.tiles.iter().position(|&t| t == tile::BELT_R).unwrap();
+    let (c, r) = ((i % w.cols) as i32, (i / w.cols) as i32);
+    place_on(&mut w, (c + 2) as f32 * TS + 16.0, r as f32 * TS);
+    w.player.invuln = 999;
+    run(&mut w, 0, 3);
+    let x0 = w.player.x;
+    run(&mut w, 0, 20);
+    assert!(w.player.x > x0 + 20.0, "la cinta arrastra a la derecha");
+    run(&mut w, X, 1);
+    let x1 = w.player.x;
+    run(&mut w, 0, 20);
+    assert!((w.player.x - x1).abs() < 1.0, "congelada, la cinta se para");
+}
+
+#[test]
+fn clock_master_falls_and_takes_damage_only_when_frozen() {
+    let mut w = clock_world();
+    for f in &mut w.fragments {
+        f.taken = true;
+    }
+    let mut evs = Vec::new();
+    w.on_fragment_collected(&mut evs);
+    assert!(w.guardian.as_ref().unwrap().active);
+    assert_eq!(w.shrines[1].name, "CAMPANARIO");
+    let s1 = w.shrines[1].clone();
+    place_on(&mut w, s1.x - 60.0, s1.y);
+    w.player.invuln = 9999;
+    run(&mut w, 0, 3);
+    assert_eq!(w.music, "boss");
+    // Sin congelar: protegido
+    let hp0 = w.guardian.as_ref().unwrap().hp;
+    w.damage_guardian(&mut evs, 2, None);
+    assert_eq!(w.guardian.as_ref().unwrap().hp, hp0, "el tiempo lo protege");
+    // Congelado: cae al suelo y se le puede pisar
+    run(&mut w, X, 1);
+    run(&mut w, 0, 60);
+    let g = w.guardian.as_ref().unwrap().clone();
+    assert!(g.y + g.h > 78.0 * TS, "cae al suelo ({})", (g.y + g.h) / TS);
+    w.player.x = g.x + g.w * 0.5 - w.player.w * 0.5;
+    w.player.y = g.y - w.player.h - 2.0;
+    w.player.vy = 6.0;
+    w.player.on_ground = false;
+    run(&mut w, 0, 2);
+    assert!(
+        w.guardian.as_ref().unwrap().hp < hp0,
+        "pisotón al Relojero congelado"
+    );
+    assert!(w.time_freeze <= 24, "el golpe lo libera");
+}
+
+#[test]
+fn clock_enemies_attack() {
+    let mut w = clock_world();
+    let ci = w
+        .enemies
+        .iter()
+        .position(|e| e.kind == EnemyKind::Cuckoo)
+        .unwrap();
+    let (cx, cy) = (w.enemies[ci].x, w.enemies[ci].y);
+    w.player.x = cx + 150.0;
+    w.player.y = cy;
+    w.player.invuln = 9999;
+    let mut shot = false;
+    for _ in 0..200 {
+        let evs = w.step(input(0), 640.0, 360.0);
+        w.player.x = cx + 150.0;
+        w.player.y = cy;
+        w.player.vy = 0.0;
+        if has_sfx(&evs, "cuckoo") {
+            shot = true;
+            assert!(w.projectiles.iter().any(|p| p.kind == ProjectileKind::Gear));
+        }
+    }
+    assert!(shot, "el cucú dispara engranajes");
+    let wi = w
+        .enemies
+        .iter()
+        .position(|e| e.kind == EnemyKind::Windup)
+        .unwrap();
+    let x0 = w.enemies[wi].x;
+    let pc = w.enemies[wi].x;
+    w.player.x = pc + 300.0;
+    for _ in 0..60 {
+        w.step(input(0), 640.0, 360.0);
+    }
+    assert!((w.enemies[wi].x - x0).abs() > 10.0, "el soldadito marcha");
 }

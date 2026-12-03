@@ -705,6 +705,86 @@ export function synthesizeSfxWav(id: SfxId): Uint8Array {
         ],
         0.13
       );
+    case 'time_stop':
+      // Tiempo detenido: barrido que cae y campanada grave congelada
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.35, freqStart: 1400, freqEnd: 160, gain: 0.16 },
+          { wave: 'triangle', startSec: 0.05, durSec: 0.6, freqStart: midiFreq(57), gain: 0.22 },
+          { wave: 'pulse12', startSec: 0.3, durSec: 0.4, freqStart: midiFreq(81), gain: 0.08 },
+        ],
+        0.75
+      );
+    case 'time_resume':
+      // El tiempo vuelve a correr: barrido que sube
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.28, freqStart: 200, freqEnd: 1300, gain: 0.14 },
+          { wave: 'triangle', startSec: 0, durSec: 0.28, freqStart: 110, freqEnd: 440, gain: 0.16 },
+        ],
+        0.35
+      );
+    case 'tick':
+      // Tic-tac de aviso
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.02, freqStart: 6000, gain: 0.2 },
+          { wave: 'pulse12', startSec: 0, durSec: 0.03, freqStart: 2400, gain: 0.14 },
+          { wave: 'noise', startSec: 0.18, durSec: 0.02, freqStart: 4200, gain: 0.18 },
+          { wave: 'pulse12', startSec: 0.18, durSec: 0.03, freqStart: 1800, gain: 0.12 },
+        ],
+        0.24
+      );
+    case 'echo':
+      // Eco: arpegio que retrocede con resonancia
+      return renderToneEvents(
+        [
+          ...[88, 84, 79, 76].map((m, i) => ({ wave: 'pulse25' as WaveKind, startSec: i * 0.05, durSec: 0.12, freqStart: midiFreq(m), gain: 0.14 })),
+          ...[88, 84, 79, 76].map((m, i) => ({ wave: 'pulse12' as WaveKind, startSec: 0.12 + i * 0.05, durSec: 0.12, freqStart: midiFreq(m), gain: 0.06 })),
+          { wave: 'triangle', startSec: 0, durSec: 0.4, freqStart: 660, freqEnd: 220, gain: 0.12 },
+        ],
+        0.5
+      );
+    case 'echo_open':
+      // Tu eco sostiene la compuerta: dos notas en quinta
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.12, freqStart: midiFreq(79), gain: 0.16 },
+          { wave: 'pulse25', startSec: 0.1, durSec: 0.2, freqStart: midiFreq(86), gain: 0.16 },
+          { wave: 'triangle', startSec: 0, durSec: 0.3, freqStart: midiFreq(67), gain: 0.14 },
+        ],
+        0.35
+      );
+    case 'gate_open':
+      // Compuerta: engranajes que giran y "clanc"
+      return renderToneEvents(
+        [
+          ...[0, 1, 2, 3, 4].map((i) => ({ wave: 'noise' as WaveKind, startSec: i * 0.04, durSec: 0.02, freqStart: 3200, gain: 0.14 })),
+          { wave: 'pulse25', startSec: 0, durSec: 0.2, freqStart: 220, freqEnd: 440, gain: 0.14 },
+          { wave: 'triangle', startSec: 0.2, durSec: 0.1, freqStart: midiFreq(72), gain: 0.2 },
+        ],
+        0.32
+      );
+    case 'gate_close':
+      return renderToneEvents(
+        [
+          ...[0, 1, 2].map((i) => ({ wave: 'noise' as WaveKind, startSec: i * 0.05, durSec: 0.02, freqStart: 2200, gain: 0.12 })),
+          { wave: 'pulse25', startSec: 0, durSec: 0.18, freqStart: 440, freqEnd: 180, gain: 0.14 },
+          { wave: 'triangle', startSec: 0.16, durSec: 0.08, freqStart: midiFreq(48), gain: 0.24 },
+        ],
+        0.26
+      );
+    case 'cuckoo':
+      // ¡Cu-cú!
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.12, freqStart: midiFreq(79), gain: 0.26 },
+          { wave: 'pulse12', startSec: 0, durSec: 0.12, freqStart: midiFreq(79), gain: 0.06 },
+          { wave: 'triangle', startSec: 0.16, durSec: 0.16, freqStart: midiFreq(75), gain: 0.26 },
+          { wave: 'pulse12', startSec: 0.16, durSec: 0.16, freqStart: midiFreq(75), gain: 0.06 },
+        ],
+        0.36
+      );
     case 'zap':
       // Rayito del Nubarrón
       return renderToneEvents(

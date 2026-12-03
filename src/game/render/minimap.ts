@@ -39,6 +39,11 @@ const TILE_RGB: Record<number, [number, number, number]> = {
   [T.MARBLE]: [226, 222, 238],
   [T.CLOUD_SEA]: [190, 182, 226],
   [T.CRUMBLE]: [170, 162, 205],
+  [T.BRASS]: [209, 154, 28],
+  [T.PLATE]: [255, 216, 77],
+  [T.GATE]: [120, 90, 60],
+  [T.BELT_R]: [91, 101, 119],
+  [T.BELT_L]: [91, 101, 119],
 };
 
 interface Cache {

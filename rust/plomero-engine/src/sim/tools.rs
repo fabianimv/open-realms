@@ -70,6 +70,14 @@ impl RealmWorld {
                     self.gust(events);
                 }
             }
+            RealmId::Clock => {
+                if fire_pressed {
+                    self.freeze_time(events);
+                }
+                if spin_pressed {
+                    self.time_echo(events);
+                }
+            }
         }
     }
 
@@ -454,6 +462,10 @@ impl RealmWorld {
             RealmId::Storm => {
                 self.fx(fxk::RING, cx, fy, fxc::ICE, 18);
                 self.fx(fxk::DUST, cx, fy, fxc::WHITE, 12);
+            }
+            RealmId::Clock => {
+                self.fx(fxk::RING, cx, fy, fxc::GOLD, 18);
+                self.fx(fxk::DUST, cx, fy, fxc::ORANGE, 12);
             }
         }
 
