@@ -1,0 +1,87 @@
+# Guía para agentes de IA (Gemini, Claude y otros)
+
+Cómo trabajar en este repositorio **sin una máquina local**: tú editas el código y GitHub Actions compila, prueba y publica.
+
+## El proyecto en 30 segundos
+
+- **Super Plomero Bros — Reinos Abiertos**: plataformas 2D de mundo abierto en pixel-art para iPhone (Expo SDK 58, React Native, Skia), en horizontal.
+- **Toda la lógica del juego vive en un motor Rust** (`rust/plomero-engine`). Se compila a JavaScript para Expo Go (`src/engine/generated/plomeroEngine.js`) y como librería nativa en los builds de EAS.
+- El cliente TypeScript (`src/`) solo dibuja, hace sonar la música y lee los controles.
+- Es un juego **original**: no uses nombres, personajes, música ni arte de juegos existentes.
+
+## Reglas de oro
+
+1. **Nunca edites `src/engine/generated/plomeroEngine.js`.** Es un archivo generado (1,7 MB); la nube lo regenera sola. Si aparece en un conflicto, quédate con la versión de `main`.
+2. **Trabaja en tu propia rama y abre un PR hacia `main`.** Crea la rama desde el último `main` (sugerencia: `gemini/<tema>`). No hagas commits directos a `main`.
+3. **Antes del merge, el check «Motor Rust» del PR tiene que estar en verde.** Si falla, abre el log del job en la pestaña *Actions* (el paso que falló dice qué test o qué reino), corrige en la misma rama y vuelve a subir.
+4. **Textos del juego, comentarios y mensajes de commit en español neutro**: usa «tú», nunca voseo («tenés», «vos», «acá»).
+5. **No agregues dependencias al crate Rust.** El motor no usa ninguna en ejecución y todo tiene que compilar a `wasm32` y luego a JavaScript con `wasm2js`.
+6. **No toques `.github/workflows/` ni los secretos** salvo que el dueño del repositorio lo pida.
+
+## Qué hace la nube
+
+- **Motor Rust** (`.github/workflows/engine.yml`), en cada PR y en cada push a `main`: `cargo test` → recompila `plomeroEngine.js` → `npm run typecheck` → `npm run verify` (juega los 7 reinos con el motor recién compilado). En `main`, si el JS cambió, lo sube en un commit automático de `github-actions[bot]`.
+- **EAS Update** (`.github/workflows/eas-update.yml`): cuando Motor Rust termina bien en `main`, publica la actualización OTA del juego. Si algo falla, no se publica nada.
+
+## Mapa del código
+
+**Motor Rust** (`rust/plomero-engine/src/`):
+
+| Archivo | Qué contiene |
+|---|---|
+| `lib.rs` | API FFI `pe_*` (crear, avanzar un frame, snapshot, guardar/cargar, viajar, depurar) y `VERSION` |
+| `types.rs` | Mundo, jugador, enemigos, casillas (`tile::*`), dureza (`tile_hardness`), mejoras |
+| `gen/` | Un generador por reino: `roots.rs` R-1, `ink.rs` R-2, `magnet.rs` R-3, `storm.rs` R-4, `clock.rs` R-5, `music.rs` R-6, `ice.rs` R-7. `mod.rs` inicializa el mundo |
+| `sim/mod.rs` | Bucle de 60 Hz: entrada, física, colisiones |
+| `sim/tools.rs`, `sim/drill.rs` | Herramientas X/Y, taladro, pisotón y Super Taladro |
+| `sim/actors.rs` | Enemigos y guardianes |
+| `sim/interact.rs` | Cofres, aldeanos, tienda, santuarios y pistas en pantalla |
+| `sim/build.rs`, `power.rs`, `brawl.rs`, `fishing.rs` | Construcción, Estrella Prisma y dorados, Desafío de Combate, pesca |
+| `sim/storm.rs`, `clock.rs`, `music.rs`, `ice.rs` | Mecánicas propias de R-4 a R-7 |
+| `json.rs` | Snapshot y cambios por frame en JSON hacia TypeScript (claves en camelCase) |
+| `save.rs` | Guardado compacto. Los campos nuevos deben ser opcionales al leer, para no romper partidas viejas |
+| `tests.rs` | Tests de `cargo test` |
+
+**Cliente TypeScript** (`src/`):
+
+| Archivo | Qué contiene |
+|---|---|
+| `game/types.ts` | Tipos de la vista: deben coincidir con lo que emite `json.rs` |
+| `game/realmBridge.ts` | Aplica el snapshot y los cambios del motor |
+| `game/render/renderer.ts` | Dibuja el mundo y el HUD con Skia (`minimap.ts`: minimapa) |
+| `game/sprites/` | Pixel-art en ASCII y procedural, un archivo por reino |
+| `audio/` | Tracker chiptune (`songs.ts`) y efectos de sonido |
+| `ui/` | Portada, pausa, mapa, logros y sala de música |
+| `controls/ArcadeTouchControls.tsx` | Controles táctiles |
+| `game/achievements.ts`, `game/medals.ts` | Logros y medallas |
+
+**Scripts**: `scripts/verify-reinos.ts` (la verificación de `npm run verify`), `scripts/build-engine-js.mjs` (Rust → JS) y `scripts/preview/` (capturas y clips del README).
+
+## Receta: agregar algo al motor
+
+1. Campo nuevo en `types.rs` e inicialízalo en `gen/mod.rs`.
+2. La lógica, en el archivo de `sim/` que corresponda.
+3. Si el cliente debe verlo: `json.rs` → `src/game/types.ts` → `realmBridge.ts` → `renderer.ts`.
+4. Si debe guardarse: `save.rs` (opcional al leer).
+5. Un test en `tests.rs` y, si es una mecánica de un reino, un chequeo en `scripts/verify-reinos.ts`.
+6. Sube la versión: `VERSION` y `VERSION_CSTR` en `src/lib.rs`, `version` en `Cargo.toml` (la nube actualiza `Cargo.lock` sola) y el título del `README.md`.
+7. Cuenta la novedad en el `README.md`.
+
+## Depuración
+
+- `pe_debug(handle, cmd, arg)` en `lib.rs`: 1 activa los santuarios, 2 fija el reloj día/noche, 3 despierta al guardián, 4 fija los orbes, 5 coloca al jugador (`col << 16 | fila del pie`), 6 da imán y mapa, 7 da el Taladro de Diamante. Útil en tests y en `verify-reinos.ts`.
+- Con una máquina: `cargo run -q --example dump -- <reino> c0 r0 c1 r1` imprime un trozo del mapa en ASCII.
+
+## Si tienes una máquina
+
+```bash
+npm ci
+npm run rust:test      # cargo test
+npm run engine:build   # Rust -> plomeroEngine.js (Rust 1.97.0 + target wasm32-unknown-unknown)
+npm run typecheck
+npm run verify
+```
+
+## Trabajo en paralelo
+
+Cada agente trabaja en su propia rama (Claude usa ramas `fmv/…`). Antes de empezar una tarea, crea la rama desde el último `main`. Un PR por tema, con una descripción de qué cambia y cómo se probó.
