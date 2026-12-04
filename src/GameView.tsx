@@ -393,23 +393,39 @@ export const GameView: React.FC = () => {
         <Picture picture={framePicture} />
       </Canvas>
 
-      {!inTitle && (
-        <>
-          <Pressable style={styles.pauseBtn} onPress={openPause} hitSlop={6}>
-            <Text style={styles.iconTxt}>II</Text>
-          </Pressable>
-          <Pressable style={styles.mapBtn} onPress={openMap} hitSlop={6}>
-            <Text style={styles.iconTxt}>MAPA</Text>
-          </Pressable>
-        </>
-      )}
-
       <ArcadeTouchControls
         inputRef={inputRef}
         controlScale={settings.controlScale}
         visible={!inTitle && modalMode === 'none' && !mapOpen}
         labels={{ a: 'SALTAR', b: 'DASH', x: meta.toolX, y: meta.toolY, build: 'BLOQUE' }}
       />
+
+      {/* Encima de los controles táctiles: si no, la capa de controles se
+          quedaba con el toque y PAUSA / MAPA no respondían */}
+      {!inTitle && modalMode === 'none' && !mapOpen && (
+        <>
+          <Pressable
+            style={({ pressed }) => [styles.pauseBtn, pressed && styles.cornerBtnPressed]}
+            onPress={openPause}
+            hitSlop={{ top: 10, left: 10, right: 6, bottom: 4 }}
+            accessibilityRole="button"
+            accessibilityLabel="Pausa"
+          >
+            <Text style={styles.pauseTxt}>II</Text>
+            <Text style={styles.iconTxt}>PAUSA</Text>
+          </Pressable>
+          <Pressable
+            style={({ pressed }) => [styles.mapBtn, pressed && styles.cornerBtnPressed]}
+            onPress={openMap}
+            hitSlop={{ top: 4, left: 10, right: 6, bottom: 10 }}
+            accessibilityRole="button"
+            accessibilityLabel="Mapa"
+          >
+            <Text style={styles.mapIcon}>🗺</Text>
+            <Text style={styles.iconTxt}>MAPA</Text>
+          </Pressable>
+        </>
+      )}
 
       <TitleScreen
         visible={inTitle && modalMode === 'none'}
@@ -480,29 +496,32 @@ const styles = StyleSheet.create({
   canvas: { ...StyleSheet.absoluteFill },
   pauseBtn: {
     position: 'absolute',
-    top: 8,
-    left: 10,
-    width: 34,
-    height: 28,
-    borderRadius: 8,
-    backgroundColor: 'rgba(15, 23, 42, 0.85)',
-    borderWidth: 1,
-    borderColor: '#475569',
+    top: 6,
+    left: 8,
+    width: 52,
+    height: 42,
+    borderRadius: 10,
+    backgroundColor: 'rgba(15, 23, 42, 0.88)',
+    borderWidth: 1.5,
+    borderColor: '#64748b',
     alignItems: 'center',
     justifyContent: 'center',
   },
   mapBtn: {
     position: 'absolute',
-    top: 40,
-    left: 10,
-    width: 34,
-    height: 24,
-    borderRadius: 7,
-    backgroundColor: 'rgba(12, 74, 110, 0.9)',
-    borderWidth: 1,
+    top: 54,
+    left: 8,
+    width: 52,
+    height: 40,
+    borderRadius: 10,
+    backgroundColor: 'rgba(12, 74, 110, 0.92)',
+    borderWidth: 1.5,
     borderColor: '#38bdf8',
     alignItems: 'center',
     justifyContent: 'center',
   },
+  cornerBtnPressed: { transform: [{ scale: 0.92 }], backgroundColor: '#2563eb' },
+  pauseTxt: { color: '#f8fafc', fontSize: 15, fontWeight: '900', lineHeight: 17, letterSpacing: 1 },
+  mapIcon: { fontSize: 15, lineHeight: 18 },
   iconTxt: { color: '#f8fafc', fontSize: 8, fontWeight: '900' },
 });

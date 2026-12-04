@@ -2089,9 +2089,16 @@ function icon(c: SkCanvas, a: RenderAssets, name: string, x: number, y: number, 
   c.drawImageRectOptions(a.atlas, f.src, Skia.XYWHRect(x, y, f.w * scale, f.h * scale), a.sampling.filter, a.sampling.mipmap, a.spritePaint);
 }
 
+/** Desplazamiento del HUD izquierdo (unidades lógicas) para los botones II / MAPA */
+const HUD_LEFT_SHIFT = 16;
+
 function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, viewH: number, font: SkFont | null | undefined, showCompass: boolean): void {
   const p = w.player;
   const s = 0.5;
+  // Los paneles de la izquierda se corren un poco para dejar sitio a los
+  // botones táctiles de PAUSA y MAPA (más grandes desde 3.8)
+  c.save();
+  c.translate(HUD_LEFT_SHIFT, 0);
   // Panel izquierdo: vida + contadores
   const hearts = Math.ceil(p.maxHp);
   const panelW = Math.max(176, 14 + hearts * 17);
@@ -2261,6 +2268,7 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
       text(c, font, label, bx - textWidth(font, label, 0.36) / 2, by + 24, '#e2e8f0', 0.36);
     }
   }
+  c.restore();
 
   // Minimapa
   const mm = getMinimap(w);

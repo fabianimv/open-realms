@@ -34,6 +34,8 @@ Escanea el QR con la cámara del iPhone y ábrelo en **Expo Go**. El juego se bl
 
 La cruceta es grande y prioriza las direcciones puras: si empujas hacia arriba, un leve desvío del pulgar no suma izquierda/derecha (ideal para trepar), y en la enredadera el personaje se centra solo. En **Ajustes → 🎮 Controles** puedes elegir tamaño NORMAL, GRANDES o ENORMES.
 
+Botones de acción: cada dedo pulsa **un solo botón** (el más cercano), salvo **A + B**, que se pueden pulsar juntos con el pulgar entre ambos para correr y saltar. El botón **Y** (semilla, enredadera, eco…) está bien separado arriba a la izquierda de **B**, y 🧱 tiene aire a la izquierda de B, para no pulsarlos sin querer al hacer el dash o el Super Taladro. Los botones **PAUSA** y **MAPA** de la esquina superior izquierda son grandes y siempre responden. El menú de pausa se adapta a la pantalla: en horizontal se reparte en dos columnas y, si no cabe, se desplaza.
+
 ### Construcción
 
 - **R-1:** la tierra que taladras se guarda como bloques de tierra.
