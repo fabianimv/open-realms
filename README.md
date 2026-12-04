@@ -221,14 +221,14 @@ Las fotos de la galería salen de `npm run preview:frames` (el mismo motor y ren
 
 No necesitas una máquina con Rust para trabajar: todo se compila y se prueba en GitHub Actions con dos workflows separados.
 
-**1. Motor Rust** (`.github/workflows/engine.yml`): corre en cada PR y en cada push a `main`.
+**1. Motor Rust** (`.github/workflows/engine.yml`): corre en cada PR y en cada push a `main`. Las reglas para trabajar con agentes de IA (Gemini, Claude) están en [`AGENTS.md`](AGENTS.md).
 
 1. Instala Rust 1.97.0 con el target `wasm32-unknown-unknown` (la misma versión que en local, para que el JS salga idéntico byte a byte) y Node 22. `wasm-opt` y `wasm2js` vienen con `binaryen` desde npm, así que no hace falta `wasm-pack`.
 2. `cargo test` del motor.
 3. Recompila `src/engine/generated/plomeroEngine.js` con `node scripts/build-engine-js.mjs`.
 4. `npm run typecheck` y `npm run verify` (juega los 7 reinos con ese build recién hecho).
 5. **En un PR** sólo comprueba: si el JS del PR no está al día, lo avisa y deja el JS compilado como artefacto, pero no toca la rama.
-6. **En `main`**, si el JS cambió, lo sube en un commit automático de `github-actions[bot]` («chore(motor): regenerar plomeroEngine.js desde Rust»).
+6. **En `main`**, si el JS (o `Cargo.lock`) cambió, lo sube en un commit automático de `github-actions[bot]` («chore(motor): regenerar plomeroEngine.js desde Rust»).
 
 **2. EAS Update** (`.github/workflows/eas-update.yml`): espera a que **Motor Rust** termine bien en `main` y solo entonces publica la OTA con `eas update`, partiendo de lo último de `main` (incluido el commit automático del motor). Si los tests o la verificación fallan, no se publica nada. También se puede lanzar a mano desde la pestaña Actions.
 

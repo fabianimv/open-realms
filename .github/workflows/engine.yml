@@ -27,6 +27,7 @@ env:
   # idéntico byte a byte y no hay commits automáticos innecesarios.
   RUST_TOOLCHAIN: 1.97.0
   ENGINE_JS: src/engine/generated/plomeroEngine.js
+  CARGO_LOCK: rust/plomero-engine/Cargo.lock
 
 jobs:
   engine:
@@ -58,7 +59,9 @@ jobs:
 
       - name: Tests del motor (cargo test)
         working-directory: rust/plomero-engine
-        run: cargo test --locked
+        # Sin --locked: si alguien sube la versión en Cargo.toml sin tocar
+        # Cargo.lock, cargo lo actualiza y el commit automático lo incluye.
+        run: cargo test
 
       - name: Recompilar el motor a JavaScript (wasm2js)
         run: node scripts/build-engine-js.mjs
@@ -66,15 +69,15 @@ jobs:
       - name: ¿Cambió el motor compilado?
         id: diff
         run: |
-          if git diff --quiet -- "$ENGINE_JS"; then
+          if git diff --quiet -- "$ENGINE_JS" "$CARGO_LOCK"; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "✅ \`plomeroEngine.js\` ya estaba al día con el código Rust." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
             {
-              echo "🔄 \`plomeroEngine.js\` estaba desactualizado y se regeneró:"
+              echo "🔄 El motor compilado (\`plomeroEngine.js\` y/o \`Cargo.lock\`) estaba desactualizado y se regeneró:"
               echo '```'
-              git diff --stat -- "$ENGINE_JS"
+              git diff --stat -- "$ENGINE_JS" "$CARGO_LOCK"
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -104,7 +107,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- "$ENGINE_JS"
+          git add -- "$ENGINE_JS" "$CARGO_LOCK"
           git commit -m "chore(motor): regenerar plomeroEngine.js desde Rust" \
             -m "Commit automático del workflow Motor Rust para ${GITHUB_SHA::7}."
           # Un commit hecho con GITHUB_TOKEN no vuelve a disparar workflows (sin bucles)
