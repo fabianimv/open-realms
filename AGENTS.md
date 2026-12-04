@@ -2,6 +2,18 @@
 
 Cómo trabajar en este repositorio **sin una máquina local**: tú editas el código y GitHub Actions compila, prueba y publica.
 
+## ¿Eres un agente sin terminal? (por ejemplo, Gemini con el conector de GitHub)
+
+**No necesitas compilar nada, ni instalar Rust, ni `wasm-pack` (este proyecto no lo usa), ni correr `eas update`.** Solo editas archivos y abres un PR; la nube hace el resto. Así se publica un cambio completo, por ejemplo un poder nuevo:
+
+1. Crea una rama desde el último `main` (por ejemplo, `gemini/super-salto`).
+2. Edita el código Rust y/o TypeScript siguiendo la [receta](#receta-agregar-algo-al-motor). **No toques `src/engine/generated/plomeroEngine.js`**: aunque cambies Rust, ese archivo lo regenera la nube.
+3. Si cambiaste algo en Rust, **sube la versión del motor** (paso 6 de la receta). Es obligatorio, mira la regla de oro 3.
+4. Abre un PR hacia `main`. El check **Motor Rust** corre solo: `cargo test`, compila el motor, revisa los tipos y juega los 7 reinos.
+5. Si el check falla, lee el log del job en *Actions* (si tus herramientas no lo muestran, pídele al dueño que te copie el error), corrige en la misma rama y vuelve a subir.
+6. Con el check en verde, haz merge del PR si el dueño te lo pidió (o pídele que lo haga).
+7. Listo: al llegar a `main`, la nube recompila `plomeroEngine.js`, lo sube con un commit del bot y publica la actualización con **EAS Update**. No hay que hacer nada más.
+
 ## El proyecto en 30 segundos
 
 - **Super Plomero Bros — Reinos Abiertos**: plataformas 2D de mundo abierto en pixel-art para iPhone (Expo SDK 58, React Native, Skia), en horizontal.
@@ -13,10 +25,11 @@ Cómo trabajar en este repositorio **sin una máquina local**: tú editas el có
 
 1. **Nunca edites `src/engine/generated/plomeroEngine.js`.** Es un archivo generado (1,7 MB); la nube lo regenera sola. Si aparece en un conflicto, quédate con la versión de `main`.
 2. **Trabaja en tu propia rama y abre un PR hacia `main`.** Crea la rama desde el último `main` (sugerencia: `gemini/<tema>`). No hagas commits directos a `main`.
-3. **Antes del merge, el check «Motor Rust» del PR tiene que estar en verde.** Si falla, abre el log del job en la pestaña *Actions* (el paso que falló dice qué test o qué reino), corrige en la misma rama y vuelve a subir.
-4. **Textos del juego, comentarios y mensajes de commit en español neutro**: usa «tú», nunca voseo («tenés», «vos», «acá»).
-5. **No agregues dependencias al crate Rust.** El motor no usa ninguna en ejecución y todo tiene que compilar a `wasm32` y luego a JavaScript con `wasm2js`.
-6. **No toques `.github/workflows/` ni los secretos** salvo que el dueño del repositorio lo pida.
+3. **Si cambias el motor Rust, sube siempre su versión** (`VERSION` y `VERSION_CSTR` en `src/lib.rs`, y `version` en `Cargo.toml`). La app instalada solo usa su motor nativo si tiene exactamente la misma versión que el motor JS que llega por EAS Update; si no, usa el JS. Con la versión subida, los teléfonos siempre corren la lógica nueva.
+4. **Antes del merge, el check «Motor Rust» del PR tiene que estar en verde.** Si falla, abre el log del job en la pestaña *Actions* (el paso que falló dice qué test o qué reino), corrige en la misma rama y vuelve a subir.
+5. **Textos del juego, comentarios y mensajes de commit en español neutro**: usa «tú», nunca voseo («tenés», «vos», «acá»).
+6. **No agregues dependencias al crate Rust.** El motor no usa ninguna en ejecución y todo tiene que compilar a `wasm32` y luego a JavaScript con `wasm2js`.
+7. **No toques `.github/workflows/` ni los secretos** salvo que el dueño del repositorio lo pida.
 
 ## Qué hace la nube
 
