@@ -1,6 +1,96 @@
-# Super Plomero Bros — Reinos Abiertos 3.8 🦀
+<div align="center">
 
-Plataformas 2D de mundo abierto en pixel-art para **Expo (SDK 58)** en horizontal (pensado para iPhone 12). Toda la simulación vive en un **único motor escrito en Rust** que corre en todas partes:
+# Super Plomero Bros — Reinos Abiertos 🦀
+
+**Open Realms** · versión 3.8.1
+
+Plataformas 2D de mundo abierto en pixel-art: **7 reinos** para explorar, **7 guardianes**, taladros, gancho, tiempo detenido, música chiptune original y un motor propio escrito en **Rust**.
+
+<img src="docs/media/trailer.gif" width="780" alt="Clips reales del juego: la Aldea Raíz, el Super Taladro atravesando la roca, un puente de cajas sobre la tinta, el gancho en las Cumbres del Trueno, el tiempo detenido en la Relojería, el Teclado Gigante, el Lago Helado y la Estrella Prisma">
+
+<sub>Clips reales del juego, grabados con el mismo motor y el mismo renderer que corren en el iPhone (<code>npm run preview:clips</code>).</sub>
+
+</div>
+
+## 📸 Galería
+
+### Los siete reinos
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/r1-aldea.png" width="100%" alt="Aldea Raíz: el Abuelo Raíz saluda junto a su casa y el puesto del Búho mercader"></td>
+    <td width="50%"><img src="docs/screenshots/r1-caverna.png" width="100%" alt="Caverna de Cristal con cristales violetas bajo tierra"></td>
+  </tr>
+  <tr><td colspan="2" align="center"><b>R-1 Raíces Hondas</b> · la Aldea Raíz, con el Abuelo Raíz y el Búho mercader, y la Caverna de Cristal bajo tierra</td></tr>
+  <tr>
+    <td><img src="docs/screenshots/r2-barco.png" width="100%" alt="Barco naufragado con su vela sobre el mar de tinta"></td>
+    <td><img src="docs/screenshots/r2-puente.png" width="100%" alt="Puente de cajas de madera construido sobre la tinta"></td>
+  </tr>
+  <tr><td colspan="2" align="center"><b>R-2 Archipiélago Tinta</b> · el barco naufragado y un puente de cajas tendido sobre el mar de tinta</td></tr>
+  <tr>
+    <td><img src="docs/screenshots/r3-muelle.png" width="100%" alt="Muelle industrial de noche con una casa y un robot aldeano"></td>
+    <td><img src="docs/screenshots/r3-oceano.png" width="100%" alt="Buceando en el océano de la Fosa Magnética entre algas"></td>
+  </tr>
+  <tr><td colspan="2" align="center"><b>R-3 Fosa Magnética</b> · los muelles de noche y el océano abisal, donde los bloques imán te lanzan fuera del agua</td></tr>
+  <tr>
+    <td><img src="docs/screenshots/r4-gancho.png" width="100%" alt="Balanceándose con el gancho de un anillo dorado entre torres de mármol"></td>
+    <td><img src="docs/screenshots/r4-jardin.png" width="100%" alt="Jardín Colgante: una isla de pasto flotando sobre el mar de nubes"></td>
+  </tr>
+  <tr><td colspan="2" align="center"><b>R-4 Cumbres del Trueno</b> · el gancho entre anillos dorados y el Jardín Colgante sobre el mar de nubes</td></tr>
+  <tr>
+    <td><img src="docs/screenshots/r5-tiempo.png" width="100%" alt="Tiempo detenido: péndulos y enemigos congelados dentro de una burbuja"></td>
+    <td><img src="docs/screenshots/r5-eco.png" width="100%" alt="El eco violeta del pasado pisa una placa de presión"></td>
+  </tr>
+  <tr><td colspan="2" align="center"><b>R-5 Relojería Eterna</b> · ¡tiempo detenido! y tu eco de hace 2 segundos pisando las placas por ti</td></tr>
+  <tr>
+    <td><img src="docs/screenshots/r6-piano.png" width="100%" alt="Teclado Gigante con un arpa dorada y corcheas saltarinas"></td>
+    <td><img src="docs/screenshots/r6-compas.png" width="100%" alt="Puente del Compás con bloques rojos y azules que cambian al ritmo"></td>
+  </tr>
+  <tr><td colspan="2" align="center"><b>R-6 Sinfonía Celeste</b> · el Teclado Gigante y el Puente del Compás, cuyos bloques cambian al ritmo de la música</td></tr>
+  <tr>
+    <td><img src="docs/screenshots/r7-aldea.png" width="100%" alt="Aldea Iglú nevada bajo la luna"></td>
+    <td><img src="docs/screenshots/r7-lago.png" width="100%" alt="Lago Helado con témpanos y agua congelada para cruzar"></td>
+  </tr>
+  <tr><td colspan="2" align="center"><b>R-7 Glaciar Aurora</b> · la Aldea Iglú y el Lago Helado, que se cruza congelando el agua</td></tr>
+</table>
+
+### Guardianes y desafíos
+
+<table>
+  <tr>
+    <td width="25%" align="center"><img src="docs/screenshots/jefe-topo.png" width="100%" alt="Topo Rey Taladro"><br><sub>Topo Rey Taladro</sub></td>
+    <td width="25%" align="center"><img src="docs/screenshots/jefe-kraken.png" width="100%" alt="Kraken Cromático"><br><sub>Kraken Cromático</sub></td>
+    <td width="25%" align="center"><img src="docs/screenshots/jefe-leviatan.png" width="100%" alt="Núcleo Leviatán"><br><sub>Núcleo Leviatán</sub></td>
+    <td width="25%" align="center"><img src="docs/screenshots/jefe-titan.png" width="100%" alt="Titán del Trueno"><br><sub>Titán del Trueno</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/jefe-relojero.png" width="100%" alt="Gran Relojero con el tiempo detenido"><br><sub>Gran Relojero</sub></td>
+    <td align="center"><img src="docs/screenshots/jefe-sinfonico.png" width="100%" alt="Maestro Sinfónico"><br><sub>Maestro Sinfónico</sub></td>
+    <td align="center"><img src="docs/screenshots/jefe-yeti.png" width="100%" alt="Yeti Glacial"><br><sub>Yeti Glacial</sub></td>
+    <td align="center"><img src="docs/screenshots/combate.png" width="100%" alt="Desafío de Combate: oleadas en la Arena del Acantilado"><br><sub>Desafío de Combate</sub></td>
+  </tr>
+</table>
+
+### Poderes y secretos
+
+<table>
+  <tr>
+    <td width="33%" align="center"><img src="docs/screenshots/taladro-arriba.png" width="100%" alt="Super Taladro perforando la piedra hacia arriba"><br><sub>Super Taladro hacia arriba</sub></td>
+    <td width="33%" align="center"><img src="docs/screenshots/taladro-lado.png" width="100%" alt="Dash perforador abriendo un túnel en la roca"><br><sub>Túnel en la roca con el Taladro de Diamante</sub></td>
+    <td width="33%" align="center"><img src="docs/screenshots/estrella-prisma.png" width="100%" alt="Estrella Prisma: invencible con aura de arcoíris"><br><sub>Estrella Prisma</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/dorado.png" width="100%" alt="Enemigo dorado con corona"><br><sub>Enemigos dorados</sub></td>
+    <td align="center"><img src="docs/screenshots/pesca.png" width="100%" alt="Pescando en el Puerto Tinta"><br><sub>Pesca en los 7 reinos</sub></td>
+    <td align="center"><img src="docs/screenshots/pausa.png" width="100%" alt="Menú de pausa con la medalla del reino y el viaje entre reinos"><br><sub>Pausa: medallas y viaje entre reinos</sub></td>
+  </tr>
+</table>
+
+---
+
+## El motor
+
+Toda la simulación vive en un **único motor escrito en Rust** que corre en todas partes; el juego está pensado para **Expo (SDK 58)** en horizontal (iPhone 12):
 
 - **Expo Go:** el motor Rust se compila a `wasm32` y luego a JavaScript puro con `wasm2js` (`src/engine/generated/plomeroEngine.js`). Simula ~0,3 ms por frame sin JIT.
 - **Build nativo (EAS / dev build):** el mismo crate se enlaza como `staticlib` vía el módulo Expo `PlomeroRust`.
@@ -27,7 +117,7 @@ Escanea el QR con la cámara del iPhone y ábrelo en **Expo Go**. El juego se bl
 | ▼ | Agacharse / bajar; **en el aire: Pisotón Sísmico** (rompe grietas y suelos agrietados) |
 | A | Saltar, nadar, doble salto, **planear** (R-2, mantener) |
 | B | **Dash = Super Taladro lateral**: atraviesa enemigos y perfora un túnel de 2 casillas de alto |
-| B + ▲ | **Super Taladro hacia arriba**: sales disparado perforando el techo (3 casillas de ancho). Una vez por salto |
+| B&nbsp;+&nbsp;▲ | **Super Taladro hacia arriba**: sales disparado perforando el techo (3 casillas de ancho). Una vez por salto |
 | X | Herramienta del reino: Taladro / Tinta / Pulso EMP / **Gancho** (R-4) / **Detener el tiempo** (R-5) / **Nota musical** (R-6) / **Esquirla de hielo** (R-7) — junto a un cartel de pesca: **pescar** |
 | Y | Secundaria: Semilla / Cambiar color / Invertir polo / **Ráfaga de viento** (R-4) / **Eco del pasado** (R-5) / **Metrónomo: cambia el compás** (R-6) / **Llamarada** (R-7) — **mantener: volver al santuario** |
 | 🧱 | **Construir**: en el aire o nadando pone un bloque bajo tus pies; en el suelo alarga un puente hacia delante. Con ▲: escalón/muro |
@@ -107,6 +197,8 @@ src/game/realmBridge.ts     Aplica los deltas del motor a la vista
 src/game/render/            Renderer Skia (atlas, fondos, HUD, minimapa)
 src/game/sprites/           Arte pixel (ASCII + procedural)
 src/audio/                  Tracker chiptune, canciones y efectos
+scripts/preview/            Capturas y clips reales del juego (Skia headless)
+docs/screenshots/, docs/media/   Galería y GIF de este README
 ```
 
 ## Scripts
@@ -117,7 +209,10 @@ npm run verify           # Juega los 7 reinos con el motor Rust compilado a JS
 npm run rust:test        # cargo test (alcanzabilidad, fuzzing, mecánicas)
 npm run engine:build     # Recompila Rust -> wasm -> JS (requiere rustup target wasm32-unknown-unknown)
 npm run preview:frames   # Capturas reales del juego en preview/*.png (Skia headless)
+npm run preview:clips    # Graba clips del juego y arma docs/media/trailer.gif (requiere ffmpeg)
 npm run preview:atlas    # Exporta el atlas de sprites a preview/atlas.png
 ```
 
 Después de cambiar código Rust, ejecuta `npm run engine:build` y versiona `src/engine/generated/plomeroEngine.js`.
+
+Las fotos de la galería salen de `npm run preview:frames` (el mismo motor y renderer del juego, sin emulador) y se guardan en `docs/screenshots/` reducidas a 256 colores, sin perder el pixel-art.

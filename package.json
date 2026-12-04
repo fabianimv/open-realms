@@ -47,6 +47,7 @@
     "verify": "tsx scripts/verify-reinos.ts",
     "engine:build": "node scripts/build-engine-js.mjs",
     "preview:frames": "bash scripts/preview/build.sh",
+    "preview:clips": "bash scripts/preview/clips.sh",
     "preview:atlas": "tsx scripts/preview-atlas.ts",
     "preview:sprites": "tsx scripts/preview-sprites.ts"
   },
