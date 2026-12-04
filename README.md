@@ -12,6 +12,8 @@ Plataformas 2D de mundo abierto en pixel-art: **7 reinos** para explorar, **7 gu
 
 </div>
 
+> 🤖 **¿Eres un agente de IA (Gemini, Claude u otro)?** Lee primero [`AGENTS.md`](AGENTS.md). No necesitas compilar nada: editas, abres un PR y GitHub Actions compila el motor Rust, lo prueba y publica con EAS Update.
+
 ## 📸 Galería
 
 ### Los siete reinos
