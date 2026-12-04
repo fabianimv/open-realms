@@ -461,7 +461,10 @@ impl RealmWorld {
             RealmId::Roots => {
                 for dc in -1..=1 {
                     let t = self.tile_at(foot_c + dc, foot_r);
-                    if t != tile::AIR && tile_hardness(t, self.upgrades.diamond_drill) <= 2 {
+                    if t != tile::AIR
+                        && tile_hardness(t, self.upgrades.diamond_drill) <= 2
+                        && !self.shrine_pad(foot_c + dc, foot_r)
+                    {
                         self.set_tile(foot_c + dc, foot_r, tile::AIR);
                         let (x, y) = ((foot_c + dc) as f32 * TS + 16.0, foot_r as f32 * TS + 16.0);
                         self.fx(fxk::DEBRIS, x, y, tile_fx(t), 6);

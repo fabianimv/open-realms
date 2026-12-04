@@ -190,6 +190,9 @@ pub fn magnet_polarity(t: u8) -> i8 {
 }
 
 /// Dureza para el taladro (golpes necesarios). i32::MAX = indestructible.
+/// Golpes de taladro que aguanta una casilla (i32::MAX = no se rompe).
+/// Con el Taladro de Diamante (3.8.1) todo lo perforable cede de un golpe,
+/// también la piedra, el ladrillo, la mena y el cristal.
 pub fn tile_hardness(t: u8, diamond: bool) -> i32 {
     match t {
         tile::DIRT | tile::GRASS | tile::ROOT | tile::SAND | tile::LEAVES => {
@@ -203,21 +206,21 @@ pub fn tile_hardness(t: u8, diamond: bool) -> i32 {
         tile::MUSHROOM => 2,
         tile::ORE => {
             if diamond {
-                2
+                1
             } else {
                 3
             }
         }
         tile::CRYSTAL => {
             if diamond {
-                2
+                1
             } else {
                 4
             }
         }
         tile::STONE | tile::BRICK => {
             if diamond {
-                3
+                1
             } else {
                 i32::MAX
             }
