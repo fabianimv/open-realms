@@ -213,6 +213,23 @@ npm run preview:clips    # Graba clips del juego y arma docs/media/trailer.gif (
 npm run preview:atlas    # Exporta el atlas de sprites a preview/atlas.png
 ```
 
-Después de cambiar código Rust, ejecuta `npm run engine:build` y versiona `src/engine/generated/plomeroEngine.js`.
+Después de cambiar código Rust en local, ejecuta `npm run engine:build` y versiona `src/engine/generated/plomeroEngine.js`. Si no tienes Rust instalado (por ejemplo, editando desde el navegador o con otra IA), no pasa nada: GitHub Actions lo compila por ti (ver abajo).
 
 Las fotos de la galería salen de `npm run preview:frames` (el mismo motor y renderer del juego, sin emulador) y se guardan en `docs/screenshots/` reducidas a 256 colores, sin perder el pixel-art.
+
+## En la nube (GitHub Actions)
+
+No necesitas una máquina con Rust para trabajar: todo se compila y se prueba en GitHub Actions con dos workflows separados.
+
+**1. Motor Rust** (`.github/workflows/engine.yml`): corre en cada PR y en cada push a `main`.
+
+1. Instala Rust 1.97.0 con el target `wasm32-unknown-unknown` (la misma versión que en local, para que el JS salga idéntico byte a byte) y Node 22. `wasm-opt` y `wasm2js` vienen con `binaryen` desde npm, así que no hace falta `wasm-pack`.
+2. `cargo test` del motor.
+3. Recompila `src/engine/generated/plomeroEngine.js` con `node scripts/build-engine-js.mjs`.
+4. `npm run typecheck` y `npm run verify` (juega los 7 reinos con ese build recién hecho).
+5. **En un PR** sólo comprueba: si el JS del PR no está al día, lo avisa y deja el JS compilado como artefacto, pero no toca la rama.
+6. **En `main`**, si el JS cambió, lo sube en un commit automático de `github-actions[bot]` («chore(motor): regenerar plomeroEngine.js desde Rust»).
+
+**2. EAS Update** (`.github/workflows/eas-update.yml`): espera a que **Motor Rust** termine bien en `main` y solo entonces publica la OTA con `eas update`, partiendo de lo último de `main` (incluido el commit automático del motor). Si los tests o la verificación fallan, no se publica nada. También se puede lanzar a mano desde la pestaña Actions.
+
+Así puedes editar el código Rust en un PR (desde cualquier app), hacer merge y la nube se encarga de compilar, probar y publicar.
