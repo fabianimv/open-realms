@@ -81,14 +81,16 @@ export const ArcadeTouchControls: React.FC<Props> = ({
   const runCenterY = height - bottomMargin - btnRadius - 2;
 
   const auxRadius = Math.round(23 * controlScale);
-  const spinCenterX = runCenterX - 18 * controlScale;
-  const spinCenterY = runCenterY - 52 * controlScale;
+  // Y (semilla, enredadera, eco…): bien separado arriba a la izquierda de B,
+  // para no pulsarlo sin querer al hacer B + ▲ (Super Taladro) o el dash
+  const spinCenterX = runCenterX - 60 * controlScale;
+  const spinCenterY = runCenterY - 88 * controlScale;
 
-  const fireCenterX = jumpCenterX - 20 * controlScale;
-  const fireCenterY = jumpCenterY - 52 * controlScale;
+  const fireCenterX = jumpCenterX - 22 * controlScale;
+  const fireCenterY = jumpCenterY - 66 * controlScale;
 
-  // Botón 🧱 construir: a la izquierda de B
-  const buildCenterX = runCenterX - 60 * controlScale;
+  // Botón 🧱 construir: a la izquierda de B, con aire entre ambos
+  const buildCenterX = runCenterX - 74 * controlScale;
   const buildCenterY = runCenterY + 4 * controlScale;
 
   const syncMergedInput = useCallback(
@@ -229,11 +231,31 @@ export const ArcadeTouchControls: React.FC<Props> = ({
           continue;
         }
 
-        if (Math.hypot(tx - jumpCenterX, ty - jumpCenterY) <= actionHalo) next.jump = true;
-        if (Math.hypot(tx - runCenterX, ty - runCenterY) <= actionHalo) next.run = true;
-        if (Math.hypot(tx - fireCenterX, ty - fireCenterY) <= auxHalo) next.fire = true;
-        if (Math.hypot(tx - spinCenterX, ty - spinCenterY) <= auxHalo) next.spin = true;
-        if (Math.hypot(tx - buildCenterX, ty - buildCenterY) <= auxHalo) next.build = true;
+        // Cada dedo pulsa un solo botón: el más cercano (relativo a su tamaño).
+        // Sólo A + B se pueden pulsar juntos con un dedo entre ambos (correr y
+        // saltar a la vez); X, Y y 🧱 nunca se cuelan al pulsar otro botón.
+        const jumpD = Math.hypot(tx - jumpCenterX, ty - jumpCenterY) / actionHalo;
+        const runD = Math.hypot(tx - runCenterX, ty - runCenterY) / actionHalo;
+        const cands: Array<[keyof VisualPressed, number]> = [
+          ['jump', jumpD],
+          ['run', runD],
+          ['fire', Math.hypot(tx - fireCenterX, ty - fireCenterY) / auxHalo],
+          ['spin', Math.hypot(tx - spinCenterX, ty - spinCenterY) / auxHalo],
+          ['build', Math.hypot(tx - buildCenterX, ty - buildCenterY) / auxHalo],
+        ];
+        let best: keyof VisualPressed | null = null;
+        let bestD = 1;
+        for (const [k, d] of cands) {
+          if (d <= bestD) {
+            best = k;
+            bestD = d;
+          }
+        }
+        if (best) next[best] = true;
+        if ((best === 'jump' || best === 'run') && jumpD <= 1 && runD <= 1) {
+          next.jump = true;
+          next.run = true;
+        }
       }
 
       syncMergedInput(next);
