@@ -453,6 +453,34 @@ for (let i = 0; i < REALM_COUNT; i++) {
         `R-1: el Super Taladro perfora el techo de tierra (${w.drillBreaks - breaks} bloques)`
       );
     }
+    // 3.8.1: con el Taladro de Diamante también atraviesa la piedra
+    let stoneSpot: [number, number] | null = null;
+    for (let r = 12; r < w.rows - 2 && !stoneSpot; r++) {
+      for (let c = 40; c < w.cols - 40; c++) {
+        if (at(c, r) === T.AIR && at(c, r + 1) !== T.AIR && at(c + 1, r) === T.AIR && at(c, r - 1) === T.STONE && at(c, r - 2) === T.STONE) {
+          stoneSpot = [c, r];
+          break;
+        }
+      }
+    }
+    if (stoneSpot) {
+      const [c, r] = stoneSpot;
+      Engine.pe_debug(s.handle, 5, (c << 16) | (r + 1));
+      for (let f = 0; f < 50; f++) stepRealmSession(s, input(), 700, 360);
+      stepRealmSession(s, input({ up: true, run: true }), 700, 360);
+      for (let f = 0; f < 16; f++) stepRealmSession(s, input(), 700, 360);
+      const noDiamond = at(c, r - 1) === T.STONE;
+      for (let f = 0; f < 120; f++) stepRealmSession(s, input(), 700, 360);
+      Engine.pe_debug(s.handle, 7, 1);
+      Engine.pe_debug(s.handle, 5, (c << 16) | (r + 1));
+      for (let f = 0; f < 50; f++) stepRealmSession(s, input(), 700, 360);
+      stepRealmSession(s, input({ up: true, run: true }), 700, 360);
+      for (let f = 0; f < 16; f++) stepRealmSession(s, input(), 700, 360);
+      check(
+        noDiamond && at(c, r - 1) === T.AIR && at(c, r - 2) === T.AIR,
+        `R-1: la piedra resiste sin diamante y el Super Taladro la atraviesa con el Taladro de Diamante (${c},${r})`
+      );
+    } else check(false, 'R-1: techo de piedra para probar el Taladro de Diamante');
   }
   destroyRealmSession(s);
 }

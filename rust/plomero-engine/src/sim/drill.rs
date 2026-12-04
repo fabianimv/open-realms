@@ -5,8 +5,10 @@
 //    ancho). Una vez por salto; se recarga al tocar el suelo o una enredadera.
 //  - Dash (B, o B + ◀ ▶): perfora un túnel de 2 casillas de alto.
 // Rompe lo mismo que el pisotón: grietas y tus bloques en todos los reinos, y
-// en el Reino de las Raíces también la tierra blanda (y la mena y el cristal
-// con la Broca de Diamante). La roca, el metal y los mecanismos no se rompen.
+// en el Reino de las Raíces también la tierra blanda; con el Taladro de
+// Diamante, además la piedra, el ladrillo, la mena y el cristal (3.8.1). El
+// lecho de roca, el metal y los mecanismos no se rompen, y el suelo de los
+// santuarios tampoco (el taladro de mano sí puede, a propósito).
 // ============================================================================
 
 use super::tools::tile_fx;
@@ -34,9 +36,23 @@ impl RealmWorld {
         }
     }
 
+    /// ¿Es parte del suelo de un santuario? El pisotón y el Super Taladro no lo
+    /// rompen (rompen muchos bloques de golpe y sería fácil hacerlo sin querer);
+    /// el taladro de mano sí puede, a propósito.
+    pub fn shrine_pad(&self, c: i32, r: i32) -> bool {
+        self.shrines.iter().any(|s| {
+            let sc = (s.x / TS).floor() as i32;
+            let sr = (s.y / TS).round() as i32;
+            r == sr && (c - sc).abs() <= 2
+        })
+    }
+
     /// Rompe la casilla (c, r) con el Super Taladro. Devuelve true si rompió algo.
     pub(super) fn super_break(&mut self, events: &mut Vec<RealmEvent>, c: i32, r: i32) -> bool {
         if c <= 0 || r <= 0 || c >= self.cols as i32 - 1 || r >= self.rows as i32 - 1 {
+            return false;
+        }
+        if self.shrine_pad(c, r) {
             return false;
         }
         let t = self.tile_at(c, r);

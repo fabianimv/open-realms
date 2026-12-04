@@ -253,7 +253,7 @@ impl RealmWorld {
                         }
                         PickupKind::UpDiamondDrill => {
                             self.upgrades.diamond_drill = true;
-                            "¡TALADRO DE DIAMANTE! Ya perforas piedra y ladrillo"
+                            "¡TALADRO DE DIAMANTE! Ya perforas piedra y ladrillo de un golpe"
                         }
                         PickupKind::UpPaintOrange => {
                             self.upgrades.paint_orange = true;

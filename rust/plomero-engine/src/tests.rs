@@ -2187,3 +2187,83 @@ fn super_drill_never_breaks_mushrooms_or_mechanisms() {
         assert!(w.super_breakable(t), "rompe la casilla {}", t);
     }
 }
+
+// ---------------------------------------------------------------------------
+// Taladro de Diamante rápido (3.8.1)
+// ---------------------------------------------------------------------------
+
+#[test]
+fn diamond_drill_breaks_stone_in_one_hit() {
+    // Sin diamante la piedra no cede; con diamante cae de un golpe, como la tierra
+    for diamond in [false, true] {
+        let mut w = build_realm_world(0);
+        run(&mut w, 0, 10);
+        drill_room(&mut w, 30, 31, 40, 41, tile::STONE);
+        w.upgrades.diamond_drill = diamond;
+        place_on(&mut w, 31.0 * TS + 16.0, 42.0 * TS);
+        w.player.facing = 1.0;
+        run(&mut w, 0, 4);
+        run(&mut w, X, 2);
+        let t = w.tile_at(32, 41);
+        if diamond {
+            assert_eq!(t, tile::AIR, "con diamante la piedra cae de un golpe");
+        } else {
+            run(&mut w, X, 60);
+            assert_eq!(w.tile_at(32, 41), tile::STONE, "sin diamante la piedra resiste");
+        }
+    }
+    assert_eq!(tile_hardness(tile::STONE, true), 1);
+    assert_eq!(tile_hardness(tile::BRICK, true), 1);
+    assert_eq!(tile_hardness(tile::ORE, true), 1);
+    assert_eq!(tile_hardness(tile::CRYSTAL, true), 1);
+    assert_eq!(tile_hardness(tile::DIRT, true), 1);
+    assert_eq!(tile_hardness(tile::BEDROCK, true), i32::MAX);
+}
+
+#[test]
+fn diamond_super_drill_tunnels_through_stone() {
+    let mut w = build_realm_world(0);
+    run(&mut w, 0, 10);
+    drill_room(&mut w, 30, 34, 40, 41, tile::STONE);
+    w.upgrades.diamond_drill = true;
+    place_on(&mut w, 32.0 * TS + 16.0, 42.0 * TS);
+    run(&mut w, 0, 4);
+    // Hacia arriba: 3 de ancho a través de la piedra
+    run(&mut w, UP | B, 1);
+    run(&mut w, 0, 16);
+    for dc in -1..=1 {
+        for r in 37..40 {
+            assert_eq!(w.tile_at(32 + dc, r), tile::AIR, "perfora piedra en ({}, {})", 32 + dc, r);
+        }
+    }
+    // A los lados: el dash abre túnel en la pared de piedra
+    run(&mut w, 0, 90);
+    assert!(w.player.on_ground);
+    let x0 = w.pcx();
+    run(&mut w, R | B, 1);
+    run(&mut w, R, 14);
+    assert_eq!(w.tile_at(35, 41), tile::AIR, "el dash perfora la piedra");
+    assert_eq!(w.tile_at(35, 40), tile::AIR);
+    assert!(w.pcx() > x0 + 2.0 * TS, "atraviesa la pared de piedra");
+    assert_eq!(w.tile_at(35, 42), tile::BEDROCK, "el lecho de roca resiste");
+}
+
+#[test]
+fn shrine_floors_are_never_drilled() {
+    let mut w = build_realm_world(0);
+    run(&mut w, 0, 10);
+    w.upgrades.diamond_drill = true;
+    let s = &w.shrines[0];
+    let (sc, sr) = ((s.x / TS).floor() as i32, (s.y / TS).round() as i32);
+    let before: Vec<u8> = (-2..=2).map(|dc| w.tile_at(sc + dc, sr)).collect();
+    assert!(before.iter().all(|&t| is_solid(t)), "el santuario tiene suelo");
+    // Pisotón sobre el santuario, con diamante
+    place_on(&mut w, sc as f32 * TS + 16.0, sr as f32 * TS - 3.0 * TS);
+    w.player.on_ground = false;
+    w.player.vy = 1.0;
+    let evs = run(&mut w, DOWN, 30);
+    assert!(has_sfx(&evs, "slam"), "el pisotón golpea el suelo");
+    let after: Vec<u8> = (-2..=2).map(|dc| w.tile_at(sc + dc, sr)).collect();
+    assert_eq!(before, after, "el pisotón no rompe el suelo del santuario");
+    assert!(!w.super_breakable(tile::BEDROCK));
+}
