@@ -1013,6 +1013,10 @@ pub struct Player {
     pub gusts: i32,
     /// Fotogramas restantes de Estrella Prisma (invencible)
     pub star_timer: i32,
+    /// Super Taladro hacia arriba (3.8): fotogramas restantes
+    pub drill_up: i32,
+    /// Ya usaste el Super Taladro en este salto (se recarga al tocar suelo)
+    pub drill_air: bool,
 }
 
 /// Pararrayos: se carga cuando un rayo cae cerca. Los de arena aturden al Titán.
@@ -1233,6 +1237,9 @@ pub struct RealmWorld {
     pub star_kills: i32,
     /// Enemigos dorados derrotados
     pub golden_kills: i32,
+    /// Bloques rotos con el Super Taladro (3.8)
+    pub drill_breaks: i32,
+    pub drill_hinted: bool,
     pub cold: i32,
     pub rng: u32,
     pub combo: i32,

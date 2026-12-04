@@ -2012,3 +2012,178 @@ fn combat_challenge_enemies_stay_in_the_arena() {
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// Super Taladro (3.8)
+// ---------------------------------------------------------------------------
+
+/// Sala de pruebas: macizo de `fill` con una cámara de aire [c0..=c1] x [r0..=r1]
+/// sobre un suelo de lecho de roca. Sin enemigos cerca.
+fn drill_room(w: &mut RealmWorld, c0: i32, c1: i32, r0: i32, r1: i32, fill: u8) {
+    for r in (r0 - 10)..=(r1 + 2) {
+        for c in (c0 - 5)..=(c1 + 5) {
+            let t = if r > r1 {
+                tile::BEDROCK
+            } else if (c0..=c1).contains(&c) && r >= r0 {
+                tile::AIR
+            } else {
+                fill
+            };
+            let i = r as usize * w.cols + c as usize;
+            w.tiles[i] = t;
+            w.paint[i] = paint::NONE;
+        }
+    }
+    for e in &mut w.enemies {
+        e.alive = false;
+        e.respawn_timer = 1_000_000;
+    }
+    w.guardian = None;
+    w.player.invuln = 9999;
+}
+
+#[test]
+fn super_drill_up_breaks_the_ceiling_in_roots() {
+    let mut w = build_realm_world(0);
+    run(&mut w, 0, 10);
+    // Cámara de 5x2 casillas bajo un techo de tierra de 10 casillas
+    drill_room(&mut w, 30, 34, 40, 41, tile::DIRT);
+    place_on(&mut w, 32.0 * TS + 16.0, 42.0 * TS);
+    run(&mut w, 0, 4);
+    assert!(w.player.on_ground);
+    let (y0, blocks0) = (w.player.y, w.player.blocks);
+    let evs = run(&mut w, UP | B, 1);
+    assert!(w.player.drill_up > 0, "B + ▲ lanza el Super Taladro");
+    assert!(has_sfx(&evs, "drill"));
+    let mut top = w.player.y;
+    for _ in 0..20 {
+        run(&mut w, UP, 1);
+        top = top.min(w.player.y);
+    }
+    for dc in -1..=1 {
+        for r in 37..40 {
+            assert_eq!(w.tile_at(32 + dc, r), tile::AIR, "perfora el techo en ({}, {})", 32 + dc, r);
+        }
+    }
+    assert_eq!(w.tile_at(30, 38), tile::DIRT, "solo 3 casillas de ancho");
+    assert!(top < y0 - 4.0 * TS, "sube perforando ({:.1} casillas)", (y0 - top) / TS);
+    assert!(w.player.blocks > blocks0, "la tierra perforada da bloques");
+    assert!(w.drill_breaks >= 9, "3 de ancho x 3 de alto");
+    // Una vez por salto: en el aire no se repite hasta tocar suelo
+    run(&mut w, 0, 2);
+    run(&mut w, UP | B, 1);
+    assert_eq!(w.player.drill_up, 0, "una vez por salto");
+    run(&mut w, 0, 120);
+    assert!(w.player.on_ground);
+    run(&mut w, UP | B, 1);
+    assert!(w.player.drill_up > 0, "se recarga al tocar el suelo");
+}
+
+#[test]
+fn super_drill_up_stops_at_hard_rock_and_hits_enemies() {
+    let mut w = build_realm_world(0);
+    run(&mut w, 0, 10);
+    drill_room(&mut w, 30, 34, 40, 41, tile::STONE);
+    place_on(&mut w, 32.0 * TS + 16.0, 42.0 * TS);
+    run(&mut w, 0, 4);
+    // Un enemigo justo encima del jugador, en la cámara
+    let idx = 0;
+    {
+        let e = &mut w.enemies[idx];
+        e.kind = EnemyKind::Bat;
+        e.alive = true;
+        e.hp = 2;
+        e.max_hp = 2;
+        e.x = 32.0 * TS + 16.0 - e.w * 0.5;
+        e.y = 40.0 * TS;
+        e.home_x = e.x;
+        e.home_y = e.y;
+        e.respawn_timer = 0;
+        e.arena = false;
+    }
+    let evs = run(&mut w, UP | B, 12);
+    assert_eq!(w.tile_at(32, 39), tile::STONE, "la roca no se rompe sin diamante");
+    assert!(has_sfx(&evs, "slam"), "choca contra el techo de roca");
+    assert_eq!(w.player.drill_up, 0, "el choque termina el taladro");
+    assert!(!w.enemies[idx].alive, "el taladro derrota al enemigo de arriba");
+    assert!(w.player.hp == w.player.max_hp, "sin daño mientras perforas");
+}
+
+#[test]
+fn super_drill_dash_tunnels_sideways() {
+    let mut w = build_realm_world(0);
+    run(&mut w, 0, 10);
+    drill_room(&mut w, 30, 31, 40, 41, tile::DIRT);
+    // Una veta de mena y una de roca más adelante
+    w.tiles[40 * w.cols + 34] = tile::ORE;
+    w.upgrades.diamond_drill = true;
+    w.tiles[41 * w.cols + 36] = tile::BEDROCK;
+    w.tiles[40 * w.cols + 36] = tile::BEDROCK;
+    place_on(&mut w, 30.0 * TS + 16.0, 42.0 * TS);
+    run(&mut w, 0, 4);
+    let (x0, orbs0) = (w.pcx(), w.orbs);
+    let evs = run(&mut w, R | B, 1);
+    assert!(w.player.dash_timer > 0);
+    run(&mut w, R, 14);
+    assert!(has_sfx(&evs, "cape_spin"));
+    for c in 32..35 {
+        assert_eq!(w.tile_at(c, 41), tile::AIR, "túnel a la altura del cuerpo en {}", c);
+        assert_eq!(w.tile_at(c, 40), tile::AIR, "túnel de 2 de alto en {}", c);
+    }
+    assert_eq!(w.tile_at(32, 39), tile::DIRT, "no rompe más arriba");
+    assert_eq!(w.tile_at(32, 42), tile::BEDROCK, "ni el suelo");
+    assert!(w.pcx() > x0 + 3.0 * TS, "atraviesa la tierra");
+    assert!(w.orbs > orbs0, "con diamante rompe la mena y da orbes");
+    // Otro dash: el lecho de roca resiste y te detiene
+    run(&mut w, 0, 40);
+    run(&mut w, R | B, 1);
+    run(&mut w, R, 20);
+    assert_eq!(w.tile_at(36, 41), tile::BEDROCK, "el lecho de roca resiste");
+    assert!(w.player.x + w.player.w <= 36.0 * TS + 0.1, "se detiene ante la roca");
+}
+
+#[test]
+fn super_drill_outside_roots_only_breaks_cracks_and_your_blocks() {
+    for lvl in 1..7 {
+        let mut w = build_realm_world(lvl);
+        run(&mut w, 0, 10);
+        drill_room(&mut w, 30, 34, 40, 41, tile::DIRT);
+        // Techo: grieta en el centro, tu bloque a la izquierda, tierra a la derecha
+        w.tiles[39 * w.cols + 32] = tile::CRACKED;
+        w.tiles[38 * w.cols + 32] = tile::CRACKED;
+        w.tiles[37 * w.cols + 32] = tile::BEDROCK;
+        w.tiles[39 * w.cols + 31] = tile::BUILT;
+        place_on(&mut w, 32.0 * TS + 16.0, 42.0 * TS);
+        run(&mut w, 0, 4);
+        let blocks = w.player.blocks;
+        run(&mut w, UP | B, 1);
+        assert!(w.player.drill_up > 0, "Super Taladro en {}", w.realm.as_str());
+        run(&mut w, 0, 14);
+        assert_eq!(w.tile_at(32, 39), tile::AIR, "rompe la grieta en {}", w.realm.as_str());
+        assert_eq!(w.tile_at(32, 38), tile::AIR);
+        assert_eq!(w.tile_at(31, 39), tile::AIR, "recupera tu bloque en {}", w.realm.as_str());
+        assert!(w.player.blocks >= blocks + 1);
+        assert_eq!(w.tile_at(33, 39), tile::DIRT, "la tierra de otros reinos no se rompe");
+        assert_eq!(w.tile_at(32, 37), tile::BEDROCK);
+    }
+}
+
+#[test]
+fn super_drill_never_breaks_mushrooms_or_mechanisms() {
+    let w = build_realm_world(0);
+    for t in [
+        tile::MUSHROOM,
+        tile::BEDROCK,
+        tile::STONE,
+        tile::METAL,
+        tile::VINE,
+        tile::LEAVES,
+        tile::WATER,
+        tile::AIR,
+    ] {
+        assert!(!w.super_breakable(t), "no rompe la casilla {}", t);
+    }
+    for t in [tile::DIRT, tile::GRASS, tile::ROOT, tile::SAND, tile::CRACKED, tile::BUILT] {
+        assert!(w.super_breakable(t), "rompe la casilla {}", t);
+    }
+}

@@ -387,6 +387,8 @@ export interface PlayerView {
   dashTimer: number;
   dashCooldown: number;
   slamming: boolean;
+  /** Super Taladro hacia arriba (3.8): fotogramas restantes */
+  drillUp: number;
   anim: number;
   landTimer: number;
   deathTimer: number;
@@ -709,6 +711,7 @@ export interface RealmView {
   /** 3.6: enemigos arrollados con la Estrella Prisma y dorados derrotados */
   starKills: number;
   goldenKills: number;
+  drillBreaks: number;
   /** Fotogramas restantes del cartel de entrada (sólo cliente) */
   introTimer: number;
   player: PlayerView;
@@ -838,6 +841,7 @@ export interface PlayerStats {
   starKills: number;
   goldenKills: number;
   brawls: number;
+  drills: number;
 }
 
 export interface SaveProgress {

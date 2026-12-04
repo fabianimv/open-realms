@@ -6,7 +6,7 @@
 use super::{paint_fx, MAGNET_LAUNCH};
 use crate::types::*;
 
-fn tile_fx(t: u8) -> u8 {
+pub(super) fn tile_fx(t: u8) -> u8 {
     match t {
         tile::DIRT => fxc::DIRT,
         tile::GRASS | tile::LEAVES => fxc::GREEN,

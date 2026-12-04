@@ -546,6 +546,7 @@ impl RealmWorld {
         j.kint("flamesUsed", self.flames_used as i64);
         j.kint("starKills", self.star_kills as i64);
         j.kint("goldenKills", self.golden_kills as i64);
+        j.kint("drillBreaks", self.drill_breaks as i64);
         j.kint("cold", self.cold as i64);
         j.kint("freezesUsed", self.freezes_used as i64);
         j.kint("echoesUsed", self.echoes_used as i64);
@@ -598,6 +599,7 @@ impl RealmWorld {
         j.kint("dashTimer", p.dash_timer as i64);
         j.kint("dashCooldown", p.dash_cooldown as i64);
         j.kb("slamming", p.slamming);
+        j.kint("drillUp", p.drill_up as i64);
         j.kint("anim", p.anim as i64);
         j.kint("landTimer", p.land_timer as i64);
         j.kint("deathTimer", p.death_timer as i64);

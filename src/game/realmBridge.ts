@@ -126,6 +126,7 @@ interface StepDelta {
   flamesUsed?: number;
   cold?: number;
   starKills?: number;
+  drillBreaks?: number;
   goldenKills?: number;
   lastCatch?: string;
   fishing?: [number, number, number] | null;
@@ -271,6 +272,7 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
     flamesUsed: 0,
     cold: 0,
     starKills: 0,
+    drillBreaks: 0,
     goldenKills: 0,
     introTimer: 240,
     player: {
@@ -301,6 +303,7 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
       dashTimer: 0,
       dashCooldown: 0,
       slamming: false,
+      drillUp: 0,
       anim: 0,
       landTimer: 0,
       deathTimer: 0,
@@ -392,6 +395,7 @@ export function applyDelta(w: RealmView, d: StepDelta): void {
   w.cold = d.cold ?? 0;
   w.starKills = d.starKills ?? 0;
   w.goldenKills = d.goldenKills ?? 0;
+  w.drillBreaks = d.drillBreaks ?? 0;
   w.lastCatch = d.lastCatch ?? '';
   w.fishing = d.fishing ?? null;
   if (d.rod) applyFlags(d.rod, w.rods.length, (i, v) => (w.rods[i].charged = v));

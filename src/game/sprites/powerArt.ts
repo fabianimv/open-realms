@@ -4,6 +4,8 @@
 //    núcleo blanco (dos fotogramas: las facetas giran de color).
 //  - Coronita dorada que llevan los enemigos dorados.
 //  - Tótem del Desafío de Combate (3.7).
+//  - Broca del Super Taladro (3.8): de lado y hacia arriba, con la espiral
+//    girando en dos fotogramas.
 // ============================================================================
 
 import { hex, PixelCanvas, type RGBA } from './pixels';
@@ -94,6 +96,49 @@ function brawlTotem(won: boolean): PixelCanvas {
   return pc;
 }
 
+/** Broca del Super Taladro apuntando a la derecha (20x14). */
+function drillSide(frame: number): PixelCanvas {
+  const pc = new PixelCanvas(20, 14);
+  const steel = hex('#cbd5e1');
+  const steelL = hex('#f8fafc');
+  const steelD = hex('#64748b');
+  const brass = hex('#f59e0b');
+  const brassD = hex('#b45309');
+  // Collar de bronce
+  pc.rect(0, 1, 4, 12, brass);
+  pc.rect(0, 1, 4, 2, hex('#fde68a'));
+  pc.rect(0, 11, 4, 2, brassD);
+  pc.rect(1, 5, 2, 4, hex('#ef4444'));
+  // Cono con espiral
+  for (let x = 4; x < 20; x++) {
+    const hh = 6 * (1 - (x - 4) / 16);
+    for (let y = 0; y < 14; y++) {
+      const dy = y - 6.5;
+      if (Math.abs(dy) > hh + 0.35) continue;
+      const band = Math.floor((x + y * 0.7 + frame * 2) / 3) % 2 === 0;
+      let c = band ? steel : steelD;
+      if (dy < -hh + 1.6) c = steelL;
+      pc.set(x, y, c);
+    }
+  }
+  pc.set(19, 6, WHITE);
+  pc.set(19, 7, WHITE);
+  pc.outline(hex('#1e293b'));
+  return pc;
+}
+
+/** La misma broca apuntando hacia arriba (14x20). */
+function drillUp(frame: number): PixelCanvas {
+  const side = drillSide(frame);
+  const pc = new PixelCanvas(side.h, side.w);
+  for (let x = 0; x < side.w; x++) {
+    for (let y = 0; y < side.h; y++) {
+      if (side.alpha(x, y) > 0) pc.set(y, side.w - 1 - x, side.get(x, y));
+    }
+  }
+  return pc;
+}
+
 export function buildPowerArt(): ClockSprite[] {
   return [
     { name: 'o_super_star0', pc: prismStar(0), mirror: false },
@@ -101,5 +146,9 @@ export function buildPowerArt(): ClockSprite[] {
     { name: 'o_crown', pc: crown(), mirror: false },
     { name: 'o_brawl', pc: brawlTotem(false), mirror: false },
     { name: 'o_brawl_won', pc: brawlTotem(true), mirror: false },
+    { name: 'o_sdrill0', pc: drillSide(0), mirror: true },
+    { name: 'o_sdrill1', pc: drillSide(1), mirror: true },
+    { name: 'o_sdrill_up0', pc: drillUp(0), mirror: false },
+    { name: 'o_sdrill_up1', pc: drillUp(1), mirror: false },
   ];
 }
