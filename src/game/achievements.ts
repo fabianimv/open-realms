@@ -51,6 +51,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'fiebre_oro', title: 'Fiebre del oro', desc: 'Derrota 10 enemigos dorados' },
   { id: 'gladiador', title: 'Gladiador', desc: 'Supera un Desafío de Combate' },
   { id: 'veterano', title: 'Veterano de la arena', desc: 'Supera 10 Desafíos de Combate' },
+  { id: 'topo', title: 'Topo imparable', desc: 'Rompe 150 bloques con el Super Taladro' },
   { id: 'perfeccionista', title: 'Perfeccionista', desc: 'Gana la medalla de oro en un reino' },
   { id: 'leyenda_dorada', title: 'Leyenda dorada', desc: 'Gana la medalla de oro en los 7 reinos' },
 ];
@@ -82,6 +83,7 @@ interface Snapshot {
   starKills: number;
   goldenKills: number;
   brawls: number;
+  drills: number;
 }
 
 function snap(w: RealmView): Snapshot {
@@ -103,6 +105,7 @@ function snap(w: RealmView): Snapshot {
     starKills: w.starKills,
     goldenKills: w.goldenKills,
     brawls: w.brawlWins,
+    drills: w.drillBreaks,
   };
 }
 
@@ -147,6 +150,7 @@ export class AchievementTracker {
     add('starKills', now.starKills - b.starKills);
     add('goldenKills', now.goldenKills - b.goldenKills);
     add('brawls', now.brawls - b.brawls);
+    add('drills', now.drills - b.drills);
     if (now.questDone && !b.questDone) add('quests', 1);
     if (now.bossDown && !b.bossDown) add('bosses', 1);
     this.base = now;
@@ -213,6 +217,7 @@ export class AchievementTracker {
       fiebre_oro: stats.goldenKills >= 10,
       gladiador: stats.brawls >= 1,
       veterano: stats.brawls >= 10,
+      topo: stats.drills >= 150,
       perfeccionista: golds >= 1,
       leyenda_dorada: golds >= 7,
     };

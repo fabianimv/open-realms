@@ -568,6 +568,7 @@ function playerFrame(w: RealmView): string {
   if (p.deathTimer > 0 || (p.invuln > 60 && !p.onGround)) f = 'hurt';
   else if (p.climbing || p.stuck !== 'none') f = Math.abs(p.vy) + Math.abs(p.vx) > 0.1 ? `climb${Math.floor(a / 8) % 2}` : 'climb0';
   else if (p.swimming) f = `swim${Math.floor(a / 12) % 2}`;
+  else if (p.drillUp > 0) f = 'jump';
   else if (p.dashTimer > 0) f = 'dash';
   else if (p.slamming) f = 'slam';
   else if (p.gliding) f = 'glide';
@@ -1421,6 +1422,15 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       }
       fill.setAlphaf(1);
     }
+    if (p.drillUp > 0) {
+      // Super Taladro: estela de bronce bajo el jugador
+      for (let i = 1; i <= 3; i++) {
+        fill.setColor(col('#f59e0b'));
+        fill.setAlphaf(0.4 / i);
+        c.drawRect(Skia.XYWHRect(p.x + 3, p.y + 10 * i, p.w - 6, p.h - 6), fill);
+      }
+      fill.setAlphaf(1);
+    }
     if (p.hooked) {
       // Cuerda del gancho
       const hx = pcx + p.facing * 6;
@@ -1487,6 +1497,10 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
     if (!blink) {
       if (p.gliding) batch.foot(`tool_glider${p.facing < 0 ? '_l' : ''}`, pcx, p.y + 4);
       batch.foot(playerFrame(w), pcx, foot + 2);
+      // Broca del Super Taladro: arriba (B + ▲) o delante durante el dash
+      const spin = Math.floor(t / 2) % 2;
+      if (p.drillUp > 0) batch.center(`o_sdrill_up${spin}`, pcx + (t % 2) - 0.5, p.y - 9);
+      else if (p.dashTimer > 0) batch.center(`o_sdrill${spin}${p.facing < 0 ? '_l' : ''}`, pcx + p.facing * 21, p.y + p.h * 0.55);
       if (p.drilling > 0 && w.realm === 'roots') {
         const jitter = (t % 2) * 2;
         batch.center(`tool_drill${p.facing < 0 ? '_l' : ''}`, pcx + p.facing * (18 + jitter), p.y + p.h * 0.55);

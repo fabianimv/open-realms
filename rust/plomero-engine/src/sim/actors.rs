@@ -774,7 +774,7 @@ impl RealmWorld {
                     || e.kind == EnemyKind::Pendulum;
                 let stomp = p.vy > 0.0 && p.y + p.h - p.vy <= e.y + e.h * 0.55 && !spiky;
                 let ex = e.x + e.w * 0.5;
-                if stomp || p.dash_timer > 0 || p.slamming {
+                if stomp || p.dash_timer > 0 || p.slamming || p.drill_up > 0 {
                     let dir = self.player.facing;
                     let dmg = if stomp && e.kind == EnemyKind::Beetle {
                         1
@@ -1276,6 +1276,11 @@ impl RealmWorld {
             if stomp || p.slamming {
                 self.player.vy = -10.5;
                 self.player.slamming = false;
+                self.damage_guardian(events, 2, None);
+            } else if p.drill_up > 0 {
+                // Super Taladro desde abajo: golpe fuerte y rebote
+                self.player.drill_up = 0;
+                self.player.vy = 4.0;
                 self.damage_guardian(events, 2, None);
             } else if p.dash_timer > 0 {
                 self.player.vx = -self.player.facing * 6.0;

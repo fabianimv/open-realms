@@ -140,7 +140,7 @@ impl RealmWorld {
             format!("{},{}", self.piano_notes, self.metro_used),
         );
         kv("ice", format!("{},{}", self.frozen_made, self.flames_used));
-        kv("pow", format!("{},{}", self.star_kills, self.golden_kills));
+        kv("pow", format!("{},{},{}", self.star_kills, self.golden_kills, self.drill_breaks));
         kv("brw", flags(self.brawls.iter().map(|b| b.wins > 0)));
         kv("brn", format!("{}", self.brawl_wins));
         kv("bell", flags(self.bells.iter().map(|b| b.rung)));
@@ -287,9 +287,12 @@ impl RealmWorld {
         }
         if let Some(v) = map.get("pow") {
             let f: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
-            if f.len() == 2 {
+            if f.len() >= 2 {
                 self.star_kills = f[0].max(0);
                 self.golden_kills = f[1].max(0);
+                // 3.8: bloques rotos con el Super Taladro (partidas viejas no lo traen)
+                self.drill_breaks = f.get(2).copied().unwrap_or(0).max(0);
+                self.drill_hinted = self.drill_breaks > 0;
             }
         }
         if let Some(v) = map.get("brw") {

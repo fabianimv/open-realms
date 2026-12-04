@@ -9,6 +9,7 @@ pub(crate) mod music;
 pub(crate) mod ice;
 pub(crate) mod power;
 pub(crate) mod brawl;
+pub(crate) mod drill;
 mod fishing;
 mod interact;
 mod storm;
@@ -210,6 +211,7 @@ impl RealmWorld {
         self.player.vy = 0.0;
         self.player.slamming = false;
         self.player.dash_timer = 0;
+        self.player.drill_up = 0;
         self.player.stuck = StuckState::None;
         self.player.climbing = false;
         self.player.last_safe_x = self.player.x;
@@ -237,6 +239,7 @@ impl RealmWorld {
         self.player.death_timer = 0;
         self.player.slamming = false;
         self.player.dash_timer = 0;
+        self.player.drill_up = 0;
         self.player.stuck = StuckState::None;
         self.player.climbing = false;
         self.player.last_safe_x = self.player.x;
@@ -256,6 +259,7 @@ impl RealmWorld {
             || self.player.star_timer > 0
             || self.player.death_timer > 0
             || self.player.dash_timer > 0
+            || self.player.drill_up > 0
             || self.cleared
         {
             return;
@@ -383,6 +387,13 @@ impl RealmWorld {
         if p.dash_cooldown > 0 {
             p.dash_cooldown -= 1;
         }
+        if p.drill_up > 0 {
+            p.drill_up -= 1;
+            if p.drill_up == 0 {
+                // Al terminar de perforar sigue subiendo un poco, sin tirón
+                p.vy = p.vy.max(-4.0);
+            }
+        }
         if p.land_timer > 0 {
             p.land_timer -= 1;
         }
@@ -397,8 +408,14 @@ impl RealmWorld {
             }
         }
 
-        // Dash táctico con B
-        if run_pressed && self.player.dash_cooldown <= 0 && !self.player.swimming {
+        // Super Taladro hacia arriba (B + ▲); si no, dash táctico con B
+        let drilled_up = run_pressed && input.up && self.try_drill_up(&mut events);
+        if run_pressed
+            && !drilled_up
+            && !input.up
+            && self.player.dash_cooldown <= 0
+            && !self.player.swimming
+        {
             let dir = if input.right {
                 1.0
             } else if input.left {
@@ -494,6 +511,7 @@ impl RealmWorld {
         self.player.swimming = in_water;
         if in_water {
             self.player.slamming = false;
+            self.player.drill_up = 0;
         }
 
         // Columna de la enredadera que toca el jugador (si hay)
@@ -521,8 +539,10 @@ impl RealmWorld {
             && !self.player.climbing
             && !self.player.slamming
             && self.player.dash_timer == 0
+            && self.player.drill_up == 0
         {
             self.player.climbing = true;
+            self.player.drill_air = false;
         }
 
         if head_water {
@@ -642,6 +662,10 @@ impl RealmWorld {
             if !self.still_stuck() {
                 self.player.stuck = StuckState::None;
             }
+        } else if self.player.drill_up > 0 {
+            // Super Taladro: sube recto, con un poco de control lateral
+            self.player.vy = -drill::DRILL_UP_V;
+            self.player.vx = dir_x * 2.2;
         } else if self.player.dash_timer > 0 {
             self.player.vy = (self.player.vy + 0.1).min(2.0);
             if self.frame % 3 == 0 {
@@ -730,6 +754,7 @@ impl RealmWorld {
         // Coyote, buffer, salto y doble salto
         let p = &mut self.player;
         if p.on_ground {
+            p.drill_air = false;
             p.coyote = COYOTE;
             p.air_jumps = if self.upgrades.double_jump { 1 } else { 0 };
             p.gusts = if self.upgrades.double_gust { 2 } else { 1 };
@@ -776,31 +801,9 @@ impl RealmWorld {
             p.jump_rising = false;
         }
 
-        // Dash contra muros agrietados: ¡crac!
+        // Dash = Super Taladro lateral: grietas, tus bloques y (en Raíces) la tierra
         if self.player.dash_timer > 0 {
-            let p = &self.player;
-            let ahead = if p.facing > 0.0 {
-                p.x + p.w + 6.0
-            } else {
-                p.x - 6.0
-            };
-            let ac = (ahead / TS).floor() as i32;
-            let t0 = ((p.y + 2.0) / TS).floor() as i32;
-            let b0 = ((p.y + p.h - 2.0) / TS).floor() as i32;
-            for r in t0..=b0 {
-                let t = self.tile_at(ac, r);
-                if t == tile::CRACKED {
-                    self.break_cracked(events, ac, r);
-                } else if t == tile::BUILT {
-                    // Recuperas tus propios bloques con el Dash
-                    self.set_tile(ac, r, tile::AIR);
-                    self.set_paint(ac, r, paint::NONE);
-                    self.player.blocks = (self.player.blocks + 1).min(self.player.max_blocks);
-                    let (x, y) = (ac as f32 * TS + 16.0, r as f32 * TS + 16.0);
-                    self.fx(fxk::DEBRIS, x, y, fxc::BROWN, 8);
-                    events.push(RealmEvent::Sfx("break_block"));
-                }
-            }
+            self.drill_sideways(events);
         }
 
         // Colisión horizontal
@@ -839,6 +842,11 @@ impl RealmWorld {
                     break;
                 }
             }
+        }
+
+        // Super Taladro: perfora el techo antes de chocar con él
+        if self.player.drill_up > 0 {
+            self.drill_ceiling(events);
         }
 
         // Colisión vertical + pintura + hongos + pisotón
@@ -906,7 +914,9 @@ impl RealmWorld {
                 if self.solid_at(c, tcr) {
                     self.player.y = (tcr + 1) as f32 * TS;
                     self.player.vy = 0.0;
-                    if self.paint_at(c, tcr) == paint::GREEN && !self.player.swimming {
+                    if self.player.drill_up > 0 {
+                        self.drill_bonk(events);
+                    } else if self.paint_at(c, tcr) == paint::GREEN && !self.player.swimming {
                         self.player.stuck = StuckState::Ceiling;
                     } else {
                         events.push(RealmEvent::Sfx("bump"));

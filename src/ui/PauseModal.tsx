@@ -100,9 +100,10 @@ export const PauseModal: React.FC<Props> = ({
             )}
 
             <Text style={styles.help}>
-              A saltar/nadar/planear • B dash • X herramienta • Y secundaria (mantén: volver al santuario) • ▲ hablar y
-              comprar • ▼ en el aire: pisotón sísmico (rompe grietas) • 🧱 construir: bajo tus pies en el aire o en el
-              agua, delante en el suelo (puentes y escalones)
+              A saltar/nadar/planear • B dash (Super Taladro a los lados) • B + ▲ Super Taladro hacia arriba • X
+              herramienta • Y secundaria (mantén: volver al santuario) • ▲ hablar y comprar • ▼ en el aire: pisotón
+              sísmico (rompe grietas) • 🧱 construir: bajo tus pies en el aire o en el agua, delante en el suelo
+              (puentes y escalones)
             </Text>
 
             <Text style={styles.sectionLabel}>CAMBIAR DE REINO AL INSTANTE</Text>

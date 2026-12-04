@@ -14,7 +14,7 @@ import {
   stepRealmSession,
   teleportRealmSession,
 } from '../src/game/realmBridge';
-import { ALL_BGM, ALL_SFX, REALM_COUNT, REALM_TILE, type GameEvent, type InputState } from '../src/game/types';
+import { ALL_BGM, ALL_SFX, REALM_COUNT, REALM_TILE, T, type GameEvent, type InputState } from '../src/game/types';
 
 let failures = 0;
 function check(cond: boolean, msg: string): void {
@@ -33,7 +33,7 @@ function input(p: Partial<InputState> = {}): InputState {
 const SFX = new Set<string>(ALL_SFX);
 const BGM = new Set<string>(ALL_BGM);
 
-console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.7 (${jsEngine.version()}) ===`);
+console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.8 (${jsEngine.version()}) ===`);
 
 check(REALM_COUNT === 7, '7 reinos');
 for (let i = 0; i < REALM_COUNT; i++) {
@@ -360,7 +360,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
     lastRealmIndex: 0,
     realms: {},
     achievements: [] as string[],
-    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, starKills: 9, goldenKills: 9, brawls: 0 },
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, starKills: 9, goldenKills: 9, brawls: 0, drills: 0 },
   };
   const r = tracker.update(w, prog);
   check(r.unlocked.some((a) => a.id === 'prisma') && r.unlocked.some((a) => a.id === 'fiebre_oro'), `${w.code}: logros "Arcoíris imparable" y "Fiebre del oro"`);
@@ -397,13 +397,62 @@ for (let i = 0; i < REALM_COUNT; i++) {
       lastRealmIndex: 0,
       realms: {},
       achievements: [] as string[],
-      stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, starKills: 0, goldenKills: 0, brawls: 0 },
+      stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0 },
     };
     const r = tracker.update(gold, prog);
     const rec = (r.progress.realms as Record<number, { medal: number }>)[0];
     check(r.medal === 3 && rec?.medal === 3 && r.unlocked.some((a) => a.id === 'perfeccionista'), 'la medalla de oro se guarda y da el logro "Perfeccionista"');
     const again = tracker.update(gold, r.progress);
     check(again.medal === null, 'la medalla no se repite');
+  }
+  destroyRealmSession(s);
+}
+
+// 3.8: Super Taladro (B + ▲ hacia arriba, el dash a los lados)
+for (let i = 0; i < REALM_COUNT; i++) {
+  const s = createRealmSession(i, jsEngine);
+  const w = s.world;
+  for (let f = 0; f < 60; f++) stepRealmSession(s, input(), 700, 360);
+  const y0 = w.player.y;
+  const evs = stepRealmSession(s, input({ up: true, run: true }), 700, 360);
+  const started = w.player.drillUp > 0 && evs.some((e) => e.type === 'sfx' && e.id === 'drill');
+  let top = w.player.y;
+  for (let f = 0; f < 14; f++) {
+    evs.push(...stepRealmSession(s, input(), 700, 360));
+    top = Math.min(top, w.player.y);
+  }
+  const bonk = evs.some((e) => e.type === 'sfx' && e.id === 'slam');
+  check(
+    started && (y0 - top > 3 * REALM_TILE || bonk),
+    `${w.code}: B + ▲ lanza el Super Taladro (sube ${((y0 - top) / REALM_TILE).toFixed(1)} casillas${bonk ? ', choca con roca' : ''})`
+  );
+  if (i === 0) {
+    // Busca una cueva con techo de tierra y perfora hacia arriba
+    const at = (c: number, r: number) => w.tiles[r * w.cols + c];
+    const soft = new Set<number>([T.DIRT, T.GRASS, T.ROOT, T.SAND]);
+    const floor = new Set<number>([T.DIRT, T.GRASS, T.STONE, T.BEDROCK, T.ROOT, T.SAND]);
+    let spot: [number, number] | null = null;
+    for (let r = 12; r < w.rows - 2 && !spot; r++) {
+      for (let c = 40; c < w.cols - 40; c++) {
+        if (at(c, r) === T.AIR && floor.has(at(c, r + 1)) && at(c + 1, r) === T.AIR && soft.has(at(c, r - 1)) && soft.has(at(c, r - 2))) {
+          spot = [c, r];
+          break;
+        }
+      }
+    }
+    check(!!spot, `R-1: cueva con techo de tierra para probar el taladro (${spot ? spot.join(',') : '-'})`);
+    if (spot) {
+      const [c, r] = spot;
+      Engine.pe_debug(s.handle, 5, (c << 16) | (r + 1));
+      for (let f = 0; f < 50; f++) stepRealmSession(s, input(), 700, 360);
+      const breaks = w.drillBreaks;
+      stepRealmSession(s, input({ up: true, run: true }), 700, 360);
+      for (let f = 0; f < 14; f++) stepRealmSession(s, input(), 700, 360);
+      check(
+        at(c, r - 1) === T.AIR && at(c, r - 2) === T.AIR && w.drillBreaks >= breaks + 2,
+        `R-1: el Super Taladro perfora el techo de tierra (${w.drillBreaks - breaks} bloques)`
+      );
+    }
   }
   destroyRealmSession(s);
 }
@@ -436,7 +485,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
     lastRealmIndex: 0,
     realms: {},
     achievements: [] as string[],
-    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, starKills: 0, goldenKills: 0, brawls: 0 },
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0 },
   };
   const ch = s.world.chests[0];
   Engine.pe_debug(s.handle, 5, (Math.floor(ch.x / REALM_TILE) << 16) | Math.floor(ch.y / REALM_TILE));
@@ -465,4 +514,4 @@ if (failures > 0) {
   console.error(`\n✗ Fallaron ${failures} comprobaciones.`);
   process.exit(1);
 }
-console.log('\n✔ REINOS ABIERTOS 3.7: TODAS LAS PRUEBAS PASARON 🦀🌍');
+console.log('\n✔ REINOS ABIERTOS 3.8: TODAS LAS PRUEBAS PASARON 🦀🌍');
