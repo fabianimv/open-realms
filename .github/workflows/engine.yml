@@ -1,39 +1,112 @@
 name: Motor Rust
 
-# Compila el motor Rust (tests nativos), lo recompila a JavaScript con wasm2js
-# y juega los tres reinos con ese build fresco para que nada se desincronice.
+# Prueba y compila el motor Rust en la nube, sin necesidad de una máquina local:
+#   1. cargo test (tests nativos del motor).
+#   2. Recompila el motor a JavaScript (wasm32 -> wasm-opt -> wasm2js) en
+#      src/engine/generated/plomeroEngine.js.
+#   3. Typecheck y verificación de los 7 reinos con ese build recién hecho.
+#   4. En main: si plomeroEngine.js cambió, lo sube en un commit automático.
+# En los PR sólo comprueba (no toca la rama del PR). Cuando termina bien en
+# main, dispara el workflow "EAS Update" (eas-update.yml), que publica la OTA.
 on:
   pull_request:
   push:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write # para el commit automático de plomeroEngine.js en main
+
+concurrency:
+  # Si llega un push nuevo, se cancela el anterior: el nuevo recompila todo.
+  group: motor-rust-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # La misma versión de Rust que se usa en local: así el JS generado sale
+  # idéntico byte a byte y no hay commits automáticos innecesarios.
+  RUST_TOOLCHAIN: 1.97.0
+  ENGINE_JS: src/engine/generated/plomeroEngine.js
+
 jobs:
   engine:
+    name: Tests, build JS y verificación
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
-      - uses: dtolnay/rust-toolchain@stable
+      - name: Instalar Rust ${{ env.RUST_TOOLCHAIN }} con el target wasm32
+        uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
           targets: wasm32-unknown-unknown
+
+      - name: Caché de Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust/plomero-engine -> target
 
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
 
-      - run: npm ci
+      # binaryen (wasm-opt y wasm2js) viene como dependencia de npm
+      - name: Instalar dependencias
+        run: npm ci
 
       - name: Tests del motor (cargo test)
         working-directory: rust/plomero-engine
-        run: cargo test
+        run: cargo test --locked
 
-      - name: Recompilar motor a JavaScript (wasm2js)
-        run: npm run engine:build
+      - name: Recompilar el motor a JavaScript (wasm2js)
+        run: node scripts/build-engine-js.mjs
+
+      - name: ¿Cambió el motor compilado?
+        id: diff
+        run: |
+          if git diff --quiet -- "$ENGINE_JS"; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "✅ \`plomeroEngine.js\` ya estaba al día con el código Rust." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            {
+              echo "🔄 \`plomeroEngine.js\` estaba desactualizado y se regeneró:"
+              echo '```'
+              git diff --stat -- "$ENGINE_JS"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Verificar los reinos con el motor recién compilado
+      - name: Verificar los 7 reinos con el motor recién compilado
         run: npm run verify
+
+      - name: Aviso en el PR
+        if: steps.diff.outputs.changed == 'true' && github.event_name == 'pull_request'
+        run: |
+          echo "::notice file=$ENGINE_JS::El JS del motor no está al día en este PR. No hace falta compilar en local: al hacer merge en main se regenera y se sube solo."
+          echo "ℹ️ Al hacer merge en main, este workflow regenera \`plomeroEngine.js\` y lo sube solo." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar el motor compilado del PR (artefacto)
+        if: steps.diff.outputs.changed == 'true' && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: plomeroEngine-js
+          path: ${{ env.ENGINE_JS }}
+          retention-days: 7
+
+      - name: Subir plomeroEngine.js regenerado a main
+        if: steps.diff.outputs.changed == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "$ENGINE_JS"
+          git commit -m "chore(motor): regenerar plomeroEngine.js desde Rust" \
+            -m "Commit automático del workflow Motor Rust para ${GITHUB_SHA::7}."
+          # Un commit hecho con GITHUB_TOKEN no vuelve a disparar workflows (sin bucles)
+          git push origin HEAD:main
+          echo "⬆️ Commit automático en main con el motor regenerado." >> "$GITHUB_STEP_SUMMARY"
