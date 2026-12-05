@@ -33,7 +33,7 @@ function input(p: Partial<InputState> = {}): InputState {
 const SFX = new Set<string>(ALL_SFX);
 const BGM = new Set<string>(ALL_BGM);
 
-console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.8 (${jsEngine.version()}) ===`);
+console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.9 (${jsEngine.version()}) ===`);
 
 check(REALM_COUNT === 7, '7 reinos');
 for (let i = 0; i < REALM_COUNT; i++) {
@@ -485,6 +485,60 @@ for (let i = 0; i < REALM_COUNT; i++) {
   destroyRealmSession(s);
 }
 
+// 3.9: Enredadera Relámpago (R-1): Y hace brotar 3 enredaderas por una semilla
+{
+  const s = createRealmSession(0, jsEngine);
+  const w = s.world;
+  for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 700, 360);
+  const pk = w.pickups.find((p) => p.kind === 'up_vine_burst');
+  check(
+    !!pk && Math.floor(pk.x / REALM_TILE) === 129 && Math.floor(pk.y / REALM_TILE) === 11,
+    'R-1: la Enredadera Relámpago está en el corazón de la copa del Árbol Gigante (129,11)'
+  );
+  const at = (c: number, r: number) => w.tiles[r * w.cols + c];
+  const floor = new Set<number>([T.DIRT, T.GRASS, T.STONE, T.BEDROCK, T.ROOT, T.SAND]);
+  const vines = (c: number, r: number) => {
+    let n = 0;
+    for (let k = 0; k < 12; k++) if (at(c, r - k) === T.VINE) n++;
+    return n;
+  };
+  // Lugares abiertos: suelo firme y 9 casillas de aire en 5 columnas seguidas
+  const spots: Array<[number, number]> = [];
+  for (let c = 20; c < w.cols - 20 && spots.length < 2; c++) {
+    for (let r = 12; r < 60; r++) {
+      let ok = true;
+      for (let x = c - 2; x <= c + 2 && ok; x++) {
+        if (!floor.has(at(x, r + 1))) ok = false;
+        for (let k = 0; k < 9 && ok; k++) if (at(x, r - k) !== T.AIR) ok = false;
+      }
+      if (ok && (spots.length === 0 || c - spots[0][0] > 12)) {
+        spots.push([c, r]);
+        break;
+      }
+    }
+  }
+  check(spots.length === 2, `R-1: dos claros para probar las enredaderas (${spots.map((p) => p.join(',')).join(' / ')})`);
+  const plant = ([c, r]: [number, number]) => {
+    Engine.pe_debug(s.handle, 5, (c << 16) | (r + 1));
+    for (let f = 0; f < 40; f++) stepRealmSession(s, input(), 700, 360);
+    const seeds = w.player.seeds;
+    stepRealmSession(s, input({ spin: true }), 700, 360);
+    for (let f = 0; f < 3; f++) stepRealmSession(s, input(), 700, 360);
+    return { used: seeds - w.player.seeds, left: vines(c - 2, r), mid: vines(c, r), right: vines(c + 2, r) };
+  };
+  if (spots.length === 2) {
+    const a = plant(spots[0]);
+    check(a.used === 1 && a.mid >= 6 && a.left === 0 && a.right === 0, `R-1: sin la mejora, Y planta una sola enredadera (${a.mid} casillas)`);
+    Engine.pe_debug(s.handle, 8, 1);
+    const b = plant(spots[1]);
+    check(
+      b.used === 1 && b.mid >= 6 && b.left >= 6 && b.right >= 6,
+      `R-1: con la Enredadera Relámpago, Y hace brotar 3 enredaderas por una semilla (${b.left}/${b.mid}/${b.right} casillas)`
+    );
+  }
+  destroyRealmSession(s);
+}
+
 // Guardado y carga de partida
 {
   const s = createRealmSession(0, jsEngine);
@@ -542,4 +596,4 @@ if (failures > 0) {
   console.error(`\n✗ Fallaron ${failures} comprobaciones.`);
   process.exit(1);
 }
-console.log('\n✔ REINOS ABIERTOS 3.8: TODAS LAS PRUEBAS PASARON 🦀🌍');
+console.log('\n✔ REINOS ABIERTOS 3.9: TODAS LAS PRUEBAS PASARON 🦀🌍');

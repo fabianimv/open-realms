@@ -2267,3 +2267,124 @@ fn shrine_floors_are_never_drilled() {
     assert_eq!(before, after, "el pisotón no rompe el suelo del santuario");
     assert!(!w.super_breakable(tile::BEDROCK));
 }
+
+// ---------------------------------------------------------------------------
+// 3.9: Enredadera Relámpago (R-1)
+// ---------------------------------------------------------------------------
+
+fn vine_cols(w: &RealmWorld, c: i32, r0: i32, r1: i32) -> i32 {
+    (r0..=r1).filter(|&r| w.tile_at(c, r) == tile::VINE).count() as i32
+}
+
+/// Sala de 11x12 casillas con suelo de lecho de roca en la fila 42 y el
+/// jugador parado en la columna 35, con 3 semillas.
+fn vine_room(burst: bool) -> RealmWorld {
+    let mut w = build_realm_world(0);
+    run(&mut w, 0, 10);
+    drill_room(&mut w, 30, 40, 30, 41, tile::DIRT);
+    w.upgrades.vine_burst = burst;
+    w.player.seeds = 3;
+    place_on(&mut w, 35.0 * TS + 16.0, 42.0 * TS);
+    run(&mut w, 0, 4);
+    w
+}
+
+#[test]
+fn seed_without_vine_burst_plants_a_single_vine() {
+    let mut w = vine_room(false);
+    run(&mut w, Y, 1);
+    run(&mut w, 0, 2);
+    assert!(vine_cols(&w, 35, 30, 41) >= 10, "la enredadera crece en tu columna");
+    assert_eq!(vine_cols(&w, 33, 30, 41), 0);
+    assert_eq!(vine_cols(&w, 37, 30, 41), 0);
+    assert_eq!(w.player.seeds, 2);
+}
+
+#[test]
+fn vine_burst_plants_three_vines_for_one_seed() {
+    let mut w = vine_room(true);
+    let evs = run(&mut w, Y, 1);
+    run(&mut w, 0, 2);
+    for c in [33, 35, 37] {
+        assert!(vine_cols(&w, c, 30, 41) >= 10, "brote en la columna {c}");
+    }
+    assert_eq!(vine_cols(&w, 34, 30, 41), 0, "los brotes quedan separados");
+    assert_eq!(w.player.seeds, 2, "el abanico cuesta una sola semilla");
+    assert!(has_sfx(&evs, "grow"));
+}
+
+#[test]
+fn vine_burst_sprouts_launch_and_hurt_enemies() {
+    let mut w = vine_room(true);
+    let idx = w
+        .enemies
+        .iter()
+        .position(|e| !e.night_only && e.kind == EnemyKind::Beetle)
+        .expect("hay escarabajos en R-1");
+    {
+        let e = &mut w.enemies[idx];
+        e.alive = true;
+        e.respawn_timer = 0;
+        e.hurt_timer = 0;
+        e.hp = 3;
+        e.max_hp = 3;
+        e.x = 37.0 * TS + 16.0 - e.w * 0.5;
+        e.y = 42.0 * TS - e.h;
+        e.vx = 0.0;
+        e.vy = 0.0;
+    }
+    run(&mut w, Y, 1);
+    let e = &w.enemies[idx];
+    assert_eq!(e.hp, 2, "el brote golpea al enemigo");
+    assert!(e.vy < -4.0, "y lo lanza por los aires (vy = {})", e.vy);
+}
+
+#[test]
+fn vine_burst_pickup_is_in_the_giant_tree_and_keeps_old_save_indices() {
+    let mut w = build_realm_world(0);
+    let idx = w
+        .pickups
+        .iter()
+        .position(|p| p.kind == PickupKind::UpVineBurst)
+        .expect("la Enredadera Relámpago está en R-1");
+    // Va después de todos los objetos que se guardan, para que las partidas
+    // viejas sigan marcando bien lo que ya recogiste.
+    for (i, p) in w.pickups.iter().enumerate() {
+        if p.respawn == 0 && p.kind != PickupKind::UpVineBurst {
+            assert!(i < idx, "{} quedó después de la mejora", p.kind.as_str());
+        }
+    }
+    let (x, y) = (w.pickups[idx].x, w.pickups[idx].y);
+    assert_eq!(((x / TS) as i32, (y / TS) as i32), (129, 11));
+    run(&mut w, 0, 10);
+    for e in &mut w.enemies {
+        e.alive = false;
+        e.respawn_timer = 1_000_000;
+    }
+    place_on(&mut w, x, 12.0 * TS);
+    run(&mut w, 0, 6);
+    assert!(w.upgrades.vine_burst, "al recogerla se activa la mejora");
+}
+
+#[test]
+fn vine_burst_is_saved_and_old_saves_load_without_it() {
+    let mut w = build_realm_world(0);
+    w.upgrades.vine_burst = true;
+    let text = w.to_save_string();
+    let mut w2 = build_realm_world(0);
+    assert!(w2.apply_save(&text));
+    assert!(w2.upgrades.vine_burst);
+
+    // Una partida de antes de la 3.9 trae 13 bits de mejoras
+    let old: String = text
+        .lines()
+        .map(|l| match l.strip_prefix("up=") {
+            Some(bits) => format!("up={}", &bits[..13]),
+            None => l.to_string(),
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    let mut w3 = build_realm_world(0);
+    assert!(w3.apply_save(&old));
+    assert!(!w3.upgrades.vine_burst);
+}

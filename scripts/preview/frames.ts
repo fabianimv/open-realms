@@ -46,6 +46,7 @@ const plan: Array<{
   night?: boolean;
   boss?: boolean;
   diamond?: boolean;
+  vine?: boolean;
   walk?: number;
   pos?: [number, number];
   actions?: Step[];
@@ -72,6 +73,8 @@ const plan: Array<{
   { realm: 0, name: 'frame_drill_side', frames: 1, pos: [94, 56], actions: [[{ left: true }, 1], [{}, 20], [{ left: true, run: true }, 1], [{ left: true }, 6]] },
   { realm: 0, name: 'frame_drill_diamond_up', frames: 1, diamond: true, pos: [195, 92], actions: [[{}, 20], [{ up: true, run: true }, 1], [{}, 10]] },
   { realm: 0, name: 'frame_drill_diamond_side', frames: 1, diamond: true, pos: [194, 92], actions: [[{ left: true }, 1], [{}, 20], [{ left: true, run: true }, 1], [{ left: true }, 7]] },
+  { realm: 0, name: 'frame_vine_burst', frames: 1, vine: true, pos: [40, 38], actions: [[{}, 10], [{ spin: true }, 1], [{}, 7]] },
+  { realm: 0, name: 'frame_vine_tree', frames: 30, pos: [123, 14] },
   { realm: 2, name: 'frame_drill_magnet', frames: 1, shrine: 1, actions: [[{}, 20], [{ up: true, run: true }, 1], [{}, 5]] },
   { realm: 0, name: 'frame_brawl_fight', frames: 2, pos: [330, 27], actions: [[{}, 4], [{ up: true }, 1], [{}, 70]] },
   { realm: 3, name: 'frame_brawl_storm', frames: 2, pos: [186, 88], actions: [[{}, 4], [{ up: true }, 1], [{}, 90]] },
@@ -135,6 +138,7 @@ for (const p of plan) {
   if (p.shrine != null && !teleportRealmSession(s, p.shrine)) console.warn('no se pudo viajar a', p.shrine);
   if (p.boss) Engine.pe_debug(s.handle, 3, 0);
   if (p.diamond) Engine.pe_debug(s.handle, 7, 1);
+  if (p.vine) Engine.pe_debug(s.handle, 8, 1);
   if (p.walk) for (let f = 0; f < p.walk; f++) stepRealmSession(s, blank({ right: true }), VW, VH);
   if (p.pos) {
     Engine.pe_debug(s.handle, 5, (p.pos[0] << 16) | p.pos[1]);

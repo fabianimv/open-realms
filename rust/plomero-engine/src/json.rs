@@ -626,6 +626,7 @@ impl RealmWorld {
         j.kb("pulseAmp", u.pulse_amp);
         j.kb("longHook", u.long_hook);
         j.kb("doubleGust", u.double_gust);
+        j.kb("vineBurst", u.vine_burst);
         j.close('}');
         j.ch(',');
 
