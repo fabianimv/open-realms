@@ -90,9 +90,10 @@ pub fn build() -> RealmWorld {
         g.rect(208 + 3 * k, top, 3, GROUND - top, tile::ROCK);
     }
     g.rect(229, 64, 8, GROUND - 64, tile::ROCK);
-    // Bajada con hongos térmicos y plataformas
+    // Bajada con plataformas y poza termal secundaria para pesca
     g.rect(240, 68, 5, 1, tile::METAL);
     g.rect(248, 73, 5, 1, tile::METAL);
+    g.rect(244, GROUND, 8, 3, tile::WATER);
 
     // ------------------------------------------------------------------
     // 5. Picos de la Caldera: ascenso hasta la Cumbre de Magma
@@ -130,7 +131,7 @@ pub fn build() -> RealmWorld {
     g.portal_at_shrine(1);
     // Desafío de Combate: suelo firme en 173..=187 con aire libre encima
     g.brawl(
-        "CRISOLE DE COMBATE",
+        "CRISOL DE COMBATE",
         180,
         GROUND,
         &[EnemyKind::Beetle, EnemyKind::Crab, EnemyKind::Bat],
@@ -286,13 +287,14 @@ pub fn build() -> RealmWorld {
     ] {
         g.pickup(PickupKind::BigOrb, c, r, 0);
     }
-    for (c, r) in [(12, 79), (102, 79), (160, 95), (252, 79), (334, 79)] {
+    for (c, r) in [(12, 79), (102, 79), (160, 95), (253, 79), (334, 79)] {
         g.pickup(PickupKind::Heart, c, r, 420);
     }
     for (c, r) in [(40, 79), (148, 79), (256, 79)] {
         g.pickup(PickupKind::BlockCrate, c, r, 900);
     }
     g.fishing_spot(43, GROUND, 1);
+    g.fishing_spot(243, GROUND, 1);
     g.w.player.blocks = 10;
 
     // ------------------------------------------------------------------
