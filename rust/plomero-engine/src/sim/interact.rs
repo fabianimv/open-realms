@@ -255,6 +255,10 @@ impl RealmWorld {
                             self.upgrades.diamond_drill = true;
                             "¡TALADRO DE DIAMANTE! Ya perforas piedra y ladrillo de un golpe"
                         }
+                        PickupKind::UpVineBurst => {
+                            self.upgrades.vine_burst = true;
+                            "¡ENREDADERA RELÁMPAGO! Y hace brotar 3 enredaderas por una semilla y lanza a los enemigos"
+                        }
                         PickupKind::UpPaintOrange => {
                             self.upgrades.paint_orange = true;
                             self.player.paint_color = paint::ORANGE;

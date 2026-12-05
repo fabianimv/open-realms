@@ -6,6 +6,14 @@
 use super::{paint_fx, MAGNET_LAUNCH};
 use crate::types::*;
 
+/// Largo máximo de la enredadera que planta la semilla (Y)
+const VINE_LEN: i32 = 16;
+/// Enredadera Relámpago (3.9): separación y largo de los brotes laterales
+const VINE_BURST_GAP: i32 = 2;
+const VINE_BURST_LEN: i32 = 12;
+/// Velocidad con la que un brote lanza hacia arriba a un enemigo
+const VINE_LAUNCH_V: f32 = 8.5;
+
 pub(super) fn tile_fx(t: u8) -> u8 {
     match t {
         tile::DIRT => fxc::DIRT,
@@ -238,8 +246,66 @@ impl RealmWorld {
         }
         let c = (self.pcx() / TS).floor() as i32;
         let r0 = ((self.player.y + self.player.h - 2.0) / TS).floor() as i32;
+        let placed = self.grow_vine(c, r0, VINE_LEN);
+        // Enredadera Relámpago (3.9): dos brotes más, a 2 casillas a cada lado,
+        // por la misma semilla. Los brotes salen con fuerza y lanzan a los
+        // enemigos que tocan.
+        let mut sprouts = Vec::new();
+        if placed > 0 {
+            sprouts.push((c, r0, placed));
+        }
+        if self.upgrades.vine_burst {
+            for dc in [-VINE_BURST_GAP, VINE_BURST_GAP] {
+                // En terreno irregular, el brote nace un poco más arriba
+                for lift in 0..3 {
+                    let r = r0 - lift;
+                    if self.tile_at(c + dc, r) != tile::AIR {
+                        continue;
+                    }
+                    let n = self.grow_vine(c + dc, r, VINE_BURST_LEN);
+                    if n > 0 {
+                        sprouts.push((c + dc, r, n));
+                    }
+                    break;
+                }
+            }
+        }
+        if sprouts.is_empty() {
+            return;
+        }
+        self.player.seeds -= 1;
+        if placed > 0 {
+            self.player.climbing = true;
+        }
+        let burst = self.upgrades.vine_burst;
+        for &(sc, base, n) in &sprouts {
+            let (x, y) = (sc as f32 * TS + 16.0, base as f32 * TS);
+            self.fx(fxk::SPARKLE, x, y, fxc::GREEN, if burst { 10 } else { 14 });
+            if burst {
+                self.fx(fxk::RING, x, y + TS * 0.5, fxc::MINT, 10);
+                self.vine_strike(events, sc, base, n);
+            }
+        }
+        if burst && sprouts.len() > 1 {
+            self.shake = self.shake.max(3.0);
+            events.extend([
+                RealmEvent::Sfx("grow"),
+                RealmEvent::Sfx("cape_spin"),
+                RealmEvent::Haptic("heavy"),
+            ]);
+        } else {
+            events.extend([RealmEvent::Sfx("grow"), RealmEvent::Haptic("medium")]);
+        }
+    }
+
+    /// Hace crecer una enredadera hacia arriba desde (c, r0) por casillas de
+    /// aire. Devuelve cuántas casillas creció.
+    fn grow_vine(&mut self, c: i32, r0: i32, max_len: i32) -> i32 {
+        if c <= 0 || c >= self.cols as i32 - 1 {
+            return 0;
+        }
         let mut placed = 0;
-        for dr in 0..16 {
+        for dr in 0..max_len {
             let r = r0 - dr;
             if r < 2 || self.tile_at(c, r) != tile::AIR {
                 break;
@@ -247,12 +313,33 @@ impl RealmWorld {
             self.set_tile(c, r, tile::VINE);
             placed += 1;
         }
-        if placed > 0 {
-            self.player.seeds -= 1;
-            self.player.climbing = true;
-            let (x, y) = (c as f32 * TS + 16.0, r0 as f32 * TS);
-            self.fx(fxk::SPARKLE, x, y, fxc::GREEN, 14);
-            events.extend([RealmEvent::Sfx("grow"), RealmEvent::Haptic("medium")]);
+        placed
+    }
+
+    /// Brote de la Enredadera Relámpago: golpea y lanza hacia arriba a los
+    /// enemigos que estén en la columna donde crece (o pegados a ella).
+    fn vine_strike(&mut self, events: &mut Vec<RealmEvent>, c: i32, base: i32, len: i32) {
+        let x0 = c as f32 * TS - 6.0;
+        let x1 = (c + 1) as f32 * TS + 6.0;
+        let y0 = (base - len + 1) as f32 * TS;
+        let y1 = (base + 1) as f32 * TS;
+        let mid = c as f32 * TS + TS * 0.5;
+        for idx in 0..self.enemies.len() {
+            if !self.enemies[idx].alive || self.enemy_dormant(idx) {
+                continue;
+            }
+            let e = &self.enemies[idx];
+            if e.x + e.w < x0 || e.x > x1 || e.y + e.h < y0 || e.y > y1 {
+                continue;
+            }
+            let dir = if e.x + e.w * 0.5 >= mid { 1.0 } else { -1.0 };
+            self.damage_enemy(events, idx, 1, dir);
+            let e = &mut self.enemies[idx];
+            if e.alive {
+                e.vy = -VINE_LAUNCH_V;
+            }
+            let (ex, ey) = (e.x + e.w * 0.5, e.y + e.h * 0.5);
+            self.fx(fxk::SPARKLE, ex, ey, fxc::GREEN, 8);
         }
     }
 

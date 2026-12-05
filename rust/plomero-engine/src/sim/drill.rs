@@ -20,6 +20,8 @@ pub const DRILL_UP_TIME: i32 = 15;
 pub const DRILL_UP_V: f32 = 10.5;
 /// Radio del golpe al chocar contra un techo que no se rompe
 const DRILL_BONK_RADIUS: f32 = 72.0;
+/// Radio ampliado de la Onda Raíz al chocar contra un techo duro en R-1
+const ROOTS_WAVE_RADIUS: f32 = 108.0;
 
 impl RealmWorld {
     /// ¿El Super Taladro puede romper esta casilla? Mismas reglas que el pisotón,
@@ -80,6 +82,15 @@ impl RealmWorld {
             && self.player.blocks < self.player.max_blocks
         {
             self.player.blocks += 1;
+        }
+        // En el Reino de las Raíces, cada 4 bloques perforados brota una semilla extra
+        if self.realm == RealmId::Roots
+            && matches!(t, tile::DIRT | tile::GRASS | tile::ROOT)
+            && self.drill_breaks % 4 == 0
+            && self.player.seeds < self.player.max_seeds
+        {
+            self.player.seeds += 1;
+            self.fx(fxk::SPARKLE, x, y, fxc::GOLD, 6);
         }
         // …y la mena y el cristal sueltan orbes
         if t == tile::ORE || t == tile::CRYSTAL {
@@ -187,13 +198,26 @@ impl RealmWorld {
     }
 
     /// Chocó contra un techo que no se rompe: golpe que aturde alrededor.
+    /// En el Reino de las Raíces (R-1), el impacto desata una Onda Raíz de mayor
+    /// radio que recarga el salto aéreo y regala 1 semilla si estás en cero.
     pub(super) fn drill_bonk(&mut self, events: &mut Vec<RealmEvent>) {
         self.player.drill_up = 0;
         self.player.vy = 1.0;
         let (cx, hy) = (self.pcx(), self.player.y);
-        self.shake = self.shake.max(4.0);
+        let in_roots = self.realm == RealmId::Roots;
+        let radius = if in_roots { ROOTS_WAVE_RADIUS } else { DRILL_BONK_RADIUS };
+        self.shake = self.shake.max(if in_roots { 5.0 } else { 4.0 });
         self.fx(fxk::RING, cx, hy, fxc::ORANGE, 14);
         self.fx(fxk::DEBRIS, cx, hy, fxc::STONE, 6);
+        if in_roots {
+            self.player.drill_air = false;
+            self.player.air_jumps = if self.upgrades.double_jump { 1 } else { 0 };
+            if self.player.seeds == 0 && self.player.max_seeds > 0 {
+                self.player.seeds = 1;
+            }
+            self.fx(fxk::RING, cx, hy, fxc::GOLD, 18);
+            self.text(cx, hy - 8.0, "¡ONDA RAÍZ!", fxc::GOLD);
+        }
         events.extend([RealmEvent::Sfx("slam"), RealmEvent::Haptic("medium")]);
         for idx in 0..self.enemies.len() {
             if !self.enemies[idx].alive || self.enemy_dormant(idx) {
@@ -201,9 +225,40 @@ impl RealmWorld {
             }
             let e = &self.enemies[idx];
             let (ex, ey) = (e.x + e.w * 0.5, e.y + e.h * 0.5);
-            if (ex - cx).hypot(ey - hy) < DRILL_BONK_RADIUS {
+            if (ex - cx).hypot(ey - hy) < radius {
                 self.damage_enemy(events, idx, 2, if ex >= cx { 1.0 } else { -1.0 });
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::gen::build_realm_world;
+
+    #[test]
+    fn roots_drill_bonk_triggers_root_wave_and_recharges() {
+        let mut w = build_realm_world(0);
+        w.player.drill_air = true;
+        w.upgrades.double_jump = true;
+        w.player.air_jumps = 0;
+        w.player.seeds = 0;
+        let mut events = Vec::new();
+        w.drill_bonk(&mut events);
+        assert!(!w.player.drill_air, "Onda Raíz en R-1 recarga el Super Taladro aéreo");
+        assert_eq!(w.player.air_jumps, 1, "Onda Raíz en R-1 recarga el doble salto");
+        assert_eq!(w.player.seeds, 1, "Onda Raíz en R-1 otorga 1 semilla si estás en 0");
+    }
+
+    #[test]
+    fn non_roots_drill_bonk_does_not_trigger_root_wave() {
+        let mut w = build_realm_world(1);
+        w.player.drill_air = true;
+        w.upgrades.double_jump = true;
+        w.player.air_jumps = 0;
+        let mut events = Vec::new();
+        w.drill_bonk(&mut events);
+        assert!(w.player.drill_air, "Fuera de R-1 el golpe en techo no recarga drill_air");
+        assert_eq!(w.player.air_jumps, 0, "Fuera de R-1 el golpe en techo no recarga air_jumps");
     }
 }

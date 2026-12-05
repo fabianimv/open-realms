@@ -82,7 +82,7 @@ Cómo trabajar en este repositorio **sin una máquina local**: tú editas el có
 
 ## Depuración
 
-- `pe_debug(handle, cmd, arg)` en `lib.rs`: 1 activa los santuarios, 2 fija el reloj día/noche, 3 despierta al guardián, 4 fija los orbes, 5 coloca al jugador (`col << 16 | fila del pie`), 6 da imán y mapa, 7 da el Taladro de Diamante. Útil en tests y en `verify-reinos.ts`.
+- `pe_debug(handle, cmd, arg)` en `lib.rs`: 1 activa los santuarios, 2 fija el reloj día/noche, 3 despierta al guardián, 4 fija los orbes, 5 coloca al jugador (`col << 16 | fila del pie`), 6 da imán y mapa, 7 da el Taladro de Diamante, 8 da la Enredadera Relámpago. Útil en tests y en `verify-reinos.ts`.
 - Con una máquina: `cargo run -q --example dump -- <reino> c0 r0 c1 r1` imprime un trozo del mapa en ASCII.
 
 ## Si tienes una máquina

@@ -526,6 +526,8 @@ pub enum PickupKind {
     HeartContainer,
     UpDoubleJump,
     UpDiamondDrill,
+    /// Enredadera Relámpago (3.9, R-1): Y hace brotar 3 enredaderas en abanico
+    UpVineBurst,
     UpPaintOrange,
     UpPaintGreen,
     UpOxygen,
@@ -549,6 +551,7 @@ impl PickupKind {
             PickupKind::HeartContainer => "heart_container",
             PickupKind::UpDoubleJump => "up_double_jump",
             PickupKind::UpDiamondDrill => "up_diamond_drill",
+            PickupKind::UpVineBurst => "up_vine_burst",
             PickupKind::UpPaintOrange => "up_paint_orange",
             PickupKind::UpPaintGreen => "up_paint_green",
             PickupKind::UpOxygen => "up_oxygen",
@@ -566,6 +569,7 @@ impl PickupKind {
             self,
             PickupKind::UpDoubleJump
                 | PickupKind::UpDiamondDrill
+                | PickupKind::UpVineBurst
                 | PickupKind::UpPaintOrange
                 | PickupKind::UpPaintGreen
                 | PickupKind::UpOxygen
@@ -947,6 +951,8 @@ pub struct Upgrades {
     pub pulse_amp: bool,
     pub long_hook: bool,
     pub double_gust: bool,
+    /// Enredadera Relámpago (3.9, R-1)
+    pub vine_burst: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
