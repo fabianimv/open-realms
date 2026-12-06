@@ -660,5 +660,12 @@ pub fn build() -> RealmWorld {
     }
     g.fishing_spot(217, 74, 1);
 
+    // ------------------------------------------------------------------
+    // 3.9: Enredadera Relámpago en el corazón de la copa del Árbol Gigante,
+    // sobre el tronco. Va al final para no mover los índices de los objetos
+    // en las partidas guardadas.
+    // ------------------------------------------------------------------
+    g.pickup(PickupKind::UpVineBurst, 129, 11, 0);
+
     g.finish(0)
 }

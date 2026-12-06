@@ -53,6 +53,7 @@ impl RealmWorld {
             u.pulse_amp,
             u.long_hook,
             u.double_gust,
+            u.vine_burst,
         ];
         let mut out = String::with_capacity(8192);
         let mut kv = |k: &str, v: String| {
@@ -379,6 +380,7 @@ impl RealmWorld {
             u.pulse_amp = bit(v, 10);
             u.long_hook = bit(v, 11);
             u.double_gust = bit(v, 12);
+            u.vine_burst = bit(v, 13);
         }
 
         // Jugador

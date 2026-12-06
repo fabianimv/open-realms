@@ -328,6 +328,7 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
       pulseAmp: false,
       longHook: false,
       doubleGust: false,
+      vineBurst: false,
     },
     guardian: null,
     enemies: [],

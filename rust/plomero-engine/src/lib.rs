@@ -276,6 +276,7 @@ pub extern "C" fn pe_load(handle: u32, len: u32) -> u32 {
 /// cmd 1: activa todos los santuarios. cmd 2: fija el reloj (día/noche) a `arg`.
 /// cmd 3: despierta al guardián. cmd 4: fija los orbes a `arg`.
 /// cmd 5: coloca al jugador. cmd 6: imán y mapa. cmd 7: Taladro de Diamante (arg != 0).
+/// cmd 8: Enredadera Relámpago (arg != 0).
 #[no_mangle]
 pub extern "C" fn pe_debug(handle: u32, cmd: u32, arg: u32) -> u32 {
     if let Ok(mut map) = worlds().lock() {
@@ -316,6 +317,7 @@ pub extern "C" fn pe_debug(handle: u32, cmd: u32, arg: u32) -> u32 {
                 }
                 4 => w.orbs = arg as i32,
                 7 => w.upgrades.diamond_drill = arg != 0,
+                8 => w.upgrades.vine_burst = arg != 0,
                 6 => {
                     w.upgrades.orb_magnet = true;
                     w.upgrades.treasure_map = true;

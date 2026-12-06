@@ -316,6 +316,7 @@ export type PickupKind =
   | 'heart_container'
   | 'up_double_jump'
   | 'up_diamond_drill'
+  | 'up_vine_burst'
   | 'up_paint_orange'
   | 'up_paint_green'
   | 'up_oxygen'
@@ -414,6 +415,8 @@ export interface UpgradesView {
   pulseAmp: boolean;
   longHook: boolean;
   doubleGust: boolean;
+  /** Enredadera Relámpago (3.9, R-1): Y hace brotar 3 enredaderas */
+  vineBurst: boolean;
 }
 
 export interface GuardianView {
