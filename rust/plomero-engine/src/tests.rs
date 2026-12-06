@@ -3068,3 +3068,52 @@ fn the_miner_has_room_around_her() {
         }
     }
 }
+
+#[test]
+fn vein_pockets_are_not_always_in_the_same_spot() {
+    // En R-2 cada isla tenía su bolsa en la misma columna (la segunda desde el
+    // borde). Ahora la distancia al borde de la isla cambia de una a otra.
+    let w = build_realm_world(1);
+    let (cave_c, _, _) = vein_cave(&w);
+    let mut offsets: Vec<i32> = Vec::new();
+    let mut seen: Vec<i32> = Vec::new();
+    for c in 1..w.cols as i32 - 1 {
+        if (c - cave_c).abs() < 8 || seen.iter().any(|&p| (p - c).abs() < 5) {
+            continue;
+        }
+        if let Some(r) = (0..w.rows as i32).find(|&r| w.tile_at(c, r) == tile::VEIN) {
+            seen.push(c);
+            let mut edge = c;
+            while is_solid(w.tile_at(edge - 1, r)) {
+                edge -= 1;
+            }
+            offsets.push(c - edge);
+        }
+    }
+    assert!(offsets.len() >= 5, "R-2: bolsas de vetas ({offsets:?})");
+    let mut distinct = offsets.clone();
+    distinct.sort_unstable();
+    distinct.dedup();
+    assert!(distinct.len() >= 3, "R-2: las bolsas no quedan siempre a la misma distancia del borde ({offsets:?})");
+}
+
+#[test]
+fn magnet_vein_cave_floor_is_a_beam_between_the_pillars() {
+    // En R-3 la cueva va dentro de una losa del muelle y necesita un piso nuevo
+    // debajo: ese piso sigue como viga hasta los pilares (o el borde de la losa)
+    let w = build_realm_world(2);
+    let (c, _, floor) = vein_cave(&w);
+    for dir in [-1i32, 1] {
+        let mut cc = c;
+        while is_solid(w.tile_at(cc, floor)) && w.tile_at(cc, floor) != tile::PIPE {
+            cc += dir;
+        }
+        let end = w.tile_at(cc, floor);
+        let slab_edge = !is_solid(w.tile_at(cc, floor - 1));
+        assert!(
+            end == tile::PIPE || slab_edge,
+            "R-3: la viga llega a un pilar o al borde de la losa (col {cc}, casilla {end})"
+        );
+        assert!((cc - c).abs() > crate::gen::veins::CAVE_HALF + 2, "R-3: la viga es más ancha que la cueva");
+    }
+}

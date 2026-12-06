@@ -324,12 +324,25 @@ fn find_slab_cave(g: &Gen, reach: &[bool], clear: &Clearance, pref: i32) -> Opti
     None
 }
 
-/// Excava la cueva del plan B: sala de 2 de alto dentro de la losa.
+/// Excava la cueva del plan B: sala de 2 de alto dentro de la losa, con el
+/// piso como viga entre los pilares del muelle.
 fn build_slab_cave(g: &mut Gen, c: i32, s: i32) {
     let half = CAVE_HALF + 2;
     let host = g.get(c, s + 3);
     let (room_top, floor) = (s + PLUG_DEPTH, s + 4);
     g.rect(c - half, floor, half * 2 + 1, 1, host);
+    // El piso nuevo sigue como viga bajo la losa hasta los pilares (o el borde
+    // de la losa): así no queda una placa suelta que delate la cueva
+    for dir in [-1i32, 1] {
+        let mut cc = c + dir * (half + 1);
+        for _ in 0..16 {
+            if g.get(cc, floor) != tile::AIR || !plug_host(g.get(cc, floor - 1)) || !open_air(g.get(cc, floor + 1)) {
+                break;
+            }
+            g.set(cc, floor, host);
+            cc += dir;
+        }
+    }
     g.rect(c - 1, s, 3, PLUG_DEPTH, tile::VEIN);
     g.rect(c - CAVE_HALF, room_top, CAVE_HALF * 2 + 1, floor - room_top, tile::AIR);
     for r in room_top..floor {
@@ -404,92 +417,137 @@ fn pocket_host(g: &Gen) -> fn(u8) -> bool {
     }
 }
 
-/// Bolsa en el suelo: aire alcanzable encima (2 de alto); una veta y una veta
-/// de gemas debajo, dentro de roca común de 3 de ancho. Se abre con un pisotón.
-fn try_floor_pocket(g: &mut Gen, reach: &[bool], clear: &Clearance, c: i32, r: i32) -> bool {
-    let ok_above = (1..=2).all(|k| open_air(g.get(c, r - k)) && at(g, reach, c, r - k))
-        && (c - 1..=c + 1).all(|cc| open_air(g.get(cc, r - 1)));
-    if !ok_above
-        || !all_of(g, c - 1, r, c + 1, r + 2, pocket_host(g))
-        || !clear.free(c - 2, r - 3, c + 2, r + 2)
-    {
-        return false;
-    }
-    g.set(c, r, tile::VEIN);
-    g.set(c, r + 1, tile::GEM_VEIN);
-    true
+/// Forma de una bolsa de vetas.
+#[derive(Clone, Copy, PartialEq)]
+enum Pocket {
+    /// En el suelo: veta arriba y veta de gemas debajo (1 o 2 de ancho).
+    Floor { wide: bool },
+    /// En el techo: una veta y dos vetas de gemas encima.
+    Ceiling,
+    /// En una pared: veta delante y dos vetas de gemas detrás (`dir` hacia adentro).
+    Wall { dir: i32 },
 }
 
-/// Bolsa en el techo: aire alcanzable debajo (3 de alto) con suelo; una veta y
-/// dos vetas de gemas encima. Se abre con el Super Taladro hacia arriba.
-fn try_ceiling_pocket(g: &mut Gen, reach: &[bool], clear: &Clearance, c: i32, r: i32) -> bool {
+/// Bolsa en el suelo: aire alcanzable encima (2 de alto) y roca común alrededor.
+/// Se abre con un pisotón. La ancha (2 columnas) suelta el doble de gemas.
+fn fits_floor(g: &Gen, reach: &[bool], clear: &Clearance, c: i32, r: i32, wide: bool) -> bool {
+    let c1 = if wide { c + 1 } else { c };
+    let ok_above = (c..=c1).all(|cc| (1..=2).all(|k| open_air(g.get(cc, r - k)) && at(g, reach, cc, r - k)))
+        && (c - 1..=c1 + 1).all(|cc| open_air(g.get(cc, r - 1)));
+    ok_above && all_of(g, c - 1, r, c1 + 1, r + 2, pocket_host(g)) && clear.free(c - 2, r - 3, c1 + 2, r + 2)
+}
+
+/// Bolsa en el techo: aire alcanzable debajo (3 de alto) con suelo. Se abre
+/// con el Super Taladro hacia arriba.
+fn fits_ceiling(g: &Gen, reach: &[bool], clear: &Clearance, c: i32, r: i32) -> bool {
     let ok_below = (1..=3).all(|k| open_air(g.get(c, r + k)) && at(g, reach, c, r + k))
         && is_solid(g.get(c, r + 4));
-    if !ok_below
-        || !all_of(g, c - 1, r - 3, c + 1, r, pocket_host(g))
-        || !clear.free(c - 2, r - 4, c + 2, r + 4)
-    {
-        return false;
-    }
-    g.set(c, r, tile::VEIN);
-    g.set(c, r - 1, tile::GEM_VEIN);
-    g.set(c, r - 2, tile::GEM_VEIN);
-    true
+    ok_below && all_of(g, c - 1, r - 3, c + 1, r, pocket_host(g)) && clear.free(c - 2, r - 4, c + 2, r + 4)
 }
 
-/// Bolsa en una pared a la altura del suelo: una veta delante y dos vetas de
-/// gemas detrás (2 de alto). Se abre con el dash.
-fn try_wall_pocket(g: &mut Gen, reach: &[bool], clear: &Clearance, c: i32, r: i32) -> bool {
-    for dir in [1i32, -1] {
+/// Bolsa en una pared a la altura del suelo (2 de alto). Se abre con el dash.
+fn fits_wall(g: &Gen, reach: &[bool], clear: &Clearance, c: i32, r: i32) -> Option<i32> {
+    [1i32, -1].into_iter().find(|&dir| {
         let front = c - dir;
         let ok_front = (0..2).all(|k| open_air(g.get(front, r + k)) && at(g, reach, front, r + k))
             && is_solid(g.get(front, r + 2));
-        if !ok_front {
-            continue;
-        }
         // Bloque de 3 de fondo x 2 de alto, con anillo de roca común
         let (b0, b1) = if dir > 0 { (c, c + 3) } else { (c - 3, c) };
-        if !all_of(g, b0, r - 1, b1, r + 2, pocket_host(g)) || !clear.free(b0 - 2, r - 3, b1 + 2, r + 3) {
-            continue;
+        ok_front && all_of(g, b0, r - 1, b1, r + 2, pocket_host(g)) && clear.free(b0 - 2, r - 3, b1 + 2, r + 3)
+    })
+}
+
+fn put_pocket(g: &mut Gen, c: i32, r: i32, p: Pocket) {
+    match p {
+        Pocket::Floor { wide } => {
+            for cc in c..=(if wide { c + 1 } else { c }) {
+                g.set(cc, r, tile::VEIN);
+                g.set(cc, r + 1, tile::GEM_VEIN);
+            }
         }
-        for k in 0..2 {
-            g.set(c, r + k, tile::VEIN);
-            g.set(c + dir, r + k, tile::GEM_VEIN);
-            g.set(c + 2 * dir, r + k, tile::GEM_VEIN);
+        Pocket::Ceiling => {
+            g.set(c, r, tile::VEIN);
+            g.set(c, r - 1, tile::GEM_VEIN);
+            g.set(c, r - 2, tile::GEM_VEIN);
         }
-        return true;
+        Pocket::Wall { dir } => {
+            for k in 0..2 {
+                g.set(c, r + k, tile::VEIN);
+                g.set(c + dir, r + k, tile::GEM_VEIN);
+                g.set(c + 2 * dir, r + k, tile::GEM_VEIN);
+            }
+        }
     }
-    false
 }
 
 /// Bolsas de vetas repartidas por el mapa, siempre rodeadas de roca común.
-/// Se alternan paredes, suelos y techos; si en una columna no cabe la que
-/// toca, se prueban las otras.
-fn place_pockets(g: &mut Gen, reach: &[bool], clear: &Clearance, mut placed: Vec<i32>) {
-    let cols = g.cols();
-    let rows = g.rows();
-    let start = placed.len();
-    'cols: for c in 4..(cols - 6) {
-        if placed.len() - start >= MAX_POCKETS {
-            break;
-        }
+/// Primero se anotan todos los lugares posibles; luego se eligen columnas al
+/// azar (fijo por reino) para que cada isla o pared no tenga la bolsa en el
+/// mismo sitio, y se alternan suelos, techos y paredes. De varias tiradas se
+/// queda la que reparte más bolsas.
+fn place_pockets(g: &mut Gen, reach: &[bool], clear: &Clearance, placed: Vec<i32>) {
+    let (cols, rows) = (g.cols(), g.rows());
+    // Por columna: el primer lugar donde cabe cada forma
+    let mut spots: Vec<(i32, Vec<(i32, Pocket)>)> = Vec::new();
+    for c in 4..(cols - 6) {
         if placed.iter().any(|&p| (p - c).abs() < POCKET_GAP) {
             continue;
         }
-        let turn = (placed.len() - start) % 3;
-        for k in 0..3 {
-            for r in 3..(rows - 4) {
-                let ok = match (turn + k) % 3 {
-                    0 => try_wall_pocket(g, reach, clear, c, r),
-                    1 => try_floor_pocket(g, reach, clear, c, r),
-                    _ => try_ceiling_pocket(g, reach, clear, c, r),
-                };
-                if ok {
-                    placed.push(c);
-                    continue 'cols;
-                }
-            }
+        let mut here: Vec<(i32, Pocket)> = Vec::new();
+        if let Some((r, dir)) = (3..rows - 4).find_map(|r| fits_wall(g, reach, clear, c, r).map(|d| (r, d))) {
+            here.push((r, Pocket::Wall { dir }));
         }
+        if let Some(r) = (3..rows - 4).find(|&r| fits_floor(g, reach, clear, c, r, false)) {
+            let wide = fits_floor(g, reach, clear, c, r, true);
+            here.push((r, Pocket::Floor { wide }));
+        }
+        if let Some(r) = (3..rows - 4).find(|&r| fits_ceiling(g, reach, clear, c, r)) {
+            here.push((r, Pocket::Ceiling));
+        }
+        if !here.is_empty() {
+            spots.push((c, here));
+        }
+    }
+    let mut best: Vec<(i32, i32, Pocket)> = Vec::new();
+    for _ in 0..6 {
+        // Orden al azar de las columnas (Fisher-Yates)
+        let mut order: Vec<usize> = (0..spots.len()).collect();
+        for i in (1..order.len()).rev() {
+            let j = g.rng.range(0, i as i32) as usize;
+            order.swap(i, j);
+        }
+        let mut chosen: Vec<(i32, i32, Pocket)> = Vec::new();
+        let mut used = [0usize; 3];
+        for &k in &order {
+            if chosen.len() >= MAX_POCKETS {
+                break;
+            }
+            let (c, here) = &spots[k];
+            if chosen.iter().any(|&(p, _, _)| (p - c).abs() < POCKET_GAP) {
+                continue;
+            }
+            // La forma menos usada hasta ahora (en el empate, al azar)
+            let kind = |p: &Pocket| match p {
+                Pocket::Wall { .. } => 0,
+                Pocket::Floor { .. } => 1,
+                Pocket::Ceiling => 2,
+            };
+            let least = here.iter().map(|(_, p)| used[kind(p)]).min().unwrap_or(0);
+            let options: Vec<&(i32, Pocket)> = here.iter().filter(|(_, p)| used[kind(p)] == least).collect();
+            let &(r, mut p) = options[g.rng.range(0, options.len() as i32 - 1) as usize];
+            // No todas las bolsas anchas: una de cada dos
+            if let Pocket::Floor { wide: true } = p {
+                p = Pocket::Floor { wide: g.rng.chance(0.5) };
+            }
+            used[kind(&p)] += 1;
+            chosen.push((*c, r, p));
+        }
+        if chosen.len() > best.len() {
+            best = chosen;
+        }
+    }
+    for (c, r, p) in best {
+        put_pocket(g, c, r, p);
     }
 }
 
