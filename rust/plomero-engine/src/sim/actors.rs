@@ -665,6 +665,37 @@ impl RealmWorld {
                             events.push(RealmEvent::Sfx("snow_throw"));
                         }
                     }
+                    EnemyKind::Salamander => {
+                        // Salamandra: camina despacio, se detiene, se inflama y
+                        // escupe una bola de magma en arco hacia ti
+                        let (spit, t) = {
+                            let e = &mut self.enemies[idx];
+                            e.timer = (e.timer + 1) % 200;
+                            if e.timer == 150 && dx.abs() < 400.0 {
+                                e.dir = if dx > 0.0 { 1.0 } else { -1.0 };
+                            }
+                            (e.timer == 180 && dx.abs() < 400.0 && dy.abs() < 200.0, e.timer)
+                        };
+                        let charging = (150..190).contains(&t);
+                        self.walker_step(idx, if charging { 0.0 } else { 1.0 });
+                        self.enemies[idx].state = charging as u8;
+                        if spit {
+                            let (ex, ey, dir) = {
+                                let e = &self.enemies[idx];
+                                (e.x + e.w * 0.5 + e.dir * 12.0, e.y + 4.0, e.dir)
+                            };
+                            self.spawn_enemy_shot(
+                                ProjectileKind::Magma,
+                                ex,
+                                ey,
+                                dir * (dx.abs() / 50.0).clamp(2.2, 5.0),
+                                -5.2,
+                                paint::ORANGE,
+                            );
+                            self.fx(fxk::BURST, ex, ey, fxc::ORANGE, 5);
+                            events.push(RealmEvent::Sfx("flame"));
+                        }
+                    }
                     EnemyKind::Icicle => {
                         // Carámbano: tiembla cuando pasas debajo y cae
                         let mut shatter = None;
@@ -854,6 +885,13 @@ impl RealmWorld {
                 return;
             }
             g.stun = (g.stun - 80).max(1);
+        } else if g.kind == GuardianKind::MagmaColossus {
+            if g.stun <= 0 {
+                self.text(gx, gy - 14.0, "¡DERRÍBALO EN EL AIRE! (Y)", fxc::ORANGE);
+                events.push(RealmEvent::Sfx("goal_locked"));
+                return;
+            }
+            g.stun = (g.stun - 70).max(1);
         }
         if end_freeze {
             self.time_freeze = self.time_freeze.min(24);
@@ -1189,6 +1227,59 @@ impl RealmWorld {
                         }
                     }
                 }
+                GuardianKind::MagmaColossus => {
+                    // Camina hacia ti, escupe magma y da grandes saltos. Si lo
+                    // golpeas con una Erupción (Y) mientras está en el aire, cae
+                    // de espaldas y queda aturdido: sólo entonces se le hiere.
+                    if g.stun > 0 {
+                        g.stun -= 1;
+                        g.state = 2;
+                        g.vx = 0.0;
+                        g.vy = (g.vy + 0.6).min(13.0);
+                        g.y = (g.y + g.vy).min(g.home_y);
+                        if g.stun == 0 {
+                            g.state = 0;
+                            g.state_timer = 1;
+                        }
+                    } else if g.state == 1 {
+                        g.vy = (g.vy + 0.45).min(12.0);
+                        g.x = (g.x + g.vx).clamp(g.home_x - 240.0, g.home_x + 240.0);
+                        g.y += g.vy;
+                        if g.vy > 0.0 && (floor_hit || g.y >= g.home_y) {
+                            g.y = g.home_y.min(g.y);
+                            g.vy = 0.0;
+                            g.state = 0;
+                            g.on_ground = true;
+                            quake = true;
+                        }
+                    } else {
+                        g.state = 0;
+                        g.y = g.home_y;
+                        let dir = if px > gx { 1.0 } else { -1.0 };
+                        g.vx = dir * 1.3 * rage;
+                        g.x = (g.x + g.vx).clamp(g.home_x - 240.0, g.home_x + 240.0);
+                        let jump_every = if g.phase == 2 { 100 } else { 140 };
+                        if g.state_timer % jump_every == 0 {
+                            g.state = 1;
+                            g.vy = -11.0;
+                            g.vx = ((px - gx) / 50.0).clamp(-3.5, 3.5);
+                            g.on_ground = false;
+                        } else if g.state_timer % 80 == 45 {
+                            let n = if g.phase == 2 { 3 } else { 2 };
+                            for k in 0..n {
+                                let spread = (k as f32 - (n - 1) as f32 * 0.5) * 1.4;
+                                shots.push((
+                                    ProjectileKind::Magma,
+                                    gx,
+                                    g.y + 10.0,
+                                    ((px - gx) / 50.0).clamp(-5.5, 5.5) + spread,
+                                    -7.0,
+                                    paint::ORANGE,
+                                ));
+                            }
+                        }
+                    }
+                }
                 GuardianKind::StormTitan => {
                     // Flota con escudo de trueno; sus rayos te siguen. Si caen en
                     // un pararrayos de la arena, queda aturdido y baja al suelo.
@@ -1272,7 +1363,8 @@ impl RealmWorld {
             let dazed = (g.kind == GuardianKind::StormTitan && g.stun > 0)
                 || (g.kind == GuardianKind::ClockMaster && frozen)
                 || (g.kind == GuardianKind::Maestro && g.stun > 0)
-                || (g.kind == GuardianKind::Yeti && g.stun > 0);
+                || (g.kind == GuardianKind::Yeti && g.stun > 0)
+                || (g.kind == GuardianKind::MagmaColossus && g.stun > 0);
             if stomp || p.slamming {
                 self.player.vy = -10.5;
                 self.player.slamming = false;
@@ -1316,6 +1408,12 @@ impl RealmWorld {
                 ProjectileKind::Seed => pr.vy += 0.28,
                 ProjectileKind::Ice => pr.vy += 0.30,
                 ProjectileKind::Snowball => pr.vy += 0.25,
+                ProjectileKind::Magma => {
+                    pr.vy += 0.24;
+                    if pr.life % 3 == 0 {
+                        self.fx(fxk::DUST, pr.x, pr.y, fxc::ORANGE, 1);
+                    }
+                }
                 ProjectileKind::Bolt => pr.vy = (pr.vy + 0.18).min(9.0),
                 _ => {}
             }
@@ -1354,6 +1452,7 @@ impl RealmWorld {
                         | ProjectileKind::Gear
                         | ProjectileKind::Note
                         | ProjectileKind::Snowball
+                        | ProjectileKind::Magma
                 ) {
                     let c = (pr.x / TS).floor() as i32;
                     let r = (pr.y / TS).floor() as i32;
@@ -1364,6 +1463,7 @@ impl RealmWorld {
                             ProjectileKind::Gear => fxc::GOLD,
                             ProjectileKind::Note => fxc::PINK,
                             ProjectileKind::Snowball => fxc::WHITE,
+                            ProjectileKind::Magma => fxc::ORANGE,
                             _ => fxc::BROWN,
                         };
                         self.fx(fxk::DEBRIS, pr.x, pr.y, col, 8);

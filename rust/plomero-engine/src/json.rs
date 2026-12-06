@@ -544,6 +544,8 @@ impl RealmWorld {
         j.kint("metroUsed", self.metro_used as i64);
         j.kint("frozenMade", self.frozen_made as i64);
         j.kint("flamesUsed", self.flames_used as i64);
+        j.kint("eruptions", self.eruptions as i64);
+        j.kint("knockdowns", self.knockdowns as i64);
         j.kint("starKills", self.star_kills as i64);
         j.kint("goldenKills", self.golden_kills as i64);
         j.kint("drillBreaks", self.drill_breaks as i64);

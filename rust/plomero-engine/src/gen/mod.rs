@@ -10,6 +10,7 @@ mod ink;
 mod magnet;
 mod roots;
 mod storm;
+mod volcano;
 
 use crate::types::*;
 
@@ -200,6 +201,8 @@ pub fn empty_world(realm: RealmId, cols: usize, rows: usize) -> RealmWorld {
         piano_notes: 0,
         frozen_made: 0,
         flames_used: 0,
+        eruptions: 0,
+        knockdowns: 0,
         star_kills: 0,
         golden_kills: 0,
         drill_breaks: 0,
@@ -895,16 +898,17 @@ impl Gen {
 }
 
 pub fn build_realm_world(level_index: usize) -> RealmWorld {
-    let mut w = match level_index % 7 {
+    let mut w = match level_index % 8 {
         0 => roots::build(),
         1 => ink::build(),
         2 => magnet::build(),
         3 => storm::build(),
         4 => clock::build(),
         5 => music::build(),
-        _ => ice::build(),
+        6 => ice::build(),
+        _ => volcano::build(),
     };
-    w.level_index = level_index % 7;
+    w.level_index = level_index % 8;
     w.music = crate::sim::music_for(&w);
     w.music_candidate = w.music;
     w.pristine_tiles = w.tiles.clone();

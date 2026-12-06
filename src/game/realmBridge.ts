@@ -124,6 +124,8 @@ interface StepDelta {
   metroUsed?: number;
   frozenMade?: number;
   flamesUsed?: number;
+  eruptions?: number;
+  knockdowns?: number;
   cold?: number;
   starKills?: number;
   drillBreaks?: number;
@@ -270,6 +272,8 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
     metroUsed: 0,
     frozenMade: 0,
     flamesUsed: 0,
+    eruptions: 0,
+    knockdowns: 0,
     cold: 0,
     starKills: 0,
     drillBreaks: 0,
@@ -393,6 +397,8 @@ export function applyDelta(w: RealmView, d: StepDelta): void {
   w.metroUsed = d.metroUsed ?? 0;
   w.frozenMade = d.frozenMade ?? 0;
   w.flamesUsed = d.flamesUsed ?? 0;
+  w.eruptions = d.eruptions ?? 0;
+  w.knockdowns = d.knockdowns ?? 0;
   w.cold = d.cold ?? 0;
   w.starKills = d.starKills ?? 0;
   w.goldenKills = d.goldenKills ?? 0;

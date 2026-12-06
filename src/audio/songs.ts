@@ -506,6 +506,40 @@ function auroraSong(): Song {
   };
 }
 
+/**
+ * R-8 Forja de Magma: "Yunque de Magma", galope en Re menor a 132 bpm. El bajo
+ * martilla como un herrero y el riff sube y baja como la lava del cráter.
+ */
+function forgeSong(): Song {
+  const ch = ['Dm', 'Dm', 'A#', 'A7', 'Dm', 'Gm', 'A#', 'A7', 'Gm', 'Dm', 'A#', 'C', 'Dm', 'A#', 'A7', 'Dm'];
+  const lead = bars(
+    'D5 . . D5 F5 . D5 . A5 . . . G5 . F5 .',
+    'E5 . . . D5 . . . A4 . . . - . . .',
+    'D5 . . D5 F5 . D5 . A#5 . . . A5 . G5 .',
+    'A5 . . . C#6 . . . E6 . . . - . . .',
+    'F5 . E5 . D5 . A4 . D5 . F5 . A5 . D6 .',
+    'D6 . . . A#5 . G5 . D5 . . . G5 . A#5 .',
+    'A#5 . A5 . F5 . D5 . F5 . A#5 . D6 . . .',
+    'C#6 . . . A5 . E5 . C#5 . . . - . . .',
+    'G5 . . . A#5 . . . D6 . . . A#5 . G5 .',
+    'F5 . . . A5 . . . D6 . . . A5 . F5 .',
+    'F5 . A#5 . D6 . F6 . D6 . A#5 . F5 . D5 .',
+    'E5 . G5 . C6 . E6 . G6 . . . E6 . C6 .',
+    'D6 . . D6 F6 . D6 . A6 . . . G6 . F6 .',
+    'F6 . E6 . D6 . A#5 . F5 . . . A#5 . D6 .',
+    'C#6 . E6 . A6 . . . G6 . E6 . C#6 . A5 .',
+    'D6 . . . A5 . . . D5 . . . - . . .'
+  );
+  return {
+    bpm: 132,
+    stepsPerBeat: 4,
+    lead: { inst: { ...LEAD, gain: 0.18, echo: 0.2 }, steps: lead },
+    harmony: { inst: ARP, steps: arp(ch, '0 . 2 . 0+ . 2 . 0 . 2 . 0+ . 2 1', 4) },
+    bass: { inst: BASS, steps: bassLine(ch, 'R . R 8 R . R 8 R . R 8 5 . 8 .') },
+    drums: { steps: drumLoop('K . H K S . H . K K H . S . H K', 16, 'K . S S K S S S K S K S S S S S'), gain: 0.14 },
+  };
+}
+
 // ---------------------------------------------------------------------------
 // ESTRELLA PRISMA — "Carrera Prisma" (la menor, 168 bpm: diez segundos a toda
 // velocidad; el arpegio sube como un arcoíris y el bajo salta de octava)
@@ -545,6 +579,7 @@ const BUILDERS: Record<BgmTrackId, () => Song> = {
   clock: clockSong,
   symphony: symphonySong,
   aurora: auroraSong,
+  forge: forgeSong,
   power: powerSong,
   boss: bossSong,
 };

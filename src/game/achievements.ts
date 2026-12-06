@@ -6,7 +6,7 @@
 
 import { realmMedal } from './medals';
 import { fragmentsCollected } from './realmBridge';
-import type { PlayerStats, RealmRecord, RealmView, SaveProgress } from './types';
+import { REALM_COUNT, type PlayerStats, type RealmRecord, type RealmView, type SaveProgress } from './types';
 
 export interface AchievementDef {
   id: string;
@@ -26,7 +26,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'ojo_halcon', title: 'Ojo de halcón', desc: 'Descubre todos los secretos de un reino' },
   { id: 'imparable', title: 'Imparable', desc: 'Logra un combo x5' },
   { id: 'matagigantes', title: 'Matagigantes', desc: 'Derrota a un guardián' },
-  { id: 'leyenda', title: 'Leyenda de los Reinos', desc: 'Completa los 7 reinos' },
+  { id: 'leyenda', title: 'Leyenda de los Reinos', desc: `Completa los ${REALM_COUNT} reinos` },
   { id: 'rico', title: 'Bolsillos llenos', desc: 'Ten 300 orbes a la vez' },
   { id: 'contrarreloj', title: 'Contrarreloj', desc: 'Supera un desafío de anillos' },
   { id: 'abismo', title: 'Hasta el fondo', desc: 'Toca el fondo de la Fosa Abisal' },
@@ -47,13 +47,16 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'rompehielos', title: 'Constructor de hielo', desc: 'Congela 80 casillas de agua' },
   { id: 'fogatero', title: 'Fogatero', desc: 'Enciende los 6 braseros del Glaciar' },
   { id: 'yeti', title: 'Cazador de leyendas', desc: 'Derrota al Yeti Glacial' },
+  { id: 'volcan', title: 'Corazón volcánico', desc: 'Lanza 30 Erupciones en la Forja de Magma' },
+  { id: 'derribo', title: 'Derribo de altura', desc: 'Derriba al Coloso de Magma en pleno salto' },
+  { id: 'coloso', title: 'Forjador de leyendas', desc: 'Derrota al Coloso de Magma' },
   { id: 'prisma', title: 'Arcoíris imparable', desc: 'Arrolla 10 enemigos con la Estrella Prisma' },
   { id: 'fiebre_oro', title: 'Fiebre del oro', desc: 'Derrota 10 enemigos dorados' },
   { id: 'gladiador', title: 'Gladiador', desc: 'Supera un Desafío de Combate' },
   { id: 'veterano', title: 'Veterano de la arena', desc: 'Supera 10 Desafíos de Combate' },
   { id: 'topo', title: 'Topo imparable', desc: 'Rompe 150 bloques con el Super Taladro' },
   { id: 'perfeccionista', title: 'Perfeccionista', desc: 'Gana la medalla de oro en un reino' },
-  { id: 'leyenda_dorada', title: 'Leyenda dorada', desc: 'Gana la medalla de oro en los 7 reinos' },
+  { id: 'leyenda_dorada', title: 'Leyenda dorada', desc: `Gana la medalla de oro en los ${REALM_COUNT} reinos` },
 ];
 
 function popcount(n: number): number {
@@ -80,6 +83,7 @@ interface Snapshot {
   echoOpens: number;
   pianoNotes: number;
   frozen: number;
+  eruptions: number;
   starKills: number;
   goldenKills: number;
   brawls: number;
@@ -102,6 +106,7 @@ function snap(w: RealmView): Snapshot {
     echoOpens: w.echoOpens,
     pianoNotes: w.pianoNotes,
     frozen: w.frozenMade,
+    eruptions: w.eruptions,
     starKills: w.starKills,
     goldenKills: w.goldenKills,
     brawls: w.brawlWins,
@@ -147,6 +152,7 @@ export class AchievementTracker {
     add('echoOpens', now.echoOpens - b.echoOpens);
     add('pianoNotes', now.pianoNotes - b.pianoNotes);
     add('frozen', now.frozen - b.frozen);
+    add('eruptions', now.eruptions - b.eruptions);
     add('starKills', now.starKills - b.starKills);
     add('goldenKills', now.goldenKills - b.goldenKills);
     add('brawls', now.brawls - b.brawls);
@@ -192,7 +198,7 @@ export class AchievementTracker {
       ojo_halcon: w.secrets.length > 0 && w.secretsFound >= w.secrets.length,
       imparable: w.combo >= 5,
       matagigantes: stats.bosses >= 1,
-      leyenda: cleared >= 7,
+      leyenda: cleared >= REALM_COUNT,
       rico: w.orbs >= 300,
       contrarreloj: stats.rings >= 1,
       abismo: w.realm === 'magnet' && prow >= 118,
@@ -213,13 +219,16 @@ export class AchievementTracker {
       rompehielos: stats.frozen >= 80,
       fogatero: w.realm === 'ice' && w.bellsTotal > 0 && w.bellsRung >= w.bellsTotal,
       yeti: w.realm === 'ice' && w.guardian?.defeated === true,
+      volcan: stats.eruptions >= 30,
+      derribo: w.realm === 'volcano' && w.knockdowns >= 1,
+      coloso: w.realm === 'volcano' && w.guardian?.defeated === true,
       prisma: stats.starKills >= 10,
       fiebre_oro: stats.goldenKills >= 10,
       gladiador: stats.brawls >= 1,
       veterano: stats.brawls >= 10,
       topo: stats.drills >= 150,
       perfeccionista: golds >= 1,
-      leyenda_dorada: golds >= 7,
+      leyenda_dorada: golds >= REALM_COUNT,
     };
     for (const a of ACHIEVEMENTS) {
       if (!have.has(a.id) && cond[a.id]) unlocked.push(a);
