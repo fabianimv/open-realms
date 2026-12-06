@@ -33,7 +33,7 @@ function input(p: Partial<InputState> = {}): InputState {
 const SFX = new Set<string>(ALL_SFX);
 const BGM = new Set<string>(ALL_BGM);
 
-console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.10 (${jsEngine.version()}) ===`);
+console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.11 (${jsEngine.version()}) ===`);
 
 check(REALM_COUNT === 8, '8 reinos');
 for (let i = 0; i < REALM_COUNT; i++) {
@@ -366,7 +366,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
     lastRealmIndex: 7,
     realms: {},
     achievements: [] as string[],
-    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0 },
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0 },
   };
   const { unlocked } = tracker.update(w, prog);
   check(unlocked.some((a) => a.id === 'derribo'), 'R-8: logro "Derribo de altura"');
@@ -431,7 +431,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
     lastRealmIndex: 0,
     realms: {},
     achievements: [] as string[],
-    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, starKills: 9, goldenKills: 9, brawls: 0, drills: 0 },
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, starKills: 9, goldenKills: 9, brawls: 0, drills: 0, veins: 0, gems: 0 },
   };
   const r = tracker.update(w, prog);
   check(r.unlocked.some((a) => a.id === 'prisma') && r.unlocked.some((a) => a.id === 'fiebre_oro'), `${w.code}: logros "Arcoíris imparable" y "Fiebre del oro"`);
@@ -468,7 +468,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
       lastRealmIndex: 0,
       realms: {},
       achievements: [] as string[],
-      stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0 },
+      stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0 },
     };
     const r = tracker.update(gold, prog);
     const rec = (r.progress.realms as Record<number, { medal: number }>)[0];
@@ -610,6 +610,83 @@ for (let i = 0; i < REALM_COUNT; i++) {
   destroyRealmSession(s);
 }
 
+// 3.11: vetas en los 8 reinos, la Minera, la Cueva de Vetas y el Turbotaladro
+for (let i = 0; i < REALM_COUNT; i++) {
+  const s = createRealmSession(i, jsEngine);
+  const w = s.world;
+  const at = (c: number, r: number) => w.tiles[r * w.cols + c];
+  const veins = w.tiles.filter((t) => t === T.VEIN).length;
+  const gems = w.tiles.filter((t) => t === T.GEM_VEIN).length;
+  const miner = w.npcs.find((n) => n.kind === 'miner');
+  const turbo = w.pickups.find((p) => p.kind === 'up_turbo_drill');
+  check(veins >= 8 && gems >= 6, `${w.code}: vetas (${veins}) y vetas de gemas (${gems})`);
+  check(
+    !!miner && miner.shop.map((it) => it.kind).join(',') === 'vein_sense,wide_drill',
+    `${w.code}: ${miner?.name ?? 'la Minera'} vende el Detector de Vetas y la Broca Ancha`
+  );
+  check(!!turbo, `${w.code}: el Turbotaladro espera en la Cueva de Vetas`);
+  if (!turbo) {
+    destroyRealmSession(s);
+    continue;
+  }
+  for (let f = 0; f < 5; f++) stepRealmSession(s, input(), 700, 360);
+  // El tapón de la cueva: la columna central sobre el Turbotaladro
+  const c = Math.floor(turbo.x / REALM_TILE) + 2;
+  const floor = Math.floor(turbo.y / REALM_TILE) + 1;
+  let top = floor - 1;
+  while (top > 0 && at(c, top) !== T.VEIN) top--;
+  while (at(c, top - 1) === T.VEIN) top--;
+  check(at(c - 1, top) === T.VEIN && at(c + 1, top) === T.VEIN, `${w.code}: tapón de vetas de 3 de ancho (${c},${top})`);
+  // Pisotón sobre el tapón: rompe las vetas y cae a la cueva secreta
+  const secrets = w.secretsFound;
+  const broken = w.veinsBroken;
+  Engine.pe_debug(s.handle, 5, (c << 16) | (top - 2));
+  stepRealmSession(s, input(), 700, 360);
+  stepRealmSession(s, input({ down: true }), 700, 360);
+  for (let f = 0; f < 60 && !w.player.onGround; f++) stepRealmSession(s, input(), 700, 360);
+  check(
+    at(c, top) !== T.VEIN && at(c, top + 1) !== T.VEIN && w.veinsBroken >= broken + 6 && w.secretsFound === secrets + 1,
+    `${w.code}: el pisotón abre la Cueva de Vetas (${w.veinsBroken - broken} vetas, secreto)`
+  );
+  // El dash contra la pared de gemas suelta orbes (junto al cofre: en R-2 el
+  // pisotón pintó de azul el centro y ahí rebotas)
+  Engine.pe_debug(s.handle, 5, ((c + 2) << 16) | floor);
+  for (let f = 0; f < 20; f++) stepRealmSession(s, input(), 700, 360);
+  const orbs = w.orbs;
+  const gemsBefore = w.gemsBroken;
+  stepRealmSession(s, input({ right: true }), 700, 360);
+  stepRealmSession(s, input({ right: true, run: true }), 700, 360);
+  for (let f = 0; f < 10; f++) stepRealmSession(s, input({ right: true }), 700, 360);
+  check(w.gemsBroken > gemsBefore && w.orbs > orbs, `${w.code}: el dash rompe las vetas de gemas (+${w.orbs - orbs} orbes)`);
+  // El Turbotaladro
+  Engine.pe_debug(s.handle, 5, ((c - 2) << 16) | floor);
+  for (let f = 0; f < 4; f++) stepRealmSession(s, input(), 700, 360);
+  check(w.upgrades.turboDrill, `${w.code}: recoge el Turbotaladro`);
+  destroyRealmSession(s);
+}
+
+// 3.11: el Turbotaladro da un segundo Super Taladro en el mismo salto
+{
+  const tryTwice = (turbo: boolean) => {
+    const s = createRealmSession(3, jsEngine);
+    const w = s.world;
+    for (let f = 0; f < 60; f++) stepRealmSession(s, input(), 700, 360);
+    Engine.pe_debug(s.handle, 9, turbo ? 4 : 0);
+    stepRealmSession(s, input({ up: true, run: true }), 700, 360);
+    const first = w.player.drillUp > 0;
+    for (let f = 0; f < 17; f++) stepRealmSession(s, input(), 700, 360);
+    const airborne = !w.player.onGround;
+    const evs = stepRealmSession(s, input({ up: true, run: true }), 700, 360);
+    const second = w.player.drillUp > 0 && evs.some((e) => e.type === 'sfx' && e.id === 'drill');
+    destroyRealmSession(s);
+    return { first, airborne, second };
+  };
+  const a = tryTwice(false);
+  const b = tryTwice(true);
+  check(a.first && a.airborne && !a.second, 'R-4: sin el Turbotaladro, un solo Super Taladro por salto');
+  check(b.first && b.airborne && b.second, 'R-4: con el Turbotaladro, un segundo Super Taladro en el aire');
+}
+
 // Guardado y carga de partida
 {
   const s = createRealmSession(0, jsEngine);
@@ -638,7 +715,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
     lastRealmIndex: 0,
     realms: {},
     achievements: [] as string[],
-    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0 },
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0 },
   };
   const ch = s.world.chests[0];
   Engine.pe_debug(s.handle, 5, (Math.floor(ch.x / REALM_TILE) << 16) | Math.floor(ch.y / REALM_TILE));
@@ -667,4 +744,4 @@ if (failures > 0) {
   console.error(`\n✗ Fallaron ${failures} comprobaciones.`);
   process.exit(1);
 }
-console.log('\n✔ REINOS ABIERTOS 3.10: TODAS LAS PRUEBAS PASARON 🦀🌍');
+console.log('\n✔ REINOS ABIERTOS 3.11: TODAS LAS PRUEBAS PASARON 🦀🌍');

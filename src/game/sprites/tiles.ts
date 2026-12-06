@@ -985,5 +985,78 @@ export function buildTileArt(): TileArt[] {
     }
     add(`t_ashbrick_${v}`, pc);
   }
+  // ---------------------------------------------------------------------------
+  // Vetas (3.11): roca blanda con estratos diagonales que el Super Taladro, el
+  // pisotón y el dash rompen. Cada reino tiene sus colores; las vetas de gemas
+  // llevan dos gemas facetadas. El cuadro 1 es un destello (con el Detector).
+  // ---------------------------------------------------------------------------
+  const VEINS: Array<[string, string, string, string, string]> = [
+    // reino, base, junta, brillo, gema
+    ['roots', '#b7793a', '#6b3f1d', '#e0a35c', '#34d399'],
+    ['ink', '#d9b77a', '#8a6a3a', '#f3dcaa', '#60a5fa'],
+    ['magnet', '#f08a8a', '#9b3d4a', '#ffc2b8', '#c084fc'],
+    ['storm', '#c7cbe8', '#7c82b0', '#f2f4ff', '#fde047'],
+    ['clock', '#c9a24a', '#6e5320', '#f3d98a', '#f43f5e'],
+    ['music', '#8b6cc9', '#4b347a', '#c4b0f2', '#5eead4'],
+    ['ice', '#9fd8f2', '#3d86b8', '#e6fbff', '#f472b6'],
+    ['volcano', '#b9a89a', '#6d5d52', '#e2d6cb', '#fbbf24'],
+  ];
+  const gemAt = (pc: PixelCanvas, cx: number, cy: number, gem: RGBA) => {
+    for (let dy = -2; dy <= 2; dy++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        const m = Math.abs(dx) + Math.abs(dy);
+        if (m > 2) continue;
+        const c = m === 2 ? shade(gem, 0.5) : dx + dy < 0 ? mix(gem, C.white, 0.45) : dx + dy > 0 ? shade(gem, 0.78) : gem;
+        pc.set(cx + dx, cy + dy, c);
+      }
+    }
+    pc.set(cx - 1, cy - 1, C.white);
+  };
+  VEINS.forEach(([realm, b, sm, l, g], i) => {
+    const base = hex(b);
+    const seam = hex(sm);
+    const light = hex(l);
+    const gem = hex(g);
+    for (const kind of ['vein', 'gem']) {
+      for (let f = 0; f < 2; f++) {
+        const pc = canvas();
+        speckle(pc, 251 + i * 3, base, shade(base, 0.86), light, 0.1, 0.07);
+        // Estratos diagonales (período 8: encajan entre casillas vecinas)
+        for (let y = 0; y < S; y++) {
+          for (let x = 0; x < S; x++) {
+            const d = (x - y + 32) & 7;
+            if (d === 0) pc.set(x, y, shade(seam, 1.12));
+            else if (d === 1) pc.set(x, y, mix(base, light, 0.55));
+          }
+        }
+        // Grietas cortas: se ve que se rompe fácil
+        pc.line(2, 10, 5, 13, seam);
+        pc.line(10, 2, 13, 4, seam);
+        pc.set(13, 5, seam);
+        // Bisel de bloque blando
+        pc.rect(0, 0, S, 1, light);
+        pc.rect(0, 0, 1, S, mix(base, light, 0.6));
+        pc.rect(0, S - 1, S, 1, seam);
+        pc.rect(S - 1, 0, 1, S, seam);
+        if (kind === 'gem') {
+          gemAt(pc, 5, 5, gem);
+          gemAt(pc, 11, 11, gem);
+          pc.set(12, 4, mix(gem, C.white, 0.5));
+        }
+        if (f === 1) {
+          // Destello en cruz
+          const [sx, sy] = kind === 'gem' ? [4, 4] : [8, 7];
+          const spark = hex('#ffffff');
+          pc.set(sx, sy, spark);
+          pc.set(sx - 1, sy, mix(spark, light, 0.4));
+          pc.set(sx + 1, sy, mix(spark, light, 0.4));
+          pc.set(sx, sy - 1, mix(spark, light, 0.4));
+          pc.set(sx, sy + 1, mix(spark, light, 0.4));
+          if (kind === 'gem') pc.set(11, 10, spark);
+        }
+        add(`t_${kind}_${realm}_${f}`, pc);
+      }
+    }
+  });
   return out;
 }

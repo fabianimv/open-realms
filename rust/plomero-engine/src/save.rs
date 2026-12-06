@@ -54,6 +54,9 @@ impl RealmWorld {
             u.long_hook,
             u.double_gust,
             u.vine_burst,
+            u.wide_drill,
+            u.vein_sense,
+            u.turbo_drill,
         ];
         let mut out = String::with_capacity(8192);
         let mut kv = |k: &str, v: String| {
@@ -142,6 +145,13 @@ impl RealmWorld {
         );
         kv("ice", format!("{},{}", self.frozen_made, self.flames_used));
         kv("lava", format!("{},{}", self.eruptions, self.knockdowns));
+        kv(
+            "vetas",
+            format!(
+                "{},{},{}",
+                self.veins_broken, self.gems_broken, self.vein_hinted as i32
+            ),
+        );
         kv("pow", format!("{},{},{}", self.star_kills, self.golden_kills, self.drill_breaks));
         kv("brw", flags(self.brawls.iter().map(|b| b.wins > 0)));
         kv("brn", format!("{}", self.brawl_wins));
@@ -314,6 +324,15 @@ impl RealmWorld {
                 self.knockdowns = f[1].max(0);
             }
         }
+        // Vetas (3.11): opcional, las partidas viejas no la tienen
+        if let Some(v) = map.get("vetas") {
+            let f: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+            if f.len() == 3 {
+                self.veins_broken = f[0].max(0);
+                self.gems_broken = f[1].max(0);
+                self.vein_hinted = f[2] != 0;
+            }
+        }
         if let Some(v) = map.get("bell") {
             for (i, b) in self.bells.iter_mut().enumerate() {
                 b.rung = b.rung || bit(v, i);
@@ -389,6 +408,9 @@ impl RealmWorld {
             u.long_hook = bit(v, 11);
             u.double_gust = bit(v, 12);
             u.vine_burst = bit(v, 13);
+            u.wide_drill = bit(v, 14);
+            u.vein_sense = bit(v, 15);
+            u.turbo_drill = bit(v, 16);
         }
 
         // Jugador

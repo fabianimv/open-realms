@@ -64,7 +64,11 @@ export const WorldMapModal: React.FC<Props> = ({ visible, world, onTeleport, onC
       for (const pk of world.pickups) if (pk.kind === 'super_star' && !pk.taken) dot(pk.x, pk.y, 3, '#c084fc', '#fde68a');
       for (const b of world.brawls) dot(b.x, b.y - 20, 3.5, b.won ? '#fbbf24' : '#ef4444', '#ffffff');
       for (const t of world.trials) dot(t.x, t.y - 20, 2.5, t.done ? '#fde047' : '#a3e635');
-      for (const n of world.npcs) dot(n.x, n.y - 20, 2, n.kind === 'merchant' ? '#fb923c' : '#e2e8f0');
+      for (const n of world.npcs) dot(n.x, n.y - 20, 2, n.kind === 'merchant' ? '#fb923c' : n.kind === 'miner' ? '#fbbf24' : '#e2e8f0');
+      // Con el Detector de Vetas se ve dónde espera el Turbotaladro
+      if (world.upgrades.veinSense) {
+        for (const pk of world.pickups) if (pk.kind === 'up_turbo_drill' && !pk.taken) dot(pk.x, pk.y, 3.5, '#22d3ee', '#ffffff');
+      }
       if (world.quest && world.questState === 1) {
         for (const pk of world.pickups) if (pk.kind === 'quest_item' && !pk.taken) dot(pk.x, pk.y, 4, '#fb923c', '#ffffff');
       }

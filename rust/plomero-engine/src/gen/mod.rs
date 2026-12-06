@@ -10,6 +10,7 @@ mod ink;
 mod magnet;
 mod roots;
 mod storm;
+pub(crate) mod veins;
 mod volcano;
 
 use crate::types::*;
@@ -105,6 +106,7 @@ pub fn empty_world(realm: RealmId, cols: usize, rows: usize) -> RealmWorld {
             star_timer: 0,
             drill_up: 0,
             drill_air: false,
+            drill_extra: false,
         },
         upgrades: Upgrades::default(),
         enemies: Vec::new(),
@@ -207,6 +209,9 @@ pub fn empty_world(realm: RealmId, cols: usize, rows: usize) -> RealmWorld {
         golden_kills: 0,
         drill_breaks: 0,
         drill_hinted: false,
+        veins_broken: 0,
+        gems_broken: 0,
+        vein_hinted: false,
         cold: 0,
         rng: 0x9e37_79b9 ^ (realm as u32 * 7919 + 1),
         combo: 0,
@@ -909,6 +914,9 @@ pub fn build_realm_world(level_index: usize) -> RealmWorld {
         _ => volcano::build(),
     };
     w.level_index = level_index % 8;
+    // Vetas, Minera y Cueva de Vetas (3.11): se agregan al final para que los
+    // índices de objetos, cofres y secretos de las partidas viejas no cambien
+    let mut w = veins::add(w);
     w.music = crate::sim::music_for(&w);
     w.music_candidate = w.music;
     w.pristine_tiles = w.tiles.clone();

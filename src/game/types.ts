@@ -228,8 +228,12 @@ export const T = {
   ICE_WALL: 50,
   BRAZIER: 51,
   LAVA: 52,
+  /** Vetas (3.11): roca blanda que el Super Taladro, el pisotón y el dash rompen en todos los reinos */
+  VEIN: 53,
+  /** Veta de gemas (3.11): al romperla suelta orbes */
+  GEM_VEIN: 54,
 } as const;
-export const TILE_COUNT = 53;
+export const TILE_COUNT = 55;
 
 export function isSolidTile(t: number): boolean {
   return !(
@@ -322,6 +326,7 @@ export type PickupKind =
   | 'up_double_jump'
   | 'up_diamond_drill'
   | 'up_vine_burst'
+  | 'up_turbo_drill'
   | 'up_paint_orange'
   | 'up_paint_green'
   | 'up_oxygen'
@@ -332,7 +337,7 @@ export type PickupKind =
   | 'quest_item'
   | 'super_star';
 
-export type NpcKind = 'elder' | 'kid' | 'merchant' | 'sailor' | 'robot' | 'sage';
+export type NpcKind = 'elder' | 'kid' | 'merchant' | 'sailor' | 'robot' | 'sage' | 'miner';
 
 export type DecorKind =
   | 'house_a'
@@ -424,6 +429,12 @@ export interface UpgradesView {
   doubleGust: boolean;
   /** Enredadera Relámpago (3.9, R-1): Y hace brotar 3 enredaderas */
   vineBurst: boolean;
+  /** Broca Ancha (3.11): el Super Taladro y el pisotón abren 5 de ancho, el dash 3 de alto */
+  wideDrill: boolean;
+  /** Detector de Vetas (3.11): las vetas brillan y las de gemas dan el doble */
+  veinSense: boolean;
+  /** Turbotaladro (3.11): dos Super Taladros por salto */
+  turboDrill: boolean;
 }
 
 export interface GuardianView {
@@ -720,6 +731,9 @@ export interface RealmView {
   /** R-8: erupciones (Y) y veces que derribaste al Coloso de Magma */
   eruptions: number;
   knockdowns: number;
+  /** 3.11: vetas y vetas de gemas rotas en este reino */
+  veinsBroken: number;
+  gemsBroken: number;
   cold: number;
   /** 3.6: enemigos arrollados con la Estrella Prisma y dorados derrotados */
   starKills: number;
@@ -866,6 +880,9 @@ export interface PlayerStats {
   goldenKills: number;
   brawls: number;
   drills: number;
+  /** 3.11: vetas y vetas de gemas rotas (opcionales en partidas viejas) */
+  veins: number;
+  gems: number;
 }
 
 export interface SaveProgress {

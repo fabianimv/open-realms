@@ -44,7 +44,7 @@ Cómo trabajar en este repositorio **sin una máquina local**: tú editas el có
 |---|---|
 | `lib.rs` | API FFI `pe_*` (crear, avanzar un frame, snapshot, guardar/cargar, viajar, depurar) y `VERSION` |
 | `types.rs` | Mundo, jugador, enemigos, casillas (`tile::*`), dureza (`tile_hardness`), mejoras |
-| `gen/` | Un generador por reino: `roots.rs` R-1, `ink.rs` R-2, `magnet.rs` R-3, `storm.rs` R-4, `clock.rs` R-5, `music.rs` R-6, `ice.rs` R-7, `volcano.rs` R-8. `mod.rs` inicializa el mundo |
+| `gen/` | Un generador por reino: `roots.rs` R-1, `ink.rs` R-2, `magnet.rs` R-3, `storm.rs` R-4, `clock.rs` R-5, `music.rs` R-6, `ice.rs` R-7, `volcano.rs` R-8. `veins.rs` agrega a todos las vetas, la Minera y la Cueva de Vetas (3.11). `mod.rs` inicializa el mundo |
 | `sim/mod.rs` | Bucle de 60 Hz: entrada, física, colisiones |
 | `sim/tools.rs`, `sim/drill.rs` | Herramientas X/Y, taladro, pisotón y Super Taladro |
 | `sim/actors.rs` | Enemigos y guardianes |
@@ -82,7 +82,7 @@ Cómo trabajar en este repositorio **sin una máquina local**: tú editas el có
 
 ## Depuración
 
-- `pe_debug(handle, cmd, arg)` en `lib.rs`: 1 activa los santuarios, 2 fija el reloj día/noche, 3 despierta al guardián, 4 fija los orbes, 5 coloca al jugador (`col << 16 | fila del pie`), 6 da imán y mapa, 7 da el Taladro de Diamante, 8 da la Enredadera Relámpago. Útil en tests y en `verify-reinos.ts`.
+- `pe_debug(handle, cmd, arg)` en `lib.rs`: 1 activa los santuarios, 2 fija el reloj día/noche, 3 despierta al guardián, 4 fija los orbes, 5 coloca al jugador (`col << 16 | fila del pie`), 6 da imán y mapa, 7 da el Taladro de Diamante, 8 da la Enredadera Relámpago, 9 fija las mejoras del taladro (bits: 1 Broca Ancha, 2 Detector de Vetas, 4 Turbotaladro). Útil en tests y en `verify-reinos.ts`.
 - Con una máquina: `cargo run -q --example dump -- <reino> c0 r0 c1 r1` imprime un trozo del mapa en ASCII.
 
 ## Si tienes una máquina

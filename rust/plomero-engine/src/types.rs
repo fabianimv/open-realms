@@ -120,7 +120,12 @@ pub mod tile {
     pub const BRAZIER: u8 = 51;
     /// Lava (R-8): quema y te devuelve al último suelo seguro
     pub const LAVA: u8 = 52;
-    pub const COUNT: u8 = 53;
+    /// Veta perforable (3.11): material blando puesto a propósito en cada reino.
+    /// La rompen el Super Taladro, el pisotón y el taladro de mano.
+    pub const VEIN: u8 = 53;
+    /// Veta de gemas (3.11): como la veta, pero suelta orbes al romperse
+    pub const GEM_VEIN: u8 = 54;
+    pub const COUNT: u8 = 55;
 }
 
 pub fn is_solid(t: u8) -> bool {
@@ -208,7 +213,7 @@ pub fn tile_hardness(t: u8, diamond: bool) -> i32 {
                 2
             }
         }
-        tile::CRACKED => 1,
+        tile::CRACKED | tile::VEIN | tile::GEM_VEIN => 1,
         tile::MUSHROOM => 2,
         tile::ORE => {
             if diamond {
@@ -549,6 +554,9 @@ pub enum PickupKind {
     UpMagnetBoots,
     UpLongHook,
     UpDoubleGust,
+    /// Turbotaladro (3.11): dos Super Taladros por salto. Está en la Cueva de
+    /// Vetas de cada reino.
+    UpTurboDrill,
     BlockCrate,
     QuestItem,
     /// Estrella Prisma: invencibilidad temporal que arrolla enemigos
@@ -573,6 +581,7 @@ impl PickupKind {
             PickupKind::UpMagnetBoots => "up_magnet_boots",
             PickupKind::UpLongHook => "up_long_hook",
             PickupKind::UpDoubleGust => "up_double_gust",
+            PickupKind::UpTurboDrill => "up_turbo_drill",
             PickupKind::BlockCrate => "block_crate",
             PickupKind::QuestItem => "quest_item",
             PickupKind::SuperStar => "super_star",
@@ -591,6 +600,7 @@ impl PickupKind {
                 | PickupKind::UpMagnetBoots
                 | PickupKind::UpLongHook
                 | PickupKind::UpDoubleGust
+                | PickupKind::UpTurboDrill
         )
     }
 }
@@ -684,6 +694,8 @@ pub enum NpcKind {
     Sailor,
     Robot,
     Sage,
+    /// Minera (3.11): vende las mejoras del taladro en todos los reinos
+    Miner,
 }
 
 impl NpcKind {
@@ -695,6 +707,7 @@ impl NpcKind {
             NpcKind::Sailor => "sailor",
             NpcKind::Robot => "robot",
             NpcKind::Sage => "sage",
+            NpcKind::Miner => "miner",
         }
     }
 }
@@ -709,6 +722,10 @@ pub enum ShopKind {
     RapidInk,
     PulseAmp,
     BlockPack,
+    /// Broca Ancha (3.11): el Super Taladro y el pisotón abren 5 de ancho
+    WideDrill,
+    /// Detector de Vetas (3.11): las vetas brillan y las de gemas dan el doble
+    VeinSense,
 }
 
 impl ShopKind {
@@ -722,6 +739,8 @@ impl ShopKind {
             ShopKind::RapidInk => "rapid_ink",
             ShopKind::PulseAmp => "pulse_amp",
             ShopKind::BlockPack => "block_pack",
+            ShopKind::WideDrill => "wide_drill",
+            ShopKind::VeinSense => "vein_sense",
         }
     }
 
@@ -735,6 +754,8 @@ impl ShopKind {
             ShopKind::RapidInk => "TINTA RÁPIDA",
             ShopKind::PulseAmp => "PULSO AMPLIFICADO",
             ShopKind::BlockPack => "CAJA DE 20 BLOQUES",
+            ShopKind::WideDrill => "BROCA ANCHA",
+            ShopKind::VeinSense => "DETECTOR DE VETAS",
         }
     }
 }
@@ -976,6 +997,12 @@ pub struct Upgrades {
     pub double_gust: bool,
     /// Enredadera Relámpago (3.9, R-1)
     pub vine_burst: bool,
+    /// Broca Ancha (3.11)
+    pub wide_drill: bool,
+    /// Detector de Vetas (3.11)
+    pub vein_sense: bool,
+    /// Turbotaladro (3.11)
+    pub turbo_drill: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -1049,6 +1076,8 @@ pub struct Player {
     pub drill_up: i32,
     /// Ya usaste el Super Taladro en este salto (se recarga al tocar suelo)
     pub drill_air: bool,
+    /// Ya usaste también la carga extra del Turbotaladro (3.11)
+    pub drill_extra: bool,
 }
 
 /// Pararrayos: se carga cuando un rayo cae cerca. Los de arena aturden al Titán.
@@ -1275,6 +1304,10 @@ pub struct RealmWorld {
     /// Bloques rotos con el Super Taladro (3.8)
     pub drill_breaks: i32,
     pub drill_hinted: bool,
+    /// Vetas y vetas de gemas rotas (3.11)
+    pub veins_broken: i32,
+    pub gems_broken: i32,
+    pub vein_hinted: bool,
     pub cold: i32,
     pub rng: u32,
     pub combo: i32,

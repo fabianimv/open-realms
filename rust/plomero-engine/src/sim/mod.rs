@@ -483,6 +483,7 @@ impl RealmWorld {
         self.collect(&mut events);
         self.update_chests(&mut events);
         self.update_secrets(&mut events);
+        self.update_vein_hint();
         self.update_trials(&mut events);
         self.update_brawls(&mut events, up_pressed);
         self.step_enemies(&mut events);
@@ -536,6 +537,20 @@ impl RealmWorld {
             found
         };
         let on_vine = vine_col.is_some();
+        // Tocando una enredadera (o justo sobre su punta) puedes saltar aunque no
+        // estés trepando (3.11): en el tope de una enredadera el salto ya no falla
+        let vine_below = {
+            let p = &self.player;
+            let fr = ((p.y + p.h + 2.0) / TS).floor() as i32;
+            self.tile_at((self.pcx() / TS).floor() as i32, fr) == tile::VINE
+        };
+        if (on_vine || vine_below)
+            && !self.player.climbing
+            && !self.player.slamming
+            && !self.player.swimming
+        {
+            self.player.coyote = self.player.coyote.max(2);
+        }
         if !on_vine {
             self.player.climbing = false;
         } else if (input.up || (input.down && !self.player.on_ground))
@@ -546,6 +561,7 @@ impl RealmWorld {
         {
             self.player.climbing = true;
             self.player.drill_air = false;
+            self.player.drill_extra = false;
         }
 
         if head_water {
@@ -758,6 +774,7 @@ impl RealmWorld {
         let p = &mut self.player;
         if p.on_ground {
             p.drill_air = false;
+            p.drill_extra = false;
             p.coyote = COYOTE;
             p.air_jumps = if self.upgrades.double_jump { 1 } else { 0 };
             p.gusts = if self.upgrades.double_gust { 2 } else { 1 };
