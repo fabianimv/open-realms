@@ -55,6 +55,14 @@ const TILE_RGB: Record<number, [number, number, number]> = {
   [T.ICE_WALL]: [59, 143, 208],
   [T.BRAZIER]: [251, 146, 60],
   [T.LAVA]: [255, 122, 18],
+  [T.VEIN]: [196, 140, 92],
+  [T.GEM_VEIN]: [80, 214, 186],
+};
+
+/** Con el Detector de Vetas (3.11) las vetas brillan aunque la zona no esté explorada. */
+const SENSE_RGB: Record<number, [number, number, number]> = {
+  [T.VEIN]: [255, 186, 84],
+  [T.GEM_VEIN]: [120, 255, 226],
 };
 
 interface Cache {
@@ -67,11 +75,20 @@ let cache: Cache | null = null;
 
 export function minimapPixels(w: RealmView, out?: Uint8Array): Uint8Array {
   const px = out ?? new Uint8Array(w.cols * w.rows * 4);
+  const sensing = w.upgrades.veinSense;
   for (let r = 0; r < w.rows; r++) {
     const er = Math.floor(r / EXPLORE_CELL);
     for (let c = 0; c < w.cols; c++) {
       const i = (r * w.cols + c) * 4;
       const seen = w.explored[er * w.exploredCols + Math.floor(c / EXPLORE_CELL)] > 0;
+      const sense = sensing ? SENSE_RGB[w.tiles[r * w.cols + c]] : undefined;
+      if (sense) {
+        px[i] = sense[0];
+        px[i + 1] = sense[1];
+        px[i + 2] = sense[2];
+        px[i + 3] = 255;
+        continue;
+      }
       if (!seen) {
         px[i] = 8;
         px[i + 1] = 10;
@@ -99,7 +116,7 @@ export function minimapPixels(w: RealmView, out?: Uint8Array): Uint8Array {
 }
 
 export function getMinimap(w: RealmView): SkImage | null {
-  const key = `${w.realm}:${w.cols}:${w.tileVersion}:${w.exploredVersion}`;
+  const key = `${w.realm}:${w.cols}:${w.tileVersion}:${w.exploredVersion}:${w.upgrades.veinSense ? 1 : 0}`;
   if (cache && cache.key === key) return cache.image;
   if (cache && cache.image && w.frame - cache.frame < 30 && cache.key.startsWith(`${w.realm}:${w.cols}:`)) return cache.image;
   const pixels = minimapPixels(w, cache?.pixels.length === w.cols * w.rows * 4 ? cache.pixels : undefined);

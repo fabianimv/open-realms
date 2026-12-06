@@ -982,6 +982,29 @@ export const NPCS: Record<string, string[]> = {
     '................',
     '................',
   ],
+  // Minera de vetas (3.11): casco con linterna, chaleco y pico al hombro
+  miner: [
+    '................',
+    '......yyyyy.....',
+    '.....yywyyyy....',
+    '.....yyyyyyyhh..',
+    '....YYYYYYYYYYY.',
+    '.ggg.Ussssksss..',
+    'g.u.gUsssssss...',
+    '..u...sssSss....',
+    '...u...ssss.....',
+    '...uoooyoooyo...',
+    '...soooyoooyos..',
+    '...soooooooooos.',
+    '....hhhhhhhhh...',
+    '....BBBBBBBBB...',
+    '....bbbb.bbbb...',
+    '....bbbb.bbbb...',
+    '....bbb...bbb...',
+    '...UUUU..UUUU...',
+    '...UUUU..UUUU...',
+    '................',
+  ],
 };
 
 // ----------------------------------------------------------------------------
@@ -1239,6 +1262,8 @@ export const OBJECTS: Record<string, string[]> = {
     '......NNN.......',
   ],
   up_double_jump: ['..bbbb....', '.bllllb...', '.blwwlb...', '.blllb....', '.bbbbbbb..', '.uuuuuuuu.', 'uuuuuuuuuu', 'yy....yy..'],
+  // Turbotaladro (3.11): dos brocas = dos Super Taladros por salto
+  up_turbo_drill: ['....y........', '...yYy....cc.', '...Yyy...cc..', '..yyYyy.cc...', '..yYyyY.cccc.', '.yyyYyyy..cc.', '.yYyyYyy.cc..', '..GGGGG..c...', '...GaG.......', '...GaG.......', '..GGGGG......'],
   up_diamond_drill: ['...ll.....', '..lccl....', '.lcwccl...', 'lcccccCl..', '.lcccCl...', '..lCCl....', '...GG.....', '...GG.....', '..GGGG....'],
   up_vine_burst: [
     'm....y....m',

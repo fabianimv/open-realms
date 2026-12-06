@@ -131,7 +131,8 @@ fn reachable(w: &RealmWorld) -> Vec<bool> {
             return false;
         }
         // Las compuertas del tiempo se abren con placas (y el eco)
-        if !is_solid(t) || t == tile::CRACKED || t == tile::GATE || t == tile::BEAT_RED || t == tile::BEAT_BLUE || t == tile::ICE_WALL || t == tile::BRAZIER {
+        // Las vetas (3.11) se rompen con el Super Taladro en todos los reinos
+        if !is_solid(t) || t == tile::CRACKED || t == tile::VEIN || t == tile::GEM_VEIN || t == tile::GATE || t == tile::BEAT_RED || t == tile::BEAT_BLUE || t == tile::ICE_WALL || t == tile::BRAZIER {
             return true;
         }
         w.realm == RealmId::Roots && tile_hardness(t, true) < i32::MAX
@@ -2350,7 +2351,8 @@ fn vine_burst_pickup_is_in_the_giant_tree_and_keeps_old_save_indices() {
     // Va después de todos los objetos que se guardan, para que las partidas
     // viejas sigan marcando bien lo que ya recogiste.
     for (i, p) in w.pickups.iter().enumerate() {
-        if p.respawn == 0 && p.kind != PickupKind::UpVineBurst {
+        // El Turbotaladro (3.11) también va al final, por la misma razón
+        if p.respawn == 0 && p.kind != PickupKind::UpVineBurst && p.kind != PickupKind::UpTurboDrill {
             assert!(i < idx, "{} quedó después de la mejora", p.kind.as_str());
         }
     }
@@ -2540,3 +2542,356 @@ fn volcano_colossus_only_hurts_after_eruption_knockdown() {
     assert_eq!(w2.eruptions, w.eruptions);
     assert_eq!(w2.knockdowns, 1);
 }
+
+// ---------------------------------------------------------------------------
+// Vetas y mejoras del taladro (3.11): en los 8 reinos
+// ---------------------------------------------------------------------------
+
+fn turbo_pickup(w: &RealmWorld) -> Pickup {
+    w.pickups
+        .iter()
+        .find(|p| p.kind == PickupKind::UpTurboDrill)
+        .cloned()
+        .expect("Turbotaladro en la Cueva de Vetas")
+}
+
+/// Cueva de Vetas: (columna central, fila de arriba del tapón, fila del piso)
+fn vein_cave(w: &RealmWorld) -> (i32, i32, i32) {
+    let p = turbo_pickup(w);
+    let c = (p.x / TS) as i32 + 2;
+    let floor = (p.y / TS) as i32 + 1;
+    let mut r = floor - 1;
+    while w.tile_at(c, r) != tile::VEIN {
+        r -= 1;
+    }
+    while w.tile_at(c, r - 1) == tile::VEIN {
+        r -= 1;
+    }
+    (c, r, floor)
+}
+
+fn calm(w: &mut RealmWorld) {
+    for e in &mut w.enemies {
+        e.alive = false;
+        e.respawn_timer = 1_000_000;
+    }
+    w.player.invuln = 9999;
+}
+
+#[test]
+fn every_realm_has_veins_a_miner_and_a_vein_cave() {
+    for lvl in 0..8 {
+        let w = build_realm_world(lvl);
+        let realm = w.realm.as_str();
+        let veins = w.tiles.iter().filter(|&&t| t == tile::VEIN).count();
+        let gems = w.tiles.iter().filter(|&&t| t == tile::GEM_VEIN).count();
+        assert!(veins >= 8, "{realm}: vetas ({veins})");
+        // R-3 casi no tiene roca seca: allí hay menos
+        assert!(gems >= 6, "{realm}: vetas de gemas ({gems})");
+        let miners: Vec<&Npc> = w.npcs.iter().filter(|n| n.kind == NpcKind::Miner).collect();
+        assert_eq!(miners.len(), 1, "{realm}: una Minera");
+        let kinds: Vec<ShopKind> = miners[0].shop.iter().map(|s| s.kind).collect();
+        assert_eq!(kinds, vec![ShopKind::VeinSense, ShopKind::WideDrill], "{realm}");
+        assert_eq!(
+            w.pickups.iter().filter(|p| p.kind == PickupKind::UpTurboDrill).count(),
+            1,
+            "{realm}: un Turbotaladro"
+        );
+        let (c, top, floor) = vein_cave(&w);
+        for dc in -1..=1 {
+            assert_eq!(w.tile_at(c + dc, top), tile::VEIN, "{realm}: tapón de vetas");
+            assert!(!is_solid(w.tile_at(c + dc, top - 1)), "{realm}: aire sobre el tapón");
+        }
+        assert!(is_solid(w.tile_at(c, floor)), "{realm}: piso de la cueva");
+        let p = turbo_pickup(&w);
+        assert!(
+            w.secrets
+                .iter()
+                .any(|s| p.x >= s.x && p.x <= s.x + s.w && p.y >= s.y && p.y <= s.y + s.h),
+            "{realm}: la cueva cuenta como sala secreta"
+        );
+        // La Minera está cerca del inicio
+        let m = miners[0];
+        assert!((m.x - w.pcx()).abs() < 50.0 * TS, "{realm}: Minera cerca del inicio");
+    }
+}
+
+#[test]
+fn veins_never_open_new_paths() {
+    use crate::gen::veins::flood_from_player;
+    for lvl in 0..8 {
+        let w = build_realm_world(lvl);
+        let realm = w.realm.as_str();
+        let before = flood_from_player(&w);
+        let mut open = build_realm_world(lvl);
+        for t in open.tiles.iter_mut() {
+            if *t == tile::VEIN || *t == tile::GEM_VEIN {
+                *t = tile::AIR;
+            }
+        }
+        let after = flood_from_player(&open);
+        let p = turbo_pickup(&w);
+        let cave = w
+            .secrets
+            .iter()
+            .find(|s| p.x >= s.x && p.x <= s.x + s.w && p.y >= s.y && p.y <= s.y + s.h)
+            .cloned()
+            .expect("sala de la cueva");
+        let mut newly = 0;
+        for i in 0..w.tiles.len() {
+            if after[i] && !before[i] {
+                newly += 1;
+                let (c, r) = ((i % w.cols) as f32, (i / w.cols) as f32);
+                let (x, y) = (c * TS + 16.0, r * TS + 16.0);
+                let vein = matches!(w.tiles[i], tile::VEIN | tile::GEM_VEIN);
+                let in_cave = x >= cave.x && x <= cave.x + cave.w && y >= cave.y && y <= cave.y + cave.h;
+                assert!(
+                    vein || in_cave,
+                    "{realm}: romper vetas abre paso a ({c}, {r}), casilla {}",
+                    w.tiles[i]
+                );
+            }
+        }
+        assert!(newly > 0, "{realm}: las vetas se pueden abrir");
+    }
+}
+
+#[test]
+fn stomp_opens_the_vein_cave_and_turbo_drill_works() {
+    for lvl in 0..8 {
+        let mut w = build_realm_world(lvl);
+        let realm = w.realm.as_str().to_string();
+        run(&mut w, 0, 5);
+        calm(&mut w);
+        let (c, top, floor) = vein_cave(&w);
+        let secrets = w.secrets_found;
+        // Desde el aire, sobre el tapón: pisotón
+        place_on(&mut w, c as f32 * TS + 16.0, (top - 2) as f32 * TS);
+        run(&mut w, 0, 1);
+        run(&mut w, DOWN, 1);
+        assert!(w.player.slamming, "{realm}: pisotón");
+        // Hasta tocar algo firme (en R-2 la tinta azul del pisotón luego rebota)
+        for _ in 0..60 {
+            run(&mut w, 0, 1);
+            if w.player.on_ground {
+                break;
+            }
+        }
+        for dc in -1..=1 {
+            assert!(!is_solid(w.tile_at(c + dc, top)), "{realm}: rompe el tapón");
+            assert!(!is_solid(w.tile_at(c + dc, top + 1)), "{realm}: atraviesa las dos filas del tapón");
+        }
+        let feet = ((w.player.y + w.player.h) / TS).round() as i32;
+        // En R-1 el pisotón además hunde la tierra del piso una casilla
+        let deepest = if lvl == 0 { floor + 1 } else { floor };
+        assert!(feet == floor || feet == deepest, "{realm}: cae hasta el piso de la cueva ({feet} / {floor})");
+        assert!(w.veins_broken >= 6, "{realm}: cuenta las vetas ({})", w.veins_broken);
+        assert_eq!(w.secrets_found, secrets + 1, "{realm}: la cueva es un secreto");
+
+        // El Turbotaladro
+        let p = turbo_pickup(&w);
+        place_on(&mut w, p.x, floor as f32 * TS);
+        let evs = run(&mut w, 0, 3);
+        assert!(w.upgrades.turbo_drill, "{realm}: recoge el Turbotaladro");
+        assert!(has_sfx(&evs, "powerup"));
+
+        // En R-1 todo se perfora: no hay forma de quedar atrapado en la cueva
+        if lvl == 0 {
+            continue;
+        }
+        // Sin la tinta del pisotón (en R-2 el azul rebota y te saca solo)
+        for cc in (c - 3)..=(c + 3) {
+            w.paint[floor as usize * w.cols + cc as usize] = paint::NONE;
+        }
+        let out = |w: &RealmWorld| (w.player.y + w.player.h) / TS <= top as f32 + 0.05 && w.player.on_ground;
+        // Salida 1: trepar la enredadera hasta la superficie
+        {
+            for r in (top - 1)..top + 2 {
+                assert_eq!(w.tile_at(c, r), tile::VINE, "{realm}: la enredadera crece por el hueco");
+            }
+            place_on(&mut w, c as f32 * TS + 16.0, floor as f32 * TS);
+            run(&mut w, 0, 2);
+            run(&mut w, UP, 60);
+            run(&mut w, UP | A | R, 1);
+            run(&mut w, A | R, 16);
+            run(&mut w, R, 40);
+            let feet = (w.player.y + w.player.h) / TS;
+            assert!(out(&w), "{realm}: sale trepando (pies en {feet:.2}, tapón en {top})");
+        }
+        // Salida 2: Super Taladro hacia arriba por el hueco
+        place_on(&mut w, (c - 1) as f32 * TS + 16.0, floor as f32 * TS);
+        run(&mut w, 0, 20);
+        run(&mut w, UP | B, 1);
+        run(&mut w, 0, 14);
+        run(&mut w, L, 30);
+        let feet = (w.player.y + w.player.h) / TS;
+        assert!(out(&w), "{realm}: sale con el Super Taladro (pies en {feet:.2}, tapón en {top})");
+    }
+}
+
+#[test]
+fn turbo_drill_gives_a_second_super_drill_per_jump() {
+    for turbo in [false, true] {
+        let mut w = build_realm_world(4);
+        run(&mut w, 0, 10);
+        drill_room(&mut w, 30, 34, 30, 41, tile::BRICK);
+        w.upgrades.turbo_drill = turbo;
+        place_on(&mut w, 32.0 * TS + 16.0, 42.0 * TS);
+        run(&mut w, 0, 4);
+        run(&mut w, UP | B, 1);
+        assert!(w.player.drill_up > 0);
+        run(&mut w, 0, 15);
+        let evs = run(&mut w, UP | B, 1);
+        assert_eq!(w.player.drill_up > 0, turbo, "segundo Super Taladro solo con el Turbotaladro");
+        if turbo {
+            assert!(has_sfx(&evs, "drill"));
+            run(&mut w, 0, 15);
+            run(&mut w, UP | B, 1);
+            assert_eq!(w.player.drill_up, 0, "no hay tercera carga");
+        }
+        run(&mut w, 0, 160);
+        assert!(w.player.on_ground);
+        run(&mut w, UP | B, 1);
+        assert!(w.player.drill_up > 0, "se recarga al tocar el suelo");
+    }
+}
+
+#[test]
+fn veins_break_with_the_super_drill_and_wide_drill_opens_five() {
+    for wide in [false, true] {
+        let mut w = build_realm_world(6);
+        run(&mut w, 0, 10);
+        drill_room(&mut w, 30, 34, 40, 41, tile::STONE);
+        for c in 30..=34 {
+            w.tiles[39 * w.cols + c] = tile::VEIN;
+        }
+        w.upgrades.wide_drill = wide;
+        place_on(&mut w, 32.0 * TS + 16.0, 42.0 * TS);
+        run(&mut w, 0, 4);
+        let blocks = w.player.blocks;
+        run(&mut w, UP | B, 1);
+        run(&mut w, 0, 14);
+        for c in 31..=33 {
+            assert_eq!(w.tile_at(c, 39), tile::AIR, "rompe la veta en {c}");
+        }
+        let edge = if wide { tile::AIR } else { tile::VEIN };
+        assert_eq!(w.tile_at(30, 39), edge, "Broca Ancha: 5 de ancho");
+        assert_eq!(w.tile_at(34, 39), edge);
+        assert_eq!(w.tile_at(32, 38), tile::STONE, "la piedra de R-7 sigue sin romperse");
+        assert_eq!(w.veins_broken, if wide { 5 } else { 3 });
+        assert!(w.player.blocks > blocks, "las vetas dan bloques");
+    }
+}
+
+#[test]
+fn gem_veins_give_orbs_and_double_with_the_vein_sense() {
+    for sense in [false, true] {
+        let mut w = build_realm_world(2);
+        run(&mut w, 0, 10);
+        drill_room(&mut w, 30, 34, 40, 41, tile::STONE);
+        w.tiles[39 * w.cols + 32] = tile::GEM_VEIN;
+        w.tiles[38 * w.cols + 32] = tile::GEM_VEIN;
+        w.upgrades.vein_sense = sense;
+        place_on(&mut w, 32.0 * TS + 16.0, 42.0 * TS);
+        run(&mut w, 0, 4);
+        let orbs = w.orbs;
+        run(&mut w, UP | B, 1);
+        let evs = run(&mut w, 0, 14);
+        assert!(has_sfx(&evs, "gem"));
+        assert_eq!(w.gems_broken, 2);
+        assert_eq!(w.orbs - orbs, if sense { 8 } else { 4 });
+    }
+}
+
+#[test]
+fn roots_hand_drill_breaks_veins_in_one_hit() {
+    let mut w = build_realm_world(0);
+    run(&mut w, 0, 10);
+    drill_room(&mut w, 30, 34, 40, 41, tile::STONE);
+    w.tiles[41 * w.cols + 34] = tile::GEM_VEIN;
+    place_on(&mut w, 33.0 * TS + 16.0, 42.0 * TS);
+    w.player.facing = 1.0;
+    run(&mut w, 0, 4);
+    let orbs = w.orbs;
+    run(&mut w, R | X, 1);
+    run(&mut w, 0, 2);
+    // El taladro de mano alcanza la casilla de delante
+    for _ in 0..30 {
+        if w.tile_at(34, 41) != tile::GEM_VEIN {
+            break;
+        }
+        run(&mut w, X, 1);
+    }
+    assert_eq!(w.tile_at(34, 41), tile::AIR);
+    assert_eq!(w.gems_broken, 1);
+    assert_eq!(w.orbs - orbs, 2);
+}
+
+#[test]
+fn miner_sells_vein_sense_and_wide_drill_in_every_realm() {
+    for lvl in 0..8 {
+        let mut w = build_realm_world(lvl);
+        let realm = w.realm.as_str().to_string();
+        run(&mut w, 0, 10);
+        calm(&mut w);
+        let mi = w.npcs.iter().position(|n| n.kind == NpcKind::Miner).unwrap();
+        let (mx, my) = (w.npcs[mi].x, w.npcs[mi].y);
+        place_on(&mut w, mx + 10.0, my);
+        w.orbs = 200;
+        run(&mut w, 0, 2);
+        assert_eq!(w.talk_npc, mi as i32, "{realm}: habla con la Minera");
+        let evs = run(&mut w, UP, 1);
+        assert!(has_sfx(&evs, "buy"));
+        assert!(w.upgrades.vein_sense, "{realm}: Detector de Vetas");
+        run(&mut w, 0, 1);
+        run(&mut w, UP, 1);
+        assert!(w.upgrades.wide_drill, "{realm}: Broca Ancha");
+        assert_eq!(w.orbs, 200 - 30 - 60);
+        // Ya sin nada que vender, vuelve a dar sus consejos
+        let line = w.npcs[mi].line;
+        run(&mut w, 0, 1);
+        let evs = run(&mut w, UP, 1);
+        assert!(has_sfx(&evs, "talk") && !has_sfx(&evs, "goal_locked"), "{realm}: consejo");
+        assert_eq!(w.npcs[mi].line, (line + 1) % w.npcs[mi].lines.len());
+        assert_eq!(w.orbs, 200 - 30 - 60);
+    }
+}
+
+#[test]
+fn veins_and_drill_upgrades_are_saved_and_old_saves_load() {
+    let mut w = build_realm_world(5);
+    run(&mut w, 0, 5);
+    w.upgrades.wide_drill = true;
+    w.upgrades.vein_sense = true;
+    w.upgrades.turbo_drill = true;
+    w.veins_broken = 7;
+    w.gems_broken = 3;
+    let (c, top, _) = vein_cave(&w);
+    w.set_tile(c, top, tile::AIR);
+    let text = w.to_save_string();
+    let mut w2 = build_realm_world(5);
+    assert!(w2.apply_save(&text));
+    assert!(w2.upgrades.wide_drill && w2.upgrades.vein_sense && w2.upgrades.turbo_drill);
+    assert_eq!((w2.veins_broken, w2.gems_broken), (7, 3));
+    assert_eq!(w2.tile_at(c, top), tile::AIR, "la veta rota sigue rota");
+
+    // Una partida de la 3.10 trae 14 bits de mejoras y no tiene «vetas»
+    let old: String = text
+        .lines()
+        .filter(|l| !l.starts_with("vetas="))
+        .map(|l| match l.strip_prefix("up=") {
+            Some(bits) => format!("up={}", &bits[..14]),
+            None => l.to_string(),
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    let mut w3 = build_realm_world(5);
+    assert!(w3.apply_save(&old));
+    assert!(!w3.upgrades.wide_drill && !w3.upgrades.turbo_drill);
+    assert_eq!(w3.veins_broken, 0);
+}
+
+
+
+
+

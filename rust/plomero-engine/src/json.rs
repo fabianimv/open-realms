@@ -546,6 +546,8 @@ impl RealmWorld {
         j.kint("flamesUsed", self.flames_used as i64);
         j.kint("eruptions", self.eruptions as i64);
         j.kint("knockdowns", self.knockdowns as i64);
+        j.kint("veinsBroken", self.veins_broken as i64);
+        j.kint("gemsBroken", self.gems_broken as i64);
         j.kint("starKills", self.star_kills as i64);
         j.kint("goldenKills", self.golden_kills as i64);
         j.kint("drillBreaks", self.drill_breaks as i64);
@@ -629,6 +631,9 @@ impl RealmWorld {
         j.kb("longHook", u.long_hook);
         j.kb("doubleGust", u.double_gust);
         j.kb("vineBurst", u.vine_burst);
+        j.kb("wideDrill", u.wide_drill);
+        j.kb("veinSense", u.vein_sense);
+        j.kb("turboDrill", u.turbo_drill);
         j.close('}');
         j.ch(',');
 

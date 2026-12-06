@@ -126,6 +126,8 @@ interface StepDelta {
   flamesUsed?: number;
   eruptions?: number;
   knockdowns?: number;
+  veinsBroken?: number;
+  gemsBroken?: number;
   cold?: number;
   starKills?: number;
   drillBreaks?: number;
@@ -274,6 +276,8 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
     flamesUsed: 0,
     eruptions: 0,
     knockdowns: 0,
+    veinsBroken: 0,
+    gemsBroken: 0,
     cold: 0,
     starKills: 0,
     drillBreaks: 0,
@@ -333,6 +337,9 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
       longHook: false,
       doubleGust: false,
       vineBurst: false,
+      wideDrill: false,
+      veinSense: false,
+      turboDrill: false,
     },
     guardian: null,
     enemies: [],
@@ -399,6 +406,8 @@ export function applyDelta(w: RealmView, d: StepDelta): void {
   w.flamesUsed = d.flamesUsed ?? 0;
   w.eruptions = d.eruptions ?? 0;
   w.knockdowns = d.knockdowns ?? 0;
+  w.veinsBroken = d.veinsBroken ?? 0;
+  w.gemsBroken = d.gemsBroken ?? 0;
   w.cold = d.cold ?? 0;
   w.starKills = d.starKills ?? 0;
   w.goldenKills = d.goldenKills ?? 0;

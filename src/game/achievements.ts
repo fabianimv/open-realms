@@ -55,6 +55,9 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'gladiador', title: 'Gladiador', desc: 'Supera un Desafío de Combate' },
   { id: 'veterano', title: 'Veterano de la arena', desc: 'Supera 10 Desafíos de Combate' },
   { id: 'topo', title: 'Topo imparable', desc: 'Rompe 150 bloques con el Super Taladro' },
+  { id: 'buscavetas', title: 'Buscavetas', desc: 'Rompe 40 vetas en los reinos' },
+  { id: 'joyero', title: 'Joyero', desc: 'Rompe 20 vetas de gemas' },
+  { id: 'turbotaladro', title: 'Doble perforación', desc: 'Encuentra el Turbotaladro en una Cueva de Vetas' },
   { id: 'perfeccionista', title: 'Perfeccionista', desc: 'Gana la medalla de oro en un reino' },
   { id: 'leyenda_dorada', title: 'Leyenda dorada', desc: `Gana la medalla de oro en los ${REALM_COUNT} reinos` },
 ];
@@ -88,6 +91,8 @@ interface Snapshot {
   goldenKills: number;
   brawls: number;
   drills: number;
+  veins: number;
+  gems: number;
 }
 
 function snap(w: RealmView): Snapshot {
@@ -111,6 +116,8 @@ function snap(w: RealmView): Snapshot {
     goldenKills: w.goldenKills,
     brawls: w.brawlWins,
     drills: w.drillBreaks,
+    veins: w.veinsBroken,
+    gems: w.gemsBroken,
   };
 }
 
@@ -157,6 +164,8 @@ export class AchievementTracker {
     add('goldenKills', now.goldenKills - b.goldenKills);
     add('brawls', now.brawls - b.brawls);
     add('drills', now.drills - b.drills);
+    add('veins', now.veins - b.veins);
+    add('gems', now.gems - b.gems);
     if (now.questDone && !b.questDone) add('quests', 1);
     if (now.bossDown && !b.bossDown) add('bosses', 1);
     this.base = now;
@@ -227,6 +236,9 @@ export class AchievementTracker {
       gladiador: stats.brawls >= 1,
       veterano: stats.brawls >= 10,
       topo: stats.drills >= 150,
+      buscavetas: stats.veins >= 40,
+      joyero: stats.gems >= 20,
+      turbotaladro: w.upgrades.turboDrill,
       perfeccionista: golds >= 1,
       leyenda_dorada: golds >= REALM_COUNT,
     };

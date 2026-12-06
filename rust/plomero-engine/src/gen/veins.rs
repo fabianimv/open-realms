@@ -1,0 +1,502 @@
+// ============================================================================
+// Vetas (3.11): en los 8 reinos se agregan, al final de la generación,
+//  - una Minera en la aldea del inicio, que vende el Detector de Vetas y la
+//    Broca Ancha,
+//  - una Cueva de Vetas: una sala sellada bajo tierra a la que solo se entra
+//    rompiendo un tapón de vetas. Adentro hay un cofre, vetas de gemas y el
+//    Turbotaladro, y cuenta como sala secreta,
+//  - bolsas de vetas en paredes y techos: una veta delante y vetas de gemas
+//    detrás.
+//
+// Todo se ubica buscando roca común maciza (piedra, ladrillo, tierra...) lejos
+// de santuarios, aldeanos, cofres, guardianes y mecanismos, y siempre con un
+// anillo de roca alrededor. Así, romper una veta nunca abre paso a otra zona:
+// solo a la cueva o a la bolsa misma. El test `veins_never_open_new_paths` lo
+// comprueba con un relleno por inundación en los 8 reinos.
+//
+// Se agrega después de `finish()` para que los índices de objetos, cofres,
+// aldeanos y secretos que guardan las partidas viejas no cambien.
+// ============================================================================
+
+use super::{Gen, Rng};
+use crate::types::*;
+
+/// Profundidad del tapón de vetas sobre la cueva
+pub const PLUG_DEPTH: i32 = 2;
+/// Medio ancho interior de la cueva (5 casillas de ancho)
+pub const CAVE_HALF: i32 = 2;
+/// Alto interior de la cueva
+pub const CAVE_H: i32 = 3;
+/// Bolsas de vetas por reino como máximo
+const MAX_POCKETS: usize = 12;
+/// Separación mínima entre bolsas (columnas)
+const POCKET_GAP: i32 = 18;
+
+struct RealmVeins {
+    miner: &'static str,
+    lines: [&'static str; 4],
+}
+
+fn realm_veins(realm: RealmId) -> RealmVeins {
+    let tail = [
+        "Las vetas se rompen con el Super Taladro: B+▲ hacia arriba, el dash (B) hacia los lados o un pisotón (▼ en el aire).",
+        "En este reino hay una Cueva de Vetas con un Turbotaladro. Busca un tapón de vetas en el suelo y písalo con fuerza.",
+        "Las vetas de gemas sueltan orbes. Con mi Detector de Vetas sueltan el doble y las ves en el mapa.",
+    ];
+    let (miner, first) = match realm {
+        RealmId::Roots => ("Minera Greda", "Soy Greda, minera. Aquí todo se perfora, pero las vetas de gemas son lo más valioso."),
+        RealmId::Ink => ("Minera Salina", "Soy Salina, minera. Entre la roca de estas islas se esconden vetas de arenisca."),
+        RealmId::Magnet => ("Minera Limadura", "Soy Limadura, minera. Las vetas de coral se abren aunque la piedra no ceda."),
+        RealmId::Storm => ("Minera Céfira", "Soy Céfira, minera. Hasta las islas del cielo tienen vetas de nube dura."),
+        RealmId::Clock => ("Minera Bisagra", "Soy Bisagra, minera. Detrás del ladrillo hay vetas de latón viejo."),
+        RealmId::Music => ("Minera Corchea", "Soy Corchea, minera. Las vetas de este reino suenan al romperse."),
+        RealmId::Ice => ("Minera Escarcha", "Soy Escarcha, minera. Bajo la nieve hay vetas de hielo quebradizo."),
+        RealmId::Volcano => ("Minera Ceniza", "Soy Ceniza, minera. La piedra pómez se rompe como si nada."),
+    };
+    RealmVeins {
+        miner,
+        lines: [first, tail[0], tail[1], tail[2]],
+    }
+}
+
+/// Roca común donde se puede excavar sin tocar nada propio del reino.
+pub fn plain(t: u8) -> bool {
+    matches!(
+        t,
+        tile::DIRT
+            | tile::STONE
+            | tile::GRASS
+            | tile::ROCK
+            | tile::SAND
+            | tile::BRICK
+            | tile::MARBLE
+            | tile::SNOW
+            | tile::ROOT
+            | tile::ORE
+    )
+}
+
+/// Casillas por donde se puede andar o caer (para el relleno por inundación).
+/// Las grietas y tus bloques cuentan como abiertas: se rompen sin mejoras.
+pub fn walkable(t: u8) -> bool {
+    !is_solid(t) || t == tile::CRACKED || t == tile::BUILT
+}
+
+/// Como `walkable`, pero también abre los mecanismos que el juego abre tarde o
+/// temprano (muros de hielo, compuertas, bloques al ritmo, derrumbes, agua
+/// congelada). Sirve para saber qué partes del mapa visita el jugador.
+fn walkable_eventually(t: u8) -> bool {
+    walkable(t)
+        || matches!(
+            t,
+            tile::ICE_WALL
+                | tile::GATE
+                | tile::BEAT_RED
+                | tile::BEAT_BLUE
+                | tile::CRUMBLE
+                | tile::FROZEN
+        )
+}
+
+/// Casillas alcanzables desde el jugador sin romper nada (inundación 4-vecinos).
+#[cfg(test)]
+pub fn flood_from_player(w: &RealmWorld) -> Vec<bool> {
+    flood(w, walkable)
+}
+
+fn flood(w: &RealmWorld, open: fn(u8) -> bool) -> Vec<bool> {
+    let (cols, rows) = (w.cols as i32, w.rows as i32);
+    let mut seen = vec![false; w.cols * w.rows];
+    let c0 = ((w.player.x + w.player.w * 0.5) / TS).floor() as i32;
+    let r0 = ((w.player.y + w.player.h * 0.5) / TS).floor() as i32;
+    let mut stack = vec![(c0, r0)];
+    while let Some((c, r)) = stack.pop() {
+        if c < 0 || r < 0 || c >= cols || r >= rows {
+            continue;
+        }
+        let i = r as usize * w.cols + c as usize;
+        if seen[i] || !open(w.tiles[i]) {
+            continue;
+        }
+        seen[i] = true;
+        stack.extend([(c + 1, r), (c - 1, r), (c, r + 1), (c, r - 1)]);
+    }
+    seen
+}
+
+/// Lo que ya hay en el mapa y no se debe tapar ni pisar.
+struct Clearance {
+    /// Puntos sueltos (objetos, cofres, aldeanos, decoración, mecanismos)
+    pts: Vec<(f32, f32)>,
+    /// Zonas grandes (santuarios, guardián, salas secretas, zonas de viento)
+    rects: Vec<(f32, f32, f32, f32)>,
+}
+
+impl Clearance {
+    fn new(w: &RealmWorld) -> Self {
+        // Los objetos sueltos (orbes, fragmentos) flotan en el aire y las vetas
+        // solo reemplazan roca maciza, así que no estorban. Sí importa todo lo
+        // que se apoya en el suelo o es un mecanismo.
+        let mut pts: Vec<(f32, f32)> = Vec::new();
+        pts.extend(w.chests.iter().map(|c| (c.x, c.y - 1.0)));
+        pts.extend(w.npcs.iter().map(|n| (n.x, n.y - 1.0)));
+        pts.extend(w.decor.iter().map(|d| (d.x, d.y - 1.0)));
+        pts.extend(w.beacons.iter().map(|b| (b.x, b.y)));
+        pts.extend(w.sunflowers.iter().map(|s| (s.x, s.y - 1.0)));
+        pts.extend(w.fishing_spots.iter().map(|f| (f.x, f.y)));
+        pts.extend(w.rods.iter().map(|r| (r.x, r.y)));
+        pts.extend(w.bells.iter().map(|b| (b.c as f32 * TS + 16.0, b.r as f32 * TS + 16.0)));
+        pts.extend(w.trials.iter().map(|t| (t.x, t.y - 1.0)));
+        pts.extend(w.brawls.iter().map(|b| (b.x, b.y - 1.0)));
+        for tg in &w.time_gates {
+            pts.extend(tg.plates.iter().map(|&(c, r)| (c as f32 * TS + 16.0, r as f32 * TS + 16.0)));
+            pts.extend(tg.gates.iter().map(|&(c, r)| (c as f32 * TS + 16.0, r as f32 * TS + 16.0)));
+        }
+        let mut rects: Vec<(f32, f32, f32, f32)> = Vec::new();
+        for s in &w.shrines {
+            rects.push((s.x - 6.0 * TS, s.y - 6.0 * TS, s.x + 6.0 * TS, s.y + 3.0 * TS));
+        }
+        if let Some(g) = &w.guardian {
+            let (cx, cy) = (g.x + g.w * 0.5, g.y + g.h * 0.5);
+            rects.push((cx - 26.0 * TS, cy - 16.0 * TS, cx + 26.0 * TS, cy + 14.0 * TS));
+        }
+        for s in &w.secrets {
+            rects.push((s.x - 3.0 * TS, s.y - 3.0 * TS, s.x + s.w + 3.0 * TS, s.y + s.h + 3.0 * TS));
+        }
+        for z in &w.zones {
+            rects.push((z.x - TS, z.y - TS, z.x + z.w + TS, z.y + z.h + TS));
+        }
+        // La arena del Desafío de Combate necesita suelo firme y parejo
+        for b in &w.brawls {
+            rects.push((b.x - 9.0 * TS, b.y - 7.0 * TS, b.x + 9.0 * TS, b.y + 2.0 * TS));
+        }
+        Self { pts, rects }
+    }
+
+    /// ¿No hay puntos dentro de las casillas [c0, c1] x [r0, r1]?
+    fn no_pts(&self, c0: i32, r0: i32, c1: i32, r1: i32) -> bool {
+        let (x0, y0) = (c0 as f32 * TS, r0 as f32 * TS);
+        let (x1, y1) = ((c1 + 1) as f32 * TS, (r1 + 1) as f32 * TS);
+        !self
+            .pts
+            .iter()
+            .any(|&(x, y)| x >= x0 && x < x1 && y >= y0 && y < y1)
+    }
+
+    /// ¿Las casillas [c0, c1] x [r0, r1] quedan fuera de las zonas grandes?
+    fn no_rects(&self, c0: i32, r0: i32, c1: i32, r1: i32) -> bool {
+        let (x0, y0) = (c0 as f32 * TS, r0 as f32 * TS);
+        let (x1, y1) = ((c1 + 1) as f32 * TS, (r1 + 1) as f32 * TS);
+        !self
+            .rects
+            .iter()
+            .any(|&(a0, b0, a1, b1)| a0 < x1 && a1 > x0 && b0 < y1 && b1 > y0)
+    }
+
+    fn free(&self, c0: i32, r0: i32, c1: i32, r1: i32) -> bool {
+        self.no_pts(c0, r0, c1, r1) && self.no_rects(c0, r0, c1, r1)
+    }
+
+    fn mark(&mut self, c0: i32, r0: i32, c1: i32, r1: i32) {
+        self.rects.push((
+            c0 as f32 * TS,
+            r0 as f32 * TS,
+            (c1 + 1) as f32 * TS,
+            (r1 + 1) as f32 * TS,
+        ));
+    }
+}
+
+fn all_of(g: &Gen, c0: i32, r0: i32, c1: i32, r1: i32, ok: fn(u8) -> bool) -> bool {
+    if c0 < 2 || r0 < 2 || c1 > g.cols() - 3 || r1 > g.rows() - 3 {
+        return false;
+    }
+    (r0..=r1).all(|r| (c0..=c1).all(|c| ok(g.get(c, r))))
+}
+
+fn all_plain(g: &Gen, c0: i32, r0: i32, c1: i32, r1: i32) -> bool {
+    all_of(g, c0, r0, c1, r1, plain)
+}
+
+/// El tapón también puede atravesar un piso de metal (en R-3 la única tierra
+/// firme es metal); la sala de abajo siempre queda en roca común.
+fn plug_host(t: u8) -> bool {
+    plain(t) || t == tile::METAL
+}
+
+/// Aire libre (ni sólido ni peligroso) para estar de pie.
+fn open_air(t: u8) -> bool {
+    !is_solid(t) && !is_water(t) && !is_hazard_sea(t) && t != tile::SPIKES
+}
+
+fn at(g: &Gen, reach: &[bool], c: i32, r: i32) -> bool {
+    c >= 0 && r >= 0 && c < g.cols() && r < g.rows() && reach[r as usize * g.w.cols + c as usize]
+}
+
+/// Columnas en orden de cercanía a `pref` (primero la misma, luego ±1, ±2...).
+fn around(pref: i32, cols: i32) -> impl Iterator<Item = i32> {
+    (0..cols)
+        .flat_map(move |d| if d == 0 { vec![pref] } else { vec![pref + d, pref - d] })
+        .filter(move |&c| c > 2 && c < cols - 3)
+}
+
+/// Busca el lugar de la Cueva de Vetas: suelo plano alcanzable con roca común
+/// maciza debajo. Devuelve (columna central, fila del suelo).
+fn find_cave(g: &Gen, reach: &[bool], clear: &Clearance, pref: i32) -> Option<(i32, i32)> {
+    let depth = PLUG_DEPTH + CAVE_H;
+    let half = CAVE_HALF + 2; // pared doble a cada lado
+    for c in around(pref, g.cols()) {
+        for s in 4..(g.rows() - depth - 4) {
+            // Suelo plano de 3 casillas con aire alcanzable encima
+            let flat = (c - 1..=c + 1).all(|cc| {
+                plug_host(g.get(cc, s))
+                    && (1..=3).all(|k| open_air(g.get(cc, s - k)))
+                    && at(g, reach, cc, s - 1)
+            });
+            if !flat {
+                continue;
+            }
+            // Roca maciza para el tapón, y roca común para la sala y su pared doble
+            if !all_of(g, c - half, s, c + half, s + PLUG_DEPTH - 1, plug_host)
+                || !all_plain(g, c - half, s + PLUG_DEPTH, c + half, s + depth)
+            {
+                continue;
+            }
+            if !clear.no_pts(c - 1, s - 3, c + 1, s + depth)
+                || !clear.no_rects(c - half, s - 3, c + half, s + depth)
+            {
+                continue;
+            }
+            return Some((c, s));
+        }
+    }
+    None
+}
+
+/// Excava la Cueva de Vetas con su tapón, el cofre y el Turbotaladro.
+fn build_cave(g: &mut Gen, c: i32, s: i32) {
+    let room_top = s + PLUG_DEPTH;
+    let floor = room_top + CAVE_H;
+    // Tapón de vetas de 3 de ancho
+    g.rect(c - 1, s, 3, PLUG_DEPTH, tile::VEIN);
+    // La sala
+    g.rect(c - CAVE_HALF, room_top, CAVE_HALF * 2 + 1, CAVE_H, tile::AIR);
+    // Vetas de gemas en las paredes (la pared exterior queda intacta)
+    for r in room_top..floor {
+        g.set(c - CAVE_HALF - 1, r, tile::GEM_VEIN);
+        g.set(c + CAVE_HALF + 1, r, tile::GEM_VEIN);
+    }
+    // Una enredadera bajo el tapón para volver a subir
+    for r in room_top..floor {
+        g.set(c, r, tile::VINE);
+    }
+    g.chest(c + 2, floor, ChestLoot::Orbs(12), false);
+    g.pickup(PickupKind::UpTurboDrill, c - 2, floor - 1, 0);
+    g.secret(c - CAVE_HALF, room_top, CAVE_HALF * 2 + 1, CAVE_H);
+}
+
+/// Plan B (R-3, donde la única tierra firme son losas de metal): la cueva va
+/// dentro de una losa de 4 de grueso que hace de techo y paredes, y se le pone
+/// un piso nuevo debajo, sobre aire libre (sin tubos ni agua).
+fn find_slab_cave(g: &Gen, reach: &[bool], clear: &Clearance, pref: i32) -> Option<(i32, i32)> {
+    let half = CAVE_HALF + 2;
+    for c in around(pref, g.cols()) {
+        for s in 4..(g.rows() - 8) {
+            let flat = (c - 1..=c + 1).all(|cc| {
+                plug_host(g.get(cc, s))
+                    && (1..=3).all(|k| open_air(g.get(cc, s - k)))
+                    && at(g, reach, cc, s - 1)
+            });
+            if !flat || !all_of(g, c - half, s, c + half, s + 3, plug_host) {
+                continue;
+            }
+            let room_for_floor = (c - half..=c + half)
+                .all(|cc| g.get(cc, s + 4) == tile::AIR && open_air(g.get(cc, s + 5)));
+            if !room_for_floor
+                || !clear.no_pts(c - 1, s - 3, c + 1, s + 5)
+                || !clear.no_rects(c - half, s - 3, c + half, s + 5)
+            {
+                continue;
+            }
+            return Some((c, s));
+        }
+    }
+    None
+}
+
+/// Excava la cueva del plan B: sala de 2 de alto dentro de la losa.
+fn build_slab_cave(g: &mut Gen, c: i32, s: i32) {
+    let half = CAVE_HALF + 2;
+    let host = g.get(c, s + 3);
+    let (room_top, floor) = (s + PLUG_DEPTH, s + 4);
+    g.rect(c - half, floor, half * 2 + 1, 1, host);
+    g.rect(c - 1, s, 3, PLUG_DEPTH, tile::VEIN);
+    g.rect(c - CAVE_HALF, room_top, CAVE_HALF * 2 + 1, floor - room_top, tile::AIR);
+    for r in room_top..floor {
+        g.set(c - CAVE_HALF - 1, r, tile::GEM_VEIN);
+        g.set(c + CAVE_HALF + 1, r, tile::GEM_VEIN);
+        g.set(c, r, tile::VINE);
+    }
+    g.chest(c + 2, floor, ChestLoot::Orbs(12), false);
+    g.pickup(PickupKind::UpTurboDrill, c - 2, floor - 1, 0);
+    g.secret(c - CAVE_HALF, room_top, CAVE_HALF * 2 + 1, floor - room_top);
+}
+
+/// Busca dónde se para la Minera: suelo firme con aire alcanzable encima, cerca
+/// de `pref` y sin nada a menos de 2 casillas.
+fn find_spot(g: &Gen, reach: &[bool], clear: &Clearance, pref: i32, row_hint: i32) -> Option<(i32, i32)> {
+    for c in around(pref, 60) {
+        for dr in 0..12 {
+            for s in [row_hint + dr, row_hint - dr] {
+                let ok = is_solid(g.get(c, s))
+                    && g.get(c, s) != tile::CRUMBLE
+                    && (1..=3).all(|k| open_air(g.get(c, s - k)))
+                    && at(g, reach, c, s - 1)
+                    && clear.no_pts(c - 1, s - 3, c + 1, s)
+                    && clear.no_rects(c - 2, s - 3, c + 2, s);
+                if ok {
+                    return Some((c, s));
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Roca donde van las bolsas: la común, y en R-3 también el metal (allí no hay
+/// otra tierra firme).
+fn pocket_host(g: &Gen) -> fn(u8) -> bool {
+    if g.w.realm == RealmId::Magnet {
+        plug_host
+    } else {
+        plain
+    }
+}
+
+/// Bolsa en el suelo: aire alcanzable encima (2 de alto); una veta y una veta
+/// de gemas debajo, dentro de roca común de 3 de ancho. Se abre con un pisotón.
+fn try_floor_pocket(g: &mut Gen, reach: &[bool], clear: &Clearance, c: i32, r: i32) -> bool {
+    let ok_above = (1..=2).all(|k| open_air(g.get(c, r - k)) && at(g, reach, c, r - k))
+        && (c - 1..=c + 1).all(|cc| open_air(g.get(cc, r - 1)));
+    if !ok_above
+        || !all_of(g, c - 1, r, c + 1, r + 2, pocket_host(g))
+        || !clear.free(c - 2, r - 3, c + 2, r + 2)
+    {
+        return false;
+    }
+    g.set(c, r, tile::VEIN);
+    g.set(c, r + 1, tile::GEM_VEIN);
+    true
+}
+
+/// Bolsa en el techo: aire alcanzable debajo (3 de alto) con suelo; una veta y
+/// dos vetas de gemas encima. Se abre con el Super Taladro hacia arriba.
+fn try_ceiling_pocket(g: &mut Gen, reach: &[bool], clear: &Clearance, c: i32, r: i32) -> bool {
+    let ok_below = (1..=3).all(|k| open_air(g.get(c, r + k)) && at(g, reach, c, r + k))
+        && is_solid(g.get(c, r + 4));
+    if !ok_below
+        || !all_of(g, c - 1, r - 3, c + 1, r, pocket_host(g))
+        || !clear.free(c - 2, r - 4, c + 2, r + 4)
+    {
+        return false;
+    }
+    g.set(c, r, tile::VEIN);
+    g.set(c, r - 1, tile::GEM_VEIN);
+    g.set(c, r - 2, tile::GEM_VEIN);
+    true
+}
+
+/// Bolsa en una pared a la altura del suelo: una veta delante y dos vetas de
+/// gemas detrás (2 de alto). Se abre con el dash.
+fn try_wall_pocket(g: &mut Gen, reach: &[bool], clear: &Clearance, c: i32, r: i32) -> bool {
+    for dir in [1i32, -1] {
+        let front = c - dir;
+        let ok_front = (0..2).all(|k| open_air(g.get(front, r + k)) && at(g, reach, front, r + k))
+            && is_solid(g.get(front, r + 2));
+        if !ok_front {
+            continue;
+        }
+        // Bloque de 3 de fondo x 2 de alto, con anillo de roca común
+        let (b0, b1) = if dir > 0 { (c, c + 3) } else { (c - 3, c) };
+        if !all_of(g, b0, r - 1, b1, r + 2, pocket_host(g)) || !clear.free(b0 - 2, r - 3, b1 + 2, r + 3) {
+            continue;
+        }
+        for k in 0..2 {
+            g.set(c, r + k, tile::VEIN);
+            g.set(c + dir, r + k, tile::GEM_VEIN);
+            g.set(c + 2 * dir, r + k, tile::GEM_VEIN);
+        }
+        return true;
+    }
+    false
+}
+
+/// Bolsas de vetas repartidas por el mapa, siempre rodeadas de roca común.
+/// Se alternan paredes, suelos y techos; si en una columna no cabe la que
+/// toca, se prueban las otras.
+fn place_pockets(g: &mut Gen, reach: &[bool], clear: &Clearance, mut placed: Vec<i32>) {
+    let cols = g.cols();
+    let rows = g.rows();
+    let start = placed.len();
+    'cols: for c in 4..(cols - 6) {
+        if placed.len() - start >= MAX_POCKETS {
+            break;
+        }
+        if placed.iter().any(|&p| (p - c).abs() < POCKET_GAP) {
+            continue;
+        }
+        let turn = (placed.len() - start) % 3;
+        for k in 0..3 {
+            for r in 3..(rows - 4) {
+                let ok = match (turn + k) % 3 {
+                    0 => try_wall_pocket(g, reach, clear, c, r),
+                    1 => try_floor_pocket(g, reach, clear, c, r),
+                    _ => try_ceiling_pocket(g, reach, clear, c, r),
+                };
+                if ok {
+                    placed.push(c);
+                    continue 'cols;
+                }
+            }
+        }
+    }
+}
+
+/// Agrega las vetas al mundo ya terminado.
+pub fn add(w: RealmWorld) -> RealmWorld {
+    let seed = 0x7E7A_0000 ^ w.realm as u32;
+    let mut g = Gen {
+        w,
+        rng: Rng::new(seed),
+    };
+    let info = realm_veins(g.w.realm);
+    let reach = flood(&g.w, walkable_eventually);
+    let mut clear = Clearance::new(&g.w);
+    let start_c = ((g.w.player.x + g.w.player.w * 0.5) / TS).floor() as i32;
+    let start_r = ((g.w.player.y + g.w.player.h) / TS).round() as i32;
+    let mut placed = Vec::new();
+    // La cueva, lo más cerca posible a unas pantallas del punto de partida
+    if let Some((c, s)) = find_cave(&g, &reach, &clear, start_c + 22) {
+        build_cave(&mut g, c, s);
+        clear.mark(c - CAVE_HALF - 3, s - 4, c + CAVE_HALF + 3, s + PLUG_DEPTH + CAVE_H + 2);
+        placed.push(c);
+    } else if let Some((c, s)) = find_slab_cave(&g, &reach, &clear, start_c + 18) {
+        build_slab_cave(&mut g, c, s);
+        clear.mark(c - CAVE_HALF - 3, s - 4, c + CAVE_HALF + 3, s + 6);
+        placed.push(c);
+    }
+    // La Minera, en la aldea del inicio
+    if let Some((c, s)) = find_spot(&g, &reach, &clear, start_c + 9, start_r) {
+        g.npc(
+            NpcKind::Miner,
+            info.miner,
+            c,
+            s,
+            &info.lines,
+            &[(ShopKind::VeinSense, 30), (ShopKind::WideDrill, 60)],
+        );
+        clear.mark(c - 2, s - 3, c + 2, s);
+    }
+    place_pockets(&mut g, &reach, &clear, placed);
+    g.w
+}

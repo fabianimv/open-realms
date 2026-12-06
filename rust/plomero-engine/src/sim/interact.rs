@@ -37,7 +37,10 @@ impl RealmWorld {
             self.talk_quest(events);
             return;
         }
-        if self.npcs[idx].kind == NpcKind::Merchant {
+        // La Minera (3.11), cuando ya le compraste todo, vuelve a dar sus consejos
+        let miner_done = self.npcs[idx].kind == NpcKind::Miner
+            && self.npcs[idx].shop.iter().all(|s| s.sold);
+        if matches!(self.npcs[idx].kind, NpcKind::Merchant | NpcKind::Miner) && !miner_done {
             self.buy_from(events, idx);
         } else {
             let n = &mut self.npcs[idx];
@@ -139,6 +142,14 @@ impl RealmWorld {
                 self.player.max_blocks = 60;
                 self.player.blocks = (self.player.blocks + 20).min(60);
                 "¡CAJA DE BLOQUES! +20 bloques y llevas hasta 60"
+            }
+            ShopKind::WideDrill => {
+                self.upgrades.wide_drill = true;
+                "¡BROCA ANCHA! El Super Taladro y el pisotón abren 5 de ancho y el dash 3 de alto"
+            }
+            ShopKind::VeinSense => {
+                self.upgrades.vein_sense = true;
+                "¡DETECTOR DE VETAS! Las vetas brillan en el mapa y las de gemas dan el doble"
             }
         };
         self.score += 500;
@@ -288,6 +299,12 @@ impl RealmWorld {
                             self.player.gusts = 2;
                             "¡RÁFAGA DOBLE! Dos impulsos de viento (Y) en el aire"
                         }
+                        PickupKind::UpTurboDrill => {
+                            self.upgrades.turbo_drill = true;
+                            self.player.drill_air = false;
+                            self.player.drill_extra = false;
+                            "¡TURBOTALADRO! Usa el Super Taladro (B+▲) dos veces en el mismo salto"
+                        }
                         _ => "¡MEJORA CONSEGUIDA!",
                     };
                     self.player.max_hp = (self.player.max_hp + 1).min(MAX_HP_CAP);
@@ -396,6 +413,28 @@ impl RealmWorld {
                 }
             }
             events.extend([RealmEvent::Sfx("chest"), RealmEvent::Haptic("success")]);
+        }
+    }
+
+    /// La primera vez que pasas junto a una veta, te explica cómo romperla (3.11).
+    pub(super) fn update_vein_hint(&mut self) {
+        if self.vein_hinted || self.frame % 10 != 0 {
+            return;
+        }
+        let c0 = (self.pcx() / TS).floor() as i32;
+        let r0 = (self.pcy() / TS).floor() as i32;
+        for r in (r0 - 3)..=(r0 + 3) {
+            for c in (c0 - 4)..=(c0 + 4) {
+                let t = self.tile_at(c, r);
+                if t == tile::VEIN || t == tile::GEM_VEIN {
+                    self.vein_hinted = true;
+                    self.show_hint(
+                        "¡VETA! Rómpela con el Super Taladro (B+▲ o el dash) o con un pisotón (▼ en el aire)",
+                        260,
+                    );
+                    return;
+                }
+            }
         }
     }
 

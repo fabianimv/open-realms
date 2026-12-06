@@ -210,6 +210,11 @@ impl RealmWorld {
             }
             self.set_tile(tcol, trow, tile::AIR);
             self.set_paint(tcol, trow, paint::NONE);
+            if t == tile::VEIN || t == tile::GEM_VEIN {
+                self.vein_reward(events, t, tcol, trow);
+                events.extend([RealmEvent::Sfx("break_block"), RealmEvent::Haptic("light")]);
+                return;
+            }
             // La tierra excavada se guarda como bloques para construir
             if matches!(
                 t,
@@ -548,10 +553,24 @@ impl RealmWorld {
 
         let foot_c = (cx / TS).floor() as i32;
         let foot_r = ((fy + 3.0) / TS).floor() as i32;
-        for dc in -1..=1 {
-            if self.tile_at(foot_c + dc, foot_r) == tile::CRACKED {
+        let half = self.drill_half_width();
+        let mut veins = 0;
+        for dc in -half..=half {
+            let t = self.tile_at(foot_c + dc, foot_r);
+            if t == tile::CRACKED && dc.abs() <= 1 {
                 self.break_cracked(events, foot_c + dc, foot_r);
+            } else if (t == tile::VEIN || t == tile::GEM_VEIN)
+                && self.super_break(events, foot_c + dc, foot_r)
+            {
+                veins += 1;
             }
+        }
+        // El pisotón atraviesa vetas en cadena (3.11): si debajo de tus pies
+        // quedó un hueco, sigues cayendo con fuerza hasta tocar algo firme.
+        if veins > 0 && !is_solid(self.tile_at(foot_c, foot_r)) {
+            self.player.slamming = true;
+            self.player.on_ground = false;
+            self.player.vy = 9.0;
         }
         match self.realm {
             RealmId::Roots => {

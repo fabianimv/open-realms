@@ -288,6 +288,13 @@ function tileFrameName(w: RealmView, t: number, c: number, r: number, frame: num
       }
       return 't_brazier';
     }
+    case T.VEIN:
+    case T.GEM_VEIN: {
+      // Las gemas destellan de vez en cuando; con el Detector de Vetas, también las vetas
+      const kind = t === T.GEM_VEIN ? 'gem' : 'vein';
+      const glint = (t === T.GEM_VEIN || w.upgrades.veinSense) && (Math.floor(frame / 7) + c * 5 + r * 3) % (w.upgrades.veinSense ? 5 : 9) === 0;
+      return `t_${kind}_${w.realm}_${glint ? 1 : 0}`;
+    }
     default:
       return null;
   }
@@ -1956,6 +1963,15 @@ function drawNpcBubble(c: SkCanvas, w: RealmView, font: SkFont | null | undefine
       accent = ok ? '#86efac' : '#fca5a5';
     }
     header = `${n.name} • TIENDA`;
+  } else if (n.kind === 'miner' && n.shop.some((_, i) => (n.soldMask & (1 << i)) === 0)) {
+    // La Minera (3.11): un consejo que va rotando y la mejora del taladro que vende
+    const idx = n.shop.findIndex((_, i) => (n.soldMask & (1 << i)) === 0);
+    const it = n.shop[idx];
+    const ok = w.orbs >= it.price;
+    const tip = n.lines.length ? n.lines[Math.floor(w.frame / 300) % n.lines.length] : '';
+    lines = [...wrap(font, tip, 230, s), `${it.label} — ${it.price} orbes`, ok ? '▲ para comprar' : `Te faltan ${it.price - w.orbs} orbes`];
+    accent = ok ? '#86efac' : '#fca5a5';
+    header = `${n.name} • VETAS`;
   } else if (w.quest && w.quest.npc === w.talk && w.questState < 3) {
     const strip = (x: string) => x.replace(/^[^:]+:\s*/, '');
     header = `${n.name} • MISIÓN`;
@@ -1991,7 +2007,8 @@ function drawNpcBubble(c: SkCanvas, w: RealmView, font: SkFont | null | undefine
   fill.setColor(col('#0f172a'));
   c.drawPath(tail.build(), fill);
   text(c, font, header, bx + 10, by + 14, accent, s);
-  lines.forEach((l, i) => text(c, font, l, bx + 10, by + 28 + i * 12, i === lines.length - 1 && n.kind !== 'merchant' ? '#94a3b8' : '#f8fafc', s));
+  const shopBubble = n.kind === 'merchant' || (n.kind === 'miner' && header.endsWith('VETAS'));
+  lines.forEach((l, i) => text(c, font, l, bx + 10, by + 28 + i * 12, i === lines.length - 1 && !shopBubble ? '#94a3b8' : '#f8fafc', s));
 }
 
 // ---------------------------------------------------------------------------
@@ -2303,6 +2320,12 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
     text(c, font, `${ox}%`, tx + 46, 24, ox < 30 ? '#fca5a5' : '#bae6fd', s);
   }
   text(c, font, `${w.score}`.padStart(7, '0'), tx + 6, 46, '#e2e8f0', 0.42);
+  // Mejoras del taladro (3.11), junto al puntaje
+  const badges: Array<[string, string]> = [];
+  if (w.upgrades.wideDrill) badges.push(['ANCHA', '#fdba74']);
+  if (w.upgrades.veinSense) badges.push(['DETEC', '#5eead4']);
+  if (w.upgrades.turboDrill) badges.push(['TURBO', '#67e8f9']);
+  badges.forEach(([label, hex], i) => text(c, font, label, tx + 62 + i * 30, 45, hex, 0.3));
 
   // Brújula hacia el objetivo más cercano
   if (showCompass) {

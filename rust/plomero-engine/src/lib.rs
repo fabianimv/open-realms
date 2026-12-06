@@ -32,9 +32,9 @@ fn worlds() -> &'static Mutex<HashMap<u32, RealmWorld>> {
     WORLDS.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-pub const VERSION: &str = "plomero-reinos-rust 3.10.0";
+pub const VERSION: &str = "plomero-reinos-rust 3.11.0";
 #[cfg(not(target_arch = "wasm32"))]
-static VERSION_CSTR: &[u8] = b"plomero-reinos-rust 3.10.0\0";
+static VERSION_CSTR: &[u8] = b"plomero-reinos-rust 3.11.0\0";
 
 fn create(level_index: u32) -> u32 {
     let id = NEXT_HANDLE.fetch_add(1, Ordering::Relaxed);
@@ -276,7 +276,8 @@ pub extern "C" fn pe_load(handle: u32, len: u32) -> u32 {
 /// cmd 1: activa todos los santuarios. cmd 2: fija el reloj (día/noche) a `arg`.
 /// cmd 3: despierta al guardián. cmd 4: fija los orbes a `arg`.
 /// cmd 5: coloca al jugador. cmd 6: imán y mapa. cmd 7: Taladro de Diamante (arg != 0).
-/// cmd 8: Enredadera Relámpago (arg != 0).
+/// cmd 8: Enredadera Relámpago (arg != 0). cmd 9: mejoras del taladro (bits:
+/// 1 Broca Ancha, 2 Detector de Vetas, 4 Turbotaladro).
 #[no_mangle]
 pub extern "C" fn pe_debug(handle: u32, cmd: u32, arg: u32) -> u32 {
     if let Ok(mut map) = worlds().lock() {
@@ -318,6 +319,13 @@ pub extern "C" fn pe_debug(handle: u32, cmd: u32, arg: u32) -> u32 {
                 4 => w.orbs = arg as i32,
                 7 => w.upgrades.diamond_drill = arg != 0,
                 8 => w.upgrades.vine_burst = arg != 0,
+                9 => {
+                    // Mejoras del taladro (3.11): bit 0 Broca Ancha, bit 1
+                    // Detector de Vetas, bit 2 Turbotaladro
+                    w.upgrades.wide_drill = arg & 1 != 0;
+                    w.upgrades.vein_sense = arg & 2 != 0;
+                    w.upgrades.turbo_drill = arg & 4 != 0;
+                }
                 6 => {
                     w.upgrades.orb_magnet = true;
                     w.upgrades.treasure_map = true;
