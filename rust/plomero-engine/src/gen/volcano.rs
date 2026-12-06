@@ -31,11 +31,8 @@ pub fn build() -> RealmWorld {
         ROWS as i32 - GROUND - 2,
         tile::STONE,
     );
-    for r in 0..(ROWS as i32) {
-        g.set(0, r, tile::BEDROCK);
-        g.set(COLS as i32 - 1, r, tile::BEDROCK);
-    }
-    g.rect(0, ROWS as i32 - 1, COLS as i32, 1, tile::BEDROCK);
+    // Marco de roca madre (3.11.1: antes `set` lo ignoraba y se podía caer fuera del mapa)
+    g.frame();
 
     // ------------------------------------------------------------------
     // 1. Aldea de la Forja (inicio): pozo de lava de la forja (se pesca en él)
@@ -297,7 +294,8 @@ pub fn build() -> RealmWorld {
     for (c, r) in [(12, 79), (102, 79), (160, 95), (253, 79), (334, 79)] {
         g.pickup(PickupKind::Heart, c, r, 420);
     }
-    for (c, r) in [(40, 79), (148, 79), (256, 79)] {
+    // 3.11.1: la caja de la aldea ya no queda pegada a la fachada de la casa
+    for (c, r) in [(59, 79), (148, 79), (256, 79)] {
         g.pickup(PickupKind::BlockCrate, c, r, 900);
     }
     g.fishing_spot(43, GROUND, 1);

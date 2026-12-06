@@ -222,7 +222,7 @@ pub fn build() -> RealmWorld {
         40,
         70,
         &[
-            "¡Lanza el gancho (X) cerca de un anillo dorado y columpiate!",
+            "¡Lanza el gancho (X) cerca de un anillo dorado y columpíate!",
             "Mientras cuelgas: ▲ sube la cuerda, ▼ la baja, A te suelta con impulso.",
             "Las nubes grises se desmoronan... ¡no te quedes quieto!",
         ],

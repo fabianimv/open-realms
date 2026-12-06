@@ -526,6 +526,8 @@ impl RealmWorld {
 
     pub(super) fn execute_slam_impact(&mut self, events: &mut Vec<RealmEvent>) {
         self.player.slamming = false;
+        let chained = self.player.slam_chain;
+        self.player.slam_chain = false;
         let cx = self.pcx();
         let fy = self.player.y + self.player.h;
         let id = self.next_id;
@@ -569,27 +571,36 @@ impl RealmWorld {
         // quedó un hueco, sigues cayendo con fuerza hasta tocar algo firme.
         if veins > 0 && !is_solid(self.tile_at(foot_c, foot_r)) {
             self.player.slamming = true;
+            self.player.slam_chain = true;
             self.player.on_ground = false;
             self.player.vy = 9.0;
         }
         match self.realm {
             RealmId::Roots => {
-                for dc in -1..=1 {
-                    let t = self.tile_at(foot_c + dc, foot_r);
-                    if t != tile::AIR
-                        && tile_hardness(t, self.upgrades.diamond_drill) <= 2
-                        && !self.shrine_pad(foot_c + dc, foot_r)
-                    {
-                        self.set_tile(foot_c + dc, foot_r, tile::AIR);
-                        let (x, y) = ((foot_c + dc) as f32 * TS + 16.0, foot_r as f32 * TS + 16.0);
-                        self.fx(fxk::DEBRIS, x, y, tile_fx(t), 6);
+                // Tras atravesar vetas en cadena el pisotón ya no cava el piso
+                if !chained && veins == 0 {
+                    for dc in -1..=1 {
+                        let t = self.tile_at(foot_c + dc, foot_r);
+                        if t != tile::AIR
+                            && tile_hardness(t, self.upgrades.diamond_drill) <= 2
+                            && !self.shrine_pad(foot_c + dc, foot_r)
+                        {
+                            self.set_tile(foot_c + dc, foot_r, tile::AIR);
+                            let (x, y) =
+                                ((foot_c + dc) as f32 * TS + 16.0, foot_r as f32 * TS + 16.0);
+                            self.fx(fxk::DEBRIS, x, y, tile_fx(t), 6);
+                        }
                     }
                 }
                 self.fx(fxk::DUST, cx, fy, fxc::BROWN, 14);
             }
             RealmId::Ink => {
                 let col = self.player.paint_color;
-                self.splash_paint(foot_c, foot_r, col);
+                // 3.11.1: al caer atravesando vetas no pinta (en la Cueva de
+                // Vetas el azul te sacaba rebotando)
+                if !chained && veins == 0 {
+                    self.splash_paint(foot_c, foot_r, col);
+                }
                 self.fx(fxk::BURST, cx, fy, paint_fx(col), 18);
             }
             RealmId::Magnet => {

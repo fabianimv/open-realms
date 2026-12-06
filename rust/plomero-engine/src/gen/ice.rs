@@ -28,11 +28,8 @@ pub fn build() -> RealmWorld {
         ROWS as i32 - GROUND - 2,
         tile::STONE,
     );
-    for r in 0..(ROWS as i32) {
-        g.set(0, r, tile::BEDROCK);
-        g.set(COLS as i32 - 1, r, tile::BEDROCK);
-    }
-    g.rect(0, ROWS as i32 - 1, COLS as i32, 1, tile::BEDROCK);
+    // Marco de roca madre (3.11.1: antes `set` lo ignoraba y se podía caer fuera del mapa)
+    g.frame();
 
     // ------------------------------------------------------------------
     // 1. Aldea Iglú (inicio): estanque de pesca, sótano y muro de hielo

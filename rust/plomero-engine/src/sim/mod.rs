@@ -216,6 +216,8 @@ impl RealmWorld {
         self.player.drill_up = 0;
         self.player.stuck = StuckState::None;
         self.player.climbing = false;
+        // 3.11.1: un respiro al llegar, como al despertar en el santuario
+        self.player.invuln = self.player.invuln.max(90);
         self.player.last_safe_x = self.player.x;
         self.player.last_safe_y = self.player.y;
         self.respawn_shrine = idx;
@@ -449,6 +451,7 @@ impl RealmWorld {
             && self.player.vy > -4.0
         {
             self.player.slamming = true;
+            self.player.slam_chain = false;
             self.player.vy = 13.5;
             self.player.vx *= 0.2;
             events.push(RealmEvent::Sfx("wrench_throw"));
@@ -487,6 +490,7 @@ impl RealmWorld {
         self.update_trials(&mut events);
         self.update_brawls(&mut events, up_pressed);
         self.step_enemies(&mut events);
+        self.ward_shrines();
         self.step_guardian(&mut events);
         self.step_projectiles(&mut events);
         self.update_storm(&mut events, view_w);

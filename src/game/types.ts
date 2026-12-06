@@ -643,6 +643,8 @@ export interface RealmView {
   cols: number;
   rows: number;
   tiles: Uint8Array;
+  /** Casillas originales del mapa, solo si se cargó una partida (para el fondo) */
+  baseTiles?: Uint8Array;
   paint: Uint8Array;
   surface: Int16Array;
   waterRow: number;

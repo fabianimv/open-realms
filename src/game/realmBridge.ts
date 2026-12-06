@@ -501,8 +501,11 @@ export function createRealmSession(levelIndex: number, engine: EngineBackend, sa
   const idx = ((levelIndex % REALM_METAS.length) + REALM_METAS.length) % REALM_METAS.length;
   const handle = engine.create(idx);
   let loaded = false;
+  let baseTiles: Uint8Array | undefined;
   if (saveData) {
     try {
+      // El mapa original, antes de aplicar la partida: el fondo se calcula con él
+      baseTiles = decodeTiles((JSON.parse(engine.snapshot(handle)) as Snapshot).tiles);
       loaded = engine.load(handle, saveData);
     } catch {
       loaded = false;
@@ -510,6 +513,7 @@ export function createRealmSession(levelIndex: number, engine: EngineBackend, sa
   }
   const snap = JSON.parse(engine.snapshot(handle)) as Snapshot;
   const world = buildView(snap, engine.kind);
+  if (loaded && baseTiles && baseTiles.length === world.tiles.length) world.baseTiles = baseTiles;
   // Primer paso para tener jugador/cámara listos antes del primer render
   applyDelta(world, JSON.parse(engine.step(handle, 0, 640, 360)) as StepDelta);
   return { world, handle, engine, alive: true, loaded };

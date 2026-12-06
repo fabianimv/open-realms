@@ -1078,6 +1078,8 @@ pub struct Player {
     pub drill_air: bool,
     /// Ya usaste también la carga extra del Turbotaladro (3.11)
     pub drill_extra: bool,
+    /// 3.11.1: el pisotón viene atravesando vetas en cadena (no pinta ni cava al caer)
+    pub slam_chain: bool,
 }
 
 /// Pararrayos: se carga cuando un rayo cae cerca. Los de arena aturden al Titán.
