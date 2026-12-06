@@ -634,10 +634,10 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     g.w.npcs[0]
         .lines
-        .push("Lo que taladras se vuelve bloques: pulsa 🧱 para construir.");
+        .push("Lo que taladras se vuelve bloques: pulsa el botón de bloques para construir.");
     g.w.npcs[2]
         .lines
-        .push("¡Puedo hacer escaleras con bloques de tierra! 🧱");
+        .push("¡Puedo hacer escaleras con bloques de tierra!");
     g.quest(
         2,
         "LA PELOTA DE PIPA",

@@ -20,6 +20,7 @@ import {
 import { fragmentsCollected } from '../realmBridge';
 import { isSolidTile, PAINT, REALM_TILE, T, type RealmView } from '../types';
 import { bgShader, getRenderAssets, type RenderAssets, type SpriteFrame } from './assets';
+import { backdropMask } from './backdrop';
 import { getMinimap } from './minimap';
 
 /** Largo de la cadena del péndulo (igual que PENDULUM_LEN en el motor). */
@@ -97,22 +98,50 @@ function arc(c: SkCanvas, x: number, y: number, r: number, hex: string, w: numbe
 
 const ACCENT_MAP: Record<string, string> = { Á: 'A', É: 'E', Í: 'I', Ó: 'O', Ú: 'U', Ü: 'U', Ñ: 'N', '¡': '!', '¿': '?', á: 'a', é: 'e', í: 'i', ó: 'o', ú: 'u', ñ: 'n' };
 function pixelSafe(s: string): string {
-  return s.replace(/[ÁÉÍÓÚÜÑ¡¿áéíóúñ]/g, (ch) => ACCENT_MAP[ch] ?? ch).replace(/[●♥▲▼★]/g, (ch) => (ch === '●' ? 'o' : ch === '♥' ? '<3' : ch === '▲' ? '^' : ch === '▼' ? 'v' : '*'));
+  return s
+    .replace(/[ÁÉÍÓÚÜÑ¡¿áéíóúñ]/g, (ch) => ACCENT_MAP[ch] ?? ch)
+    .replace(/[●♥▲▼★]/g, (ch) => (ch === '●' ? 'o' : ch === '♥' ? '<3' : ch === '▲' ? '^' : ch === '▼' ? 'v' : '*'))
+    .replace(/🧱/gu, 'BLOQUES');
 }
 
 function text(c: SkCanvas, font: SkFont | null | undefined, s: string, x: number, y: number, hex: string, scale = 0.5, shadow = true): void {
   if (!font) return;
-  const safe = pixelSafe(s);
   c.save();
   c.translate(x, y);
   c.scale(scale, scale);
-  if (shadow) {
-    textPaint.setColor(col('#0b0814'));
-    c.drawText(safe, 2, 2, textPaint, font);
-  }
-  textPaint.setColor(col(hex));
-  c.drawText(safe, 0, 0, textPaint, font);
+  if (shadow) pixelLine(c, font, s, 2, 2, '#0b0814');
+  pixelLine(c, font, s, 0, 0, hex);
   c.restore();
+}
+
+/** Mitad del alto de una mayúscula de la letra pixelada a 16 px (7 píxeles de 2) */
+const GLYPH_MID = 7;
+const INVERTED_MARKS = /[¡¿]/;
+
+/** Una línea de texto; la letra no trae ¡ ni ¿, así que se dibujan ! y ? dados vuelta. */
+function pixelLine(c: SkCanvas, font: SkFont, s: string, x: number, y: number, hex: string): void {
+  textPaint.setColor(col(hex));
+  if (!INVERTED_MARKS.test(s)) {
+    c.drawText(pixelSafe(s), x, y, textPaint, font);
+    return;
+  }
+  let cx = x;
+  for (const part of s.split(/([¡¿])/)) {
+    if (!part) continue;
+    if (part === '¡' || part === '¿') {
+      const g = part === '¡' ? '!' : '?';
+      const gw = font.getTextWidth(g);
+      c.save();
+      c.rotate(180, cx + gw / 2, y - GLYPH_MID);
+      c.drawText(g, cx, y, textPaint, font);
+      c.restore();
+      cx += gw;
+    } else {
+      const safe = pixelSafe(part);
+      c.drawText(safe, cx, y, textPaint, font);
+      cx += font.getTextWidth(safe);
+    }
+  }
 }
 
 function textWidth(font: SkFont | null | undefined, s: string, scale: number): number {
@@ -293,11 +322,22 @@ function tileFrameName(w: RealmView, t: number, c: number, r: number, frame: num
       // Las gemas destellan de vez en cuando; con el Detector de Vetas, también las vetas
       const kind = t === T.GEM_VEIN ? 'gem' : 'vein';
       const glint = (t === T.GEM_VEIN || w.upgrades.veinSense) && (Math.floor(frame / 7) + c * 5 + r * 3) % (w.upgrades.veinSense ? 5 : 9) === 0;
-      return `t_${kind}_${w.realm}_${glint ? 1 : 0}`;
+      // Dentro de tierra con pasto, la veta toma el color de la tierra (R-1)
+      return `t_${kind}_${inDirt(w, c, r) ? 'roots' : w.realm}_${glint ? 1 : 0}`;
     }
     default:
       return null;
   }
+}
+
+function inDirt(w: RealmView, c: number, r: number): boolean {
+  if (w.realm === 'roots') return false;
+  const at = (cc: number, rr: number) => {
+    if (cc < 0 || rr < 0 || cc >= w.cols || rr >= w.rows) return false;
+    const t = w.tiles[rr * w.cols + cc];
+    return t === T.DIRT || t === T.GRASS;
+  };
+  return at(c - 1, r) || at(c + 1, r) || at(c, r - 1) || at(c, r + 1);
 }
 
 function isLiquid(t: number): boolean {
@@ -654,6 +694,12 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
   const fWood = a.frames.get('bg_wood');
   const fIce = a.frames.get('bg_icecave');
   const fLavaCave = a.frames.get('bg_lavacave');
+  const fStone = a.frames.get('bg_stonecave');
+  // Pared de fondo de huecos cerrados, tapones abiertos y pozos (3.11.1)
+  const wallMask = backdropMask(w);
+  const fWall =
+    w.realm === 'roots' ? fCave : w.realm === 'magnet' ? fMetal : w.realm === 'storm' ? fStone : w.realm === 'ice' ? fIce : w.realm === 'volcano' ? fLavaCave : fWood;
+  const wallSolid = (t: number) => isSolidTile(t) && t !== T.BRAZIER && t !== T.BELL;
   for (let r = r0; r <= r1; r++) {
     for (let cc = c0; cc <= c1; cc++) {
       const tt = w.tiles[r * w.cols + cc];
@@ -666,6 +712,10 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       // Los braseros y campanas son objetos: detrás se ve la pared
       const bgSolid = isSolidTile(tt) && tt !== T.BRAZIER && tt !== T.BELL;
       if (bgSolid || tt === T.WATER || tt === T.KELP || tt === T.INK_SEA || tt === T.LAVA) continue;
+      if (wallMask[r * w.cols + cc]) {
+        batch.add(fWall, cc * TS, r * TS);
+        continue;
+      }
       if (w.realm === 'ink') {
         // Interiores (bodega del barco, grutas): sólido cerca arriba y abajo
         let up = false;
@@ -678,8 +728,8 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       if (w.realm === 'clock' || w.realm === 'music') {
         // Interiores (taller, salón, órgano): techo grueso arriba y suelo abajo
         let top = -1;
-        for (let k = 1; k <= 11 && top < 0; k++) if (r - k >= 0 && isSolidTile(w.tiles[(r - k) * w.cols + cc])) top = r - k;
-        if (top < 1 || !isSolidTile(w.tiles[(top - 1) * w.cols + cc])) continue;
+        for (let k = 1; k <= 11 && top < 0; k++) if (r - k >= 0 && wallSolid(w.tiles[(r - k) * w.cols + cc])) top = r - k;
+        if (top < 1 || !wallSolid(w.tiles[(top - 1) * w.cols + cc])) continue;
         let dn = false;
         for (let k = 1; k <= 11 && !dn; k++) dn = r + k < w.rows && isSolidTile(w.tiles[(r + k) * w.cols + cc]);
         if (dn) batch.add(fWood, cc * TS, r * TS);
@@ -1792,13 +1842,19 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
     text(c, font, ft.text, ft.x - textWidth(font, ft.text, s) / 2, ft.y, ft.color, s);
   }
 
-  // Burbujas de diálogo de aldeanos
-  if (w.talk >= 0 && w.talk < w.npcs.length) drawNpcBubble(c, w, font);
-
   c.restore();
 
   // 13. Ambiente, clima e iluminación (espacio de pantalla)
   drawAtmosphere(c, w, viewW, viewH);
+
+  // Burbujas de diálogo de aldeanos: encima del clima y la oscuridad para que
+  // la lluvia, la nieve o las notas no tapen las letras
+  if (w.talk >= 0 && w.talk < w.npcs.length) {
+    c.save();
+    c.translate(-Math.round(cx0) + shakeX, -Math.round(cy0) + shakeY);
+    drawNpcBubble(c, w, font);
+    c.restore();
+  }
 
   // Compañera luciérnaga (Imán de Orbes): brilla incluso en la oscuridad
   if (w.upgrades.orbMagnet) drawCompanion(c, w);
@@ -2163,6 +2219,20 @@ function drawAtmosphere(c: SkCanvas, w: RealmView, viewW: number, viewH: number)
       fill.setAlphaf(0.4);
       c.drawOval(Skia.XYWHRect(x - 3, y - 2, 6, 4), fill);
       c.drawRect(Skia.XYWHRect(x + 2, y - 9, 1, 9), fill);
+    }
+    fill.setAlphaf(1);
+    return;
+  }
+  if (w.realm === 'volcano') {
+    // Brasas que suben con el calor y parpadean
+    for (let i = 0; i < 18; i++) {
+      const sp = 0.45 + (i % 4) * 0.2;
+      const x = ((i * 139 - w.cameraX * (0.35 + (i % 3) * 0.12) + Math.sin(t * 0.025 + i * 1.3) * 16) % viewW + viewW) % viewW;
+      const y = viewH + 10 - ((t * sp + i * 71) % (viewH + 20));
+      fill.setColor(col(i % 3 === 0 ? '#ffd27a' : i % 3 === 1 ? '#ff8a3d' : '#ff5a2a'));
+      fill.setAlphaf(0.45 + 0.4 * Math.abs(Math.sin(t * 0.08 + i * 0.7)));
+      const sz = i % 4 === 0 ? 3 : 2;
+      c.drawRect(Skia.XYWHRect(Math.round(x), Math.round(y), sz, sz), fill);
     }
     fill.setAlphaf(1);
     return;

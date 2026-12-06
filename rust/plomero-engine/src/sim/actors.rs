@@ -76,6 +76,33 @@ impl RealmWorld {
         }
     }
 
+    /// 3.11.1: los santuarios son zona segura. Un enemigo que nació fuera no
+    /// puede entrar: da media vuelta en el borde (así no espera al jugador
+    /// donde aparece al viajar o al despertar).
+    pub(super) fn ward_shrines(&mut self) {
+        const HALF: f32 = crate::gen::SHRINE_WARD;
+        for e in self.enemies.iter_mut() {
+            if !e.alive || e.arena {
+                continue;
+            }
+            for s in &self.shrines {
+                let zx = s.x + 13.0;
+                let inside = |x: f32, y: f32, w: f32, h: f32| {
+                    (x + w * 0.5 - zx).abs() < HALF + w * 0.5
+                        && y + h > s.y - 4.0 * TS
+                        && y < s.y + TS
+                };
+                if inside(e.home_x, e.home_y, e.w, e.h) || !inside(e.x, e.y, e.w, e.h) {
+                    continue;
+                }
+                let left = e.x + e.w * 0.5 < zx;
+                e.x = if left { zx - HALF - e.w } else { zx + HALF };
+                e.dir = if left { -1.0 } else { 1.0 };
+                e.vx = e.dir * e.vx.abs();
+            }
+        }
+    }
+
     fn walker_step(&mut self, idx: usize, speed: f32) {
         let e = &mut self.enemies[idx];
         if e.hurt_timer == 0 {

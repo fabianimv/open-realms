@@ -44,14 +44,14 @@ fn realm_veins(realm: RealmId) -> RealmVeins {
         "Las vetas de gemas sueltan orbes. Con mi Detector de Vetas sueltan el doble y las ves en el mapa.",
     ];
     let (miner, first) = match realm {
-        RealmId::Roots => ("Minera Greda", "Soy Greda, minera. Aquí todo se perfora, pero las vetas de gemas son lo más valioso."),
-        RealmId::Ink => ("Minera Salina", "Soy Salina, minera. Entre la roca de estas islas se esconden vetas de arenisca."),
-        RealmId::Magnet => ("Minera Limadura", "Soy Limadura, minera. Las vetas de coral se abren aunque la piedra no ceda."),
-        RealmId::Storm => ("Minera Céfira", "Soy Céfira, minera. Hasta las islas del cielo tienen vetas de nube dura."),
-        RealmId::Clock => ("Minera Bisagra", "Soy Bisagra, minera. Detrás del ladrillo hay vetas de latón viejo."),
-        RealmId::Music => ("Minera Corchea", "Soy Corchea, minera. Las vetas de este reino suenan al romperse."),
-        RealmId::Ice => ("Minera Escarcha", "Soy Escarcha, minera. Bajo la nieve hay vetas de hielo quebradizo."),
-        RealmId::Volcano => ("Minera Ceniza", "Soy Ceniza, minera. La piedra pómez se rompe como si nada."),
+        RealmId::Roots => ("MINERA GREDA", "Soy Greda, minera. Aquí todo se perfora, pero las vetas de gemas son lo más valioso."),
+        RealmId::Ink => ("MINERA SALINA", "Soy Salina, minera. Entre la roca de estas islas se esconden vetas de arenisca."),
+        RealmId::Magnet => ("MINERA LIMADURA", "Soy Limadura, minera. Las vetas de coral se abren aunque la piedra no ceda."),
+        RealmId::Storm => ("MINERA CÉFIRA", "Soy Céfira, minera. Hasta las islas del cielo tienen vetas de nube dura."),
+        RealmId::Clock => ("MINERA BISAGRA", "Soy Bisagra, minera. Detrás del ladrillo hay vetas de latón viejo."),
+        RealmId::Music => ("MINERA CORCHEA", "Soy Corchea, minera. Las vetas de este reino suenan al romperse."),
+        RealmId::Ice => ("MINERA ESCARCHA", "Soy Escarcha, minera. Bajo la nieve hay vetas de hielo quebradizo."),
+        RealmId::Volcano => ("MINERA CENIZA", "Soy Ceniza, minera. La piedra pómez se rompe como si nada."),
     };
     RealmVeins {
         miner,
@@ -344,8 +344,36 @@ fn build_slab_cave(g: &mut Gen, c: i32, s: i32) {
 
 /// Busca dónde se para la Minera: suelo firme con aire alcanzable encima, cerca
 /// de `pref` y sin nada a menos de 2 casillas.
+/// ¿Hay otro aldeano a menos de `npc_gap` casillas, o un objeto justo donde se para?
+fn near_npc_or_item(g: &Gen, c: i32, s: i32, npc_gap: f32) -> bool {
+    let (cx, fy) = (c as f32 * TS + 16.0, s as f32 * TS);
+    g.w.npcs
+        .iter()
+        .any(|n| (n.x - cx).abs() < npc_gap * TS && (n.y - fy).abs() < 4.0 * TS)
+        || g.w
+            .pickups
+            .iter()
+            .any(|p| (p.x - cx).abs() < 1.5 * TS && p.y < fy && p.y > fy - 4.0 * TS)
+}
+
 fn find_spot(g: &Gen, reach: &[bool], clear: &Clearance, pref: i32, row_hint: i32) -> Option<(i32, i32)> {
-    for c in around(pref, 60) {
+    // Primero un lugar muy cercano sin aldeanos a menos de 4 casillas; si no
+    // hay, a menos de 3 y un poco más lejos; y si no, el más cercano posible.
+    [(4.0, 12), (3.0, 25), (3.0, 60), (0.0, 60)]
+        .into_iter()
+        .find_map(|(gap, span)| find_spot_with(g, reach, clear, pref, row_hint, gap, span))
+}
+
+fn find_spot_with(
+    g: &Gen,
+    reach: &[bool],
+    clear: &Clearance,
+    pref: i32,
+    row_hint: i32,
+    npc_gap: f32,
+    span: i32,
+) -> Option<(i32, i32)> {
+    for c in around(pref, g.cols()).filter(|c| (c - pref).abs() < span) {
         for dr in 0..12 {
             for s in [row_hint + dr, row_hint - dr] {
                 let ok = is_solid(g.get(c, s))
@@ -353,7 +381,10 @@ fn find_spot(g: &Gen, reach: &[bool], clear: &Clearance, pref: i32, row_hint: i3
                     && (1..=3).all(|k| open_air(g.get(c, s - k)))
                     && at(g, reach, c, s - 1)
                     && clear.no_pts(c - 1, s - 3, c + 1, s)
-                    && clear.no_rects(c - 2, s - 3, c + 2, s);
+                    && clear.no_rects(c - 2, s - 3, c + 2, s)
+                    // 3.11.1: lejos de otros aldeanos (que no la tape su
+                    // burbuja) y sin pararse encima de un objeto
+                    && !near_npc_or_item(g, c, s, npc_gap);
                 if ok {
                     return Some((c, s));
                 }

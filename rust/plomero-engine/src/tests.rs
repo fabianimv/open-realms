@@ -2895,3 +2895,176 @@ fn veins_and_drill_upgrades_are_saved_and_old_saves_load() {
 
 
 
+
+// ---------------------------------------------------------------------------
+// Correcciones 3.11.1 (revisión de los reinos R-2 a R-8)
+// ---------------------------------------------------------------------------
+
+#[test]
+fn every_realm_has_a_bedrock_frame() {
+    for lvl in 0..8 {
+        let w = build_realm_world(lvl);
+        let realm = w.realm.as_str();
+        let (cols, rows) = (w.cols as i32, w.rows as i32);
+        for c in 0..cols {
+            assert_eq!(w.tile_at(c, rows - 1), tile::BEDROCK, "{realm}: fondo en la columna {c}");
+        }
+        // Los bordes son roca madre (en R-2 y R-4 el mar de tinta o de nubes
+        // llega al borde: te devuelve a tierra firme, no te deja caer)
+        for r in 0..rows {
+            for c in [0, cols - 1] {
+                let t = w.tile_at(c, r);
+                assert!(
+                    t == tile::BEDROCK || t == tile::INK_SEA || t == tile::CLOUD_SEA,
+                    "{realm}: borde ({c},{r}) = {t}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn walking_to_the_edge_does_not_drop_you_out_of_the_map() {
+    for lvl in 4..8 {
+        let mut w = build_realm_world(lvl);
+        let realm = w.realm.as_str().to_string();
+        run(&mut w, 0, 5);
+        calm(&mut w);
+        run(&mut w, L, 400);
+        let feet = (w.player.y + w.player.h) / TS;
+        assert!(feet < w.rows as f32 - 1.0, "{realm}: no cae fuera del mapa ({feet})");
+        assert!(w.player.x >= TS - 1.0, "{realm}: el borde lo detiene ({})", w.player.x);
+    }
+}
+
+#[test]
+fn no_two_pickups_share_a_tile() {
+    for lvl in 0..8 {
+        let w = build_realm_world(lvl);
+        let realm = w.realm.as_str();
+        for (i, a) in w.pickups.iter().enumerate() {
+            for b in w.pickups.iter().skip(i + 1) {
+                assert!(
+                    (a.x - b.x).abs() >= 12.0 || (a.y - b.y).abs() >= 12.0,
+                    "{realm}: {:?} y {:?} encimados en ({}, {})",
+                    a.kind,
+                    b.kind,
+                    a.x / TS,
+                    a.y / TS
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn shrines_are_safe_after_travelling() {
+    for lvl in 0..8 {
+        let mut w = build_realm_world(lvl);
+        let realm = w.realm.as_str().to_string();
+        run(&mut w, 0, 5);
+        for s in &mut w.shrines {
+            s.active = true;
+        }
+        for idx in 0..w.shrines.len() {
+            assert!(w.teleport_to_shrine(idx), "{realm}: viaja al santuario {idx}");
+            assert!(w.player.invuln > 0, "{realm}: llega con un respiro");
+            let hp = w.player.hp;
+            run(&mut w, 0, 150);
+            assert_eq!(w.player.hp, hp, "{realm}: nadie te golpea en el santuario {idx}");
+        }
+    }
+}
+
+#[test]
+fn enemies_turn_around_at_shrines() {
+    // Un cangrejo que camina hacia el santuario da media vuelta en el borde
+    let mut w = build_realm_world(3);
+    run(&mut w, 0, 5);
+    let s = w.shrines[1].clone();
+    let e = w.enemies.iter().position(|e| !e.arena).unwrap();
+    let zx = s.x + 13.0;
+    {
+        let en = &mut w.enemies[e];
+        en.home_x = zx - 12.0 * TS;
+        en.home_y = s.y - en.h;
+        en.x = zx - 4.0 * TS - en.w;
+        en.y = s.y - en.h;
+        en.dir = 1.0;
+        en.alive = true;
+    }
+    w.player.x = zx + 40.0 * TS;
+    for _ in 0..120 {
+        run(&mut w, 0, 1);
+        let en = &w.enemies[e];
+        assert!(
+            en.x + en.w <= zx - 3.5 * TS + 1.0 || (en.y - s.y).abs() > 4.0 * TS,
+            "el enemigo no entra al santuario"
+        );
+    }
+}
+
+#[test]
+fn stomping_into_the_ink_vein_cave_does_not_paint_the_floor() {
+    let mut w = build_realm_world(1);
+    run(&mut w, 0, 5);
+    calm(&mut w);
+    assert_eq!(w.player.paint_color, paint::BLUE);
+    let (c, top, floor) = vein_cave(&w);
+    place_on(&mut w, c as f32 * TS + 16.0, (top - 2) as f32 * TS);
+    run(&mut w, 0, 1);
+    run(&mut w, DOWN, 1);
+    for _ in 0..60 {
+        run(&mut w, 0, 1);
+        if w.player.on_ground {
+            break;
+        }
+    }
+    for cc in (c - 2)..=(c + 2) {
+        assert_eq!(w.paint[floor as usize * w.cols + cc as usize], paint::NONE, "sin tinta en el piso ({cc})");
+    }
+    run(&mut w, 0, 60);
+    let feet = ((w.player.y + w.player.h) / TS).round() as i32;
+    assert_eq!(feet, floor, "se queda dentro de la cueva");
+}
+
+#[test]
+fn quest_message_matches_the_item_gender() {
+    // R-4: «LA COMETA» → «Llévasela»
+    let mut w = build_realm_world(3);
+    run(&mut w, 0, 5);
+    calm(&mut w);
+    let q = w.pickups.iter().position(|p| p.kind == PickupKind::QuestItem).unwrap();
+    let (x, y) = (w.pickups[q].x, w.pickups[q].y);
+    if let Some(quest) = w.quest.as_mut() {
+        quest.state = 1;
+    }
+    place_on(&mut w, x, y + 16.0);
+    run(&mut w, 0, 3);
+    assert!(w.hint.contains("Llévasela"), "{}", w.hint);
+}
+
+#[test]
+fn the_miner_has_room_around_her() {
+    for lvl in 0..8 {
+        let w = build_realm_world(lvl);
+        let realm = w.realm.as_str();
+        let m = w.npcs.iter().find(|n| n.kind == NpcKind::Miner).unwrap();
+        assert!(m.name.starts_with("MINERA "), "{realm}: {}", m.name);
+        for n in w.npcs.iter().filter(|n| n.kind != NpcKind::Miner) {
+            assert!(
+                (n.x - m.x).abs() >= 3.0 * TS || (n.y - m.y).abs() >= 4.0 * TS,
+                "{realm}: {} muy cerca de {}",
+                n.name,
+                m.name
+            );
+        }
+        for d in &w.decor {
+            assert!(
+                (d.x - m.x).abs() >= 2.0 * TS || (d.y - m.y).abs() >= 4.0 * TS,
+                "{realm}: decoración {:?} encima de la Minera",
+                d.kind
+            );
+        }
+    }
+}

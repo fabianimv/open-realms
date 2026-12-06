@@ -229,7 +229,9 @@ impl RealmWorld {
                         q.found = true;
                         q.state = q.state.max(2);
                         let who = self.npcs.get(q.npc).map(|n| n.name).unwrap_or("su dueño");
-                        msg = Some(format!("¡Encontraste {}! Llévaselo a {}", q.item, who));
+                        // «Llévasela» con LA..., «Llévaselo» con EL...
+                        let pron = if q.item.starts_with("LA ") { "la" } else { "lo" };
+                        msg = Some(format!("¡Encontraste {}! Llévase{} a {}", q.item, pron, who));
                     }
                     if let Some(m) = msg {
                         self.show_hint(&m, 300);

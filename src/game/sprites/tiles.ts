@@ -507,6 +507,14 @@ export function buildTileArt(): TileArt[] {
     lava.set(12, 11, hex('#a83a14'));
     lava.rect(0, 15, 16, 1, hex('#1a1014'));
     add('bg_lavacave', lava);
+    // Gruta de piedra (R-4 y huecos de islas): pizarra violeta oscura
+    const stone = canvas();
+    speckle(stone, 201, hex('#2c2840'), hex('#1e1a2e'), hex('#3a3552'), 0.16, 0.1);
+    stone.line(3, 4, 7, 6, hex('#1a1628'));
+    stone.line(9, 11, 13, 10, hex('#1a1628'));
+    stone.set(12, 3, hex('#4a4466'));
+    stone.rect(0, 15, 16, 1, hex('#1e1a2e'));
+    add('bg_stonecave', stone);
     add('bg_icecave', ice);
     const wood = canvas();
     for (let y = 0; y < S; y++) {

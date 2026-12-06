@@ -107,6 +107,7 @@ pub fn empty_world(realm: RealmId, cols: usize, rows: usize) -> RealmWorld {
             drill_up: 0,
             drill_air: false,
             drill_extra: false,
+            slam_chain: false,
         },
         upgrades: Upgrades::default(),
         enemies: Vec::new(),
@@ -268,6 +269,19 @@ impl Gen {
             return tile::BEDROCK;
         }
         self.w.tiles[r as usize * self.w.cols + c as usize]
+    }
+
+    /// Marco de roca madre: columnas de los bordes y fila del fondo. Se
+    /// escribe directo porque `set` protege (y por eso ignora) esas casillas.
+    pub fn frame(&mut self) {
+        let (cols, rows) = (self.w.cols, self.w.rows);
+        for r in 0..rows {
+            self.w.tiles[r * cols] = tile::BEDROCK;
+            self.w.tiles[r * cols + cols - 1] = tile::BEDROCK;
+        }
+        for c in 0..cols {
+            self.w.tiles[(rows - 1) * cols + c] = tile::BEDROCK;
+        }
     }
 
     /// Escribe un tile protegiendo el marco de roca madre del mapa.
@@ -902,6 +916,110 @@ impl Gen {
     }
 }
 
+/// 3.11.1: dos objetos en la misma casilla se ven encimados (un orbe sobre
+/// una mejora, sobre la Estrella Prisma...). Corre los orbes a una casilla
+/// libre vecina; el orden de la lista no cambia (las partidas guardan índices).
+fn spread_pickups(w: &mut RealmWorld) {
+    let n = w.pickups.len();
+    for j in 0..n {
+        for i in 0..n {
+            if i == j {
+                continue;
+            }
+            let (a, b) = (&w.pickups[i], &w.pickups[j]);
+            if (a.x - b.x).abs() >= 12.0 || (a.y - b.y).abs() >= 12.0 {
+                continue;
+            }
+            // Se mueve el orbe; si los dos son orbes, el segundo
+            let movable = |k: PickupKind| matches!(k, PickupKind::Orb | PickupKind::BigOrb);
+            let mv = if movable(b.kind) && (!movable(a.kind) || j > i) {
+                j
+            } else if movable(a.kind) && !movable(b.kind) {
+                i
+            } else {
+                continue;
+            };
+            let (c, r) = ((w.pickups[mv].x / TS).floor() as i32, (w.pickups[mv].y / TS).floor() as i32);
+            for (dc, dr) in [(0, -1), (1, 0), (-1, 0), (1, -1), (-1, -1), (0, 1), (2, 0), (-2, 0)] {
+                let (nc, nr) = (c + dc, r + dr);
+                if nc <= 0 || nr <= 0 || nc >= w.cols as i32 - 1 || nr >= w.rows as i32 - 1 {
+                    continue;
+                }
+                if is_solid(w.tiles[nr as usize * w.cols + nc as usize]) {
+                    continue;
+                }
+                let (nx, ny) = (tc(nc), nr as f32 * TS + TS * 0.5);
+                if w.pickups.iter().any(|p| (p.x - nx).abs() < 12.0 && (p.y - ny).abs() < 12.0) {
+                    continue;
+                }
+                w.pickups[mv].x = nx;
+                w.pickups[mv].y = ny;
+                break;
+            }
+        }
+    }
+}
+
+/// Media anchura (en px) de la zona segura de cada santuario (ver `ward_shrines`).
+pub const SHRINE_WARD: f32 = 3.5 * TS;
+
+/// 3.11.1: ningún enemigo nace dentro de la zona segura de un santuario. Se
+/// corre al borde de la zona (del mismo lado), sobre suelo firme si lo tenía.
+fn clear_shrine_zones(w: &mut RealmWorld) {
+    let solid = |w: &RealmWorld, c: i32, r: i32| {
+        c < 0 || r < 0 || c >= w.cols as i32 || r >= w.rows as i32 || is_solid(w.tiles[r as usize * w.cols + c as usize])
+    };
+    for i in 0..w.enemies.len() {
+        let e = w.enemies[i].clone();
+        if e.arena {
+            continue;
+        }
+        let Some(s) = w.shrines.iter().find(|s| {
+            let zx = s.x + 13.0;
+            (e.home_x + e.w * 0.5 - zx).abs() < SHRINE_WARD + e.w * 0.5
+                && e.home_y + e.h > s.y - 4.0 * TS
+                && e.home_y < s.y + TS
+        }) else {
+            continue;
+        };
+        let zx = s.x + 13.0;
+        let side = if e.home_x + e.w * 0.5 < zx { -1.0 } else { 1.0 };
+        let foot_r = ((e.home_y + e.h + 2.0) / TS).floor() as i32;
+        let grounded = solid(w, ((e.home_x + e.w * 0.5) / TS).floor() as i32, foot_r);
+        let mut placed = false;
+        for k in 0..8 {
+            for dir in [side, -side] {
+                let x = if dir < 0.0 {
+                    zx - SHRINE_WARD - e.w - 4.0 - k as f32 * TS
+                } else {
+                    zx + SHRINE_WARD + 4.0 + k as f32 * TS
+                };
+                let (c0, c1) = ((x / TS).floor() as i32, ((x + e.w - 1.0) / TS).floor() as i32);
+                let (r0, r1) = ((e.home_y / TS).floor() as i32, ((e.home_y + e.h - 1.0) / TS).floor() as i32);
+                let body_free = (c0..=c1).all(|c| (r0..=r1).all(|r| !solid(w, c, r)));
+                let ground_ok = !grounded || (c0..=c1).all(|c| solid(w, c, foot_r));
+                if body_free && ground_ok {
+                    let en = &mut w.enemies[i];
+                    en.home_x = x;
+                    en.x = x;
+                    en.dir = dir;
+                    placed = true;
+                    break;
+                }
+            }
+            if placed {
+                break;
+            }
+        }
+        if !placed {
+            // Sin lugar cerca: ese enemigo no aparece
+            let en = &mut w.enemies[i];
+            en.alive = false;
+            en.respawn_timer = i32::MAX;
+        }
+    }
+}
+
 pub fn build_realm_world(level_index: usize) -> RealmWorld {
     let mut w = match level_index % 8 {
         0 => roots::build(),
@@ -917,6 +1035,8 @@ pub fn build_realm_world(level_index: usize) -> RealmWorld {
     // Vetas, Minera y Cueva de Vetas (3.11): se agregan al final para que los
     // índices de objetos, cofres y secretos de las partidas viejas no cambien
     let mut w = veins::add(w);
+    spread_pickups(&mut w);
+    clear_shrine_zones(&mut w);
     w.music = crate::sim::music_for(&w);
     w.music_candidate = w.music;
     w.pristine_tiles = w.tiles.clone();

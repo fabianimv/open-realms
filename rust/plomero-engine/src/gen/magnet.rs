@@ -495,9 +495,9 @@ pub fn build() -> RealmWorld {
         18,
         62,
         &[
-            "Mantén ▲ o A en las burbujas: ¡ascensor express!",
+            "Mantén ▲ o A en las burbujas: ¡ascensor exprés!",
             "Pulsa A cerca de la superficie para saltar fuera.",
-            "¿Atrapado? Pon un imán bajo tus pies (🧱) y pulsa Y.",
+            "¿Atrapado? Pon un imán bajo tus pies con el botón de bloques y pulsa Y.",
             "Un barco se hundió al oeste del fondo marino...",
         ],
         &[],
@@ -531,7 +531,7 @@ pub fn build() -> RealmWorld {
     );
     g.w.npcs[2]
         .lines
-        .push("¡Con 🧱 puedes hacer puentes de imanes sobre el mar!");
+        .push("¡Con el botón de bloques puedes hacer puentes de imanes sobre el mar!");
     // ------------------------------------------------------------------
     // Ronda 5: Anguilas Eléctricas, Torretas de la fábrica y pesca en muelles
     // ------------------------------------------------------------------

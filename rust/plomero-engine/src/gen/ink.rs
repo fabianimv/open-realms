@@ -412,16 +412,16 @@ pub fn build() -> RealmWorld {
     );
     g.w.npcs[2]
         .lines
-        .push("Si te caes, pulsa 🧱 en el aire: ¡una caja te salva!");
+        .push("Si te caes, pulsa el botón de bloques en el aire: ¡una caja te salva!");
     g.w.npcs[0]
         .lines
-        .push("Con 🧱 construyes puentes de cajas entre islas.");
+        .push("Con el botón de bloques construyes puentes de cajas entre islas.");
     g.quest(
         0,
         "EL CATALEJO",
         250,
         86,
-        "CAPITANA: ¡Se me cayó el catalejo a los islotes del mar de tinta! Construye puentes con 🧱 para llegar.",
+        "CAPITANA: ¡Se me cayó el catalejo a los islotes del mar de tinta! Construye puentes de cajas para llegar.",
         "CAPITANA: El catalejo está en un islote bajo la Isla Central. Los géiseres de viento te suben de vuelta.",
         "CAPITANA: ¡Mi catalejo! Ahora veo todo el archipiélago.",
     );
