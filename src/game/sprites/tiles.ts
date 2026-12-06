@@ -499,6 +499,14 @@ export function buildTileArt(): TileArt[] {
     ice.line(10, 9, 13, 12, hex('#3a6aa3'));
     ice.set(12, 2, hex('#7cc7f2'));
     ice.rect(0, 15, 16, 1, hex('#132744'));
+    // Galería volcánica (R-8): roca oscura con resplandor de magma
+    const lava = canvas();
+    speckle(lava, 191, hex('#2a1c22'), hex('#1a1014'), hex('#3a262c'), 0.16, 0.1);
+    lava.set(4, 5, hex('#7a2a14'));
+    lava.set(11, 11, hex('#7a2a14'));
+    lava.set(12, 11, hex('#a83a14'));
+    lava.rect(0, 15, 16, 1, hex('#1a1014'));
+    add('bg_lavacave', lava);
     add('bg_icecave', ice);
     const wood = canvas();
     for (let y = 0; y < S; y++) {
@@ -908,6 +916,74 @@ export function buildTileArt(): TileArt[] {
     }
     pc.outline(hex('#14161c'));
     add(state === 'off' ? 't_brazier' : `t_brazier_${state}`, pc);
+  }
+
+  // ---------------------------------------------------------------------------
+  // R-8 Forja de Magma
+  // ---------------------------------------------------------------------------
+  // LAVA (2 cuadros) + superficie con burbujas y costra brillante
+  for (let f = 0; f < 2; f++) {
+    const body = canvas();
+    speckle(body, 211 + f, hex('#e2470f'), hex('#a8230a'), hex('#ff8a1f'), 0.14, 0.12);
+    for (let k = 0; k < 3; k++) {
+      const x = Math.floor(hash2(k, f, 213) * 13) + 1;
+      const y = Math.floor(hash2(f, k, 214) * 13) + 1;
+      body.rect(x, y, 2, 1, hex('#ffd34d'));
+    }
+    add(`t_lava_${f}`, body);
+    const top = canvas();
+    speckle(top, 221 + f, hex('#e2470f'), hex('#a8230a'), hex('#ff8a1f'), 0.12, 0.12);
+    for (let x = 0; x < S; x++) {
+      const wave = Math.sin((x + f * 5) * 0.5) > 0.2 ? 1 : 0;
+      for (let y = 0; y < wave; y++) top.clear(x, y);
+      top.set(x, wave, hex('#fff1a8'));
+      top.set(x, wave + 1, hex('#ffb020'));
+      top.set(x, wave + 2, hex('#ff7a12'));
+    }
+    // Burbuja que revienta
+    top.disc(f ? 11 : 4, 5, 1.6, hex('#ffd34d'));
+    top.set(f ? 11 : 4, 4, hex('#fff6d0'));
+    add(`t_lava_top_${f}`, top);
+  }
+  // BASALTO (piedra de R-8): adoquines oscuros con vetas de magma
+  for (let v = 0; v < 2; v++) {
+    const pc = canvas();
+    cobble(pc, 231 + v, hex('#3a3340'), hex('#1c1820'), hex('#55495a'), 4);
+    let x = 2 + v * 7;
+    for (let y = 3; y < 13; y++) {
+      pc.set(x, y, hex(y % 3 === 0 ? '#ffb020' : '#e2470f'));
+      if (y % 2 === 1) x += hash2(y, v, 233) > 0.5 ? 1 : -1;
+      x = Math.max(1, Math.min(14, x));
+    }
+    add(`t_basalt_${v}`, pc);
+  }
+  // ROCA VOLCÁNICA (roca de R-8): obsidiana rojiza con brillos
+  for (let v = 0; v < 2; v++) {
+    const pc = canvas();
+    cobble(pc, 241 + v, hex('#5a2a26'), hex('#2e1414'), hex('#7a3a30'), 3);
+    pc.line(3 + v * 4, 2, 6 + v * 4, 5, hex('#9a4a36'));
+    pc.set(11 - v * 6, 10, hex('#ff8a1f'));
+    pc.set(12 - v * 6, 10, hex('#e2470f'));
+    add(`t_volcrock_${v}`, pc);
+  }
+  // LADRILLO DE CENIZA (ladrillo de R-8): oscuro; arriba, brasas encendidas
+  for (let v = 0; v < 2; v++) {
+    const pc = canvas();
+    pc.rect(0, 0, S, S, hex('#3b2a2e'));
+    for (let row = 0; row < 4; row++) {
+      const y = row * 4;
+      pc.rect(0, y + 3, S, 1, hex('#1c1416'));
+      const off = row % 2 ? 4 : 0;
+      for (let x = off; x < S; x += 8) pc.rect(x, y, 1, 3, hex('#1c1416'));
+      for (let x = off + 1; x < S; x += 8) pc.rect(x, y, 6, 1, hex('#5a4046'));
+    }
+    if (v === 1) {
+      // Borde superior con brasas
+      pc.rect(0, 0, S, 2, hex('#2a1e20'));
+      for (let x = 1; x < S; x += 3) pc.set(x, 0, hex(x % 2 ? '#ff8a1f' : '#ffd34d'));
+      for (let x = 2; x < S; x += 5) pc.set(x, 1, hex('#e2470f'));
+    }
+    add(`t_ashbrick_${v}`, pc);
   }
   return out;
 }

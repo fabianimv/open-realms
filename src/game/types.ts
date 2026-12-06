@@ -2,7 +2,7 @@
 // REINOS ABIERTOS 3.0 — Tipos compartidos (vista del mundo que simula Rust)
 // ============================================================================
 
-export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice';
+export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano';
 
 export const LOGICAL_HEIGHT = 360;
 export const REALM_TILE = 32;
@@ -33,6 +33,7 @@ export type BgmTrackId =
   | 'clock'
   | 'symphony'
   | 'aurora'
+  | 'forge'
   | 'power'
   | 'boss';
 
@@ -49,6 +50,7 @@ export const ALL_BGM: BgmTrackId[] = [
   'clock',
   'symphony',
   'aurora',
+  'forge',
   'power',
   'boss',
 ];
@@ -225,8 +227,9 @@ export const T = {
   FROZEN: 49,
   ICE_WALL: 50,
   BRAZIER: 51,
+  LAVA: 52,
 } as const;
-export const TILE_COUNT = 52;
+export const TILE_COUNT = 53;
 
 export function isSolidTile(t: number): boolean {
   return !(
@@ -239,6 +242,7 @@ export function isSolidTile(t: number): boolean {
     t === T.NIGHT_PLAT ||
     t === T.SPIKES ||
     t === T.INK_SEA ||
+    t === T.LAVA ||
     t === T.LEAVES ||
     t === T.ANCHOR ||
     t === T.CLOUD_SEA ||
@@ -303,9 +307,10 @@ export type EnemyKind =
   | 'penguin'
   | 'snowman'
   | 'icicle'
+  | 'salamander'
   | 'hawk';
 
-export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti';
+export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus';
 
 export type PickupKind =
   | 'orb'
@@ -355,9 +360,11 @@ export type DecorKind =
   | 'organ'
   | 'harp'
   | 'igloo'
-  | 'snow_pine';
+  | 'snow_pine'
+  | 'anvil'
+  | 'furnace';
 
-export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball';
+export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball' | 'magma';
 
 export interface PlayerView {
   x: number;
@@ -710,6 +717,9 @@ export interface RealmView {
   /** R-7: casillas congeladas, llamaradas y frío acumulado en el agua helada */
   frozenMade: number;
   flamesUsed: number;
+  /** R-8: erupciones (Y) y veces que derribaste al Coloso de Magma */
+  eruptions: number;
+  knockdowns: number;
   cold: number;
   /** 3.6: enemigos arrollados con la Estrella Prisma y dorados derrotados */
   starKills: number;
@@ -811,6 +821,16 @@ export const REALM_METAS: RealmMeta[] = [
     toolY: 'FUEGO',
     accent: '#0ea5e9',
   },
+  {
+    id: 'volcano',
+    code: 'R-8',
+    name: 'FORJA DE MAGMA',
+    tagline: 'Ríos de lava: lanza magma, despega con la Erupción y derriba al Coloso de Magma',
+    guardianName: 'COLOSO DE MAGMA',
+    toolX: 'MAGMA',
+    toolY: 'ERUPCIÓN',
+    accent: '#ea580c',
+  },
 ];
 
 export const REALM_COUNT = REALM_METAS.length;
@@ -841,6 +861,7 @@ export interface PlayerStats {
   echoOpens: number;
   pianoNotes: number;
   frozen: number;
+  eruptions: number;
   starKills: number;
   goldenKills: number;
   brawls: number;

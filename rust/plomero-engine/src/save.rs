@@ -141,6 +141,7 @@ impl RealmWorld {
             format!("{},{}", self.piano_notes, self.metro_used),
         );
         kv("ice", format!("{},{}", self.frozen_made, self.flames_used));
+        kv("lava", format!("{},{}", self.eruptions, self.knockdowns));
         kv("pow", format!("{},{},{}", self.star_kills, self.golden_kills, self.drill_breaks));
         kv("brw", flags(self.brawls.iter().map(|b| b.wins > 0)));
         kv("brn", format!("{}", self.brawl_wins));
@@ -305,6 +306,13 @@ impl RealmWorld {
         }
         if let Some(v) = map.get("brn") {
             self.brawl_wins = v.parse::<i32>().unwrap_or(0).max(0);
+        }
+        if let Some(v) = map.get("lava") {
+            let f: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+            if f.len() == 2 {
+                self.eruptions = f[0].max(0);
+                self.knockdowns = f[1].max(0);
+            }
         }
         if let Some(v) = map.get("bell") {
             for (i, b) in self.bells.iter_mut().enumerate() {

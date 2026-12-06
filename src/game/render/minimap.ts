@@ -54,6 +54,7 @@ const TILE_RGB: Record<number, [number, number, number]> = {
   [T.FROZEN]: [166, 228, 247],
   [T.ICE_WALL]: [59, 143, 208],
   [T.BRAZIER]: [251, 146, 60],
+  [T.LAVA]: [255, 122, 18],
 };
 
 interface Cache {

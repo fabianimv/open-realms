@@ -72,7 +72,7 @@ export const PauseModal: React.FC<Props> = ({
   const btnInner = (leftW - 8) / 2 - 18;
   const btnFont = Math.max(9.5, Math.min(12, btnInner / 13));
   const mapLabel = btnInner < 128 ? '🗺 MAPA' : '🗺 MAPA Y SANTUARIOS';
-  const chipsPerRow = wide || rightW < 420 ? 4 : 7;
+  const chipsPerRow = wide || rightW < 420 ? 4 : REALM_METAS.length;
   const realmFont = Math.max(7, Math.min(9.5, ((rightW - 6 * (chipsPerRow - 1)) / chipsPerRow - 11) / 8.6));
 
   const actions = (
@@ -141,7 +141,7 @@ export const PauseModal: React.FC<Props> = ({
             onPress={() => onSelectRealm(idx)}
             style={[
               styles.realmChip,
-              { flexBasis: chipsPerRow === 4 ? '22%' : '12%' },
+              { flexBasis: chipsPerRow === 4 ? '22%' : `${(86 / chipsPerRow).toFixed(1)}%` },
               idx === realmIndex && { borderColor: m.accent, backgroundColor: '#1e293b' },
             ]}
           >

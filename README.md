@@ -2,9 +2,9 @@
 
 # Super Plomero Bros — Reinos Abiertos 🦀
 
-**Open Realms** · versión 3.9
+**Open Realms** · versión 3.10
 
-Plataformas 2D de mundo abierto en pixel-art: **7 reinos** para explorar, **7 guardianes**, taladros, gancho, tiempo detenido, música chiptune original y un motor propio escrito en **Rust**.
+Plataformas 2D de mundo abierto en pixel-art: **8 reinos** para explorar, **8 guardianes**, taladros, gancho, tiempo detenido, música chiptune original y un motor propio escrito en **Rust**.
 
 <img src="docs/media/trailer.gif" width="780" alt="Clips reales del juego: la Aldea Raíz, el Super Taladro atravesando la roca, un puente de cajas sobre la tinta, el gancho en las Cumbres del Trueno, el tiempo detenido en la Relojería, el Teclado Gigante, el Lago Helado y la Estrella Prisma">
 
@@ -16,7 +16,7 @@ Plataformas 2D de mundo abierto en pixel-art: **7 reinos** para explorar, **7 gu
 
 ## 📸 Galería
 
-### Los siete reinos
+### Los ocho reinos
 
 <table>
   <tr>
@@ -54,6 +54,11 @@ Plataformas 2D de mundo abierto en pixel-art: **7 reinos** para explorar, **7 gu
     <td><img src="docs/screenshots/r7-lago.png" width="100%" alt="Lago Helado con témpanos y agua congelada para cruzar"></td>
   </tr>
   <tr><td colspan="2" align="center"><b>R-7 Glaciar Aurora</b> · la Aldea Iglú y el Lago Helado, que se cruza congelando el agua</td></tr>
+  <tr>
+    <td><img src="docs/screenshots/r8-puente.png" width="100%" alt="Puente de Basalto: columnas de roca volcánica sobre un río de lava, con una salamandra y un cangrejo"></td>
+    <td><img src="docs/screenshots/r8-crater.png" width="100%" alt="Mirador del Cráter con una salamandra dorada, un cofre y la Estrella Prisma"></td>
+  </tr>
+  <tr><td colspan="2" align="center"><b>R-8 Forja de Magma</b> · el Puente de Basalto sobre el río de lava y el Mirador del Cráter</td></tr>
 </table>
 
 ### Guardianes y desafíos
@@ -69,7 +74,7 @@ Plataformas 2D de mundo abierto en pixel-art: **7 reinos** para explorar, **7 gu
     <td align="center"><img src="docs/screenshots/jefe-relojero.png" width="100%" alt="Gran Relojero con el tiempo detenido"><br><sub>Gran Relojero</sub></td>
     <td align="center"><img src="docs/screenshots/jefe-sinfonico.png" width="100%" alt="Maestro Sinfónico"><br><sub>Maestro Sinfónico</sub></td>
     <td align="center"><img src="docs/screenshots/jefe-yeti.png" width="100%" alt="Yeti Glacial"><br><sub>Yeti Glacial</sub></td>
-    <td align="center"><img src="docs/screenshots/combate.png" width="100%" alt="Desafío de Combate: oleadas en la Arena del Acantilado"><br><sub>Desafío de Combate</sub></td>
+    <td align="center"><img src="docs/screenshots/jefe-coloso.png" width="100%" alt="Coloso de Magma lanzando bolas de magma en la Fragua del Titán"><br><sub>Coloso de Magma</sub></td>
   </tr>
 </table>
 
@@ -83,8 +88,13 @@ Plataformas 2D de mundo abierto en pixel-art: **7 reinos** para explorar, **7 gu
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/dorado.png" width="100%" alt="Enemigo dorado con corona"><br><sub>Enemigos dorados</sub></td>
-    <td align="center"><img src="docs/screenshots/pesca.png" width="100%" alt="Pescando en el Puerto Tinta"><br><sub>Pesca en los 7 reinos</sub></td>
+    <td align="center"><img src="docs/screenshots/pesca.png" width="100%" alt="Pescando en el Puerto Tinta"><br><sub>Pesca en los 8 reinos</sub></td>
     <td align="center"><img src="docs/screenshots/pausa.png" width="100%" alt="Menú de pausa con la medalla del reino y el viaje entre reinos"><br><sub>Pausa: medallas y viaje entre reinos</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/combate.png" width="100%" alt="Desafío de Combate: oleadas en la Arena del Acantilado"><br><sub>Desafío de Combate</sub></td>
+    <td align="center"><img src="docs/screenshots/r8-erupcion.png" width="100%" alt="Erupción: el plomero sale disparado hacia arriba sobre la lava"><br><sub>Erupción (R-8)</sub></td>
+    <td align="center"><img src="docs/screenshots/enredadera.png" width="100%" alt="Enredadera Relámpago: tres enredaderas brotan de una sola semilla"><br><sub>Enredadera Relámpago (R-1)</sub></td>
   </tr>
 </table>
 
@@ -120,8 +130,8 @@ Escanea el QR con la cámara del iPhone y ábrelo en **Expo Go**. El juego se bl
 | A | Saltar, nadar, doble salto, **planear** (R-2, mantener) |
 | B | **Dash = Super Taladro lateral**: atraviesa enemigos y perfora un túnel de 2 casillas de alto |
 | B&nbsp;+&nbsp;▲ | **Super Taladro hacia arriba**: sales disparado perforando el techo (3 casillas de ancho). Una vez por salto |
-| X | Herramienta del reino: Taladro / Tinta / Pulso EMP / **Gancho** (R-4) / **Detener el tiempo** (R-5) / **Nota musical** (R-6) / **Esquirla de hielo** (R-7) — junto a un cartel de pesca: **pescar** |
-| Y | Secundaria: Semilla (con la **Enredadera Relámpago**, 3 enredaderas de golpe) / Cambiar color / Invertir polo / **Ráfaga de viento** (R-4) / **Eco del pasado** (R-5) / **Metrónomo: cambia el compás** (R-6) / **Llamarada** (R-7) — **mantener: volver al santuario** |
+| X | Herramienta del reino: Taladro / Tinta / Pulso EMP / **Gancho** (R-4) / **Detener el tiempo** (R-5) / **Nota musical** (R-6) / **Esquirla de hielo** (R-7) / **Lanza de Magma** (R-8) — junto a un cartel de pesca: **pescar** |
+| Y | Secundaria: Semilla (con la **Enredadera Relámpago**, 3 enredaderas de golpe) / Cambiar color / Invertir polo / **Ráfaga de viento** (R-4) / **Eco del pasado** (R-5) / **Metrónomo: cambia el compás** (R-6) / **Llamarada** (R-7) / **Erupción** (R-8) — **mantener: volver al santuario** |
 | 🧱 | **Construir**: en el aire o nadando pone un bloque bajo tus pies; en el suelo alarga un puente hacia delante. Con ▲: escalón/muro |
 
 La cruceta es grande y prioriza las direcciones puras: si empujas hacia arriba, un leve desvío del pulgar no suma izquierda/derecha (ideal para trepar), y en la enredadera el personaje se centra solo. En **Ajustes → 🎮 Controles** puedes elegir tamaño NORMAL, GRANDES o ENORMES.
@@ -134,9 +144,9 @@ Botones de acción: cada dedo pulsa **un solo botón** (el más cercano), salvo 
 - **R-2:** cajas de madera para cruzar el mar de tinta (también salvan una caída). Píntalas de azul para rebotar; el Dash las recupera.
 - **R-3:** bloques imán de polaridad opuesta: pon uno bajo tus pies y pulsa Y para salir disparado del océano.
 - **R-4:** cajas de madera sobre el mar de nubes para tender puentes entre islas.
-- Cajas naranjas en el mundo dan +6 bloques, la tienda vende la *Caja de 20 bloques* y en R-2 a R-7 se recargan solos hasta 6.
+- Cajas naranjas en el mundo dan +6 bloques, la tienda vende la *Caja de 20 bloques* y en R-2 a R-8 se recargan solos hasta 6.
 
-## Los siete Reinos
+## Los ocho Reinos
 
 | Reino | Tamaño | Qué hay |
 |---|---|---|
@@ -147,6 +157,7 @@ Botones de acción: cada dedo pulsa **un solo botón** (el más cercano), salvo 
 | **R-5 Relojería Eterna** | 360×100 | Plaza del Reloj, Taller de Engranajes con cintas transportadoras sobre un foso de púas y un pasillo de **péndulos-cuchilla**, Torre del Péndulo, Salón de los Ecos subterráneo, Jardín de Arena y el Campanario. **Placas de presión** que abren compuertas (algunas necesitan dos placas a la vez: tú y tu eco). Jefe: **Gran Relojero** — el tiempo lo protege; detenlo para que caiga al suelo y golpéalo antes de que vuelva a correr. |
 | **R-6 Sinfonía Celeste** | 360×100 | Plaza del Teatro con un tambor gigante, **Teclado Gigante** cuyas teclas suenan al pisarlas, Torre de Tambores que te lanzan hacia las nubes, Puente del Compás sobre un foso de púas, Órgano Subterráneo con esclusas rojas y azules, y el Escenario. **Bloques del compás**: los rojos y los azules se turnan solos cada compás (2 s, al ritmo de la música, con aviso parpadeante) y nunca te encierran. **Campanas** escondidas por el reino que suenan con tus notas. Jefe: **Maestro Sinfónico** — lo protege la música; haz sonar a la vez las **3 campanas del escenario** para un *acorde perfecto* que lo aturde y lo hace bajar. |
 | **R-7 Glaciar Aurora** | 360×100 | Aldea Iglú bajo la aurora boreal, una **cascada congelada** que sólo el fuego abre, el **Lago Helado** (sus témpanos están separados por agua helada que duele: congélala para cruzar), la Gruta de Cristal con **carámbanos** que caen y un muro de hielo, el **Tobogán** (escalones de nieve y una bajada de hielo para deslizarse) y los Picos de la Aurora con un cristal congelado dentro de un bloque. **El hielo resbala**: cuesta arrancar y frenar. Jefe: **Yeti Glacial** — salta, hace temblar el suelo y lanza bolas de nieve; su armadura de escarcha sólo se derrite con los **3 braseros de su cueva encendidos a la vez**. |
+| **R-8 Forja de Magma** | 360×100 | Diseñado por **Gemini** y terminado por Claude. Aldea de la Forja con yunques y hornos (y un **pozo de lava** donde se pesca el pez de lava), el **Puente de Basalto**: columnas de roca sobre un **río de lava** con géiseres que te elevan, la Galería Obsidiana bajo tierra con vetas de mena, la Escalinata y el **Mirador del Cráter**, los Picos de la Caldera hasta la Cumbre de Magma y la Fragua del Titán. **La lava quema** y te devuelve al último suelo seguro: crúzala saltando, con cajas o con la Erupción. **Salamandras** que se detienen, se inflaman y escupen bolas de magma. Jefe: **Coloso de Magma** — camina, escupe magma y da grandes saltos que hacen temblar el suelo; su coraza no se rompe... salvo si lo **derribas con una Erupción mientras está en el aire**: cae aturdido y entonces sí puedes pisotearlo o lanzarle magma. |
 
 ### Cosas para hacer en cada reino
 
@@ -155,15 +166,16 @@ Botones de acción: cada dedo pulsa **un solo botón** (el más cercano), salvo 
 - **Detener el tiempo (X) y Eco (Y) en R-5:** X congela todo unos segundos (enemigos, péndulos, disparos, cintas y el jefe; lo congelado no hace daño). Y te devuelve a donde estabas hace 2 s y deja ahí un **eco** violeta que sigue pisando las placas: ¡trabaja en equipo con tu yo del pasado para abrir las compuertas dobles!
 - **Nota (X) y Metrónomo (Y) en R-6:** X lanza notas musicales (con ▲ en diagonal hacia arriba, con ▼ en el aire hacia abajo) que dañan enemigos y hacen sonar campanas (+5 orbes la primera vez). Y adelanta el cambio de compás cuando tú quieras: úsalo para cruzar los puentes rojo/azul a tu ritmo.
 - **Hielo (X) y Fuego (Y) en R-7:** X lanza una esquirla en arco (▲ más lejos, ▼ más cerca) que **congela el agua** donde cae y tiende un puente resbaladizo. Y lanza una **llamarada** corta que derrite muros de hielo (y el hielo que hiciste), enciende **braseros** (+5 orbes y vida llena la primera vez) y derrite a los muñecos de nieve.
-- **🌈 Estrella Prisma (nuevo en 3.6, en los 7 reinos):** un cristal de cuatro puntas con facetas de arcoíris flota sobre dos santuarios de cada reino (se ven en el MAPA como punto lila). Al tomarla eres **invencible 10 segundos**: arrollas a cualquier enemigo que toques (aunque tenga púas), suena el tema *Carrera Prisma* y una barra arcoíris en el HUD marca el tiempo que queda (el aura parpadea cuando está por acabarse). Reaparece al minuto.
-- **⚔️ Desafío de Combate (nuevo en 3.7, uno por reino):** busca el **tótem con estandarte rojo y espadas cruzadas** (punto rojo en el MAPA) y pulsa ▲. Llegan **3 oleadas** de enemigos del reino (3, 4 y 5, la última con un dorado) y tienes **75 segundos** para vencerlas sin salir de la arena. Suena la música de jefe y arriba ves la oleada, el tiempo y cuántos quedan. La primera victoria da **+30 orbes, vida llena y 5000 puntos** (el estandarte se vuelve dorado); puedes repetirlo por +10 orbes. Arenas: Acantilado (R-1), Islote del Duelo rodeado de tinta (R-2), Muelle de Combate (R-3), Columnata del Trueno (R-4), Ring de Engranajes (R-5), Escenario del Duelo (R-6) y Campo de Batalla Nevado (R-7).
-- **🔩 Super Taladro (nuevo en 3.8, en los 7 reinos):** lo mismo que el Pisotón Sísmico, pero hacia arriba y hacia los lados. **B + ▲** te lanza unas 5 casillas hacia arriba perforando el techo en 3 casillas de ancho (una vez por salto; se recarga al tocar el suelo o una enredadera) y el **dash (B)** perfora un túnel de 2 casillas de alto. Rompe lo mismo que el pisotón: **grietas y tus propios bloques** en todos los reinos y, en **Raíces Hondas**, también la **tierra, el pasto, las raíces y la arena**; con el **Taladro de Diamante**, además la **piedra, el ladrillo, la mena y el cristal** (la mena y el cristal sueltan orbes). La tierra perforada se guarda como bloques para construir. El metal, el lecho de roca, los hongos saltarines, los mecanismos y el suelo de los santuarios no se rompen. Mientras perforas no recibes daño y derrotas a los enemigos que toques; si chocas contra un techo que no se rompe, el golpe aturde a los enemigos cercanos. Desde abajo también golpea fuerte a los guardianes.
+- **🌋 Magma (X) y Erupción (Y) en R-8 (nuevo en 3.10):** X lanza una **Lanza de Magma** de 4 casillas frente a ti que daña a los enemigos, golpea al guardián y rompe las grietas. Y desata una **Erupción**: una columna de fuego que te impulsa muy alto (una vez por salto; se recarga al tocar el suelo o una enredadera), rompe el suelo agrietado bajo tus pies y lanza una onda que daña a los enemigos cercanos. En el HUD, **ERUP** se enciende cuando está lista.
+- **🌈 Estrella Prisma (nuevo en 3.6, en todos los reinos):** un cristal de cuatro puntas con facetas de arcoíris flota sobre dos santuarios de cada reino (se ven en el MAPA como punto lila). Al tomarla eres **invencible 10 segundos**: arrollas a cualquier enemigo que toques (aunque tenga púas), suena el tema *Carrera Prisma* y una barra arcoíris en el HUD marca el tiempo que queda (el aura parpadea cuando está por acabarse). Reaparece al minuto.
+- **⚔️ Desafío de Combate (nuevo en 3.7, uno por reino):** busca el **tótem con estandarte rojo y espadas cruzadas** (punto rojo en el MAPA) y pulsa ▲. Llegan **3 oleadas** de enemigos del reino (3, 4 y 5, la última con un dorado) y tienes **75 segundos** para vencerlas sin salir de la arena. Suena la música de jefe y arriba ves la oleada, el tiempo y cuántos quedan. La primera victoria da **+30 orbes, vida llena y 5000 puntos** (el estandarte se vuelve dorado); puedes repetirlo por +10 orbes. Arenas: Acantilado (R-1), Islote del Duelo rodeado de tinta (R-2), Muelle de Combate (R-3), Columnata del Trueno (R-4), Ring de Engranajes (R-5), Escenario del Duelo (R-6), Campo de Batalla Nevado (R-7) y Crisol de Combate (R-8).
+- **🔩 Super Taladro (nuevo en 3.8, en todos los reinos):** lo mismo que el Pisotón Sísmico, pero hacia arriba y hacia los lados. **B + ▲** te lanza unas 5 casillas hacia arriba perforando el techo en 3 casillas de ancho (una vez por salto; se recarga al tocar el suelo o una enredadera) y el **dash (B)** perfora un túnel de 2 casillas de alto. Rompe lo mismo que el pisotón: **grietas y tus propios bloques** en todos los reinos y, en **Raíces Hondas**, también la **tierra, el pasto, las raíces y la arena**; con el **Taladro de Diamante**, además la **piedra, el ladrillo, la mena y el cristal** (la mena y el cristal sueltan orbes). La tierra perforada se guarda como bloques para construir. El metal, el lecho de roca, los hongos saltarines, los mecanismos y el suelo de los santuarios no se rompen. Mientras perforas no recibes daño y derrotas a los enemigos que toques; si chocas contra un techo que no se rompe, el golpe aturde a los enemigos cercanos. Desde abajo también golpea fuerte a los guardianes.
 - **💎 Taladro de Diamante rápido (3.8.1):** con el Taladro de Diamante, la piedra, el ladrillo, la mena y el cristal caen **de un solo golpe**, igual que la tierra y la arena, tanto con el taladro de mano (X) como con el Super Taladro y el pisotón. Sin diamante la piedra sigue sin ceder.
 - **🌿 Enredadera Relámpago (nuevo en 3.9, R-1):** una mejora escondida en el corazón de la copa del Árbol Gigante, justo sobre el tronco. Con ella, la semilla (Y) hace brotar **3 enredaderas en abanico** (en tu columna y a 2 casillas a cada lado) por **una sola semilla**, y los brotes salen con tanta fuerza que **golpean y lanzan por los aires** a los enemigos que tocan.
 - **🌱 Onda Raíz (nuevo en 3.9, R-1, diseñada por Gemini):** si el Super Taladro choca contra un techo que no se rompe en Raíces Hondas, el golpe se vuelve una onda más grande que aturde a los enemigos en un radio mayor, te recarga el doble salto y el Super Taladro en el aire y, si te quedaste sin semillas, te regala una. Además, cada 4 bloques que perforas con el Super Taladro, la tierra, el pasto o la raíz hacen brotar una semilla.
 - **🥇 Medallas de reino (nuevo en 3.7):** 🥉 **Bronce** al vencer al guardián; 🥈 **Plata** si además juntas todas las reliquias y abres todos los cofres; 🥇 **Oro** si también descubres todos los secretos, cumples la misión del aldeano y superas el Desafío de Combate. En **PAUSA** ves la lista de lo que falta y la portada muestra la medalla de cada reino.
 - **👑 Enemigos dorados (nuevo en 3.6):** uno de cada seis enemigos brilla en oro y lleva corona. Aguanta un golpe más, pero al caer suelta **+10 orbes** y 1000 puntos. Reaparecen dorados: ¡vuelve a cazarlos!
-- **Pesca en los 7 reinos:** busca los carteles junto al agua, pulsa X para lanzar y A cuando pique. Cada reino tiene su pez, más peces plateados, botellas con mapas, alguna bota vieja, corazones extra y el **pez dorado** (orbes y logros).
+- **Pesca en los 8 reinos:** busca los carteles junto al agua, pulsa X para lanzar y A cuando pique. Cada reino tiene su pez, más peces plateados, botellas con mapas, alguna bota vieja, corazones extra y el **pez dorado** (orbes y logros).
 - **Lluvias de estrellas:** de vez en cuando caen estrellas fugaces; atrápalas para ganar orbes.
 - **5 reliquias**: 3 escondidas + 2 de los **Desafíos de anillos** (tótem → cruza todos los anillos antes de que se acabe el tiempo).
 - **8 cofres** (orbes, semillas o **corazón extra**) y **3–4 salas secretas** tras grietas.
@@ -176,22 +188,22 @@ Botones de acción: cada dedo pulsa **un solo botón** (el más cercano), salvo 
 ## Partidas guardadas y logros
 
 - **Guardado automático** de cada reino: al activar un santuario, al cumplir una misión, al pausar, al salir de la app y cada 20 s. En la portada, cada reino muestra **▶ CONTINUAR** y la opción **↺ NUEVA PARTIDA**. El motor sólo guarda lo que cambió respecto del mapa original (tierra excavada, bloques, pintura, cofres, mejoras...), así que el guardado ocupa pocos KB.
-- **39 logros** (🏆 en la portada) con aviso en pantalla: primer cofre, cazatesoros, arquitecto, misiones, reliquias, secretos, combos, guardianes, la fosa abisal, de noche bajo las estrellas, pescador, pez dorado, Tarzán del gancho, cazaestrellas, pararrayos, señor del tiempo, equipo con mi eco, el Gran Relojero, pianista, campanero, el Maestro Sinfónico, constructor de hielo, fogatero, el Yeti Glacial, **Arcoíris imparable** (10 enemigos arrollados con la Estrella Prisma), **Fiebre del oro** (10 enemigos dorados), **Gladiador** y **Veterano de la arena** (Desafíos de Combate), **Topo imparable** (150 bloques con el Super Taladro), **Perfeccionista** (oro en un reino), **Leyenda dorada** (oro en los 7) y más.
+- **42 logros** (🏆 en la portada) con aviso en pantalla: primer cofre, cazatesoros, arquitecto, misiones, reliquias, secretos, combos, guardianes, la fosa abisal, de noche bajo las estrellas, pescador, pez dorado, Tarzán del gancho, cazaestrellas, pararrayos, señor del tiempo, equipo con mi eco, el Gran Relojero, pianista, campanero, el Maestro Sinfónico, constructor de hielo, fogatero, el Yeti Glacial, **Corazón volcánico** (30 Erupciones), **Derribo de altura** (derribar al Coloso en pleno salto), **Forjador de leyendas** (el Coloso de Magma), **Arcoíris imparable** (10 enemigos arrollados con la Estrella Prisma), **Fiebre del oro** (10 enemigos dorados), **Gladiador** y **Veterano de la arena** (Desafíos de Combate), **Topo imparable** (150 bloques con el Super Taladro), **Perfeccionista** (oro en un reino), **Leyenda dorada** (oro en los 8) y más.
 - **Compañera luciérnaga**: al comprar el Imán de Orbes te sigue una luciérnaga que ilumina las cuevas.
 - Cartel con el nombre del reino y fundido al entrar.
 
 ## Arte y sonido
 
 - **Pixel-art real**: atlas de 512×256 generado al iniciar (personaje con 18 animaciones, enemigos, jefes, aldeanos, objetos, íconos) + texturas de tiles procedurales (piedra tipo Voronoi, vetas de madera, agua y tinta animadas) y decoración (casas, faro, grúa, mástil, árboles, estatuas). Todo se dibuja por lotes con `drawAtlas` a 2x con filtrado Nearest.
-- **Fondos parallax** por reino, iluminación con linterna en cuevas/noche/abismo, lluvia, luciérnagas, aurora y partículas.
-- **Banda sonora chiptune original**: secuenciador tipo *tracker* de 4 canales (2 pulsos con vibrato, triángulo, ruido) con 14 temas — título, pradera de día, noche, cuevas, calipso de tinta, cielo, fosa industrial, abismo, tormenta, caja de música de la relojería, la **Sinfonía Celeste** (marcha en re mayor a 120 bpm: cada compás dura exactamente lo que tardan los bloques en cambiar), el **Vals de la Aurora** (mi menor, cristalino, con campanitas en eco), **Carrera Prisma** (la menor a 168 bpm, suena mientras dura la Estrella Prisma) y jefe. La música cambia sola según la zona donde estés. Se sintetiza una vez y queda en caché.
-- **🎵 Sala de Música** en la portada: escucha cualquiera de los 14 temas cuando quieras.
+- **Fondos parallax** por reino, iluminación con linterna en cuevas/noche/abismo, lluvia, luciérnagas, aurora, volcanes con ríos de lava, ceniza, chispas y partículas.
+- **Banda sonora chiptune original**: secuenciador tipo *tracker* de 4 canales (2 pulsos con vibrato, triángulo, ruido) con 15 temas — título, pradera de día, noche, cuevas, calipso de tinta, cielo, fosa industrial, abismo, tormenta, caja de música de la relojería, la **Sinfonía Celeste** (marcha en re mayor a 120 bpm: cada compás dura exactamente lo que tardan los bloques en cambiar), el **Vals de la Aurora** (mi menor, cristalino, con campanitas en eco), **Yunque de Magma** (galope en re menor a 132 bpm, con un bajo que martilla como un herrero), **Carrera Prisma** (la menor a 168 bpm, suena mientras dura la Estrella Prisma) y jefe. La música cambia sola según la zona donde estés. Se sintetiza una vez y queda en caché.
+- **🎵 Sala de Música** en la portada: escucha cualquiera de los 15 temas cuando quieras.
 
 ## Arquitectura
 
 ```
 rust/plomero-engine/        Motor Rust (fuente de verdad)
-  src/gen/                  Generadores de los 7 reinos
+  src/gen/                  Generadores de los 8 reinos
   examples/dump.rs          Vuelca un trozo del mapa en ASCII (depuración)
   src/sim/                  Física, herramientas, actores, interacción
   src/json.rs               Serializador JSON manual (rápido también en JS)
@@ -209,7 +221,7 @@ docs/screenshots/, docs/media/   Galería y GIF de este README
 
 ```bash
 npm run typecheck        # TypeScript estricto
-npm run verify           # Juega los 7 reinos con el motor Rust compilado a JS
+npm run verify           # Juega los 8 reinos con el motor Rust compilado a JS
 npm run rust:test        # cargo test (alcanzabilidad, fuzzing, mecánicas)
 npm run engine:build     # Recompila Rust -> wasm -> JS (requiere rustup target wasm32-unknown-unknown)
 npm run preview:frames   # Capturas reales del juego en preview/*.png (Skia headless)
@@ -230,7 +242,7 @@ No necesitas una máquina con Rust para trabajar: todo se compila y se prueba en
 1. Instala Rust 1.97.0 con el target `wasm32-unknown-unknown` (la misma versión que en local, para que el JS salga idéntico byte a byte) y Node 22. `wasm-opt` y `wasm2js` vienen con `binaryen` desde npm, así que no hace falta `wasm-pack`.
 2. `cargo test` del motor.
 3. Recompila `src/engine/generated/plomeroEngine.js` con `node scripts/build-engine-js.mjs`.
-4. `npm run typecheck` y `npm run verify` (juega los 7 reinos con ese build recién hecho).
+4. `npm run typecheck` y `npm run verify` (juega los 8 reinos con ese build recién hecho).
 5. **En un PR** sólo comprueba: si el JS del PR no está al día, lo avisa y deja el JS compilado como artefacto, pero no toca la rama.
 6. **En `main`**, si el JS (o `Cargo.lock`) cambió, lo sube en un commit automático de `github-actions[bot]` («chore(motor): regenerar plomeroEngine.js desde Rust»).
 

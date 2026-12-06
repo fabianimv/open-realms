@@ -243,6 +243,45 @@ export function buildBackgrounds(): BgLayer[] {
     out.push({ name: 'bg_ice_far', pc: far });
     out.push({ name: 'bg_ice_clouds', pc: cloudStrip(W, 56, 53, hex('#dbe9ff', 150), hex('#a9c2e6', 150)) });
   }
+  // R-8: volcanes lejanos con ríos de lava que bajan por las laderas
+  {
+    const far = new PixelCanvas(W, 110);
+    const rock = hex('#2a1720');
+    const rockL = hex('#3d2028');
+    const cones: Array<[number, number, number]> = [
+      [50, 20, 70],
+      [150, 40, 54],
+      [218, 30, 62],
+    ];
+    for (let x = 0; x < W; x++) {
+      let top = 96;
+      for (const [cx, peak, half] of cones) {
+        for (const ox of [-W, 0, W]) {
+          const d = Math.abs(x - (cx + ox));
+          if (d < half) top = Math.min(top, peak + Math.round((d / half) * (96 - peak)) + (d < 5 ? 3 : 0));
+        }
+      }
+      top += Math.round(hash2(x >> 2, 1, 91) * 2);
+      for (let y = top; y < 110; y++) far.set(x, y, (x + y) % 9 === 0 || y > 100 ? rock : rockL);
+    }
+    // Lava que baja desde cada cráter
+    for (const [cx, peak] of cones) {
+      let x = cx;
+      for (let y = peak + 3; y < 100; y++) {
+        far.set(x, y, hex(y % 4 === 0 ? '#ffb020' : '#e2470f'));
+        far.set(x + 1, y, hex('#a8230a'));
+        if (y % 3 === 0) x += hash2(y, cx, 92) > 0.5 ? 1 : -1;
+      }
+      far.rect(cx - 3, peak + 1, 7, 2, hex('#ff8a1f'));
+      far.rect(cx - 1, peak, 3, 1, hex('#ffd34d'));
+    }
+    for (let x = 0; x < W; x++) {
+      const y = 100 + Math.round(Math.sin((x / W) * Math.PI * 6) * 2);
+      for (let yy = y; yy < 110; yy++) far.set(x, yy, yy < y + 1 ? hex('#ff7a12') : hex('#4a1a14'));
+    }
+    out.push({ name: 'bg_volcano_far', pc: far });
+    out.push({ name: 'bg_volcano_smoke', pc: cloudStrip(W, 56, 61, hex('#3a2a30', 190), hex('#241a1e', 190)) });
+  }
   // Estrellas (para cielos nocturnos)
   {
     const stars = new PixelCanvas(W, 128);

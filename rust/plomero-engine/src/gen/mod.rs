@@ -201,6 +201,8 @@ pub fn empty_world(realm: RealmId, cols: usize, rows: usize) -> RealmWorld {
         piano_notes: 0,
         frozen_made: 0,
         flames_used: 0,
+        eruptions: 0,
+        knockdowns: 0,
         star_kills: 0,
         golden_kills: 0,
         drill_breaks: 0,

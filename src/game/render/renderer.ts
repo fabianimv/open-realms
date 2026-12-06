@@ -184,7 +184,7 @@ function tileFrameName(w: RealmView, t: number, c: number, r: number, frame: num
     case T.GRASS:
       return `t_grass_${v % 2}`;
     case T.STONE:
-      return `t_stone_${v % 2}`;
+      return w.realm === 'volcano' ? `t_basalt_${v % 2}` : `t_stone_${v % 2}`;
     case T.BEDROCK:
       return 't_bedrock';
     case T.ORE:
@@ -198,7 +198,7 @@ function tileFrameName(w: RealmView, t: number, c: number, r: number, frame: num
     case T.CLOUD:
       return 't_cloud';
     case T.ROCK:
-      return `t_rock_${v % 2}`;
+      return w.realm === 'volcano' ? `t_volcrock_${v % 2}` : `t_rock_${v % 2}`;
     case T.MAGNET_RED:
       return 't_magnet_red';
     case T.MAGNET_BLUE:
@@ -222,6 +222,7 @@ function tileFrameName(w: RealmView, t: number, c: number, r: number, frame: num
     case T.SAND:
       return 't_sand';
     case T.BRICK:
+      if (w.realm === 'volcano') return !isSolidTile(above) ? 't_ashbrick_1' : 't_ashbrick_0';
       return w.realm === 'roots' && !isSolidTile(above) ? 't_brick_1' : 't_brick_0';
     case T.GLASS:
       return 't_glass';
@@ -293,7 +294,7 @@ function tileFrameName(w: RealmView, t: number, c: number, r: number, frame: num
 }
 
 function isLiquid(t: number): boolean {
-  return t === T.WATER || t === T.KELP || t === T.INK_SEA || t === T.CLOUD_SEA;
+  return t === T.WATER || t === T.KELP || t === T.INK_SEA || t === T.CLOUD_SEA || t === T.LAVA;
 }
 
 /** Primera fila sólida en la columna de x a partir de la altura y (para rayos). */
@@ -531,6 +532,35 @@ function drawBackground(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: numbe
     rect(c, 0, 368 + parY, viewW, viewH, '#c7dbf2');
     return;
   }
+  if (w.realm === 'volcano') {
+    const parY = Math.max(-220, Math.min(80, -(w.cameraY - 60 * TS) * 0.3));
+    skyBands(c, viewW, viewH, ['#1a0b14', '#2a0f18', '#3d141a', '#55191a', '#712216', '#8f3114', '#b04612']);
+    // Brillo del cráter en el horizonte y ceniza que cae
+    fill.setColor(col('#ff7a12'));
+    fill.setAlphaf(0.1 + Math.sin(t * 0.03) * 0.03);
+    c.drawCircle(viewW * 0.5, 330 + parY, viewW * 0.55, fill);
+    fill.setAlphaf(1);
+    layer(c, a, 'bg_volcano_smoke', w.cameraX + t * 3, 0.05, 30 + parY * 0.2, 112, viewW, SC, 0.8);
+    layer(c, a, 'bg_volcano_far', w.cameraX, 0.2, 150 + parY, 220, viewW);
+    rect(c, 0, 368 + parY, viewW, viewH, '#4a1a14');
+    fill.setColor(col('#d6c8c0'));
+    for (let i = 0; i < 36; i++) {
+      const x = ((((i * 97 - w.cameraX * 0.3 + Math.sin(t * 0.02 + i) * 20) % (viewW + 20)) + viewW + 20) % (viewW + 20)) - 10;
+      const y = (i * 53 + t * (0.6 + (i % 4) * 0.2)) % viewH;
+      fill.setAlphaf(0.25 + (i % 3) * 0.12);
+      c.drawRect(Skia.XYWHRect(x, y, i % 5 === 0 ? 3 : 2, 2), fill);
+    }
+    // Chispas que suben
+    fill.setColor(col('#ffb020'));
+    for (let i = 0; i < 14; i++) {
+      const x = ((((i * 151 - w.cameraX * 0.5) % (viewW + 20)) + viewW + 20) % (viewW + 20)) - 10 + Math.sin(t * 0.05 + i * 2) * 8;
+      const y = viewH - ((i * 71 + t * (1 + (i % 3) * 0.5)) % (viewH + 40));
+      fill.setAlphaf(0.5);
+      c.drawRect(Skia.XYWHRect(x, y, 2, 2), fill);
+    }
+    fill.setAlphaf(1);
+    return;
+  }
   // R-3
   if (depth > 0) {
     const d = Math.min(1, depth / 50);
@@ -616,6 +646,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
   const fMetal = a.frames.get('bg_metal');
   const fWood = a.frames.get('bg_wood');
   const fIce = a.frames.get('bg_icecave');
+  const fLavaCave = a.frames.get('bg_lavacave');
   for (let r = r0; r <= r1; r++) {
     for (let cc = c0; cc <= c1; cc++) {
       const tt = w.tiles[r * w.cols + cc];
@@ -627,7 +658,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       }
       // Los braseros y campanas son objetos: detrás se ve la pared
       const bgSolid = isSolidTile(tt) && tt !== T.BRAZIER && tt !== T.BELL;
-      if (bgSolid || tt === T.WATER || tt === T.KELP || tt === T.INK_SEA) continue;
+      if (bgSolid || tt === T.WATER || tt === T.KELP || tt === T.INK_SEA || tt === T.LAVA) continue;
       if (w.realm === 'ink') {
         // Interiores (bodega del barco, grutas): sólido cerca arriba y abajo
         let up = false;
@@ -651,6 +682,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       if (r <= sr) continue;
       if (w.realm === 'roots') batch.add(fCave, cc * TS, r * TS);
       else if (w.realm === 'ice' && r > 80) batch.add(fIce, cc * TS, r * TS);
+      else if (w.realm === 'volcano' && r > 82) batch.add(fLavaCave, cc * TS, r * TS);
       else if (w.realm === 'magnet') batch.add(fMetal, cc * TS, r * TS);
     }
   }
@@ -954,7 +986,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         break;
       case 'quest_item':
         batch.center(
-          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : w.realm === 'clock' ? 'o_quest_key' : w.realm === 'music' ? 'o_quest_baton' : w.realm === 'ice' ? 'o_quest_scarf' : 'o_quest_gear',
+          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : w.realm === 'clock' ? 'o_quest_key' : w.realm === 'music' ? 'o_quest_baton' : w.realm === 'ice' ? 'o_quest_scarf' : w.realm === 'volcano' ? 'o_quest_hammer' : 'o_quest_gear',
           pk.x,
           pk.y + bob
         );
@@ -1093,6 +1125,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       case 'cymbal':
       case 'penguin':
       case 'snowman':
+      case 'salamander':
         fr = e.state;
         break;
       case 'icicle':
@@ -1122,7 +1155,8 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       e.kind === 'windup' ||
       e.kind === 'note_hopper' ||
       e.kind === 'penguin' ||
-      e.kind === 'snowman'
+      e.kind === 'snowman' ||
+      e.kind === 'salamander'
     ) {
       batch.foot(name, cx, e.y + e.h + 2);
     } else {
@@ -1299,6 +1333,28 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         arc(c, gx, g.y - 18, 12, '#fb923c', 3, Math.min(1, g.stun / 300) * 360);
       }
     }
+    if (g.kind === 'magma_colossus') {
+      const gy = g.y + g.h / 2;
+      if (g.stun <= 0) {
+        // Coraza de magma: resplandor y llamitas que suben del cuerpo
+        fill.setColor(col('#ff7a12'));
+        fill.setAlphaf(0.14 + Math.sin(t * 0.2) * 0.05);
+        c.drawCircle(gx, gy, 48, fill);
+        fill.setAlphaf(1);
+        for (let i = 0; i < 5; i++) {
+          const k = ((t + i * 11) % 40) / 40;
+          circle(c, gx - 24 + i * 12, g.y + 10 - k * 30, 3 * (1 - k) + 0.8, i % 2 ? '#ffd34d' : '#ff7a12');
+        }
+        // En el aire es vulnerable a la Erupción: aviso parpadeante
+        if (g.state === 1 && t % 10 < 5) ring(c, gx, g.y + g.h + 6, 20, '#fde047', 2);
+      } else {
+        for (let i = 0; i < 3; i++) {
+          const ang = t * 0.12 + i * 2.1;
+          circle(c, gx + Math.cos(ang) * 24, g.y - 2 + Math.sin(ang) * 6, 3, '#fde047');
+        }
+        arc(c, gx, g.y - 18, 12, '#ff7a12', 3, Math.min(1, g.stun / 210) * 360);
+      }
+    }
     if (g.kind === 'storm_titan') {
       const gy = g.y + g.h / 2;
       if (g.stun <= 0) {
@@ -1334,7 +1390,9 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
                   ? `b_maestro${g.stun > 0 ? 1 : 0}${left}`
                   : g.kind === 'yeti'
                     ? `b_yeti${g.stun > 0 ? 1 : 0}${left}`
-                    : 'b_leviathan0';
+                    : g.kind === 'magma_colossus'
+                      ? `b_magma_colossus${g.stun > 0 ? 1 : 0}${left}`
+                      : 'b_leviathan0';
       if (g.kind === 'magnet_leviathan') {
         c.save();
         c.translate(gx, g.y + g.h / 2);
@@ -1582,6 +1640,16 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       c.drawPath(pb.build(), fill);
       c.restore();
       circle(c, pr.x - 1, pr.y - 2, 1.6, '#ffffff');
+    } else if (pr.kind === 'magma') {
+      // Bola de magma: núcleo amarillo, costra naranja y estela de humo
+      fill.setColor(col('#ff7a12'));
+      fill.setAlphaf(0.3);
+      c.drawCircle(pr.x - pr.vx * 1.5, pr.y + 3, 9, fill);
+      fill.setAlphaf(1);
+      circle(c, pr.x, pr.y, 8, '#c2410c');
+      circle(c, pr.x, pr.y, 6, '#ff7a12');
+      circle(c, pr.x - 1, pr.y - 1, 3.2, '#ffd34d');
+      circle(c, pr.x - 2, pr.y - 2, 1.2, '#ffffff');
     } else if (pr.kind === 'snowball') {
       circle(c, pr.x + 1, pr.y + 2, 8, '#94a3b8');
       circle(c, pr.x, pr.y, 8, '#f8fafc');
@@ -1629,11 +1697,34 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       if (tt === T.INK_SEA) name = surface ? `t_ink_top_${wf}` : `t_ink_${wf}`;
       else if (tt === T.CLOUD_SEA) name = surface ? `t_cloud_sea_top_${(wf + cc) % 2}` : `t_cloud_sea_${wf}`;
       else if (tt === T.KELP) name = `t_kelp_${(wf + cc) % 2}`;
+      else if (tt === T.LAVA) name = surface ? `t_lava_top_${(wf + cc) % 2}` : `t_lava_${wf}`;
       else name = surface ? `t_water_top_${(wf + cc) % 2}` : `t_water_${wf}`;
       batch.add(a.frames.get(name), cc * TS, r * TS);
     }
   }
   batch.flush(c);
+
+  // Resplandor y chispas sobre la superficie de la lava
+  if (w.realm === 'volcano') {
+    fill.setColor(col('#ff7a12'));
+    for (let r = r0; r <= r1; r++) {
+      for (let cc = c0; cc <= c1; cc++) {
+        const idx = r * w.cols + cc;
+        if (w.tiles[idx] !== T.LAVA) continue;
+        const up = r > 0 ? w.tiles[idx - w.cols] : T.AIR;
+        if (isLiquid(up) || isSolidTile(up)) continue;
+        fill.setAlphaf(0.16 + Math.sin(t * 0.08 + cc) * 0.05);
+        c.drawRect(Skia.XYWHRect(cc * TS, r * TS - 24, TS, 24), fill);
+        fill.setAlphaf(0.08);
+        c.drawRect(Skia.XYWHRect(cc * TS, r * TS - 48, TS, 24), fill);
+        if ((cc * 7 + Math.floor(t / 30)) % 5 === 0) {
+          const k = (t % 30) / 30;
+          circle(c, cc * TS + 10 + ((cc * 13) % 12), r * TS - k * 34, 2.2 * (1 - k) + 0.6, '#ffd34d');
+        }
+      }
+    }
+    fill.setAlphaf(1);
+  }
 
   // Aletas de tiburón asomando sobre el mar de tinta
   for (const e of w.enemies) {
@@ -2194,6 +2285,17 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
       rect(c, tx + 63, 13, 28 * (1 - k), 6, k > 0.66 ? '#f87171' : '#38bdf8');
       text(c, font, 'BRRR', tx + 64, 31, '#bae6fd', 0.3);
     }
+  } else if (w.realm === 'volcano') {
+    // Erupción (Y): lista = llena; recargando = arco; gastada en el aire = apagada
+    const ready = p.gusts > 0 && w.metroCool <= 0;
+    circle(c, tx + 12, 19, 7, '#1e293b');
+    if (ready) {
+      circle(c, tx + 12, 19, 7, '#ff7a12');
+      circle(c, tx + 12, 18, 3.5, '#ffd34d');
+    } else if (w.metroCool > 0) {
+      arc(c, tx + 12, 19, 6, '#ff7a12', 2.5, (1 - w.metroCool / 28) * 360);
+    }
+    text(c, font, 'ERUP', tx + 24, 24, ready ? '#fdba74' : '#94a3b8', 0.4);
   } else {
     icon(c, a, p.polarity === 1 ? 'h_pol_n' : 'h_pol_s', tx + 8, 12);
     const ox = Math.round((p.oxygen / p.maxOxygen) * 100);

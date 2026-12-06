@@ -4,7 +4,10 @@
 //    y rompe muros agrietados.
 //  - Y desata una ERUPCIÓN: te impulsa hacia arriba en una columna de fuego
 //    (una vez por salto; se recarga en el suelo o una enredadera) y genera una
-//    onda expansiva que daña enemigos cercanos.
+//    onda expansiva que daña enemigos cercanos. Si el Coloso de Magma está en
+//    el aire cerca de ti, la Erupción lo derriba y queda aturdido: es la única
+//    forma de herirlo.
+//  - La lava quema y te devuelve al último suelo seguro.
 // ============================================================================
 
 use crate::types::*;
@@ -13,6 +16,8 @@ const MAGMA_REACH: i32 = 4;
 const ERUPTION_COOLDOWN: i32 = 28;
 const ERUPTION_VY: f32 = -12.4;
 const ERUPTION_RADIUS: f32 = 84.0;
+/// Fotogramas que el Coloso queda aturdido tras derribarlo
+const KNOCKDOWN_STUN: i32 = 210;
 
 impl RealmWorld {
     /// X en R-8: Lanza de Magma frente al jugador.
@@ -75,6 +80,7 @@ impl RealmWorld {
             return;
         }
         self.metro_cool = ERUPTION_COOLDOWN;
+        self.eruptions += 1;
         self.player.gusts = (self.player.gusts - 1).max(0);
         self.player.vy = ERUPTION_VY;
         self.player.on_ground = false;
@@ -108,11 +114,46 @@ impl RealmWorld {
             }
         }
 
+        self.eruption_knockdown(events, cx, cy);
+
         events.extend([
             RealmEvent::Sfx("flame"),
             RealmEvent::Sfx("jump"),
             RealmEvent::Haptic("medium"),
         ]);
+    }
+
+    /// La Erupción derriba al Coloso de Magma si está saltando cerca de ti.
+    fn eruption_knockdown(&mut self, events: &mut Vec<RealmEvent>, cx: f32, cy: f32) {
+        let Some(g) = self.guardian.as_mut() else {
+            return;
+        };
+        let near = (g.x + g.w * 0.5 - cx).abs() < g.w * 0.5 + 90.0;
+        let above = g.y + g.h < cy + 24.0 && cy - (g.y + g.h) < 260.0;
+        if g.kind != GuardianKind::MagmaColossus
+            || !g.active
+            || g.defeated
+            || g.stun > 0
+            || g.state != 1
+            || !near
+            || !above
+        {
+            return;
+        }
+        g.stun = KNOCKDOWN_STUN;
+        g.state = 2;
+        g.vx = 0.0;
+        g.vy = 5.0;
+        let (gx, gy) = (g.x + g.w * 0.5, g.y + g.h * 0.5);
+        self.knockdowns += 1;
+        self.shake = self.shake.max(8.0);
+        self.fx(fxk::BURST, gx, gy, fxc::ORANGE, 24);
+        self.fx(fxk::RING, gx, gy, fxc::GOLD, 22);
+        self.text(gx, gy - 30.0, "¡COLOSO DERRIBADO!", fxc::GOLD);
+        if self.knockdowns == 1 {
+            self.show_hint("¡Está aturdido! Pisotéalo o lánzale MAGMA (X)", 260);
+        }
+        events.extend([RealmEvent::Sfx("slam"), RealmEvent::Haptic("heavy")]);
     }
 
     /// Actualización por frame de R-8: recarga la Erupción al tocar suelo o enredadera.

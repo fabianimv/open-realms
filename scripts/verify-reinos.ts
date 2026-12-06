@@ -33,7 +33,7 @@ function input(p: Partial<InputState> = {}): InputState {
 const SFX = new Set<string>(ALL_SFX);
 const BGM = new Set<string>(ALL_BGM);
 
-console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.9 (${jsEngine.version()}) ===`);
+console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.10 (${jsEngine.version()}) ===`);
 
 check(REALM_COUNT === 8, '8 reinos');
 for (let i = 0; i < REALM_COUNT; i++) {
@@ -315,6 +315,61 @@ for (let i = 0; i < REALM_COUNT; i++) {
   check(w.player.y < y0 - 20, 'R-8: la Erupción eleva al jugador');
   evs = stepRealmSession(s, input({ fire: true }), 700, 360);
   check(evs.some((e) => e.type === 'sfx' && e.id === 'flame'), 'R-8: X lanza Magma');
+  destroyRealmSession(s);
+}
+
+// R-8 Forja de Magma (3.10): lava, salamandras, el Coloso de Magma y su música
+{
+  const s = createRealmSession(7, jsEngine);
+  const w = s.world;
+  const lava = w.tiles.filter((t) => t === T.LAVA).length;
+  check(lava >= 30, `R-8: ríos y pozos de lava (${lava} casillas)`);
+  for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 12000, 4000);
+  check(w.guardian?.kind === 'magma_colossus' && w.guardian.name === 'COLOSO DE MAGMA', 'R-8: guardián Coloso de Magma');
+  check(w.enemies.filter((e) => e.kind === 'salamander').length >= 4, 'R-8: salamandras');
+  check(w.music === 'forge', `R-8: suena "Yunque de Magma" (${w.music})`);
+  // La lava quema y te devuelve al suelo seguro
+  const hp0 = w.player.hp;
+  Engine.pe_debug(s.handle, 5, (77 << 16) | 84);
+  for (let f = 0; f < 3; f++) stepRealmSession(s, input(), 700, 360);
+  check(w.player.hp < hp0 && w.player.y + w.player.h <= 80 * REALM_TILE + 1, 'R-8: la lava quema y te devuelve al suelo seguro');
+  // La salamandra escupe magma
+  Engine.pe_debug(s.handle, 5, (284 << 16) | 80);
+  let spat = false;
+  for (let f = 0; f < 260 && !spat; f++) {
+    stepRealmSession(s, input(), 700, 360);
+    spat = w.projectiles.some((p) => p.kind === 'magma');
+  }
+  check(spat, 'R-8: la salamandra escupe bolas de magma');
+  // El Coloso sólo cae si lo golpeas con una Erupción mientras salta
+  Engine.pe_debug(s.handle, 3, 0);
+  for (let f = 0; f < 5; f++) stepRealmSession(s, input(), 700, 360);
+  check(!!w.guardian?.active, 'R-8: el Coloso despierta');
+  let knocked = false;
+  for (let f = 0; f < 900 && !knocked; f++) {
+    const g = w.guardian!;
+    if (g.state === 1 && g.stun === 0) {
+      Engine.pe_debug(s.handle, 5, (Math.floor((g.x + g.w / 2) / REALM_TILE) << 16) | 80);
+      stepRealmSession(s, input(), 700, 360);
+      stepRealmSession(s, input({ spin: true }), 700, 360);
+      knocked = (w.guardian?.stun ?? 0) > 0;
+      for (let k = 0; k < 4; k++) stepRealmSession(s, input(), 700, 360);
+    } else {
+      stepRealmSession(s, input(), 700, 360);
+    }
+  }
+  check(knocked && w.knockdowns >= 1 && w.eruptions >= 1, `R-8: la Erupción derriba al Coloso en el aire (${w.knockdowns})`);
+  const tracker = new AchievementTracker();
+  const prog = {
+    highScore: 0,
+    totalOrbs: 0,
+    lastRealmIndex: 7,
+    realms: {},
+    achievements: [] as string[],
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0 },
+  };
+  const { unlocked } = tracker.update(w, prog);
+  check(unlocked.some((a) => a.id === 'derribo'), 'R-8: logro "Derribo de altura"');
   destroyRealmSession(s);
 }
 
@@ -612,4 +667,4 @@ if (failures > 0) {
   console.error(`\n✗ Fallaron ${failures} comprobaciones.`);
   process.exit(1);
 }
-console.log('\n✔ REINOS ABIERTOS 3.9: TODAS LAS PRUEBAS PASARON 🦀🌍');
+console.log('\n✔ REINOS ABIERTOS 3.10: TODAS LAS PRUEBAS PASARON 🦀🌍');

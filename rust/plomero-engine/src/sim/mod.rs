@@ -101,7 +101,7 @@ pub fn music_for(w: &RealmWorld) -> &'static str {
         RealmId::Clock => "clock",
         RealmId::Music => "symphony",
         RealmId::Ice => "aurora",
-        RealmId::Volcano => "caves",
+        RealmId::Volcano => "forge",
     }
 }
 
@@ -975,11 +975,15 @@ impl RealmWorld {
             self.hurt_player(events, sx);
             if is_hazard_sea(center_t) && self.player.hp > 0 {
                 let (x, y) = (self.pcx(), self.player.y + self.player.h);
-                let col = if center_t == tile::CLOUD_SEA {
-                    fxc::WHITE
-                } else {
-                    fxc::MAGENTA
+                let col = match center_t {
+                    tile::CLOUD_SEA => fxc::WHITE,
+                    tile::LAVA => fxc::ORANGE,
+                    _ => fxc::MAGENTA,
                 };
+                if center_t == tile::LAVA {
+                    self.fx(fxk::BURST, x, y, fxc::RED, 10);
+                    self.show_hint("¡La lava quema! Crúzala saltando, con cajas o con la Erupción (Y)", 240);
+                }
                 self.fx(fxk::SPLASH, x, y, col, 14);
                 self.player.hooked = false;
                 self.fishing = None;

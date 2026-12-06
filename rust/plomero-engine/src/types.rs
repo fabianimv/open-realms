@@ -118,7 +118,9 @@ pub mod tile {
     pub const ICE_WALL: u8 = 50;
     /// Brasero (sólido): se enciende con el fuego (Y)
     pub const BRAZIER: u8 = 51;
-    pub const COUNT: u8 = 52;
+    /// Lava (R-8): quema y te devuelve al último suelo seguro
+    pub const LAVA: u8 = 52;
+    pub const COUNT: u8 = 53;
 }
 
 pub fn is_solid(t: u8) -> bool {
@@ -133,6 +135,7 @@ pub fn is_solid(t: u8) -> bool {
             | tile::NIGHT_PLAT
             | tile::SPIKES
             | tile::INK_SEA
+            | tile::LAVA
             | tile::LEAVES
             | tile::ANCHOR
             | tile::CLOUD_SEA
@@ -173,7 +176,7 @@ pub fn is_slippery(t: u8) -> bool {
 
 /// Mares dañinos (tinta, nubes de tormenta): dañan y devuelven a suelo seguro.
 pub fn is_hazard_sea(t: u8) -> bool {
-    t == tile::INK_SEA || t == tile::CLOUD_SEA
+    t == tile::INK_SEA || t == tile::CLOUD_SEA || t == tile::LAVA
 }
 
 pub fn is_one_way(t: u8, is_night: bool) -> bool {
@@ -338,6 +341,8 @@ pub enum EnemyKind {
     Snowman,
     /// Carámbano (R-7): cuelga del techo y cae cuando pasas debajo
     Icicle,
+    /// Salamandra (R-8): camina por la roca caliente y escupe bolas de magma
+    Salamander,
 }
 
 impl EnemyKind {
@@ -389,6 +394,7 @@ impl EnemyKind {
             EnemyKind::Penguin => "penguin",
             EnemyKind::Snowman => "snowman",
             EnemyKind::Icicle => "icicle",
+            EnemyKind::Salamander => "salamander",
         }
     }
 
@@ -421,6 +427,7 @@ impl EnemyKind {
             EnemyKind::Penguin => (24.0, 24.0, 2),
             EnemyKind::Snowman => (26.0, 34.0, 3),
             EnemyKind::Icicle => (14.0, 28.0, 1),
+            EnemyKind::Salamander => (30.0, 18.0, 2),
         }
     }
 
@@ -434,6 +441,7 @@ impl EnemyKind {
                 | EnemyKind::Windup
                 | EnemyKind::NoteHopper
                 | EnemyKind::Penguin
+                | EnemyKind::Salamander
         )
     }
 }
@@ -476,6 +484,9 @@ pub enum GuardianKind {
     ClockMaster,
     Maestro,
     Yeti,
+    /// Coloso de Magma (R-8): sólo se le puede herir tras derribarlo en el
+    /// aire con una Erupción (Y)
+    MagmaColossus,
 }
 
 impl GuardianKind {
@@ -488,6 +499,7 @@ impl GuardianKind {
             GuardianKind::ClockMaster => "clock_master",
             GuardianKind::Maestro => "maestro",
             GuardianKind::Yeti => "yeti",
+            GuardianKind::MagmaColossus => "magma_colossus",
         }
     }
 }
@@ -839,6 +851,9 @@ pub enum DecorKind {
     Harp,
     Igloo,
     SnowPine,
+    /// Yunque y horno de la Aldea de la Forja (R-8)
+    Anvil,
+    Furnace,
 }
 
 impl DecorKind {
@@ -870,6 +885,8 @@ impl DecorKind {
             DecorKind::Harp => "harp",
             DecorKind::Igloo => "igloo",
             DecorKind::SnowPine => "snow_pine",
+            DecorKind::Anvil => "anvil",
+            DecorKind::Furnace => "furnace",
         }
     }
 }
@@ -903,6 +920,8 @@ pub enum ProjectileKind {
     Ice,
     /// Bola de nieve del muñeco y del Yeti
     Snowball,
+    /// Bola de magma de la salamandra y del Coloso de Magma (R-8)
+    Magma,
 }
 
 impl ProjectileKind {
@@ -920,6 +939,7 @@ impl ProjectileKind {
             ProjectileKind::Note => "note",
             ProjectileKind::Ice => "ice",
             ProjectileKind::Snowball => "snowball",
+            ProjectileKind::Magma => "magma",
         }
     }
 }
@@ -1245,6 +1265,9 @@ pub struct RealmWorld {
     /// R-7: casillas de agua congeladas, llamaradas y frío en el agua helada
     pub frozen_made: i32,
     pub flames_used: i32,
+    /// R-8: erupciones (Y) y veces que derribaste al Coloso de Magma
+    pub eruptions: i32,
+    pub knockdowns: i32,
     /// Enemigos arrollados con la Estrella Prisma
     pub star_kills: i32,
     /// Enemigos dorados derrotados

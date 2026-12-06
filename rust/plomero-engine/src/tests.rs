@@ -42,7 +42,7 @@ fn place_on(w: &mut RealmWorld, x: f32, foot_y: f32) {
 fn ffi_lifecycle_and_valid_json_for_all_realms() {
     let ver = unsafe { CStr::from_ptr(plomero_engine_version()).to_str().unwrap() };
     assert!(ver.starts_with("plomero-reinos-rust 3"));
-    for lvl in 0..7 {
+    for lvl in 0..8 {
         let h = plomero_realm_create(lvl);
         let p = plomero_realm_snapshot(h);
         let snap = unsafe { CStr::from_ptr(p).to_str().unwrap().to_string() };
@@ -100,7 +100,7 @@ fn json_numbers_are_formatted_correctly() {
 
 #[test]
 fn fuzz_inputs_never_panic_and_stay_in_bounds() {
-    for lvl in 0..7 {
+    for lvl in 0..8 {
         let mut w = build_realm_world(lvl);
         let mut seed = 12345u32 + lvl as u32;
         for f in 0..6000 {
@@ -160,7 +160,7 @@ fn reachable(w: &RealmWorld) -> Vec<bool> {
 
 #[test]
 fn every_objective_and_treasure_is_reachable_and_not_buried() {
-    for lvl in 0..7 {
+    for lvl in 0..8 {
         let w = build_realm_world(lvl);
         let seen = reachable(&w);
         let ok = |x: f32, y: f32| -> bool {
@@ -283,7 +283,7 @@ fn every_objective_and_treasure_is_reachable_and_not_buried() {
 
 #[test]
 fn spawn_lands_on_ground_in_every_realm() {
-    for lvl in 0..7 {
+    for lvl in 0..8 {
         let mut w = build_realm_world(lvl);
         run(&mut w, 0, 60);
         assert!(w.player.on_ground, "{} no aterriza", w.realm.as_str());
@@ -623,7 +623,7 @@ fn roots_drilling_gives_blocks_and_builds_dirt() {
 
 #[test]
 fn quest_accept_find_and_complete() {
-    for lvl in 0..7 {
+    for lvl in 0..8 {
         let mut w = build_realm_world(lvl);
         run(&mut w, 0, 20);
         let q = w.quest.clone().expect("cada reino tiene una misión");
@@ -678,7 +678,7 @@ fn bubble_elevator_lifts_fast() {
 
 #[test]
 fn save_and_load_round_trip() {
-    for lvl in 0..7 {
+    for lvl in 0..8 {
         let mut w = build_realm_world(lvl);
         run(&mut w, 0, 20);
         // Progreso: abrir un cofre, tomar un fragmento/encender faro, cambiar mapa
@@ -721,7 +721,7 @@ fn save_and_load_round_trip() {
         assert_eq!(w2.paint[(r + 1) * w2.cols + c], paint::GREEN);
         assert_eq!(w2.explored[3], 1);
         // Un guardado de otro reino no se aplica
-        let mut other = build_realm_world((lvl + 1) % 7);
+        let mut other = build_realm_world((lvl + 1) % 8);
         assert!(!other.apply_save(&text));
         // Sigue funcionando tras cargar
         run(&mut w2, R, 30);
@@ -965,7 +965,7 @@ fn storm_titan_needs_stun_from_arena_rod() {
 
 #[test]
 fn fishing_cast_bite_and_catch_in_every_realm() {
-    for lvl in 0..7 {
+    for lvl in 0..8 {
         let mut w = build_realm_world(lvl);
         run(&mut w, 0, 10);
         let s = w.fishing_spots[0].clone();
@@ -1737,7 +1737,7 @@ fn ice_enemies_slide_throw_and_fall() {
 
 #[test]
 fn every_realm_has_prisma_stars_and_golden_enemies() {
-    for lvl in 0..7 {
+    for lvl in 0..8 {
         let w = build_realm_world(lvl);
         let stars: Vec<_> = w
             .pickups
@@ -1825,7 +1825,7 @@ fn prisma_star_makes_you_invincible_and_flattens_enemies() {
 
 #[test]
 fn golden_enemies_are_tougher_and_drop_ten_orbs() {
-    for lvl in 0..7 {
+    for lvl in 0..8 {
         let mut w = build_realm_world(lvl);
         run(&mut w, 0, 5);
         let gi = w.enemies.iter().position(|e| e.golden).unwrap();
@@ -1851,7 +1851,7 @@ fn golden_enemies_are_tougher_and_drop_ten_orbs() {
 
 #[test]
 fn every_realm_has_a_combat_arena() {
-    for lvl in 0..7 {
+    for lvl in 0..8 {
         let w = build_realm_world(lvl);
         assert_eq!(w.brawls.len(), 1, "reino {} con desafío de combate", lvl);
         let b = &w.brawls[0];
@@ -1901,7 +1901,7 @@ fn start_brawl_at_totem(w: &mut RealmWorld) -> Vec<RealmEvent> {
 
 #[test]
 fn combat_challenge_three_waves_and_reward() {
-    for lvl in 0..7 {
+    for lvl in 0..8 {
         let mut w = build_realm_world(lvl);
         run(&mut w, 0, 10);
         let evs = start_brawl_at_totem(&mut w);
@@ -1988,7 +1988,7 @@ fn combat_challenge_fails_on_timeout_or_leaving() {
 
 #[test]
 fn combat_challenge_enemies_stay_in_the_arena() {
-    for lvl in 0..7 {
+    for lvl in 0..8 {
         let mut w = build_realm_world(lvl);
         run(&mut w, 0, 10);
         start_brawl_at_totem(&mut w);
@@ -2387,4 +2387,156 @@ fn vine_burst_is_saved_and_old_saves_load_without_it() {
     let mut w3 = build_realm_world(0);
     assert!(w3.apply_save(&old));
     assert!(!w3.upgrades.vine_burst);
+}
+
+// ---------------------------------------------------------------------------
+// R-8 Forja de Magma (3.10): lava, salamandras y el Coloso de Magma
+// ---------------------------------------------------------------------------
+
+fn volcano_world() -> RealmWorld {
+    let mut w = build_realm_world(7);
+    assert_eq!(w.realm, RealmId::Volcano);
+    run(&mut w, 0, 10);
+    w
+}
+
+#[test]
+fn volcano_lava_burns_and_returns_to_safe_ground() {
+    let mut w = volcano_world();
+    // El río de lava bajo el Puente de Basalto y los pozos de la aldea y del cráter
+    assert_eq!(w.tile_at(76, 83), tile::LAVA);
+    assert_eq!(w.tile_at(46, 80), tile::LAVA);
+    assert_eq!(w.tile_at(246, 80), tile::LAVA);
+    assert_eq!(w.tile_at(70, 84), tile::ROCK, "las columnas de basalto salen de la lava");
+    let hp0 = w.player.hp;
+    let (sx, sy) = (w.player.last_safe_x, w.player.last_safe_y);
+    place_on(&mut w, 77.0 * TS, 84.0 * TS);
+    w.player.on_ground = false;
+    w.player.invuln = 0;
+    run(&mut w, 0, 1);
+    assert!(w.player.hp < hp0, "la lava quema");
+    assert!(
+        (w.player.x - sx).abs() < 1.0 && (w.player.y - sy).abs() < 1.0,
+        "vuelve al último suelo seguro"
+    );
+}
+
+#[test]
+fn volcano_lava_can_be_bridged_with_blocks_and_fished() {
+    let w = volcano_world();
+    assert!(
+        w.fishing_spots
+            .iter()
+            .all(|f| w.tile_at((f.bob_x / TS) as i32, (f.bob_y / TS) as i32) == tile::LAVA),
+        "en la Forja se pesca en la lava"
+    );
+    let mut w = volcano_world();
+    // Al borde del pozo de lava de la aldea, una caja tiende un puente
+    place_on(&mut w, 43.0 * TS + 16.0, 80.0 * TS);
+    w.player.facing = 1.0;
+    run(&mut w, 0, 3);
+    assert!(w.player.on_ground);
+    let blocks0 = w.player.blocks;
+    let evs = run(&mut w, BUILD, 1);
+    assert!(has_sfx(&evs, "build"));
+    assert!(w.player.blocks < blocks0, "se gastó una caja");
+    assert!(
+        (44..48).any(|c| w.tile_at(c, 80) == tile::BUILT),
+        "la caja queda sobre la lava"
+    );
+}
+
+#[test]
+fn volcano_salamander_spits_magma() {
+    let mut w = volcano_world();
+    w.player.invuln = 9999;
+    let si = w
+        .enemies
+        .iter()
+        .position(|e| e.kind == EnemyKind::Salamander && e.x > 270.0 * TS)
+        .unwrap();
+    let (ex, foot) = (w.enemies[si].x, w.enemies[si].y + w.enemies[si].h);
+    place_on(&mut w, ex + 150.0, foot);
+    let mut spat = false;
+    for _ in 0..240 {
+        let evs = w.step(input(0), 640.0, 360.0);
+        if w
+            .projectiles
+            .iter()
+            .any(|p| p.kind == ProjectileKind::Magma && !p.player_owned)
+        {
+            assert!(has_sfx(&evs, "flame"));
+            spat = true;
+            break;
+        }
+    }
+    assert!(spat, "la salamandra escupe una bola de magma");
+    // La Lanza de Magma (X) la derrota
+    let hp0 = w.enemies[si].hp;
+    let e = w.enemies[si].clone();
+    place_on(&mut w, e.x - 30.0, e.y + e.h);
+    w.player.facing = 1.0;
+    w.player.tool_cooldown = 0;
+    run(&mut w, X, 1);
+    assert!(
+        !w.enemies[si].alive || w.enemies[si].hp < hp0,
+        "el magma daña a la salamandra"
+    );
+}
+
+#[test]
+fn volcano_colossus_only_hurts_after_eruption_knockdown() {
+    let mut w = volcano_world();
+    for f in &mut w.fragments {
+        f.taken = true;
+    }
+    let mut evs = Vec::new();
+    w.on_fragment_collected(&mut evs);
+    let g = w.guardian.as_ref().unwrap().clone();
+    assert!(g.active);
+    assert_eq!(g.kind, GuardianKind::MagmaColossus);
+    assert_eq!(g.name, "COLOSO DE MAGMA");
+    let hp0 = g.hp;
+    w.damage_guardian(&mut evs, 2, None);
+    assert_eq!(w.guardian.as_ref().unwrap().hp, hp0, "la coraza lo protege");
+
+    // Espera a que salte y lánzale una Erupción (Y) desde abajo
+    place_on(&mut w, g.x + g.w * 0.5 - 60.0, g.home_y + g.h);
+    w.player.invuln = 9999;
+    let mut knocked = false;
+    for _ in 0..600 {
+        w.player.hp = w.player.max_hp;
+        let gs = w.guardian.as_ref().unwrap().clone();
+        if gs.state == 1 && gs.vy > 0.0 && w.player.on_ground && w.metro_cool == 0 {
+            w.player.x = gs.x + gs.w * 0.5 - w.player.w * 0.5;
+            let evs = run(&mut w, Y, 1);
+            assert!(has_sfx(&evs, "flame"));
+            if w.guardian.as_ref().unwrap().stun > 0 {
+                knocked = true;
+                break;
+            }
+        } else {
+            run(&mut w, 0, 1);
+        }
+    }
+    assert!(knocked, "la Erupción derriba al Coloso en el aire");
+    assert_eq!(w.knockdowns, 1);
+    assert!(w.eruptions >= 1);
+    run(&mut w, 0, 40);
+    let g = w.guardian.as_ref().unwrap().clone();
+    assert_eq!(g.state, 2, "queda aturdido en el suelo");
+    assert!((g.y - g.home_y).abs() < 1.0);
+    w.player.x = g.x + g.w * 0.5 - w.player.w * 0.5;
+    w.player.y = g.y - w.player.h - 2.0;
+    w.player.vy = 6.0;
+    w.player.on_ground = false;
+    run(&mut w, 0, 2);
+    assert!(w.guardian.as_ref().unwrap().hp < hp0, "pisotón al Coloso derribado");
+
+    // Guardar y cargar conserva los contadores de la Forja
+    let save = w.to_save_string();
+    let mut w2 = build_realm_world(7);
+    assert!(w2.apply_save(&save));
+    assert_eq!(w2.eruptions, w.eruptions);
+    assert_eq!(w2.knockdowns, 1);
 }

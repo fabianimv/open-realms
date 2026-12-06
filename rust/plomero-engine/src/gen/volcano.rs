@@ -1,7 +1,9 @@
 // ============================================================================
 // R-8 FORJA DE MAGMA (360 x 100): reino volcánico con aldea de herreros,
-// puente de basalto sobre géiseres térmicos, galería subterránea de vetas de
+// puente de basalto sobre un río de lava, galería subterránea de vetas de
 // oro y cristal, caldera escalonada, picos de obsidiana y la Fragua del Titán.
+// Diseño original de Gemini (mapa, Lanza de Magma y Erupción); la lava, las
+// salamandras y el Coloso de Magma se agregaron al terminar el reino.
 //  - X: Lanza de Magma (onda de fuego que daña enemigos, enciende braseros y
 //    quiebra muros agrietados).
 //  - Y: Erupción (impulso vertical de fuego en el aire con onda expansiva).
@@ -36,9 +38,10 @@ pub fn build() -> RealmWorld {
     g.rect(0, ROWS as i32 - 1, COLS as i32, 1, tile::BEDROCK);
 
     // ------------------------------------------------------------------
-    // 1. Aldea de la Forja (inicio): estanque termal de pesca y sótano secreto
+    // 1. Aldea de la Forja (inicio): pozo de lava de la forja (se pesca en él)
+    //    y sótano secreto
     // ------------------------------------------------------------------
-    g.rect(44, GROUND, 8, 3, tile::WATER);
+    g.rect(44, GROUND, 8, 3, tile::LAVA);
     g.rect(22, 75, 5, 1, tile::PLANK);
     g.rect(31, 72, 6, 1, tile::PLANK);
     // Sótano secreto bajo el suelo agrietado de la aldea
@@ -47,12 +50,13 @@ pub fn build() -> RealmWorld {
     g.secret(14, 81, 10, 4);
 
     // ------------------------------------------------------------------
-    // 2. Puente de Basalto y Géiseres Térmicos
+    // 2. Puente de Basalto sobre el río de lava, con géiseres térmicos
     // ------------------------------------------------------------------
     g.rect(62, GROUND, 72, 6, tile::AIR);
     g.rect(62, GROUND + 6, 72, 2, tile::STONE);
+    g.rect(62, GROUND + 2, 72, 4, tile::LAVA);
     for (c, w) in [(68, 6), (82, 6), (96, 8), (112, 6), (124, 6)] {
-        g.rect(c, GROUND, w, 2, tile::ROCK);
+        g.rect(c, GROUND, w, 6, tile::ROCK);
     }
     // Plataformas elevadas y corrientes térmicas ascendentes
     g.rect(75, 74, 5, 1, tile::METAL);
@@ -90,10 +94,10 @@ pub fn build() -> RealmWorld {
         g.rect(208 + 3 * k, top, 3, GROUND - top, tile::ROCK);
     }
     g.rect(229, 64, 8, GROUND - 64, tile::ROCK);
-    // Bajada con plataformas y poza termal secundaria para pesca
+    // Bajada con plataformas y caldera de lava secundaria para pesca
     g.rect(240, 68, 5, 1, tile::METAL);
     g.rect(248, 73, 5, 1, tile::METAL);
-    g.rect(244, GROUND, 8, 3, tile::WATER);
+    g.rect(244, GROUND, 8, 3, tile::LAVA);
 
     // ------------------------------------------------------------------
     // 5. Picos de la Caldera: ascenso hasta la Cumbre de Magma
@@ -134,14 +138,14 @@ pub fn build() -> RealmWorld {
         "CRISOL DE COMBATE",
         180,
         GROUND,
-        &[EnemyKind::Beetle, EnemyKind::Crab, EnemyKind::Bat],
+        &[EnemyKind::Salamander, EnemyKind::Beetle, EnemyKind::Crab, EnemyKind::Bat],
     );
     g.guardian(
-        GuardianKind::KingMole,
+        GuardianKind::MagmaColossus,
         "COLOSO DE MAGMA",
         329,
         GROUND,
-        58.0,
+        62.0,
         14,
     );
 
@@ -169,6 +173,7 @@ pub fn build() -> RealmWorld {
             "Pulsa X para lanzar una onda de MAGMA frente a ti.",
             "Pulsa Y para desatar una ERUPCIÓN que te impulsa hacia el cielo.",
             "Reúne los seis núcleos de magma para despertar al Coloso.",
+            "Su coraza no se rompe... salvo si lo derribas con una ERUPCIÓN mientras salta.",
         ],
         &[],
     );
@@ -194,7 +199,8 @@ pub fn build() -> RealmWorld {
         &[
             "¡La Erupción (Y) también rompe grietas y golpea enemigos!",
             "Los géiseres del Puente de Basalto te elevan alto.",
-            "¡Cuidado con los escarabajos y murciélagos de la Galería!",
+            "¡Cuidado con las salamandras: escupen bolas de magma!",
+            "Si caes a la lava, vuelves al último suelo seguro... pero te quema.",
         ],
         &[],
     );
@@ -212,14 +218,15 @@ pub fn build() -> RealmWorld {
     g.decor(DecorKind::Sign, 6, GROUND);
     g.decor(DecorKind::Lamp, 14, GROUND);
     g.decor(DecorKind::HouseA, 24, GROUND);
-    g.decor(DecorKind::Tent, 32, GROUND);
-    g.decor(DecorKind::Chimney, 35, GROUND);
+    g.decor(DecorKind::Anvil, 32, GROUND);
+    g.decor(DecorKind::Furnace, 35, GROUND);
     g.decor(DecorKind::HouseB, 40, GROUND);
     g.decor(DecorKind::Crate, 54, GROUND);
     g.decor(DecorKind::Barrel, 56, GROUND);
     g.decor(DecorKind::Pillar, 138, GROUND);
     g.decor(DecorKind::Rock, 152, GROUND);
-    g.decor(DecorKind::Gear, 254, GROUND);
+    g.decor(DecorKind::Anvil, 254, GROUND);
+    g.decor(DecorKind::Furnace, 312, GROUND);
     g.decor(DecorKind::Statue, 308, GROUND);
     g.decor(DecorKind::Statue, 350, GROUND);
 
@@ -300,17 +307,11 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // Enemigos (todos derrotables y elegibles para versión dorada)
     // ------------------------------------------------------------------
-    for (c, r) in [
-        (70, GROUND),
-        (114, GROUND),
-        (156, GROUND),
-        (194, GROUND),
-        (168, 96),
-        (192, 96),
-        (262, GROUND),
-        (278, GROUND),
-    ] {
+    for (c, r) in [(156, GROUND), (194, GROUND), (168, 96), (262, GROUND)] {
         g.enemy(EnemyKind::Beetle, c, r, -1.0);
+    }
+    for (c, r) in [(70, GROUND), (114, GROUND), (192, 96), (278, GROUND), (231, 64)] {
+        g.enemy(EnemyKind::Salamander, c, r, -1.0);
     }
     for (c, r) in [(84, GROUND), (126, GROUND), (176, 96), (235, 64), (286, GROUND)] {
         g.enemy(EnemyKind::Crab, c, r, -1.0);
