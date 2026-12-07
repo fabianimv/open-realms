@@ -412,6 +412,67 @@ export function buildBackgrounds(): BgLayer[] {
     out.push({ name: 'bg_bubble_far', pc: far });
     out.push({ name: 'bg_bubble_clouds', pc: cloudStrip(W, 56, 83, hex('#fff1f8', 170), hex('#fbcfe8', 170)) });
   }
+  // R-11: bosque nocturno en capas, con faroles colgados entre los árboles y
+  // una franja de niebla al pie
+  {
+    const far = new PixelCanvas(W, 110);
+    // Lomas lejanas azul pizarra
+    fillRidge(far, ridge(W, 110, 2.7, 46, 10, 2), hex('#3b4a7a'), hex('#2c3862'));
+    // Pinos y árboles redondos, de lejos (más claros) a cerca (más oscuros)
+    const rows: Array<[number, number, string, string, number]> = [
+      // [semilla, base, color, borde, cantidad]
+      [161, 74, '#24305a', '#34427a', 22],
+      [167, 92, '#18213f', '#273566', 16],
+    ];
+    for (const [seed, base, cHex, lHex, n] of rows) {
+      const cc = hex(cHex);
+      const lc = hex(lHex);
+      for (let i = 0; i < n; i++) {
+        const x = Math.floor((i / n) * W + hash2(i, 1, seed) * 8);
+        const hgt = 18 + Math.floor(hash2(i, 2, seed) * 22);
+        const pine = hash2(i, 4, seed) > 0.45;
+        for (let k = 0; k < hgt; k++) {
+          const y = base - k;
+          const half = pine ? Math.max(0, Math.round(((hgt - k) / hgt) * 7 - (k % 4 === 0 ? 1 : 0))) : 0;
+          for (let dx = -half; dx <= half; dx++) far.set(((x + dx) % W + W) % W, y, cc);
+          if (pine && half > 0) far.set(((x - half) % W + W) % W, y, lc);
+        }
+        if (!pine) {
+          const r = 6 + Math.floor(hash2(i, 3, seed) * 4);
+          far.disc(x, base - hgt + r, r, cc);
+          far.disc(x - 2, base - hgt + r - 2, r - 3, lc);
+          far.disc(x - 1, base - hgt + r - 1, r - 3, cc);
+          for (let k = 0; k < hgt - r; k++) far.set(((x) % W + W) % W, base - k, cc);
+        }
+      }
+      far.rect(0, base, W, 110 - base, cc);
+    }
+    // Faroles colgados: puntitos cálidos con un halo tenue
+    for (let i = 0; i < 9; i++) {
+      const x = Math.floor(hash2(i, 1, 173) * W);
+      const y = 58 + Math.floor(hash2(i, 2, 173) * 28);
+      for (let dy = -3; dy <= 3; dy++) {
+        for (let dx = -3; dx <= 3; dx++) {
+          const d = Math.hypot(dx, dy);
+          const xx = ((x + dx) % W + W) % W;
+          if (d <= 3.2 && d > 1.4) far.set(xx, y + dy, mix(far.get(xx, y + dy), hex('#f59e0b'), 0.35));
+        }
+      }
+      far.set(x, y, hex('#fde68a'));
+      far.set(x, y + 1, hex('#f59e0b'));
+      far.set(x, y - 2, hex('#1a1630'));
+      far.set(x, y - 3, hex('#1a1630'));
+    }
+    // Niebla baja
+    for (let y = 92; y < 110; y++) {
+      for (let x = 0; x < W; x++) {
+        const k = Math.sin(x * 0.07 + y * 0.4) * 0.5 + 0.5;
+        if (k > 0.55 && hash2(x, y, 181) > 0.35) far.set(x, y, mix(far.get(x, y), hex('#8b96c9'), 0.35));
+      }
+    }
+    out.push({ name: 'bg_lantern_far', pc: far });
+    out.push({ name: 'bg_lantern_mist', pc: cloudStrip(W, 56, 97, hex('#c7d2fe', 90), hex('#a5b4fc', 90)) });
+  }
   // Estrellas (para cielos nocturnos)
   {
     const stars = new PixelCanvas(W, 128);

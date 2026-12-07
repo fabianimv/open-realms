@@ -2,7 +2,7 @@
 // REINOS ABIERTOS 3.0 — Tipos compartidos (vista del mundo que simula Rust)
 // ============================================================================
 
-export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano' | 'mirror' | 'bubble';
+export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano' | 'mirror' | 'bubble' | 'lantern';
 
 export const LOGICAL_HEIGHT = 360;
 export const REALM_TILE = 32;
@@ -36,6 +36,7 @@ export type BgmTrackId =
   | 'forge'
   | 'mirror'
   | 'bubble'
+  | 'lantern'
   | 'power'
   | 'boss';
 
@@ -55,6 +56,7 @@ export const ALL_BGM: BgmTrackId[] = [
   'forge',
   'mirror',
   'bubble',
+  'lantern',
   'power',
   'boss',
 ];
@@ -96,7 +98,11 @@ export const ALL_SFX = [
   'drum',
   'echo',
   'echo_open',
+  'farol_hang',
+  'farol_out',
+  'farol_throw',
   'flame',
+  'flash',
   'float',
   'fragment',
   'freeze',
@@ -118,6 +124,7 @@ export const ALL_SFX = [
   'kick',
   'land',
   'light',
+  'lumen',
   'magnet_launch',
   'melt',
   'menu_select',
@@ -125,6 +132,8 @@ export const ALL_SFX = [
   'mirror',
   'note',
   'one_up',
+  'owl_dazzle',
+  'owl_hoot',
   'paint',
   'piano_0',
   'piano_1',
@@ -251,8 +260,16 @@ export const T = {
   SOAP: 56,
   /** Burbujero (R-10): sólido; suelta pompas que suben */
   VENT: 57,
+  /** Bloque de luz encendido (R-11): plataforma mientras un farol lo alumbra */
+  LUMEN: 58,
+  /** Bloque de luz apagado: contorno que se atraviesa */
+  LUMEN_OFF: 59,
+  /** Bloque de sombra (R-11): sólido en la oscuridad */
+  UMBRA: 60,
+  /** Bloque de sombra disuelto por la luz: se atraviesa */
+  UMBRA_OFF: 61,
 } as const;
-export const TILE_COUNT = 58;
+export const TILE_COUNT = 62;
 
 export function isSolidTile(t: number): boolean {
   return !(
@@ -271,7 +288,10 @@ export function isSolidTile(t: number): boolean {
     t === T.CLOUD_SEA ||
     t === T.GATE_OPEN ||
     t === T.BEAT_RED_OFF ||
-    t === T.BEAT_BLUE_OFF
+    t === T.BEAT_BLUE_OFF ||
+    t === T.LUMEN ||
+    t === T.LUMEN_OFF ||
+    t === T.UMBRA_OFF
   );
 }
 
@@ -335,9 +355,11 @@ export type EnemyKind =
   | 'prism'
   | 'urchin'
   | 'bubble_fish'
+  | 'moth'
+  | 'shadeling'
   | 'hawk';
 
-export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus' | 'glass_harlequin' | 'foam_whale';
+export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus' | 'glass_harlequin' | 'foam_whale' | 'eclipse_owl';
 
 export type PickupKind =
   | 'orb'
@@ -392,9 +414,11 @@ export type DecorKind =
   | 'anvil'
   | 'furnace'
   | 'tub'
-  | 'wand';
+  | 'wand'
+  | 'lantern_arch'
+  | 'owl_totem';
 
-export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball' | 'magma' | 'light' | 'foam';
+export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball' | 'magma' | 'light' | 'foam' | 'feather';
 
 export interface PlayerView {
   x: number;
@@ -655,6 +679,11 @@ export interface FloatText {
 /** R-9: portal sobre la cara de un espejo: casilla (c, r) y normal (nx, ny) hacia el lado libre */
 export type MirrorPortalView = [number, number, number, number];
 
+/** R-11: farol [id, x, y, apoyo (0 en el aire, 1 en el suelo, 2 colgado de una pared)] */
+export type FarolView = [number, number, number, number];
+/** R-11: radio de la luz de un farol y del destello (px), como en `sim/lantern.rs` */
+export const LIGHT_RADIUS = 3.5 * 32;
+
 /** R-10: tipos de pompa (ver `pompa` en types.rs) */
 export const POMPA = { SHOT: 0, TRAP: 1, VENT: 2, HOSTILE: 3 } as const;
 /** R-10: pompa [id, tipo, x, y, radio, vida, índice del enemigo atrapado o -1] */
@@ -788,6 +817,16 @@ export interface RealmView {
   pops: number;
   rides: number;
   floats: number;
+  /** R-11: faroles encendidos y destello (fotogramas, enfriamiento y si ya se usó en este salto) */
+  faroles: FarolView[];
+  flashTimer: number;
+  flashCool: number;
+  flashSpent: boolean;
+  /** R-11: faroles lanzados, destellos, sombríos derrotados y faroles que apagaron las polillas */
+  farolesThrown: number;
+  flashes: number;
+  shadesLit: number;
+  farolesLost: number;
   /** 3.11: vetas y vetas de gemas rotas en este reino */
   veinsBroken: number;
   gemsBroken: number;
@@ -922,6 +961,16 @@ export const REALM_METAS: RealmMeta[] = [
     toolY: 'BURBUJA',
     accent: '#ec4899',
   },
+  {
+    id: 'lantern',
+    code: 'R-11',
+    name: 'BOSQUE DE FAROLES',
+    tagline: 'Lanza faroles: su luz hace aparecer puentes y disuelve los muros de sombra',
+    guardianName: 'BÚHO ECLIPSE',
+    toolX: 'FAROL',
+    toolY: 'DESTELLO',
+    accent: '#f59e0b',
+  },
 ];
 
 export const REALM_COUNT = REALM_METAS.length;
@@ -966,6 +1015,9 @@ export interface PlayerStats {
   /** 3.13: enemigos atrapados en pompas y viajes en pompa en R-10 */
   traps: number;
   rides: number;
+  /** 3.14: faroles lanzados y sombríos derrotados en R-11 */
+  faroles: number;
+  shades: number;
 }
 
 export interface SaveProgress {

@@ -19,10 +19,11 @@ pub enum RealmId {
     Volcano = 7,
     Mirror = 8,
     Bubble = 9,
+    Lantern = 10,
 }
 
-/// Cantidad de reinos (R-1 a R-10)
-pub const REALM_COUNT: usize = 10;
+/// Cantidad de reinos (R-1 a R-11)
+pub const REALM_COUNT: usize = 11;
 
 impl RealmId {
     pub fn from_index(idx: usize) -> Self {
@@ -36,7 +37,8 @@ impl RealmId {
             6 => RealmId::Ice,
             7 => RealmId::Volcano,
             8 => RealmId::Mirror,
-            _ => RealmId::Bubble,
+            9 => RealmId::Bubble,
+            _ => RealmId::Lantern,
         }
     }
 
@@ -52,6 +54,7 @@ impl RealmId {
             RealmId::Volcano => "volcano",
             RealmId::Mirror => "mirror",
             RealmId::Bubble => "bubble",
+            RealmId::Lantern => "lantern",
         }
     }
 }
@@ -142,7 +145,16 @@ pub mod tile {
     /// Burbujero (R-10): sólido e indestructible; suelta una pompa que sube y
     /// te lleva montado
     pub const VENT: u8 = 57;
-    pub const COUNT: u8 = 58;
+    /// Bloque de luz (R-11) encendido: plataforma (se pisa desde arriba y se
+    /// atraviesa desde abajo) mientras un farol lo alumbra
+    pub const LUMEN: u8 = 58;
+    /// Bloque de luz apagado: un contorno que se atraviesa
+    pub const LUMEN_OFF: u8 = 59;
+    /// Bloque de sombra (R-11): sólido en la oscuridad
+    pub const UMBRA: u8 = 60;
+    /// Bloque de sombra disuelto por la luz de un farol: se atraviesa
+    pub const UMBRA_OFF: u8 = 61;
+    pub const COUNT: u8 = 62;
 }
 
 pub fn is_solid(t: u8) -> bool {
@@ -164,7 +176,15 @@ pub fn is_solid(t: u8) -> bool {
             | tile::GATE_OPEN
             | tile::BEAT_RED_OFF
             | tile::BEAT_BLUE_OFF
+            | tile::LUMEN
+            | tile::LUMEN_OFF
+            | tile::UMBRA_OFF
     )
+}
+
+/// R-11: casillas que cambian con la luz de los faroles
+pub fn is_light_tile(t: u8) -> bool {
+    matches!(t, tile::LUMEN | tile::LUMEN_OFF | tile::UMBRA | tile::UMBRA_OFF)
 }
 
 /// Suelo firme y quieto (sin derrumbes, cintas, rebotes ni bloques que cambian):
@@ -205,7 +225,11 @@ pub fn is_hazard_sea(t: u8) -> bool {
 }
 
 pub fn is_one_way(t: u8, is_night: bool) -> bool {
-    t == tile::CLOUD || t == tile::PLANK || t == tile::LEAVES || (t == tile::NIGHT_PLAT && is_night)
+    t == tile::CLOUD
+        || t == tile::PLANK
+        || t == tile::LEAVES
+        || t == tile::LUMEN
+        || (t == tile::NIGHT_PLAT && is_night)
 }
 
 pub fn is_water(t: u8) -> bool {
@@ -377,6 +401,11 @@ pub enum EnemyKind {
     Urchin,
     /// Pez Pompero (R-10): flota y sopla pompas que te encierran y te elevan
     BubbleFish,
+    /// Polilla Lunar (R-11): revolotea hacia tus faroles y los apaga
+    Moth,
+    /// Sombrío (R-11): pura sombra; sólo se le puede pisar si un farol (o tu
+    /// destello) lo alumbra
+    Shadeling,
 }
 
 impl EnemyKind {
@@ -394,6 +423,7 @@ impl EnemyKind {
                 | EnemyKind::StormCloud
                 | EnemyKind::Prism
                 | EnemyKind::BubbleFish
+                | EnemyKind::Moth
         )
     }
 
@@ -435,6 +465,8 @@ impl EnemyKind {
             EnemyKind::Prism => "prism",
             EnemyKind::Urchin => "urchin",
             EnemyKind::BubbleFish => "bubble_fish",
+            EnemyKind::Moth => "moth",
+            EnemyKind::Shadeling => "shadeling",
         }
     }
 
@@ -472,6 +504,8 @@ impl EnemyKind {
             EnemyKind::Prism => (24.0, 24.0, 2),
             EnemyKind::Urchin => (26.0, 22.0, 2),
             EnemyKind::BubbleFish => (28.0, 22.0, 2),
+            EnemyKind::Moth => (24.0, 20.0, 1),
+            EnemyKind::Shadeling => (22.0, 28.0, 2),
         }
     }
 
@@ -488,6 +522,7 @@ impl EnemyKind {
                 | EnemyKind::Salamander
                 | EnemyKind::Mimic
                 | EnemyKind::Urchin
+                | EnemyKind::Shadeling
         )
     }
 }
@@ -539,6 +574,9 @@ pub enum GuardianKind {
     /// Ballena de Espuma (R-10): nada en el aire sobre la laguna. Sólo le duele
     /// que le pises el lomo; para llegar tan alto hay que subir en una pompa
     FoamWhale,
+    /// Búho Eclipse (R-11): vuela en la oscuridad y ninguna luz lo toca...
+    /// salvo un farol o un destello cerca: queda encandilado, cae y se le pisa
+    EclipseOwl,
 }
 
 impl GuardianKind {
@@ -554,6 +592,7 @@ impl GuardianKind {
             GuardianKind::MagmaColossus => "magma_colossus",
             GuardianKind::GlassHarlequin => "glass_harlequin",
             GuardianKind::FoamWhale => "foam_whale",
+            GuardianKind::EclipseOwl => "eclipse_owl",
         }
     }
 }
@@ -927,6 +966,9 @@ pub enum DecorKind {
     /// Tina de jabón y aro de pompas gigante de la Aldea Jabonera (R-10)
     Tub,
     Wand,
+    /// Arco de faroles de papel y tótem del búho del Bosque de Faroles (R-11)
+    LanternArch,
+    OwlTotem,
 }
 
 impl DecorKind {
@@ -962,6 +1004,8 @@ impl DecorKind {
             DecorKind::Furnace => "furnace",
             DecorKind::Tub => "tub",
             DecorKind::Wand => "wand",
+            DecorKind::LanternArch => "lantern_arch",
+            DecorKind::OwlTotem => "owl_totem",
         }
     }
 }
@@ -1002,6 +1046,8 @@ pub enum ProjectileKind {
     Light,
     /// Gota de espuma que deja caer la Ballena de Espuma (R-10)
     Foam,
+    /// Pluma de sombra que suelta el Búho Eclipse (R-11)
+    Feather,
 }
 
 impl ProjectileKind {
@@ -1022,6 +1068,7 @@ impl ProjectileKind {
             ProjectileKind::Magma => "magma",
             ProjectileKind::Light => "light",
             ProjectileKind::Foam => "foam",
+            ProjectileKind::Feather => "feather",
         }
     }
 }
@@ -1280,6 +1327,23 @@ pub struct Vent {
     pub timer: i32,
 }
 
+/// R-11: farol lanzado con X. Vuela en arco y se queda donde cae (en el suelo
+/// o colgado de una pared); su luz enciende los bloques de luz y disuelve los
+/// de sombra en un radio de 3,5 casillas
+#[derive(Clone, Debug)]
+pub struct Farol {
+    pub id: u32,
+    pub x: f32,
+    pub y: f32,
+    pub vx: f32,
+    pub vy: f32,
+    /// 0 = en el aire, 1 = apoyado en el suelo, 2 = colgado de una pared
+    pub rest: u8,
+    /// Lado de la pared de la que cuelga (-1 / 1)
+    pub wall: f32,
+    pub age: i32,
+}
+
 pub struct RealmWorld {
     pub realm: RealmId,
     pub level_index: usize,
@@ -1442,6 +1506,24 @@ pub struct RealmWorld {
     pub floats: i32,
     pub pompa_hinted: bool,
     pub whale_hint: i32,
+    /// R-11: faroles encendidos y casillas de luz y sombra del mapa (índices)
+    pub faroles: Vec<Farol>,
+    pub light_cells: Vec<usize>,
+    /// R-11: destello (Y): fotogramas de luz, enfriamiento y si ya se usó en
+    /// este salto
+    pub flash_timer: i32,
+    pub flash_cool: i32,
+    pub flash_spent: bool,
+    /// R-11: faroles lanzados, destellos, sombríos derrotados y faroles que
+    /// apagaron las polillas
+    pub faroles_thrown: i32,
+    pub flashes: i32,
+    pub shades_lit: i32,
+    pub faroles_lost: i32,
+    pub farol_hinted: bool,
+    pub light_sfx_cool: i32,
+    /// R-11: fotogramas en los que el Búho no se deja encandilar de nuevo
+    pub owl_cool: i32,
     /// Enemigos arrollados con la Estrella Prisma
     pub star_kills: i32,
     /// Enemigos dorados derrotados

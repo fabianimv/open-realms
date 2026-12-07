@@ -33,9 +33,9 @@ function input(p: Partial<InputState> = {}): InputState {
 const SFX = new Set<string>(ALL_SFX);
 const BGM = new Set<string>(ALL_BGM);
 
-console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.13 (${jsEngine.version()}) ===`);
+console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.14 (${jsEngine.version()}) ===`);
 
-check(REALM_COUNT === 10, '10 reinos');
+check(REALM_COUNT === 11, '11 reinos');
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
   const w = s.world;
@@ -520,7 +520,115 @@ for (let i = 0; i < REALM_COUNT; i++) {
   destroyRealmSession(s);
 }
 
-// Pesca en los diez reinos
+// R-11 Bosque de Faroles (3.14): faroles, puentes de luz, muros de sombra,
+// destello y el Búho Eclipse
+{
+  const s = createRealmSession(10, jsEngine);
+  const w = s.world;
+  check(w.realm === 'lantern' && w.name === 'BOSQUE DE FAROLES' && w.code === 'R-11', 'R-11: Bosque de Faroles');
+  const lumenOff = w.tiles.filter((t) => t === T.LUMEN_OFF).length;
+  const umbra = w.tiles.filter((t) => t === T.UMBRA).length;
+  check(lumenOff >= 40, `R-11: bloques de luz apagados (${lumenOff})`);
+  check(umbra >= 20, `R-11: muros de sombra (${umbra})`);
+  check(!w.tiles.some((t) => t === T.LUMEN || t === T.UMBRA_OFF), 'R-11: sin faroles el bosque empieza a oscuras');
+  for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 12000, 4000);
+  check(w.guardian?.kind === 'eclipse_owl' && w.guardian.name === 'BÚHO ECLIPSE', 'R-11: guardián Búho Eclipse');
+  check(w.enemies.filter((e) => e.kind === 'moth').length >= 5, 'R-11: polillas');
+  check(w.enemies.filter((e) => e.kind === 'shadeling').length >= 6, 'R-11: sombríos');
+  check(w.music === 'lantern' && BGM.has('lantern'), `R-11: suena "Faroles en la Niebla" (${w.music})`);
+  const settle = () => {
+    for (let f = 0; f < 200 && w.faroles.some((fa) => fa[3] === 0); f++) stepRealmSession(s, input(), 700, 360);
+  };
+  const tracker = new AchievementTracker();
+  tracker.begin(w);
+  // X lanza un farol en arco que se queda encendido en el suelo
+  Engine.pe_debug(s.handle, 5, (30 << 16) | 80);
+  for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 700, 360);
+  stepRealmSession(s, input({ right: true }), 700, 360);
+  for (let f = 0; f < 20; f++) stepRealmSession(s, input(), 700, 360);
+  let evs = stepRealmSession(s, input({ fire: true }), 700, 360);
+  check(evs.some((e) => e.type === 'sfx' && e.id === 'farol_throw') && w.faroles.length === 1 && w.farolesThrown === 1, 'R-11: X lanza un farol');
+  settle();
+  const fa = w.faroles[0];
+  check(!!fa && fa[3] === 1 && fa[1] > w.player.x + 3 * REALM_TILE, 'R-11: el farol cae encendido unas casillas adelante');
+  // Con dos faroles en juego, el tercero reemplaza al más antiguo
+  for (let k = 0; k < 2; k++) {
+    for (let f = 0; f < 20; f++) stepRealmSession(s, input(), 700, 360);
+    stepRealmSession(s, input({ fire: true }), 700, 360);
+  }
+  check(w.faroles.length === 2 && w.farolesThrown === 3, 'R-11: hasta dos faroles a la vez');
+  // El Puente de Luz: un farol enciende los bloques y puedes caminar sobre ellos
+  let c0 = -1;
+  for (let c = 0; c < w.cols && c0 < 0; c++) if (w.tiles[80 * w.cols + c] === T.LUMEN_OFF) c0 = c;
+  Engine.pe_debug(s.handle, 5, ((c0 - 2) << 16) | 80);
+  for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 700, 360);
+  stepRealmSession(s, input({ right: true }), 700, 360);
+  for (let f = 0; f < 10; f++) stepRealmSession(s, input(), 700, 360);
+  let lit = false;
+  evs = stepRealmSession(s, input({ fire: true }), 700, 360);
+  for (let f = 0; f < 120; f++) {
+    evs.push(...stepRealmSession(s, input(), 700, 360));
+    lit = lit || evs.some((e) => e.type === 'sfx' && e.id === 'lumen');
+  }
+  const litNow = w.tiles.filter((t) => t === T.LUMEN).length;
+  check(lit && litNow >= 4, `R-11: el farol enciende el puente de luz (${litNow} bloques)`);
+  for (let f = 0; f < 40 && !(w.player.onGround && (w.player.x + w.player.w / 2) / REALM_TILE > c0 + 1); f++) {
+    stepRealmSession(s, input({ right: true }), 700, 360);
+  }
+  for (let f = 0; f < 6; f++) stepRealmSession(s, input(), 700, 360);
+  check(w.player.onGround && (w.player.y + w.player.h) / REALM_TILE <= 80.05, 'R-11: caminas sobre la luz');
+  const prog = {
+    highScore: 0,
+    totalOrbs: 0,
+    lastRealmIndex: 10,
+    realms: {},
+    achievements: [] as string[],
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0, traps: 0, rides: 0, faroles: 0, shades: 0 },
+  };
+  const { unlocked } = tracker.update(w, prog);
+  check(unlocked.some((a) => a.id === 'puente_luz'), 'R-11: logro "Camino de luz"');
+  // Y: destello que alumbra a tu alrededor (con enfriamiento)
+  Engine.pe_debug(s.handle, 5, (8 << 16) | 80);
+  for (let f = 0; f < 200; f++) stepRealmSession(s, input(), 700, 360);
+  evs = stepRealmSession(s, input({ spin: true }), 700, 360);
+  check(evs.some((e) => e.type === 'sfx' && e.id === 'flash') && w.flashTimer > 0 && w.flashCool > 0, 'R-11: Y lanza un destello');
+  // Muro de sombra del Gran Árbol: sólido a oscuras, se disuelve con la luz
+  let uc = -1;
+  for (let c = 0; c < w.cols && uc < 0; c++) if (w.tiles[79 * w.cols + c] === T.UMBRA) uc = c;
+  Engine.pe_debug(s.handle, 5, ((uc - 3) << 16) | 80);
+  // (espera a que se apague el destello, que también disuelve sombras)
+  for (let f = 0; f < 60; f++) stepRealmSession(s, input(), 700, 360);
+  for (let f = 0; f < 40; f++) stepRealmSession(s, input({ right: true }), 700, 360);
+  check((w.player.x + w.player.w / 2) / REALM_TILE < uc, 'R-11: la sombra es un muro');
+  stepRealmSession(s, input({ fire: true }), 700, 360);
+  settle();
+  for (let f = 0; f < 4; f++) stepRealmSession(s, input(), 700, 360);
+  check(w.tiles[79 * w.cols + uc] === T.UMBRA_OFF, 'R-11: la luz disuelve el muro de sombra');
+  // El Búho Eclipse planea, suelta plumas y queda encandilado con un farol
+  Engine.pe_debug(s.handle, 3, 0);
+  const g0 = w.guardian!;
+  const gc = Math.floor((g0.x + g0.w / 2) / REALM_TILE);
+  Engine.pe_debug(s.handle, 5, ((gc - 4) << 16) | 80);
+  for (let f = 0; f < 5; f++) stepRealmSession(s, input(), 700, 360);
+  check(!!w.guardian?.active && (80 * REALM_TILE - (w.guardian.y + w.guardian.h)) / REALM_TILE >= 5, 'R-11: el Búho despierta y vuela fuera de tu alcance');
+  // Un farol a tus pies (▼ + X): cuando el Búho baja en picada, la luz lo encandila
+  let dazzled = false;
+  let hooted = false;
+  for (let f = 0; f < 900 && !dazzled; f++) {
+    const near = w.faroles.some((fr) => Math.abs(fr[1] - (w.player.x + w.player.w / 2)) < 4 * REALM_TILE);
+    evs = stepRealmSession(s, input({ fire: !near, down: !near }), 700, 360);
+    hooted = hooted || evs.some((e) => e.type === 'sfx' && e.id === 'owl_dazzle');
+    dazzled = hooted && (w.guardian?.stun ?? 0) > 0;
+    if (w.player.hp <= 0) break;
+  }
+  check(dazzled, 'R-11: un farol encandila al Búho');
+  for (let f = 0; f < 60; f++) stepRealmSession(s, input(), 700, 360);
+  const gg = w.guardian!;
+  check(Math.abs((gg.y + gg.h) / REALM_TILE - 80) < 0.2, 'R-11: encandilado cae al suelo');
+  destroyRealmSession(s);
+}
+
+// Pesca en los once reinos
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
   const w = s.world;

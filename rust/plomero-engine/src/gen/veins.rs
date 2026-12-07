@@ -54,6 +54,7 @@ fn realm_veins(realm: RealmId) -> RealmVeins {
         RealmId::Volcano => ("MINERA CENIZA", "Soy Ceniza, minera. La piedra pómez se rompe como si nada."),
         RealmId::Mirror => ("MINERA AZOGUE", "Soy Azogue, minera. Bajo el mármol del palacio hay vetas de vidrio molido."),
         RealmId::Bubble => ("MINERA ESPUMILLA", "Soy Espumilla, minera. Bajo la laguna hay vetas de sal, blandas como el jabón."),
+        RealmId::Lantern => ("MINERA PABILO", "Soy Pabilo, minera. Bajo el bosque hay vetas de cera vieja que se rompen como velas."),
     };
     RealmVeins {
         miner,
@@ -92,6 +93,7 @@ fn walkable_eventually(t: u8) -> bool {
         || matches!(
             t,
             tile::ICE_WALL
+                | tile::UMBRA
                 | tile::GATE
                 | tile::BEAT_RED
                 | tile::BEAT_BLUE
@@ -192,6 +194,21 @@ impl Clearance {
                         }
                         tile::VINE => rects.push((x - 2.0 * TS, y - TS, x + 3.0 * TS, y + 2.0 * TS)),
                         _ => {}
+                    }
+                }
+            }
+        }
+        // R-11: lejos de los bloques de luz y de sombra (cambian con los
+        // faroles) y de las enredaderas (▲ trepa en vez de hablar)
+        if w.realm == RealmId::Lantern {
+            for r in 0..w.rows {
+                for c in 0..w.cols {
+                    let (x, y) = (c as f32 * TS, r as f32 * TS);
+                    let t = w.tiles[r * w.cols + c];
+                    if is_light_tile(t) {
+                        rects.push((x - 2.0 * TS, y - 2.0 * TS, x + 3.0 * TS, y + 3.0 * TS));
+                    } else if t == tile::VINE {
+                        rects.push((x - 2.0 * TS, y - TS, x + 3.0 * TS, y + 2.0 * TS));
                     }
                 }
             }

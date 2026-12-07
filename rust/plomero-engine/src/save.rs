@@ -160,6 +160,14 @@ impl RealmWorld {
                 self.pompas_blown, self.traps, self.pops, self.rides, self.floats
             ),
         );
+        // R-11 (3.14): faroles lanzados, destellos, sombríos y faroles apagados
+        kv(
+            "far",
+            format!(
+                "{},{},{},{}",
+                self.faroles_thrown, self.flashes, self.shades_lit, self.faroles_lost
+            ),
+        );
         kv(
             "vetas",
             format!(
@@ -377,6 +385,16 @@ impl RealmWorld {
                 self.pops = f[2].max(0);
                 self.rides = f[3].max(0);
                 self.floats = f[4].max(0);
+            }
+        }
+        // Faroles (3.14): opcional, las partidas viejas no lo traen
+        if let Some(v) = map.get("far") {
+            let f: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+            if f.len() == 4 {
+                self.faroles_thrown = f[0].max(0);
+                self.flashes = f[1].max(0);
+                self.shades_lit = f[2].max(0);
+                self.faroles_lost = f[3].max(0);
             }
         }
         // Vetas (3.11): opcional, las partidas viejas no la tienen

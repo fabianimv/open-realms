@@ -6,7 +6,7 @@
 
 import { realmMedal } from './medals';
 import { fragmentsCollected } from './realmBridge';
-import { REALM_COUNT, type PlayerStats, type RealmRecord, type RealmView, type SaveProgress } from './types';
+import { REALM_COUNT, T, type PlayerStats, type RealmRecord, type RealmView, type SaveProgress } from './types';
 
 export interface AchievementDef {
   id: string;
@@ -58,6 +58,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'atrapapompas', title: 'Atrapapompas', desc: 'Encierra 30 enemigos en pompas' },
   { id: 'plop', title: '¡Plop, plop!', desc: 'Revienta 10 pompas con un enemigo adentro en R-10' },
   { id: 'ballena', title: 'Lomo de espuma', desc: 'Derrota a la Ballena de Espuma' },
+  { id: 'farolero', title: 'Farolero', desc: 'Lanza 40 faroles en el Bosque de Faroles' },
+  { id: 'sin_sombras', title: 'Sin sombras', desc: 'Derrota 15 Sombríos alumbrándolos' },
+  { id: 'puente_luz', title: 'Camino de luz', desc: 'Camina sobre un puente de luz encendido' },
+  { id: 'buho', title: 'Fin del eclipse', desc: 'Derrota al Búho Eclipse' },
   { id: 'prisma', title: 'Arcoíris imparable', desc: 'Arrolla 10 enemigos con la Estrella Prisma' },
   { id: 'fiebre_oro', title: 'Fiebre del oro', desc: 'Derrota 10 enemigos dorados' },
   { id: 'gladiador', title: 'Gladiador', desc: 'Supera un Desafío de Combate' },
@@ -105,6 +109,19 @@ interface Snapshot {
   reflects: number;
   traps: number;
   rides: number;
+  faroles: number;
+  shades: number;
+}
+
+/** R-11: ¿el jugador está parado sobre un puente de luz encendido? */
+function onLight(w: RealmView): boolean {
+  const p = w.player;
+  const r = Math.floor((p.y + p.h + 2) / 32);
+  for (const x of [p.x + 2, p.x + p.w - 2]) {
+    const c = Math.floor(x / 32);
+    if (c >= 0 && c < w.cols && r >= 0 && r < w.rows && w.tiles[r * w.cols + c] === T.LUMEN) return true;
+  }
+  return false;
 }
 
 function snap(w: RealmView): Snapshot {
@@ -134,6 +151,8 @@ function snap(w: RealmView): Snapshot {
     reflects: w.reflects,
     traps: w.traps,
     rides: w.rides,
+    faroles: w.farolesThrown,
+    shades: w.shadesLit,
   };
 }
 
@@ -186,6 +205,8 @@ export class AchievementTracker {
     add('reflects', now.reflects - b.reflects);
     add('traps', now.traps - b.traps);
     add('rides', now.rides - b.rides);
+    add('faroles', now.faroles - b.faroles);
+    add('shades', now.shades - b.shades);
     if (now.questDone && !b.questDone) add('quests', 1);
     if (now.bossDown && !b.bossDown) add('bosses', 1);
     this.base = now;
@@ -258,6 +279,10 @@ export class AchievementTracker {
       atrapapompas: stats.traps >= 30,
       plop: w.realm === 'bubble' && w.pops >= 10,
       ballena: w.realm === 'bubble' && w.guardian?.defeated === true,
+      farolero: stats.faroles >= 40,
+      sin_sombras: stats.shades >= 15,
+      puente_luz: w.realm === 'lantern' && w.player.onGround && onLight(w),
+      buho: w.realm === 'lantern' && w.guardian?.defeated === true,
       arlequin: w.realm === 'mirror' && w.guardian?.defeated === true,
       prisma: stats.starKills >= 10,
       fiebre_oro: stats.goldenKills >= 10,

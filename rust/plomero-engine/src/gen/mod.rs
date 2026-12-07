@@ -14,6 +14,7 @@ pub(crate) mod veins;
 mod volcano;
 mod mirror;
 mod bubble;
+mod lantern;
 
 use crate::types::*;
 
@@ -230,6 +231,18 @@ pub fn empty_world(realm: RealmId, cols: usize, rows: usize) -> RealmWorld {
         floats: 0,
         pompa_hinted: false,
         whale_hint: 0,
+        faroles: Vec::new(),
+        light_cells: Vec::new(),
+        flash_timer: 0,
+        flash_cool: 0,
+        flash_spent: false,
+        faroles_thrown: 0,
+        flashes: 0,
+        shades_lit: 0,
+        faroles_lost: 0,
+        farol_hinted: false,
+        light_sfx_cool: 0,
+        owl_cool: 0,
         star_kills: 0,
         golden_kills: 0,
         drill_breaks: 0,
@@ -1056,7 +1069,8 @@ pub fn build_realm_world(level_index: usize) -> RealmWorld {
         6 => ice::build(),
         7 => volcano::build(),
         8 => mirror::build(),
-        _ => bubble::build(),
+        9 => bubble::build(),
+        _ => lantern::build(),
     };
     w.level_index = level_index;
     // Vetas, Minera y Cueva de Vetas (3.11): se agregan al final para que los
@@ -1076,6 +1090,10 @@ pub fn build_realm_world(level_index: usize) -> RealmWorld {
             }
         }
     }
+    // R-11: casillas de luz y de sombra (cambian con los faroles)
+    w.light_cells = (0..w.tiles.len())
+        .filter(|&i| is_light_tile(w.tiles[i]))
+        .collect();
     w.music = crate::sim::music_for(&w);
     w.music_candidate = w.music;
     w.pristine_tiles = w.tiles.clone();

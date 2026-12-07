@@ -14,6 +14,8 @@ const HARLEQUIN_PERCH: f32 = 11.0 * TS;
 const WHALE_SWAY: f32 = 260.0;
 pub const WHALE_DIVE: f32 = 5.6 * TS;
 const WHALE_DIVE_SPEED: f32 = 4.2;
+/// Búho Eclipse (R-11): cuánto se aleja del centro del claro al planear
+const OWL_SWAY: f32 = 240.0;
 
 const ENEMY_RESPAWN: i32 = 1800;
 /// Largo de la cadena del péndulo (el renderer usa el mismo valor)
@@ -40,6 +42,16 @@ impl RealmWorld {
             let e = &self.enemies[idx];
             let (x, y) = (e.x + e.w * 0.5, e.y + e.h * 0.5);
             self.fx(fxk::SPARKLE, x, y, fxc::WHITE, 4);
+            return;
+        }
+        if self.enemies[idx].kind == EnemyKind::Shadeling
+            && self.enemies[idx].state == 0
+            && amount < 99
+        {
+            // R-11: el sombrío a oscuras es pura sombra (la Estrella sí lo derrota)
+            let e = &self.enemies[idx];
+            let (x, y) = (e.x + e.w * 0.5, e.y + e.h * 0.5);
+            self.fx(fxk::DUST, x, y, fxc::PURPLE, 4);
             return;
         }
         let e = &mut self.enemies[idx];
@@ -72,6 +84,9 @@ impl RealmWorld {
             self.fx(fxk::BURST, ex, ey, fxc::CREAM, 12);
             if self.enemies[idx].golden {
                 self.golden_reward(events, ex, ey);
+            }
+            if kind == EnemyKind::Shadeling {
+                self.shades_lit += 1;
             }
             if self.realm == RealmId::Roots && kind != EnemyKind::Shade && self.frame % 3 == 0 {
                 self.player.seeds = (self.player.seeds + 1).min(self.player.max_seeds);
@@ -201,6 +216,8 @@ impl RealmWorld {
                 continue;
             }
             let kind = self.enemies[idx].kind;
+            // R-11: farol que una polilla apaga en este fotograma
+            let mut snuff: Option<u32> = None;
             let dx = px - (self.enemies[idx].x + self.enemies[idx].w * 0.5);
             let dy = py - (self.enemies[idx].y + self.enemies[idx].h * 0.5);
             if dx.abs() > 900.0 || dy.abs() > 600.0 {
@@ -883,6 +900,81 @@ impl RealmWorld {
                             }
                         }
                     }
+                    EnemyKind::Moth => {
+                        // Polilla Lunar: busca el farol más cercano y lo apaga;
+                        // si no hay ninguno, revolotea hacia ti
+                        let (ex, ey) = {
+                            let e = &self.enemies[idx];
+                            (e.x + e.w * 0.5, e.y + e.h * 0.5)
+                        };
+                        let target = self
+                            .faroles
+                            .iter()
+                            .map(|f| (f.id, f.x, f.y, (f.x - ex).hypot(f.y - ey)))
+                            .filter(|f| f.3 < super::lantern::MOTH_SEEK)
+                            .min_by(|a, b| a.3.total_cmp(&b.3));
+                        let e = &mut self.enemies[idx];
+                        let t = e.tick as f32;
+                        let flutter = (t * 0.25).sin() * 0.9;
+                        let (tx, ty, speed): (f32, f32, f32) = if e.timer > 0 {
+                            e.timer -= 1;
+                            e.state = 3;
+                            (e.home_x + e.w * 0.5, e.home_y + e.h * 0.5, 1.4)
+                        } else if let Some((id, fx, fy, d)) = target {
+                            e.state = 1;
+                            if d < 16.0 {
+                                snuff = Some(id);
+                                e.timer = 150;
+                            }
+                            (fx, fy - 4.0, 1.9)
+                        } else if dx.abs() < 220.0 && dy.abs() < 170.0 {
+                            e.state = 2;
+                            (px, py, 1.25)
+                        } else {
+                            e.state = 0;
+                            (
+                                e.home_x + e.w * 0.5 + (t * 0.02).sin() * 30.0,
+                                e.home_y + e.h * 0.5 + (t * 0.05).sin() * 10.0,
+                                1.0,
+                            )
+                        };
+                        let (hx, hy) = (tx - ex, ty - ey);
+                        let d = hx.hypot(hy).max(1.0);
+                        let step = speed.min(d);
+                        if e.hurt_timer == 0 {
+                            e.x += hx / d * step;
+                            e.y += hy / d * step + flutter;
+                        }
+                        if hx.abs() > 2.0 {
+                            e.dir = if hx > 0.0 { 1.0 } else { -1.0 };
+                        }
+                    }
+                    EnemyKind::Shadeling => {
+                        // Sombrío: a oscuras es intocable y te persigue; con
+                        // luz se derrite, anda lento y se le puede pisar
+                        let lit = {
+                            let e = &self.enemies[idx];
+                            self.lit_at(e.x + e.w * 0.5, e.y + e.h * 0.5, 10.0)
+                        };
+                        if lit && self.enemies[idx].state == 0 {
+                            let e = &self.enemies[idx];
+                            let (x, y) = (e.x + e.w * 0.5, e.y + e.h * 0.5);
+                            self.fx(fxk::SPARKLE, x, y, fxc::YELLOW, 4);
+                        }
+                        self.enemies[idx].state = lit as u8;
+                        let chase = !lit && dx.abs() < 230.0 && dy.abs() < 70.0;
+                        if chase && self.enemies[idx].hurt_timer == 0 {
+                            self.enemies[idx].dir = if dx > 0.0 { 1.0 } else { -1.0 };
+                        }
+                        let speed = if lit {
+                            0.3
+                        } else if chase {
+                            1.3
+                        } else {
+                            0.7
+                        };
+                        self.walker_step(idx, speed);
+                    }
                     EnemyKind::Bat => {
                         let e = &mut self.enemies[idx];
                         match e.state {
@@ -924,6 +1016,10 @@ impl RealmWorld {
                 }
             }
 
+            if let Some(id) = snuff {
+                self.snuff_farol(events, id, true);
+            }
+
             // Colisión con el jugador
             let e = &self.enemies[idx];
             if !e.alive {
@@ -949,7 +1045,18 @@ impl RealmWorld {
                     || e.kind == EnemyKind::Urchin;
                 let stomp = p.vy > 0.0 && p.y + p.h - p.vy <= e.y + e.h * 0.55 && !spiky;
                 let ex = e.x + e.w * 0.5;
-                if stomp || p.dash_timer > 0 || p.slamming || p.drill_up > 0 {
+                let shade_dark = e.kind == EnemyKind::Shadeling && e.state == 0;
+                if stomp && shade_dark {
+                    // R-11: rebotas en la sombra sin hacerle nada
+                    self.player.vy = if self.prev_jump { -9.5 } else { -7.5 };
+                    self.player.jump_rising = self.prev_jump;
+                    let (x, y) = (ex, e.y);
+                    self.fx(fxk::DUST, x, y, fxc::PURPLE, 6);
+                    events.push(RealmEvent::Sfx("bump"));
+                    if !self.enemies[idx].golden && self.hint_timer == 0 {
+                        self.show_hint("¡Es pura sombra! Alúmbralo con un farol (X) o un destello (Y)", 220);
+                    }
+                } else if stomp || p.dash_timer > 0 || p.slamming || p.drill_up > 0 {
                     let dir = self.player.facing;
                     let dmg = if stomp && e.kind == EnemyKind::Beetle {
                         1
@@ -1056,6 +1163,13 @@ impl RealmWorld {
                 return;
             }
             g.stun = 0;
+        } else if g.kind == GuardianKind::EclipseOwl {
+            if g.stun <= 0 {
+                self.text(gx, gy - 14.0, "¡ENCANDÍLALO CON UN FAROL! (X/Y)", fxc::YELLOW);
+                events.push(RealmEvent::Sfx("goal_locked"));
+                return;
+            }
+            g.stun = (g.stun - 70).max(1);
         }
         if end_freeze {
             self.time_freeze = self.time_freeze.min(24);
@@ -1145,6 +1259,8 @@ impl RealmWorld {
         let mut shots: Vec<(ProjectileKind, f32, f32, f32, f32, u8)> = Vec::new();
         let mut bolts: Vec<(f32, f32)> = Vec::new();
         let mut quake = false;
+        // R-11: el Búho despierta y apaga los faroles cercanos
+        let mut owl_gust: Option<(f32, f32)> = None;
 
         // Física de suelo para el Topo Rey
         let (gx_floor, gfoot) = {
@@ -1581,6 +1697,101 @@ impl RealmWorld {
                         }
                     }
                 }
+                GuardianKind::EclipseOwl => {
+                    // Planea en lo alto (y en la fase 2 suelta plumas); se
+                    // coloca sobre ti, baja en picada y barre el suelo. Solo la
+                    // luz de un farol o un destello lo encandila: cae al suelo y
+                    // ahí se le pisa. Al despertar apaga los faroles de un aletazo.
+                    let floor_y = g.home_y + super::lantern::OWL_DROP - g.h;
+                    let low_y = floor_y - 4.0;
+                    if g.stun > 0 {
+                        g.stun -= 1;
+                        g.state = 4;
+                        g.vy = (g.vy + 0.5).min(10.0);
+                        g.y = (g.y + g.vy).min(floor_y);
+                        if g.stun == 0 {
+                            g.state = 5;
+                            g.state_timer = 0;
+                            g.vy = 0.0;
+                            owl_gust = Some((gx, g.y + g.h * 0.5));
+                        }
+                    } else {
+                        match g.state {
+                            1 => {
+                                // Apunta: se coloca sobre ti
+                                let tx = (px - g.w * 0.5)
+                                    .clamp(g.home_x - OWL_SWAY, g.home_x + OWL_SWAY);
+                                g.x += (tx - g.x) * 0.08;
+                                g.y += (g.home_y - g.y) * 0.1;
+                                g.vx = if px > gx { 1.0 } else { -1.0 };
+                                let aim = if g.phase == 2 { 32 } else { 45 };
+                                if g.state_timer >= aim {
+                                    g.state = 2;
+                                    g.state_timer = 0;
+                                }
+                            }
+                            2 => {
+                                // Picada hacia ti
+                                let reach = OWL_SWAY + 60.0;
+                                let tx = (px - g.w * 0.5)
+                                    .clamp(g.home_x - reach, g.home_x + reach);
+                                g.x += (tx - g.x).clamp(-2.2, 2.2);
+                                g.y = (g.y + 6.5 * rage.min(1.2)).min(low_y);
+                                if g.y >= low_y {
+                                    g.state = 6;
+                                    g.state_timer = 0;
+                                    g.vx = if px > gx { 1.0 } else { -1.0 };
+                                }
+                            }
+                            6 => {
+                                // Barrida a ras de suelo
+                                let dir = if g.vx < 0.0 { -1.0 } else { 1.0 };
+                                g.x += dir * 4.4 * rage.min(1.2);
+                                g.y = low_y;
+                                let far = (g.x - g.home_x) * dir > OWL_SWAY + 60.0;
+                                if far || g.state_timer > 70 {
+                                    g.state = 3;
+                                    g.state_timer = 0;
+                                }
+                            }
+                            3 | 5 => {
+                                g.y += (g.home_y - g.y) * 0.05;
+                                g.x += (g.home_x - g.x) * 0.02;
+                                if (g.y - g.home_y).abs() < 6.0 || g.state_timer > 110 {
+                                    g.state = 0;
+                                    g.state_timer = 0;
+                                }
+                            }
+                            _ => {
+                                g.state = 0;
+                                let t = g.state_timer as f32 * 0.02 * rage;
+                                let tx = g.home_x + t.sin() * OWL_SWAY;
+                                let ty = g.home_y + (t * 2.1).sin() * 14.0;
+                                g.vx = tx - g.x;
+                                g.x += (tx - g.x) * 0.06;
+                                g.y += (ty - g.y) * 0.06;
+                                if g.phase == 2 && g.state_timer % 80 == 40 {
+                                    for k in 0..3 {
+                                        let off = k as f32 - 1.0;
+                                        shots.push((
+                                            ProjectileKind::Feather,
+                                            gx + off * 18.0,
+                                            g.y + g.h - 8.0,
+                                            off * 0.6,
+                                            0.6,
+                                            paint::NONE,
+                                        ));
+                                    }
+                                }
+                                let glide = if g.phase == 2 { 150 } else { 210 };
+                                if g.state_timer >= glide {
+                                    g.state = 1;
+                                    g.state_timer = 0;
+                                }
+                            }
+                        }
+                    }
+                }
                 GuardianKind::StormTitan => {
                     // Flota con escudo de trueno; sus rayos te siguen. Si caen en
                     // un pararrayos de la arena, queda aturdido y baja al suelo.
@@ -1641,6 +1852,16 @@ impl RealmWorld {
         }
         for (k, x, y, vx, vy, c) in shots {
             self.spawn_enemy_shot(k, x, y, vx, vy, c);
+            if k == ProjectileKind::Feather {
+                // Las plumas caen despacio: viven más
+                if let Some(p) = self.projectiles.last_mut() {
+                    p.life = 300;
+                    p.max_life = 300;
+                }
+            }
+        }
+        if let Some((x, y)) = owl_gust {
+            self.owl_gust(events, x, y);
         }
         if !bolts.is_empty() {
             events.push(RealmEvent::Sfx("thunder_warn"));
@@ -1666,7 +1887,8 @@ impl RealmWorld {
                 || (g.kind == GuardianKind::Maestro && g.stun > 0)
                 || (g.kind == GuardianKind::Yeti && g.stun > 0)
                 || (g.kind == GuardianKind::MagmaColossus && g.stun > 0)
-                || (g.kind == GuardianKind::GlassHarlequin && g.stun > 0);
+                || (g.kind == GuardianKind::GlassHarlequin && g.stun > 0)
+                || (g.kind == GuardianKind::EclipseOwl && g.stun > 0);
             let whale = g.kind == GuardianKind::FoamWhale;
             if stomp || p.slamming {
                 self.player.vy = -10.5;
@@ -1736,6 +1958,10 @@ impl RealmWorld {
                 }
                 ProjectileKind::Bolt => pr.vy = (pr.vy + 0.18).min(9.0),
                 ProjectileKind::Foam => pr.vy = (pr.vy + 0.16).min(7.0),
+                ProjectileKind::Feather => {
+                    pr.vy = (pr.vy + 0.06).min(2.2);
+                    pr.vx = (pr.life as f32 * 0.09).sin() * 1.3;
+                }
                 _ => {}
             }
             pr.x += pr.vx;
@@ -1776,6 +2002,7 @@ impl RealmWorld {
                         | ProjectileKind::Magma
                         | ProjectileKind::Light
                         | ProjectileKind::Foam
+                        | ProjectileKind::Feather
                 ) {
                     let c = (pr.x / TS).floor() as i32;
                     let r = (pr.y / TS).floor() as i32;

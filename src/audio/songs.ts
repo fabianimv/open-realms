@@ -612,6 +612,41 @@ function bubbleSong(): Song {
   };
 }
 
+/**
+ * R-11 Bosque de Faroles: "Faroles en la Niebla", re dórico a 96 bpm. Notas
+ * largas que se encienden y se apagan como faroles entre los árboles; el
+ * arpegio titila arriba y la batería apenas marca el paso.
+ */
+function lanternSong(): Song {
+  const ch = ['Dm', 'G', 'Dm', 'C', 'Am', 'G', 'F', 'A7', 'Dm', 'G', 'Bb', 'C', 'Dm', 'G', 'A7', 'Dm'];
+  const lead = bars(
+    'D5 . . . F5 . A5 . . . G5 . F5 . . .',
+    'B4 . . . D5 . G5 . . . . . B5 . A5 .',
+    'A5 . . . . . F5 . D5 . . . E5 . F5 .',
+    'G5 . . . E5 . C5 . . . . . - . . .',
+    'E5 . . . A5 . C6 . . . B5 . A5 . . .',
+    'D6 . . . B5 . G5 . . . A5 . B5 . . .',
+    'C6 . . . A5 . F5 . . . G5 . A5 . . .',
+    'C#6 . . . . . E6 . . . - . . . . .',
+    'D6 . . . . . A5 . F5 . . . A5 . D6 .',
+    'B5 . . . G5 . . . D5 . . . G5 . B5 .',
+    'A#5 . . . D6 . F6 . . . D6 . A#5 . . .',
+    'C6 . . . E6 . G6 . . . E6 . C6 . . .',
+    'F6 . . . E6 . D6 . A5 . . . F5 . . .',
+    'G5 . B5 . D6 . . . B5 . G5 . . . . .',
+    'A5 . C#6 . E6 . . . G6 . E6 . C#6 . . .',
+    'D6 . . . . . . . - . . . . . . .'
+  );
+  return {
+    bpm: 96,
+    stepsPerBeat: 4,
+    lead: { inst: { ...LEAD_SOFT, gain: 0.15, echo: 0.45 }, steps: lead },
+    harmony: { inst: ARP_ECHO, steps: arp(ch, '2+ . . 1+ . . 0+ . 2 . . 1 . . 0 .', 4) },
+    bass: { inst: BASS_LONG, steps: bassLine(ch, 'R . . . . . 5 . R . . . 8 . . .') },
+    drums: { steps: drumLoop('K . . . . . H . . . S . . . H .', 16, 'K . . . . . H . S . S . H S S S'), gain: 0.06 },
+  };
+}
+
 // ---------------------------------------------------------------------------
 // ESTRELLA PRISMA — "Carrera Prisma" (la menor, 168 bpm: diez segundos a toda
 // velocidad; el arpegio sube como un arcoíris y el bajo salta de octava)
@@ -654,6 +689,7 @@ const BUILDERS: Record<BgmTrackId, () => Song> = {
   forge: forgeSong,
   mirror: mirrorSong,
   bubble: bubbleSong,
+  lantern: lanternSong,
   power: powerSong,
   boss: bossSong,
 };

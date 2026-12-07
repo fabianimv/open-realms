@@ -583,6 +583,27 @@ impl RealmWorld {
             j.kb("floatSpent", self.float_spent);
             j.kint("riding", self.riding.map(|id| id as i64).unwrap_or(-1));
         }
+        if self.realm == RealmId::Lantern {
+            // [id, x, y, apoyo] de los faroles encendidos
+            j.key("faroles");
+            j.ch('[');
+            for f in self.faroles.iter() {
+                j.ch('[');
+                j.int(f.id as i64);
+                j.ch(',');
+                j.f1(f.x);
+                j.ch(',');
+                j.f1(f.y);
+                j.ch(',');
+                j.int(f.rest as i64);
+                j.raw("],");
+            }
+            j.close(']');
+            j.ch(',');
+            j.kint("flashTimer", self.flash_timer as i64);
+            j.kint("flashCool", self.flash_cool as i64);
+            j.kb("flashSpent", self.flash_spent);
+        }
         if self.realm == RealmId::Music {
             j.kint("beatPhase", self.beat_phase as i64);
             j.kint("beatTimer", self.beat_timer as i64);
@@ -623,6 +644,10 @@ impl RealmWorld {
         j.kint("pops", self.pops as i64);
         j.kint("rides", self.rides as i64);
         j.kint("floats", self.floats as i64);
+        j.kint("farolesThrown", self.faroles_thrown as i64);
+        j.kint("flashes", self.flashes as i64);
+        j.kint("shadesLit", self.shades_lit as i64);
+        j.kint("farolesLost", self.faroles_lost as i64);
         j.kint("veinsBroken", self.veins_broken as i64);
         j.kint("gemsBroken", self.gems_broken as i64);
         j.kint("starKills", self.star_kills as i64);

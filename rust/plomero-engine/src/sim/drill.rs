@@ -43,6 +43,7 @@ pub fn vein_fx(realm: RealmId) -> u8 {
         RealmId::Volcano => fxc::ORANGE,
         RealmId::Mirror => fxc::SKY,
         RealmId::Bubble => fxc::PINK,
+        RealmId::Lantern => fxc::YELLOW,
     }
 }
 

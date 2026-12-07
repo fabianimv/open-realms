@@ -60,6 +60,9 @@ const TILE_RGB: Record<number, [number, number, number]> = {
   [T.MIRROR]: [196, 210, 255],
   [T.SOAP]: [244, 170, 206],
   [T.VENT]: [124, 143, 176],
+  [T.LUMEN]: [253, 211, 77],
+  [T.LUMEN_OFF]: [120, 96, 52],
+  [T.UMBRA]: [52, 36, 92],
 };
 
 /** Con el Detector de Vetas (3.11) las vetas brillan aunque la zona no esté explorada. */

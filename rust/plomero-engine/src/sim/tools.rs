@@ -132,6 +132,15 @@ impl RealmWorld {
                     self.bubble_float(events);
                 }
             }
+            RealmId::Lantern => {
+                if fire_pressed && self.player.tool_cooldown <= 0 {
+                    self.throw_farol(events, input);
+                    self.player.tool_cooldown = 12;
+                }
+                if spin_pressed {
+                    self.lantern_flash(events);
+                }
+            }
         }
     }
 
@@ -652,6 +661,10 @@ impl RealmWorld {
             RealmId::Bubble => {
                 self.fx(fxk::RING, cx, fy, fxc::PINK, 18);
                 self.fx(fxk::SPLASH, cx, fy, fxc::SKY, 12);
+            }
+            RealmId::Lantern => {
+                self.fx(fxk::RING, cx, fy, fxc::YELLOW, 18);
+                self.fx(fxk::DUST, cx, fy, fxc::PURPLE, 12);
             }
         }
 
