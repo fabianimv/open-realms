@@ -10,13 +10,26 @@ import { BEASTS, GUARDIANS, beastInfo, beastSprite, sanitizeBestiary, speciesSee
 import { buildGameAtlas } from '../src/game/sprites/gameAtlas';
 import { medalChecks, realmMedal } from '../src/game/medals';
 import {
+  DEFAULT_OUTFIT,
+  NATURALIST_SPECIES,
+  OUTFITS,
+  OUTFIT_PARTS,
+  outfitById,
+  outfitSprite,
+  outfitUnlocked,
+  paintOutfit,
+  resolveOutfit,
+  unlockedOutfits,
+} from '../src/game/outfits';
+import { PLAYER } from '../src/game/sprites/art';
+import {
   createRealmSession,
   destroyRealmSession,
   fragmentsCollected,
   stepRealmSession,
   teleportRealmSession,
 } from '../src/game/realmBridge';
-import { ALL_BGM, ALL_SFX, REALM_COUNT, REALM_TILE, T, type GameEvent, type InputState } from '../src/game/types';
+import { ALL_BGM, ALL_SFX, REALM_COUNT, REALM_METAS, REALM_TILE, T, type GameEvent, type InputState, type RealmRecord, type SaveProgress } from '../src/game/types';
 
 let failures = 0;
 function check(cond: boolean, msg: string): void {
@@ -1247,6 +1260,56 @@ for (let i = 0; i < REALM_COUNT; i++) {
   check(!clean.no_existe && clean.mole?.kills === 0 && clean.mole?.golden === 0 && clean.bat?.kills === 25, 'el Bestiario guardado se limpia al leerlo');
   check(Object.keys(sanitizeBestiary(undefined)).length === 0, 'un progreso viejo sin Bestiario carga uno vacío');
   destroyRealmSession(s);
+}
+
+// Vestuario: un traje por reino y 4 especiales; se repintan dentro del atlas
+{
+  check(OUTFITS.length === REALM_COUNT + 5 && new Set(OUTFITS.map((o) => o.id)).size === OUTFITS.length, `Vestuario: ${OUTFITS.length} trajes con id único (uno por reino + clásico + 4 especiales)`);
+  const perRealm = Array.from({ length: REALM_COUNT }, (_, i) => OUTFITS.filter((o) => o.realm === i));
+  check(perRealm.every((l, i) => l.length === 1 && l[0].how.includes(`(${REALM_METAS[i].code})`)), 'Vestuario: cada reino regala exactamente un traje y lo dice en su pista');
+  const artChars = new Set(Object.values(PLAYER).join('').split(''));
+  check(OUTFIT_PARTS.every((ch) => artChars.has(ch)), 'Vestuario: todas las partes que pinta un traje existen en el arte del plomero');
+  check(OUTFITS.filter((o) => o.id !== DEFAULT_OUTFIT).every((o) => Object.keys(o.colors).length >= 7), 'Vestuario: cada traje cambia gorra, bufanda, overol y botas');
+  const sigs = OUTFITS.map((o) => Buffer.from(outfitSprite(o).data).toString('base64'));
+  check(new Set(sigs).size === OUTFITS.length, 'Vestuario: los trajes se ven distintos entre sí');
+  // Repintar el atlas sólo toca los cuadros del plomero y se puede deshacer
+  const atlas = buildGameAtlas();
+  const before = Uint8Array.from(atlas.pixels);
+  const rects = [...atlas.frames].filter(([n]) => n.startsWith('p_')).map(([, f]) => f);
+  const inPlayer = (px: number) => {
+    const x = px % atlas.width;
+    const y = Math.floor(px / atlas.width);
+    return rects.some((f) => x >= f.x && x < f.x + f.w && y >= f.y && y < f.y + f.h);
+  };
+  check(paintOutfit(atlas, outfitById(DEFAULT_OUTFIT)) === Object.keys(PLAYER).length * 2 && Buffer.compare(Buffer.from(atlas.pixels), Buffer.from(before)) === 0, `Vestuario: el traje clásico repinta los ${Object.keys(PLAYER).length * 2} cuadros idénticos al atlas original`);
+  let outside = 0;
+  let changed = 0;
+  for (const o of OUTFITS.slice(1)) {
+    paintOutfit(atlas, o);
+    for (let i = 0; i < before.length; i += 4) {
+      if (atlas.pixels[i] === before[i] && atlas.pixels[i + 1] === before[i + 1] && atlas.pixels[i + 2] === before[i + 2] && atlas.pixels[i + 3] === before[i + 3]) continue;
+      if (inPlayer(i / 4)) changed++;
+      else outside++;
+    }
+  }
+  check(changed > 0 && outside === 0, `Vestuario: los trajes sólo repintan al plomero (${changed} píxeles cambiados, ${outside} fuera de sus cuadros)`);
+  paintOutfit(atlas, outfitById(DEFAULT_OUTFIT));
+  check(Buffer.compare(Buffer.from(atlas.pixels), Buffer.from(before)) === 0, 'Vestuario: volver al clásico deja el atlas como estaba');
+  // Desbloqueos
+  const rec = (cleared: boolean, medal = 0, fury = false): RealmRecord => ({ cleared, bestScore: 0, bestTimeFrames: null, bestExploredPct: 0, bestRelics: 0, bestSecrets: 0, medal, fury });
+  const base: SaveProgress = { highScore: 0, totalOrbs: 0, lastRealmIndex: 0, realms: {}, achievements: [], stats: {} as SaveProgress['stats'] };
+  check(unlockedOutfits(base).map((o) => o.id).join() === DEFAULT_OUTFIT, 'Vestuario: una partida nueva sólo tiene el traje clásico');
+  check(resolveOutfit('minero', base) === DEFAULT_OUTFIT && resolveOutfit('no_existe', base) === DEFAULT_OUTFIT && resolveOutfit(undefined, base) === DEFAULT_OUTFIT, 'Vestuario: un traje bloqueado o desconocido se cambia por el clásico');
+  const r1 = { ...base, realms: { 0: rec(true), 13: rec(true) } };
+  check(resolveOutfit('minero', r1) === 'minero' && outfitUnlocked(outfitById('origami'), r1) && !outfitUnlocked(outfitById('marinero'), r1), 'Vestuario: vencer al guardián de R-1 y de R-14 da sus trajes');
+  const gold = { ...base, realms: Object.fromEntries([0, 1, 2, 3].map((i) => [i, rec(true, 3)])) };
+  check(!outfitUnlocked(outfitById('dorado'), gold) && outfitUnlocked(outfitById('dorado'), { ...gold, realms: { ...gold.realms, 4: rec(true, 3) } }), 'Vestuario: el Traje Dorado pide 5 medallas de oro');
+  check(outfitUnlocked(outfitById('furia'), { ...base, realms: { 7: rec(true, 1, true) } }), 'Vestuario: ganar una revancha da el traje Furia');
+  const book = (n: number) => ({ ...base, bestiary: Object.fromEntries(BEASTS.slice(0, n).map((b) => [b.kind, { kills: 1, golden: 0 }])) });
+  check(!outfitUnlocked(outfitById('naturalista'), book(NATURALIST_SPECIES - 1)) && outfitUnlocked(outfitById('naturalista'), book(NATURALIST_SPECIES)), `Vestuario: el traje Naturalista pide ${NATURALIST_SPECIES} especies`);
+  const all = { ...base, realms: Object.fromEntries(Array.from({ length: REALM_COUNT }, (_, i) => [i, rec(true)])) };
+  check(outfitUnlocked(outfitById('leyenda'), all) && !outfitUnlocked(outfitById('leyenda'), r1) && unlockedOutfits(all).length === REALM_COUNT + 2, 'Vestuario: vencer a todos los guardianes da sus trajes y el de Leyenda');
+  check(ALL_SFX.includes('wardrobe'), 'Vestuario: tiene su sonido');
 }
 
 // 3.8: Super Taladro (B + ▲ hacia arriba, el dash a los lados)

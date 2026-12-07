@@ -16,6 +16,7 @@ import {
   type SkShader,
 } from '@shopify/react-native-skia';
 import { buildBackgrounds } from '../sprites/backgrounds';
+import { DEFAULT_OUTFIT, outfitById, outfitSprite, paintOutfit } from '../outfits';
 import { buildGameAtlas } from '../sprites/gameAtlas';
 import type { PixelCanvas } from '../sprites/pixels';
 
@@ -45,10 +46,43 @@ function toImage(width: number, height: number, pixels: Uint8Array): SkImage {
 }
 
 let cached: RenderAssets | null = null;
+let outfitId = DEFAULT_OUTFIT;
+
+/**
+ * Vestuario: repinta los cuadros del plomero dentro del atlas con otro traje
+ * y vuelve a subir la imagen. No agranda el atlas (mismos cuadros, mismo lugar).
+ */
+export function setPlayerOutfit(id: string): void {
+  const next = outfitById(id).id;
+  if (next === outfitId) return;
+  outfitId = next;
+  if (!cached) return; // se aplica al construir el atlas
+  const data = buildGameAtlas();
+  paintOutfit(data, outfitById(next));
+  cached.atlas = toImage(data.width, data.height, data.pixels);
+}
+
+export function currentOutfit(): string {
+  return outfitId;
+}
+
+const outfitImages = new Map<string, { image: SkImage; w: number; h: number }>();
+
+/** Miniatura del plomero (de pie) con un traje, para el Vestuario y los avisos */
+export function outfitImage(id: string): { image: SkImage; w: number; h: number } {
+  let img = outfitImages.get(id);
+  if (!img) {
+    const pc = outfitSprite(outfitById(id));
+    img = { image: toImage(pc.w, pc.h, pc.data), w: pc.w, h: pc.h };
+    outfitImages.set(id, img);
+  }
+  return img;
+}
 
 export function getRenderAssets(): RenderAssets {
   if (cached) return cached;
   const data = buildGameAtlas();
+  if (outfitId !== DEFAULT_OUTFIT) paintOutfit(data, outfitById(outfitId));
   const atlas = toImage(data.width, data.height, data.pixels);
   const frames = new Map<string, SpriteFrame>();
   for (const [name, f] of data.frames) {

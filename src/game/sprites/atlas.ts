@@ -22,7 +22,7 @@ export interface AtlasData {
 
 const OUTLINE: RGBA = PAL.k;
 
-export function fromAscii(rows: string[], outline = true): PixelCanvas {
+export function fromAscii(rows: string[], outline = true, pal: Record<string, RGBA> = PAL): PixelCanvas {
   const h = rows.length;
   const w = Math.max(...rows.map((r) => r.length));
   const pc = new PixelCanvas(w, h);
@@ -31,7 +31,7 @@ export function fromAscii(rows: string[], outline = true): PixelCanvas {
     for (let x = 0; x < row.length; x++) {
       const ch = row[x];
       if (ch === '.' || ch === ' ') continue;
-      const c = PAL[ch];
+      const c = pal[ch];
       if (c) pc.set(x, y, c);
     }
   }

@@ -56,6 +56,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   hapticsEnabled: true,
   controlScale: 1.0,
   showCompass: true,
+  outfit: 'clasico',
 };
 
 export function sanitizeProgress(parsed: Partial<SaveProgress> = {}): SaveProgress {
@@ -146,7 +147,9 @@ export async function loadSettings(): Promise<GameSettings> {
   try {
     const raw = await AsyncStorage.getItem(SETTINGS_KEY);
     if (!raw) return { ...DEFAULT_SETTINGS };
-    return { ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<GameSettings>) };
+    const merged = { ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<GameSettings>) };
+    if (typeof merged.outfit !== 'string') merged.outfit = DEFAULT_SETTINGS.outfit;
+    return merged;
   } catch {
     return { ...DEFAULT_SETTINGS };
   }

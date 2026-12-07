@@ -12,6 +12,8 @@ import { getEngine } from './engine/engine';
 import { AchievementTracker } from './game/achievements';
 import { beastSprite } from './game/bestiary';
 import { MEDAL_ICON, MEDAL_NAME } from './game/medals';
+import { OUTFITS, outfitUnlocked, resolveOutfit, unlockedOutfits } from './game/outfits';
+import { setPlayerOutfit } from './game/render/assets';
 import {
   createRealmSession,
   destroyRealmSession,
@@ -47,6 +49,7 @@ import {
 } from './storage/saveStorage';
 import { AchievementsModal } from './ui/AchievementsModal';
 import { BestiaryModal } from './ui/BestiaryModal';
+import { WardrobeModal } from './ui/WardrobeModal';
 import { MusicRoomModal } from './ui/MusicRoomModal';
 import { PauseModal } from './ui/PauseModal';
 import { TitleScreen } from './ui/TitleScreen';
@@ -88,6 +91,7 @@ export const GameView: React.FC = () => {
   const [achOpen, setAchOpen] = useState(false);
   const [musicOpen, setMusicOpen] = useState(false);
   const [bookOpen, setBookOpen] = useState(false);
+  const [wardrobeOpen, setWardrobeOpen] = useState(false);
   const [musicTrack, setMusicTrack] = useState<BgmTrackId | null>(null);
 
   const progressRef = useRef<SaveProgress>(DEFAULT_PROGRESS);
@@ -104,6 +108,18 @@ export const GameView: React.FC = () => {
   const trackerRef = useRef(new AchievementTracker());
   const toastRef = useRef<Toast | null>(null);
   const toastQueue = useRef<Toast[]>([]);
+  // Vestuario: trajes ya ganados (para avisar sólo de los nuevos)
+  const outfitsKnownRef = useRef<Set<string> | null>(null);
+  const noteOutfits = useCallback((prog: SaveProgress) => {
+    const known = outfitsKnownRef.current;
+    if (!known) return;
+    for (const o of OUTFITS) {
+      if (known.has(o.id) || !outfitUnlocked(o, prog)) continue;
+      known.add(o.id);
+      toastQueue.current.push({ tag: 'VESTUARIO: ', title: o.name, desc: 'Traje nuevo. Póntelo en el Vestuario de la portada', t: 200, outfit: o.id });
+      soundManager.playSfx('wardrobe');
+    }
+  }, []);
   const persistRef = useRef<() => void>(() => {});
 
   const markSave = useCallback((idx: number, has: boolean) => {
@@ -121,7 +137,7 @@ export const GameView: React.FC = () => {
     const idx = realmIndexRef.current;
     void saveRealmSave(idx, data);
     markSave(idx, true);
-  }, [markSave]);
+  }, [markSave, noteOutfits]);
   persistRef.current = persistSession;
 
   const playMusic = useCallback((track: BgmTrackId | null) => {
@@ -153,6 +169,8 @@ export const GameView: React.FC = () => {
       haptics.setEnabled(s.hapticsEnabled);
       setProgress(p);
       setSettings(s);
+      outfitsKnownRef.current = new Set(unlockedOutfits(p).map((o) => o.id));
+      setPlayerOutfit(resolveOutfit(s.outfit, p));
       savesRef.current = await listRealmSaves();
       setSaves(savesRef.current);
     })();
@@ -196,6 +214,7 @@ export const GameView: React.FC = () => {
         progressRef.current = updated;
         setProgress(updated);
         void saveProgress(updated);
+        noteOutfits(updated);
         // Reino completado: la próxima vez empieza de cero
         void clearRealmSave(ev.realmIndex);
         markSave(ev.realmIndex, false);
@@ -271,7 +290,10 @@ export const GameView: React.FC = () => {
             if (++achCheck >= 30) {
               achCheck = 0;
               const { progress: np, unlocked, medal, discovered } = trackerRef.current.update(sess.world, progressRef.current, viewW, LOGICAL_HEIGHT);
-              if (np !== progressRef.current) progressRef.current = np;
+              if (np !== progressRef.current) {
+                progressRef.current = np;
+                noteOutfits(np);
+              }
               // 3.19: especie nueva en el Bestiario
               for (const b of discovered) {
                 toastQueue.current.push({ tag: 'BESTIARIO: ', title: b.name, desc: 'Especie nueva. Mira su ficha en la portada', t: 180, sprite: beastSprite(b.kind) });
@@ -454,6 +476,10 @@ export const GameView: React.FC = () => {
           soundManager.playSfx('menu_select');
           setBookOpen(true);
         }}
+        onOpenWardrobe={() => {
+          soundManager.playSfx('menu_select');
+          setWardrobeOpen(true);
+        }}
         onOpenMusic={() => {
           soundManager.playSfx('menu_select');
           setMusicTrack(musicRef.current);
@@ -467,6 +493,17 @@ export const GameView: React.FC = () => {
 
       <AchievementsModal visible={achOpen} progress={progress} onClose={() => setAchOpen(false)} />
       <BestiaryModal visible={bookOpen} progress={progress} onClose={() => setBookOpen(false)} />
+      <WardrobeModal
+        visible={wardrobeOpen}
+        progress={progress}
+        current={resolveOutfit(settings.outfit, progress)}
+        onSelect={(id) => {
+          soundManager.playSfx('wardrobe');
+          setPlayerOutfit(id);
+          updateSettings({ outfit: id });
+        }}
+        onClose={() => setWardrobeOpen(false)}
+      />
 
       <MusicRoomModal
         visible={musicOpen}

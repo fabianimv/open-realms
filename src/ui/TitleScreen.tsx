@@ -3,6 +3,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { ACHIEVEMENTS } from '../game/achievements';
 import { BEASTS, speciesSeen } from '../game/bestiary';
 import { MEDAL_ICON } from '../game/medals';
+import { OUTFITS, unlockedOutfits } from '../game/outfits';
 import { REALM_METAS, type SaveProgress } from '../game/types';
 
 interface Props {
@@ -15,6 +16,7 @@ interface Props {
   onOpenSettings: () => void;
   onOpenAchievements: () => void;
   onOpenBestiary: () => void;
+  onOpenWardrobe: () => void;
   onOpenMusic: () => void;
 }
 
@@ -38,6 +40,7 @@ export const TitleScreen: React.FC<Props> = ({
   onOpenSettings,
   onOpenAchievements,
   onOpenBestiary,
+  onOpenWardrobe,
   onOpenMusic,
 }) => {
   if (!visible) return null;
@@ -52,6 +55,11 @@ export const TitleScreen: React.FC<Props> = ({
           <Text style={styles.statText}>● {progress.totalOrbs}</Text>
           <Pressable style={styles.trophyBtn} onPress={onOpenMusic}>
             <Text style={styles.gearText}>🎵 MÚSICA</Text>
+          </Pressable>
+          <Pressable style={[styles.trophyBtn, styles.wardrobeBtn]} onPress={onOpenWardrobe}>
+            <Text style={styles.gearText}>
+              👕 {unlockedOutfits(progress).length}/{OUTFITS.length}
+            </Text>
           </Pressable>
           <Pressable style={[styles.trophyBtn, styles.bookBtn]} onPress={onOpenBestiary}>
             <Text style={styles.gearText}>
@@ -157,6 +165,7 @@ const styles = StyleSheet.create({
   },
   gearText: { color: '#f8fafc', fontSize: 11, fontWeight: '800' },
   bookBtn: { backgroundColor: 'rgba(20, 83, 45, 0.92)', borderColor: '#4ade80' },
+  wardrobeBtn: { backgroundColor: 'rgba(131, 24, 67, 0.92)', borderColor: '#f472b6' },
   trophyBtn: {
     backgroundColor: 'rgba(113, 63, 18, 0.92)',
     borderWidth: 1,

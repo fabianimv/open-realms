@@ -1,0 +1,250 @@
+// ============================================================================
+// Vestuario: trajes del plomero. Un traje solo cambia los colores de la
+// gorra, la bufanda, el overol y las botas (la cara y el pelo no cambian).
+// Hay uno por reino, que se gana al vencer a su guardián, y cuatro especiales.
+// Para no gastar memoria, el traje puesto se repinta dentro del mismo atlas:
+// los cuadros del plomero tienen el mismo tamaño en todos los trajes.
+// ============================================================================
+
+import { BEASTS, speciesSeen } from './bestiary';
+import { PLAYER } from './sprites/art';
+import { fromAscii, type AtlasData } from './sprites/atlas';
+import { PAL } from './sprites/palette';
+import { PixelCanvas, hex, type RGBA } from './sprites/pixels';
+import { REALM_COUNT, type SaveProgress } from './types';
+
+/** Letras del arte ASCII del plomero que un traje puede recolorear */
+export type OutfitPart = 'r' | 'R' | 'w' | 'y' | 'Y' | 'b' | 'B' | 'u';
+export const OUTFIT_PARTS: OutfitPart[] = ['r', 'R', 'w', 'y', 'Y', 'b', 'B', 'u'];
+
+export interface Outfit {
+  id: string;
+  name: string;
+  /** Reino cuyo guardián lo regala (-1: traje especial) */
+  realm: number;
+  /** Cómo se consigue (se muestra en el Vestuario mientras está bloqueado) */
+  how: string;
+  /** r/R gorra, w brillo de la gorra, y/Y bufanda, b/B overol, u botas */
+  colors: Partial<Record<OutfitPart, string>>;
+}
+
+export const DEFAULT_OUTFIT = 'clasico';
+/** Especies que pide el traje Naturalista */
+export const NATURALIST_SPECIES = 30;
+/** Medallas de oro que pide el traje Dorado */
+export const GOLD_FOR_OUTFIT = 5;
+
+export const OUTFITS: Outfit[] = [
+  { id: 'clasico', name: 'Explorador Clásico', realm: -1, how: 'El de siempre', colors: {} },
+  {
+    id: 'minero',
+    name: 'Minero de Raíces',
+    realm: 0,
+    how: 'Vence al Topo Rey Taladro (R-1)',
+    colors: { r: '#f2c230', R: '#a87a12', w: '#fff6c8', y: '#8bd450', Y: '#4f8a1c', b: '#7c6a3c', B: '#4f4224', u: '#3d2a18' },
+  },
+  {
+    id: 'marinero',
+    name: 'Marinero de Tinta',
+    realm: 1,
+    how: 'Vence al Kraken Cromático (R-2)',
+    colors: { r: '#2b3a78', R: '#161f45', w: '#9fb4ff', y: '#f8fafc', Y: '#b8c2d6', b: '#1fa3a3', B: '#126666', u: '#2a2440' },
+  },
+  {
+    id: 'imantado',
+    name: 'Imantado',
+    realm: 2,
+    how: 'Vence al Núcleo Leviatán (R-3)',
+    colors: { r: '#d83a3a', R: '#7d1a1a', w: '#ffd5d5', y: '#e2e8f0', Y: '#94a3b8', b: '#64748b', B: '#334155', u: '#1e293b' },
+  },
+  {
+    id: 'tormenta',
+    name: 'Cazatormentas',
+    realm: 3,
+    how: 'Vence al Titán del Trueno (R-4)',
+    colors: { r: '#6d5dfc', R: '#3b2f9e', w: '#e0e7ff', y: '#fff35c', Y: '#e0b400', b: '#475569', B: '#1e293b', u: '#0f172a' },
+  },
+  {
+    id: 'relojero',
+    name: 'Relojero',
+    realm: 4,
+    how: 'Vence al Gran Relojero (R-5)',
+    colors: { r: '#7a4a2a', R: '#4a2a16', w: '#e8c66a', y: '#e8c66a', Y: '#a88232', b: '#8a2c4a', B: '#561a2e', u: '#2c1d12' },
+  },
+  {
+    id: 'director',
+    name: 'Director de Orquesta',
+    realm: 5,
+    how: 'Vence al Maestro Sinfónico (R-6)',
+    colors: { r: '#2a2440', R: '#1a1530', w: '#c4b5fd', y: '#ffffff', Y: '#cbd5e1', b: '#3b2d6b', B: '#211842', u: '#1c1630' },
+  },
+  {
+    id: 'glaciar',
+    name: 'Abrigo Glaciar',
+    realm: 6,
+    how: 'Vence al Yeti Glacial (R-7)',
+    colors: { r: '#e0f2fe', R: '#7dd3fc', w: '#ffffff', y: '#f87171', Y: '#b91c1c', b: '#38bdf8', B: '#0369a1', u: '#cbd5e1' },
+  },
+  {
+    id: 'magma',
+    name: 'Forjador de Magma',
+    realm: 7,
+    how: 'Vence al Coloso de Magma (R-8)',
+    colors: { r: '#3f3f46', R: '#18181b', w: '#fb923c', y: '#ff7a1a', Y: '#c2410c', b: '#dc2626', B: '#7f1d1d', u: '#27272a' },
+  },
+  {
+    id: 'espejo',
+    name: 'Reflejo',
+    realm: 8,
+    how: 'Vence al Arlequín de Cristal (R-9)',
+    colors: { r: '#e2e8f0', R: '#94a3b8', w: '#ffffff', y: '#a5f3fc', Y: '#22d3ee', b: '#a78bfa', B: '#6d28d9', u: '#475569' },
+  },
+  {
+    id: 'pompas',
+    name: 'Pompero',
+    realm: 9,
+    how: 'Vence a la Ballena de Espuma (R-10)',
+    colors: { r: '#f9a8d4', R: '#db2777', w: '#ffffff', y: '#99f6e4', Y: '#2dd4bf', b: '#67e8f9', B: '#0891b2', u: '#be185d' },
+  },
+  {
+    id: 'farolero',
+    name: 'Farolero',
+    realm: 10,
+    how: 'Vence al Búho Eclipse (R-11)',
+    colors: { r: '#166534', R: '#0b3d1f', w: '#fde68a', y: '#fdba74', Y: '#ea580c', b: '#1e3a8a', B: '#172554', u: '#3f2a14' },
+  },
+  {
+    id: 'jardinero',
+    name: 'Jardinero',
+    realm: 11,
+    how: 'Vence al Escarabajo Acorazado (R-12)',
+    colors: { r: '#f5d58a', R: '#c49a3a', w: '#fff7d6', y: '#86efac', Y: '#16a34a', b: '#4d7c0f', B: '#365314', u: '#78350f' },
+  },
+  {
+    id: 'astronomo',
+    name: 'Astrónomo',
+    realm: 12,
+    how: 'Vence al Cometa Errante (R-13)',
+    colors: { r: '#312e81', R: '#1e1b4b', w: '#fde047', y: '#fde68a', Y: '#d97706', b: '#4c1d95', B: '#2e1065', u: '#1e1b4b' },
+  },
+  {
+    id: 'origami',
+    name: 'Origamista',
+    realm: 13,
+    how: 'Vence a la Grulla Monarca (R-14)',
+    colors: { r: '#f8fafc', R: '#cbd5e1', w: '#ffffff', y: '#fb7185', Y: '#e11d48', b: '#d6b98c', B: '#a88a5c', u: '#64748b' },
+  },
+  {
+    id: 'dorado',
+    name: 'Traje Dorado',
+    realm: -1,
+    how: `Consigue ${GOLD_FOR_OUTFIT} medallas de oro`,
+    colors: { r: '#ffd84d', R: '#d19a1c', w: '#ffffff', y: '#fff4d6', Y: '#e9c48f', b: '#f2b04a', B: '#c27a2c', u: '#8b5a2b' },
+  },
+  {
+    id: 'furia',
+    name: 'Furia',
+    realm: -1,
+    how: 'Gana una revancha en modo furia',
+    colors: { r: '#7f1d1d', R: '#450a0a', w: '#fca5a5', y: '#fb923c', Y: '#dc2626', b: '#27272a', B: '#0c0a0f', u: '#450a0a' },
+  },
+  {
+    id: 'naturalista',
+    name: 'Naturalista',
+    realm: -1,
+    how: `Descubre ${NATURALIST_SPECIES} especies del Bestiario`,
+    colors: { r: '#d6c08f', R: '#a08a5a', w: '#fff4d6', y: '#4cc45a', Y: '#22783a', b: '#8a7a4a', B: '#5c5030', u: '#5b3a1a' },
+  },
+  {
+    id: 'leyenda',
+    name: 'Leyenda de los Reinos',
+    realm: -1,
+    how: `Vence a los ${REALM_COUNT} guardianes`,
+    colors: { r: '#a855f7', R: '#6b21a8', w: '#fef08a', y: '#5ee0f2', Y: '#1b8aa6', b: '#f1f5f9', B: '#b6c2d4', u: '#f2b04a' },
+  },
+];
+
+export function outfitById(id: string | undefined): Outfit {
+  return OUTFITS.find((o) => o.id === id) ?? OUTFITS[0];
+}
+
+export function goldMedals(prog: SaveProgress): number {
+  let n = 0;
+  for (let i = 0; i < REALM_COUNT; i++) if ((prog.realms[i]?.medal ?? 0) >= 3) n++;
+  return n;
+}
+
+export function outfitUnlocked(o: Outfit, prog: SaveProgress): boolean {
+  if (o.realm >= 0) return !!prog.realms[o.realm]?.cleared;
+  switch (o.id) {
+    case 'dorado':
+      return goldMedals(prog) >= GOLD_FOR_OUTFIT;
+    case 'furia':
+      return Object.values(prog.realms).some((r) => !!r?.fury);
+    case 'naturalista':
+      return speciesSeen(prog) >= Math.min(NATURALIST_SPECIES, BEASTS.length);
+    case 'leyenda':
+      for (let i = 0; i < REALM_COUNT; i++) if (!prog.realms[i]?.cleared) return false;
+      return true;
+    default:
+      return true;
+  }
+}
+
+export function unlockedOutfits(prog: SaveProgress): Outfit[] {
+  return OUTFITS.filter((o) => outfitUnlocked(o, prog));
+}
+
+/** El traje que de verdad se pone: si no existe o aún está bloqueado, el clásico */
+export function resolveOutfit(id: string | undefined, prog: SaveProgress): string {
+  const o = OUTFITS.find((x) => x.id === id);
+  return o && outfitUnlocked(o, prog) ? o.id : DEFAULT_OUTFIT;
+}
+
+const palettes = new Map<string, Record<string, RGBA>>();
+
+/** Paleta maestra con los colores del traje encima */
+export function outfitPalette(o: Outfit): Record<string, RGBA> {
+  let pal = palettes.get(o.id);
+  if (!pal) {
+    pal = { ...PAL };
+    for (const part of OUTFIT_PARTS) {
+      const c = o.colors[part];
+      if (c) pal[part] = hex(c);
+    }
+    palettes.set(o.id, pal);
+  }
+  return pal;
+}
+
+/** Un cuadro del plomero con el traje puesto (por defecto, de pie) */
+export function outfitSprite(o: Outfit, frame = 'idle0'): PixelCanvas {
+  return fromAscii(PLAYER[frame] ?? PLAYER.idle0, true, outfitPalette(o));
+}
+
+function writeFrame(data: AtlasData, name: string, pc: PixelCanvas): boolean {
+  const f = data.frames.get(name);
+  if (!f || f.w !== pc.w || f.h !== pc.h) return false;
+  const row = pc.w * 4;
+  for (let y = 0; y < pc.h; y++) {
+    data.pixels.set(pc.data.subarray(y * row, (y + 1) * row), ((f.y + y) * data.width + f.x) * 4);
+  }
+  return true;
+}
+
+/**
+ * Repinta en el atlas todos los cuadros del plomero (y sus espejos `_l`) con
+ * el traje dado. Devuelve cuántos cuadros cambió.
+ */
+export function paintOutfit(data: AtlasData, o: Outfit): number {
+  const pal = outfitPalette(o);
+  let n = 0;
+  for (const [name, rows] of Object.entries(PLAYER)) {
+    const pc = fromAscii(rows, true, pal);
+    const m = new PixelCanvas(pc.w, pc.h);
+    m.blit(pc, 0, 0, true);
+    if (writeFrame(data, 'p_' + name, pc)) n++;
+    if (writeFrame(data, 'p_' + name + '_l', m)) n++;
+  }
+  return n;
+}
