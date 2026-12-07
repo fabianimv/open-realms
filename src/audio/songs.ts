@@ -682,6 +682,41 @@ function gardenSong(): Song {
   };
 }
 
+/**
+ * R-13 Observatorio Invertido: "Órbitas al Revés", mi menor a 112 bpm. La
+ * primera mitad de la melodía sube hacia el techo y la segunda baja como su
+ * reflejo, igual que la gravedad; el arpegio gira como un planetario.
+ */
+function observatorySong(): Song {
+  const ch = ['Em', 'C', 'G', 'D', 'Em', 'Am', 'B7', 'Em', 'C', 'G', 'Am', 'Em', 'Am', 'D', 'B7', 'Em'];
+  const lead = bars(
+    'E5 . G5 . B5 . E6 . . . D6 . B5 . . .',
+    'C6 . . . E6 . G6 . . . E6 . C6 . . .',
+    'B5 . D6 . G6 . . . F#6 . D6 . B5 . . .',
+    'A5 . . . D6 . F#6 . A6 . . . - . . .',
+    'G6 . F#6 . E6 . . . B5 . . . G5 . E5 .',
+    'A5 . C6 . E6 . . . C6 . A5 . E5 . . .',
+    'D#6 . F#6 . A6 . . . F#6 . D#6 . B5 . . .',
+    'E6 . . . . . . . - . . . . . . .',
+    'G6 . E6 . C6 . G5 . . . A5 . C6 . . .',
+    'D6 . B5 . G5 . . . A5 . B5 . D6 . . .',
+    'E6 . C6 . A5 . . . E5 . . . A5 . . .',
+    'B5 . G5 . E5 . . . G5 . B5 . E6 . . .',
+    'C6 . . . A5 . E5 . C5 . E5 . A5 . . .',
+    'F#5 . A5 . D6 . . . C6 . A5 . F#5 . . .',
+    'F#5 . D#5 . B4 . . . D#5 . F#5 . A5 . . .',
+    'E5 . . . . . . . - . . . . . . .'
+  );
+  return {
+    bpm: 112,
+    stepsPerBeat: 4,
+    lead: { inst: { ...LEAD_SOFT, gain: 0.15, echo: 0.35 }, steps: lead },
+    harmony: { inst: ARP_ECHO, steps: arp(ch, '0 . 1 . 2 . 1+ . 0+ . 2 . 1 . 2 .', 4) },
+    bass: { inst: BASS_LONG, steps: bassLine(ch, 'R . . . . . 5 . R . . . 8 . . .') },
+    drums: { steps: drumLoop('K . . H . . S . K . H . S . . H', 16, 'K . . H S . S . K . S S S . S S'), gain: 0.055 },
+  };
+}
+
 // ---------------------------------------------------------------------------
 // ESTRELLA PRISMA — "Carrera Prisma" (la menor, 168 bpm: diez segundos a toda
 // velocidad; el arpegio sube como un arcoíris y el bajo salta de octava)
@@ -726,6 +761,7 @@ const BUILDERS: Record<BgmTrackId, () => Song> = {
   bubble: bubbleSong,
   lantern: lanternSong,
   garden: gardenSong,
+  observatory: observatorySong,
   power: powerSong,
   boss: bossSong,
 };

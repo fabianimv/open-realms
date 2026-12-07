@@ -24,7 +24,7 @@ function formatTime(frames: number | null): string {
   return `${m}:${s < 10 ? '0' : ''}${s}`;
 }
 
-const FEATURES = ['Aldeas y NPCs', 'Tienda', 'Cofres', 'Secretos', 'Pesca', 'Gancho', 'Tormentas', 'Detener el tiempo', 'Ritmo', 'Volcanes', 'Espejos', 'Pompas', 'Faroles', 'Gigante', 'Jefes', 'Día/noche'];
+const FEATURES = ['Aldeas y NPCs', 'Tienda', 'Cofres', 'Secretos', 'Pesca', 'Gancho', 'Tormentas', 'Detener el tiempo', 'Ritmo', 'Volcanes', 'Espejos', 'Pompas', 'Faroles', 'Gigante', 'Gravedad', 'Jefes', 'Día/noche'];
 
 export const TitleScreen: React.FC<Props> = ({
   visible,

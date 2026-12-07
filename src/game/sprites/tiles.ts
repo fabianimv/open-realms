@@ -949,6 +949,92 @@ export function buildTileArt(): TileArt[] {
     }
     add(`t_zarza_${f}`, pc);
   }
+  // GRAV_PAD x2 (R-13): placa de metal con flechas violetas que suben y bajan
+  for (let f = 0; f < 2; f++) {
+    const pc = canvas();
+    const metal = hex('#475569');
+    const metalL = hex('#94a3b8');
+    const metalD = hex('#1e293b');
+    const glow = f ? hex('#c4b5fd') : hex('#a78bfa');
+    const glowD = hex('#6d28d9');
+    pc.rect(0, 0, S, S, metal);
+    pc.rect(0, 0, S, 2, metalL);
+    pc.rect(0, S - 2, S, 2, metalD);
+    pc.rect(0, 0, 1, S, metalL);
+    pc.rect(S - 1, 0, 1, S, metalD);
+    // Ventana de luz con dos flechas: una hacia arriba y otra hacia abajo
+    pc.rect(2, 3, 12, 10, glowD);
+    const o = f ? 1 : 0;
+    for (let i = 0; i < 3; i++) {
+      pc.rect(5 - i, 4 + i + o, 1 + i * 2, 1, glow);
+      pc.rect(11 - i, 11 - i - o, 1 + i * 2, 1, glow);
+    }
+    pc.rect(5, 7 + o, 1, 3, glow);
+    pc.rect(11, 6 - o, 1, 3, glow);
+    for (const [x, y] of [[1, 1], [14, 1], [1, 14], [14, 14]]) pc.set(x, y, metalD);
+    add(`t_grav_pad_${f}`, pc);
+  }
+  // METEOR (R-13): roca de meteorito oscura con grietas que brillan
+  {
+    const pc = canvas();
+    speckle(pc, 331, hex('#4a2f2a'), hex('#3a231f'), hex('#5e3d35'), 0.24, 0.16);
+    const crack = hex('#f97316');
+    const crackL = hex('#fdba74');
+    pc.line(1, 3, 5, 6, crack);
+    pc.line(5, 6, 4, 10, crack);
+    pc.line(5, 6, 10, 7, crack);
+    pc.line(10, 7, 14, 4, crack);
+    pc.line(10, 7, 12, 13, crack);
+    pc.set(5, 6, crackL);
+    pc.set(10, 7, crackL);
+    for (const [x, y] of [[2, 12], [13, 1], [8, 2]]) pc.set(x, y, hex('#6b7280'));
+    pc.rect(0, 0, S, 1, hex('#6e4a40'));
+    pc.rect(0, S - 1, S, 1, hex('#24140f'));
+    add('t_meteor', pc);
+  }
+  // QUARTZ x2 (R-13): cristales de cuarzo estelar que asoman del suelo y brillan
+  for (let f = 0; f < 2; f++) {
+    const pc = canvas();
+    const q = hex('#67e8f9');
+    const qL = hex('#ecfeff');
+    const qD = hex('#0e7490');
+    const spikes: Array<[number, number, number]> = [[2, 9, 2], [6, 4, 2], [10, 7, 2], [13, 10, 1]];
+    for (const [cx, top, half] of spikes) {
+      for (let y = top; y < S; y++) {
+        const w = Math.min(half, Math.floor((y - top) / 2));
+        for (let x = cx - w; x <= cx + w; x++) {
+          if (x < 0 || x >= S) continue;
+          pc.set(x, y, x === cx - w ? qL : x === cx + w ? qD : q);
+        }
+      }
+      pc.set(cx, top, qL);
+    }
+    if (f) {
+      pc.set(6, 3, hex('#ffffff'));
+      pc.set(10, 6, hex('#ffffff'));
+    } else {
+      pc.set(2, 8, hex('#ffffff'));
+      pc.set(13, 9, hex('#ffffff'));
+    }
+    add(`t_quartz_${f}`, pc);
+  }
+  // DOME (R-13): vidrio de cúpula con marco de latón y reflejos
+  {
+    const pc = canvas();
+    const glass = hex('#a5b4fc', 90);
+    const glassL = hex('#e0e7ff', 170);
+    const frame = hex('#b45309');
+    const frameL = hex('#f59e0b');
+    pc.rect(0, 0, S, S, glass);
+    pc.rect(0, 0, S, 1, frameL);
+    pc.rect(0, S - 1, S, 1, frame);
+    pc.rect(7, 0, 2, S, frame);
+    pc.rect(7, 0, 1, S, frameL);
+    pc.line(2, 3, 5, 1, glassL);
+    pc.line(10, 11, 13, 8, glassL);
+    pc.set(3, 3, hex('#ffffff', 200));
+    add('t_dome', pc);
+  }
   // CLOUD_SEA (2 cuadros) + superficie: mar de nubes espesas
   for (let f = 0; f < 2; f++) {
     const pc = canvas();
@@ -1308,6 +1394,7 @@ export function buildTileArt(): TileArt[] {
     ['bubble', '#f2c4da', '#a95c86', '#fff0f7', '#38bdf8'],
     ['lantern', '#b39a6a', '#5e4a2a', '#e8d7a8', '#f59e0b'],
     ['garden', '#f1e9dc', '#b9a586', '#ffffff', '#f472b6'],
+    ['observatory', '#8b8fb8', '#4c4f7a', '#d4d7f5', '#a78bfa'],
   ];
   const gemAt = (pc: PixelCanvas, cx: number, cy: number, gem: RGBA) => {
     for (let dy = -2; dy <= 2; dy++) {

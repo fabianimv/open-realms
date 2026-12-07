@@ -531,6 +531,43 @@ export function buildBackgrounds(): BgLayer[] {
     out.push({ name: 'bg_garden_far', pc: far });
     out.push({ name: 'bg_garden_clouds', pc: cloudStrip(W, 56, 197, hex('#ffffff', 200), hex('#e0f2fe', 200)) });
   }
+  // R-13: colinas lunares de noche con cúpulas de observatorio, telescopios
+  // que apuntan al cielo y luces en las ventanas
+  {
+    const far = new PixelCanvas(W, 120);
+    const hill = hex('#272a52');
+    const hillL = hex('#363a6b');
+    const dome = hex('#4b4f86');
+    const domeL = hex('#7c80c2');
+    const win = hex('#fde68a');
+    for (let x = 0; x < W; x++) {
+      const h = 70 + Math.round(Math.sin(x * 0.021) * 10 + Math.sin(x * 0.057 + 1.3) * 5);
+      for (let y = h; y < 120; y++) far.set(x, y, y === h ? hillL : hill);
+    }
+    const domes: Array<[number, number, number]> = [[18, 9, -1], [70, 12, 1], [128, 8, 1], [176, 11, -1], [226, 9, 1]];
+    for (const [fx, r, lean] of domes) {
+      const x = Math.floor((fx / 256) * W);
+      const base = 70 + Math.round(Math.sin(x * 0.021) * 10 + Math.sin(x * 0.057 + 1.3) * 5);
+      // Torre
+      far.rect(x - r + 2, base - 10, (r - 2) * 2, 10, hex('#30345f'));
+      far.rect(x - 2, base - 7, 2, 3, win);
+      // Cúpula con su ranura y el telescopio asomado
+      for (let dy = 0; dy <= r; dy++) {
+        const half = Math.round(Math.sqrt(r * r - dy * dy));
+        for (let dx = -half; dx <= half; dx++) far.set(x + dx, base - 10 - dy, dx < -half / 2 ? domeL : dome);
+      }
+      far.rect(x - 1, base - 10 - r, 2, r, hex('#1a1c3a'));
+      for (let k = 0; k < 9; k++) {
+        const tx = x + Math.round(lean * k * 0.8);
+        const ty = base - 10 - r - k;
+        far.set(tx, ty, hex('#a5a9d9'));
+        far.set(tx + 1, ty, hex('#6e72a8'));
+      }
+    }
+    far.rect(0, 112, W, 8, hill);
+    out.push({ name: 'bg_observatory_far', pc: far });
+    out.push({ name: 'bg_observatory_nebula', pc: cloudStrip(W, 56, 313, hex('#a78bfa', 70), hex('#f0abfc', 60)) });
+  }
   // Estrellas (para cielos nocturnos)
   {
     const stars = new PixelCanvas(W, 128);

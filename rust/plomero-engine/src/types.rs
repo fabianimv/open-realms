@@ -21,10 +21,11 @@ pub enum RealmId {
     Bubble = 9,
     Lantern = 10,
     Garden = 11,
+    Observatory = 12,
 }
 
-/// Cantidad de reinos (R-1 a R-12)
-pub const REALM_COUNT: usize = 12;
+/// Cantidad de reinos (R-1 a R-13)
+pub const REALM_COUNT: usize = 13;
 
 impl RealmId {
     pub fn from_index(idx: usize) -> Self {
@@ -40,7 +41,8 @@ impl RealmId {
             8 => RealmId::Mirror,
             9 => RealmId::Bubble,
             10 => RealmId::Lantern,
-            _ => RealmId::Garden,
+            11 => RealmId::Garden,
+            _ => RealmId::Observatory,
         }
     }
 
@@ -58,6 +60,7 @@ impl RealmId {
             RealmId::Bubble => "bubble",
             RealmId::Lantern => "lantern",
             RealmId::Garden => "garden",
+            RealmId::Observatory => "observatory",
         }
     }
 }
@@ -168,7 +171,17 @@ pub mod tile {
     /// Zarza (R-12): espinas que se atraviesan pero pinchan; el gigante las
     /// pisotea y las aplasta
     pub const ZARZA: u8 = 65;
-    pub const COUNT: u8 = 66;
+    /// Placa de gravedad (R-13): sólida; al pisarla (desde el suelo o desde el
+    /// techo) tu gravedad se invierte
+    pub const GRAV_PAD: u8 = 66;
+    /// Roca de meteorito (R-13): sólida; se rompe si caes sobre ella con
+    /// mucha fuerza, hacia abajo o hacia arriba
+    pub const METEOR: u8 = 67;
+    /// Cuarzo estelar (R-13): cristales que se atraviesan pero cortan
+    pub const QUARTZ: u8 = 68;
+    /// Vidrio de cúpula (R-13): sólido; deja ver las estrellas
+    pub const DOME: u8 = 69;
+    pub const COUNT: u8 = 70;
 }
 
 pub fn is_solid(t: u8) -> bool {
@@ -195,6 +208,7 @@ pub fn is_solid(t: u8) -> bool {
             | tile::UMBRA_OFF
             | tile::HOJA
             | tile::ZARZA
+            | tile::QUARTZ
     )
 }
 
@@ -428,6 +442,14 @@ pub enum EnemyKind {
     Ladybug,
     /// Caracol (R-12): su concha aguanta todo, salvo el pisotón de un gigante
     Snail,
+    /// Selenita (R-13): piedrita lunar que camina por los techos; una estrella
+    /// fugaz (Y) la hace caer al suelo
+    Selenite,
+    /// Orbitón (R-13): planetita que gira en órbita y te sigue un poco
+    Orbiter,
+    /// Meteorín (R-13): camina y cada tanto invierte su gravedad: cae hacia
+    /// arriba y anda por el techo
+    Meteorin,
 }
 
 impl EnemyKind {
@@ -447,6 +469,7 @@ impl EnemyKind {
                 | EnemyKind::BubbleFish
                 | EnemyKind::Moth
                 | EnemyKind::Ladybug
+                | EnemyKind::Orbiter
         )
     }
 
@@ -493,6 +516,9 @@ impl EnemyKind {
             EnemyKind::Ant => "ant",
             EnemyKind::Ladybug => "ladybug",
             EnemyKind::Snail => "snail",
+            EnemyKind::Selenite => "selenite",
+            EnemyKind::Orbiter => "orbiter",
+            EnemyKind::Meteorin => "meteorin",
         }
     }
 
@@ -535,6 +561,9 @@ impl EnemyKind {
             EnemyKind::Ant => (24.0, 16.0, 1),
             EnemyKind::Ladybug => (22.0, 18.0, 1),
             EnemyKind::Snail => (28.0, 22.0, 3),
+            EnemyKind::Selenite => (24.0, 20.0, 2),
+            EnemyKind::Orbiter => (22.0, 22.0, 1),
+            EnemyKind::Meteorin => (22.0, 22.0, 2),
         }
     }
 
@@ -554,6 +583,7 @@ impl EnemyKind {
                 | EnemyKind::Shadeling
                 | EnemyKind::Ant
                 | EnemyKind::Snail
+                | EnemyKind::Meteorin
         )
     }
 }
@@ -612,6 +642,10 @@ pub enum GuardianKind {
     /// aguanta los pisotones. Sólo un GIGANTE lo frena y lo da vuelta: panza
     /// arriba se le pisa
     ArmoredBeetle,
+    /// Cometa Errante (R-13): vuela por la cúpula y quema al tocarlo. Una
+    /// estrella fugaz (Y) lo hace caer hacia tu suelo, aturdido: ahí se le
+    /// pisa. En la fase 2 se pega al techo y su cola lo protege por debajo
+    WanderingComet,
 }
 
 impl GuardianKind {
@@ -629,6 +663,7 @@ impl GuardianKind {
             GuardianKind::FoamWhale => "foam_whale",
             GuardianKind::EclipseOwl => "eclipse_owl",
             GuardianKind::ArmoredBeetle => "armored_beetle",
+            GuardianKind::WanderingComet => "wandering_comet",
         }
     }
 }
@@ -1009,6 +1044,10 @@ pub enum DecorKind {
     WateringCan,
     FlowerPot,
     Thimble,
+    /// Telescopio, planetario de esferas y roca lunar del Observatorio (R-13)
+    Telescope,
+    Orrery,
+    MoonRock,
 }
 
 impl DecorKind {
@@ -1049,6 +1088,9 @@ impl DecorKind {
             DecorKind::WateringCan => "watering_can",
             DecorKind::FlowerPot => "flower_pot",
             DecorKind::Thimble => "thimble",
+            DecorKind::Telescope => "telescope",
+            DecorKind::Orrery => "orrery",
+            DecorKind::MoonRock => "moon_rock",
         }
     }
 }
@@ -1091,6 +1133,8 @@ pub enum ProjectileKind {
     Foam,
     /// Pluma de sombra que suelta el Búho Eclipse (R-11)
     Feather,
+    /// Esquirla de cometa que suelta el Cometa Errante (R-13)
+    Shard,
 }
 
 impl ProjectileKind {
@@ -1112,6 +1156,7 @@ impl ProjectileKind {
             ProjectileKind::Light => "light",
             ProjectileKind::Foam => "foam",
             ProjectileKind::Feather => "feather",
+            ProjectileKind::Shard => "shard",
         }
     }
 }
@@ -1362,6 +1407,17 @@ pub struct Pompa {
     pub top: f32,
 }
 
+/// R-13: estrella fugaz que lanzas con Y
+#[derive(Clone, Copy, Debug)]
+pub struct AstroStar {
+    pub id: u32,
+    pub x: f32,
+    pub y: f32,
+    pub vx: f32,
+    pub vy: f32,
+    pub life: i32,
+}
+
 /// R-10: burbujero (casilla VENT) y su temporizador
 #[derive(Clone, Copy, Debug)]
 pub struct Vent {
@@ -1594,6 +1650,22 @@ pub struct RealmWorld {
     pub grows: i32,
     pub cookies_broken: i32,
     pub giant_crushes: i32,
+    /// R-13: gravedad invertida, si X está lista (se recarga al apoyarte),
+    /// fotogramas cayendo hacia arriba sin apoyo y enfriamiento de las placas
+    pub grav_inv: bool,
+    pub grav_ready: bool,
+    pub grav_air: i32,
+    pub pad_cool: i32,
+    /// R-13: estrellas fugaces lanzadas con Y y su enfriamiento
+    pub astro_stars: Vec<AstroStar>,
+    pub astro_cool: i32,
+    pub astro_hint_cool: i32,
+    /// R-13: veces que invertiste la gravedad, estrellas lanzadas, enemigos
+    /// volteados con una estrella y rocas de meteorito rotas
+    pub grav_flips: i32,
+    pub stars_thrown: i32,
+    pub enemies_flipped: i32,
+    pub meteors_broken: i32,
     /// Enemigos arrollados con la Estrella Prisma
     pub star_kills: i32,
     /// Enemigos dorados derrotados

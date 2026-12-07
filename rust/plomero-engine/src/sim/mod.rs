@@ -15,6 +15,7 @@ pub(crate) mod mirror;
 pub(crate) mod bubble;
 pub(crate) mod lantern;
 pub(crate) mod garden;
+pub(crate) mod observatory;
 pub(crate) mod rematch;
 mod fishing;
 mod interact;
@@ -135,6 +136,13 @@ pub fn music_for(w: &RealmWorld) -> &'static str {
                 "garden"
             }
         }
+        RealmId::Observatory => {
+            if pr > 89 {
+                "caves"
+            } else {
+                "observatory"
+            }
+        }
     }
 }
 
@@ -241,6 +249,7 @@ impl RealmWorld {
         let sx = self.shrines[idx].x;
         let sy = self.shrines[idx].y;
         self.reset_size();
+        self.reset_gravity();
         self.player.x = sx - self.player.w * 0.5 + 26.0;
         self.player.y = sy - self.player.h;
         self.player.vx = 0.0;
@@ -266,6 +275,7 @@ impl RealmWorld {
 
     fn respawn(&mut self) {
         self.reset_size();
+        self.reset_gravity();
         let s = &self.shrines[self.respawn_shrine];
         self.player.x = s.x - self.player.w * 0.5 + 26.0;
         self.player.y = s.y - self.player.h;
@@ -451,7 +461,8 @@ impl RealmWorld {
         }
 
         // Super Taladro hacia arriba (B + ▲); si no, dash táctico con B
-        let drilled_up = run_pressed && input.up && self.try_drill_up(&mut events);
+        // R-13: con la gravedad invertida no hay Super Taladro hacia arriba
+        let drilled_up = run_pressed && input.up && !self.grav_inv && self.try_drill_up(&mut events);
         if run_pressed
             && !drilled_up
             && !input.up
@@ -466,12 +477,13 @@ impl RealmWorld {
                 self.player.facing
             };
             let turbo = self.upgrades.dash_turbo;
+            let inv = self.grav_inv;
             let p = &mut self.player;
             p.facing = dir;
             p.dash_timer = if turbo { 13 } else { 11 };
             p.dash_cooldown = if turbo { 18 } else { 34 };
             p.vx = dir * 9.8;
-            p.vy = p.vy.min(0.5);
+            p.vy = if inv { p.vy.max(-0.5) } else { p.vy.min(0.5) };
             p.stuck = StuckState::None;
             p.climbing = false;
             let (x, y) = (self.pcx(), self.pcy());
@@ -486,6 +498,7 @@ impl RealmWorld {
             && self.player.stuck == StuckState::None
             && input.down
             && !self.player.slamming
+            && !self.grav_inv
             && self.player.vy > -4.0
         {
             self.player.slamming = true;
@@ -527,6 +540,8 @@ impl RealmWorld {
         self.update_vein_hint();
         self.update_trials(&mut events);
         self.update_brawls(&mut events, up_pressed);
+        // R-13: pisotones hacia arriba con la gravedad invertida
+        self.inverted_stomps(&mut events);
         self.update_rematch(&mut events, up_pressed);
         self.step_enemies(&mut events);
         self.ward_shrines();
@@ -536,6 +551,7 @@ impl RealmWorld {
         self.update_bubble(&mut events);
         self.update_lantern(&mut events);
         self.update_garden(&mut events);
+        self.update_observatory(&mut events);
         self.update_storm(&mut events, view_w);
         self.update_clock(&mut events);
         self.update_symphony(&mut events);
@@ -741,7 +757,11 @@ impl RealmWorld {
             self.player.vy = -drill::DRILL_UP_V;
             self.player.vx = dir_x * 2.2;
         } else if self.player.dash_timer > 0 {
-            self.player.vy = (self.player.vy + 0.1).min(2.0);
+            self.player.vy = if self.grav_inv {
+                (self.player.vy - 0.1).max(-2.0)
+            } else {
+                (self.player.vy + 0.1).min(2.0)
+            };
             if self.frame % 3 == 0 {
                 let (x, y) = (self.pcx() - self.player.facing * 12.0, self.pcy());
                 self.fx(fxk::DUST, x, y, fxc::SKY, 2);
@@ -816,6 +836,11 @@ impl RealmWorld {
                 if !leap {
                     p.vy = p.vy.clamp(-7.5, 4.8);
                 }
+            } else if self.grav_inv {
+                // R-13: gravedad invertida, caes hacia arriba
+                let p = &mut self.player;
+                p.gliding = false;
+                p.vy = (p.vy - GRAVITY).max(-MAX_FALL);
             } else {
                 let p = &mut self.player;
                 p.gliding = !p.on_ground
@@ -832,7 +857,9 @@ impl RealmWorld {
         }
 
         // Coyote, buffer, salto y doble salto (R-12: el diminuto salta menos)
-        let jump_mul = garden::jump_mul(self.size_state);
+        // R-13: con la gravedad invertida se salta hacia abajo
+        let gs = self.grav_sign();
+        let jump_mul = garden::jump_mul(self.size_state) * gs;
         let p = &mut self.player;
         if p.on_ground {
             p.drill_air = false;
@@ -875,11 +902,11 @@ impl RealmWorld {
             }
         }
         let p = &mut self.player;
-        if !input.jump && p.jump_rising && p.vy < -3.5 {
+        if !input.jump && p.jump_rising && p.vy * gs < -3.5 {
             p.vy *= 0.55;
             p.jump_rising = false;
         }
-        if p.vy >= 0.0 {
+        if p.vy * gs >= 0.0 {
             p.jump_rising = false;
         }
 
@@ -936,6 +963,11 @@ impl RealmWorld {
             self.drill_ceiling(events);
         }
 
+        // R-13: una caída muy fuerte rompe la roca de meteorito
+        if self.realm == RealmId::Observatory {
+            self.meteor_impact(events);
+        }
+
         // Colisión vertical + pintura + hongos + pisotón
         let prev_bottom = self.player.y + self.player.h;
         let was_ground = self.player.on_ground;
@@ -944,7 +976,10 @@ impl RealmWorld {
         self.player.on_ground = false;
         let l0 = ((self.player.x + 2.0) / TS).floor() as i32;
         let r0 = ((self.player.x + self.player.w - 2.0) / TS).floor() as i32;
-        if self.player.vy >= 0.0 {
+        if self.grav_inv {
+            // R-13: el techo es tu suelo
+            self.inverted_collide(events, was_ground, fall_speed);
+        } else if self.player.vy >= 0.0 {
             let bc = ((self.player.y + self.player.h) / TS).floor() as i32;
             for c in l0..=r0 {
                 let t = self.tile_at(c, bc);
@@ -1203,9 +1238,25 @@ impl RealmWorld {
     }
 
     pub fn update_camera(&mut self, view_w: f32, view_h: f32) {
-        let look_y = if self.player.vy > 7.0 { 60.0 } else { 0.0 };
+        let look_y = if self.player.vy > 7.0 {
+            60.0
+        } else if self.grav_inv && self.player.vy < -7.0 {
+            -60.0
+        } else {
+            0.0
+        };
         let tx = self.pcx() + self.player.facing * 48.0 - view_w * 0.5;
-        let mut ty = self.pcy() - view_h * 0.52 + look_y;
+        // R-13: cayendo hacia arriba, la cámara deja lugar arriba para ver el
+        // techo que te espera; ya parado en el techo, te deja más arriba para
+        // que veas el suelo de abajo (sin quedar bajo el HUD)
+        let frac = if !self.grav_inv {
+            0.52
+        } else if self.player.on_ground {
+            0.4
+        } else {
+            0.62
+        };
+        let mut ty = self.pcy() - view_h * frac + look_y;
         // Pescando: baja la cámara para ver el corcho (sin perder al jugador)
         if let Some(spot) = self.fishing.and_then(|(i, _, _)| self.fishing_spots.get(i)) {
             ty = ty.max(spot.bob_y + 60.0 - view_h).min(self.player.y - 40.0);

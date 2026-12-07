@@ -56,6 +56,7 @@ fn realm_veins(realm: RealmId) -> RealmVeins {
         RealmId::Bubble => ("MINERA ESPUMILLA", "Soy Espumilla, minera. Bajo la laguna hay vetas de sal, blandas como el jabón."),
         RealmId::Lantern => ("MINERA PABILO", "Soy Pabilo, minera. Bajo el bosque hay vetas de cera vieja que se rompen como velas."),
         RealmId::Garden => ("MINERA PERLITA", "Soy Perlita, minera. Bajo el jardín hay vetas de terrones de azúcar."),
+        RealmId::Observatory => ("MINERA SELENE", "Soy Selene, minera. Bajo el observatorio hay vetas de polvo de luna."),
     };
     RealmVeins {
         miner,
@@ -97,6 +98,7 @@ fn walkable_eventually(t: u8) -> bool {
                 | tile::UMBRA
                 | tile::GALLETA
                 | tile::RATONERA
+                | tile::METEOR
                 | tile::GATE
                 | tile::BEAT_RED
                 | tile::BEAT_BLUE
@@ -224,6 +226,22 @@ impl Clearance {
                     let (x, y) = (c as f32 * TS, r as f32 * TS);
                     match w.tiles[r * w.cols + c] {
                         tile::RATONERA | tile::HOJA | tile::GALLETA | tile::ZARZA => {
+                            rects.push((x - 2.0 * TS, y - 2.0 * TS, x + 3.0 * TS, y + 3.0 * TS))
+                        }
+                        tile::VINE => rects.push((x - 2.0 * TS, y - TS, x + 3.0 * TS, y + 2.0 * TS)),
+                        _ => {}
+                    }
+                }
+            }
+        }
+        // R-13: lejos de las placas de gravedad, las rocas de meteorito, el
+        // cuarzo y las enredaderas
+        if w.realm == RealmId::Observatory {
+            for r in 0..w.rows {
+                for c in 0..w.cols {
+                    let (x, y) = (c as f32 * TS, r as f32 * TS);
+                    match w.tiles[r * w.cols + c] {
+                        tile::GRAV_PAD | tile::METEOR | tile::QUARTZ => {
                             rects.push((x - 2.0 * TS, y - 2.0 * TS, x + 3.0 * TS, y + 3.0 * TS))
                         }
                         tile::VINE => rects.push((x - 2.0 * TS, y - TS, x + 3.0 * TS, y + 2.0 * TS)),

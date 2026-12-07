@@ -132,7 +132,7 @@ fn reachable(w: &RealmWorld) -> Vec<bool> {
         }
         // Las compuertas del tiempo se abren con placas (y el eco)
         // Las vetas (3.11) se rompen con el Super Taladro en todos los reinos
-        if !is_solid(t) || t == tile::CRACKED || t == tile::VEIN || t == tile::GEM_VEIN || t == tile::GATE || t == tile::BEAT_RED || t == tile::BEAT_BLUE || t == tile::ICE_WALL || t == tile::BRAZIER || t == tile::UMBRA || t == tile::RATONERA || t == tile::GALLETA {
+        if !is_solid(t) || t == tile::CRACKED || t == tile::VEIN || t == tile::GEM_VEIN || t == tile::GATE || t == tile::BEAT_RED || t == tile::BEAT_BLUE || t == tile::ICE_WALL || t == tile::BRAZIER || t == tile::UMBRA || t == tile::RATONERA || t == tile::GALLETA || t == tile::METEOR {
             return true;
         }
         w.realm == RealmId::Roots && tile_hardness(t, true) < i32::MAX

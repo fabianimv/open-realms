@@ -149,6 +149,15 @@ impl RealmWorld {
                     self.size_tool(events, true);
                 }
             }
+            RealmId::Observatory => {
+                // X: invierte la gravedad; Y: estrella fugaz
+                if fire_pressed {
+                    self.gravity_tool(events);
+                }
+                if spin_pressed {
+                    self.throw_astro_star(events, input);
+                }
+            }
         }
     }
 
@@ -677,6 +686,10 @@ impl RealmWorld {
             RealmId::Garden => {
                 self.fx(fxk::RING, cx, fy, fxc::GREEN, 18);
                 self.fx(fxk::DEBRIS, cx, fy, fxc::BROWN, 10);
+            }
+            RealmId::Observatory => {
+                self.fx(fxk::RING, cx, fy, fxc::CYAN, 18);
+                self.fx(fxk::SPARKLE, cx, fy, fxc::YELLOW, 12);
             }
         }
 

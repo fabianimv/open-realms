@@ -33,9 +33,9 @@ function input(p: Partial<InputState> = {}): InputState {
 const SFX = new Set<string>(ALL_SFX);
 const BGM = new Set<string>(ALL_BGM);
 
-console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.16 (${jsEngine.version()}) ===`);
+console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.17 (${jsEngine.version()}) ===`);
 
-check(REALM_COUNT === 12, '12 reinos');
+check(REALM_COUNT === 13, '13 reinos');
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
   const w = s.world;
@@ -583,7 +583,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
     lastRealmIndex: 10,
     realms: {},
     achievements: [] as string[],
-    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0, traps: 0, rides: 0, faroles: 0, shades: 0, cookies: 0, crushes: 0 },
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0, traps: 0, rides: 0, faroles: 0, shades: 0, cookies: 0, crushes: 0, flipped: 0, meteors: 0 },
   };
   const { unlocked } = tracker.update(w, prog);
   check(unlocked.some((a) => a.id === 'puente_luz'), 'R-11: logro "Camino de luz"');
@@ -682,7 +682,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
     lastRealmIndex: 11,
     realms: {},
     achievements: [] as string[],
-    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0, traps: 0, rides: 0, faroles: 0, shades: 0, cookies: 0, crushes: 0 },
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0, traps: 0, rides: 0, faroles: 0, shades: 0, cookies: 0, crushes: 0, flipped: 0, meteors: 0 },
   };
   let mouse = false;
   for (let f = 0; f < 40; f++) {
@@ -749,7 +749,122 @@ for (let i = 0; i < REALM_COUNT; i++) {
   destroyRealmSession(s);
 }
 
-// Pesca en los doce reinos
+// R-13 Observatorio Invertido (3.17): gravedad invertida, placas de gravedad,
+// cuarzo, rocas de meteorito, estrellas fugaces y el Cometa Errante
+{
+  const s = createRealmSession(12, jsEngine);
+  const w = s.world;
+  check(w.realm === 'observatory' && w.name === 'OBSERVATORIO INVERTIDO' && w.code === 'R-13', 'R-13: Observatorio Invertido');
+  const count = (t: number) => w.tiles.filter((v) => v === t).length;
+  check(count(T.GRAV_PAD) >= 8, `R-13: placas de gravedad (${count(T.GRAV_PAD)})`);
+  check(count(T.METEOR) >= 10, `R-13: rocas de meteorito (${count(T.METEOR)})`);
+  check(count(T.QUARTZ) >= 20, `R-13: cuarzo estelar (${count(T.QUARTZ)})`);
+  check(count(T.DOME) >= 40, `R-13: cúpulas de vidrio (${count(T.DOME)})`);
+  for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 12000, 4000);
+  check(w.guardian?.kind === 'wandering_comet' && w.guardian.name === 'COMETA ERRANTE', 'R-13: guardián Cometa Errante');
+  check(w.enemies.filter((e) => e.kind === 'selenite').length >= 4, 'R-13: selenitas');
+  check(w.enemies.filter((e) => e.kind === 'orbiter').length >= 4, 'R-13: orbitones');
+  check(w.enemies.filter((e) => e.kind === 'meteorin').length >= 4, 'R-13: meteorines');
+  check(w.music === 'observatory' && BGM.has('observatory'), `R-13: suena el observatorio (${w.music})`);
+  const feet = () => (w.player.y + w.player.h) / REALM_TILE;
+  const head = () => w.player.y / REALM_TILE;
+  const put = (c: number, r: number) => Engine.pe_debug(s.handle, 5, (c << 16) | r);
+  const idle = (n: number) => {
+    const evs: GameEvent[] = [];
+    for (let f = 0; f < n; f++) evs.push(...stepRealmSession(s, input(), 700, 360));
+    return evs;
+  };
+  // X (gravedad) o Y (estrella): se pulsa y se suelta
+  const tap = (star: boolean, extra: Partial<InputState> = {}) => {
+    const evs = stepRealmSession(s, input(star ? { spin: true, ...extra } : { fire: true, ...extra }), 700, 360);
+    evs.push(...idle(2));
+    return evs;
+  };
+  const sfx = (evs: GameEvent[], id: string) => evs.some((e) => e.type === 'sfx' && e.id === id);
+  const tracker = new AchievementTracker();
+  tracker.begin(w);
+  const prog = {
+    highScore: 0,
+    totalOrbs: 0,
+    lastRealmIndex: 12,
+    realms: {},
+    achievements: [] as string[],
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0, traps: 0, rides: 0, faroles: 0, shades: 0, cookies: 0, crushes: 0, flipped: 0, meteors: 0 },
+  };
+  // X invierte la gravedad: caes hacia el techo de la Galería de Cuarzo
+  put(62, 80);
+  idle(20);
+  let evs = tap(false);
+  check(w.gravInv && !w.gravReady, 'R-13: X invierte la gravedad (un uso por apoyo)');
+  check(sfx(evs, 'grav_flip'), 'R-13: suena al invertir la gravedad');
+  idle(50);
+  check(w.player.onGround && Math.abs(head() - 70) < 0.05 && w.gravReady, `R-13: te paras en el techo y X se recarga (${head().toFixed(2)})`);
+  let upside = false;
+  for (let f = 0; f < 15; f++) {
+    stepRealmSession(s, input({ right: true }), 700, 360);
+    upside = upside || tracker.update(w, prog).unlocked.some((a) => a.id === 'al_reves');
+  }
+  check(upside, 'R-13: logro "El mundo al revés"');
+  tap(false);
+  idle(80);
+  check(!w.gravInv && w.player.onGround && Math.abs(feet() - 80) < 0.05, 'R-13: X otra vez te devuelve al suelo');
+  // Placa de gravedad del suelo: te da vuelta al pisarla
+  put(49, 80);
+  evs = idle(10);
+  check(w.gravInv && sfx(evs, 'grav_pad'), 'R-13: la placa de gravedad te da vuelta');
+  // Por el techo hasta la placa del final de la galería, que te devuelve al suelo
+  let back = false;
+  for (let f = 0; f < 700 && !back; f++) {
+    stepRealmSession(s, input({ right: true }), 700, 360);
+    back = !w.gravInv;
+  }
+  check(back && w.player.x > 86 * REALM_TILE, `R-13: cruzas la galería por el techo (${(w.player.x / REALM_TILE).toFixed(1)})`);
+  idle(80);
+  // Una caída larga hacia arriba rompe el techo de meteorito y abre la bóveda
+  put(66, 80);
+  idle(10);
+  tap(false);
+  evs = idle(70);
+  const t69 = w.tiles[69 * w.cols + 66];
+  check(t69 === T.AIR && w.meteorsBroken >= 5 && sfx(evs, 'meteor_break'), `R-13: la caída rompe la roca de meteorito (${w.meteorsBroken})`);
+  check(w.player.onGround && Math.abs(head() - 65) < 0.05, `R-13: entras a la bóveda escondida (${head().toFixed(2)})`);
+  tap(false);
+  idle(80);
+  // Estrella fugaz (Y)
+  put(40, 80);
+  idle(10);
+  evs = tap(true);
+  check(sfx(evs, 'astro_throw') && w.astroStars.length === 1 && w.starsThrown === 1, 'R-13: Y lanza una estrella fugaz');
+  idle(60);
+  check(w.astroStars.length === 0, 'R-13: la estrella se apaga');
+  // El Cometa Errante: arde hasta que una estrella lo derriba y ahí se lo pisa
+  Engine.pe_debug(s.handle, 3, 0);
+  const g0 = w.guardian!;
+  const gc = Math.floor((g0.x + g0.w / 2) / REALM_TILE);
+  put(gc - 5, 80);
+  idle(20);
+  let fell = false;
+  for (let f = 0; f < 600 && !fell; f++) {
+    const g = w.guardian!;
+    const gx = g.x + g.w / 2;
+    const px = w.player.x + w.player.w / 2;
+    const dir = gx > px ? { right: true } : { left: true };
+    const up = g.y + g.h < w.player.y - 8;
+    const e2 = stepRealmSession(s, input({ ...dir, spin: f % 2 === 0, up }), 700, 360);
+    fell = sfx(e2, 'comet_fall') || w.guardian!.stun > 0;
+  }
+  check(fell, 'R-13: una estrella derriba al Cometa');
+  for (let f = 0; f < 80 && w.guardian!.state !== 5; f++) stepRealmSession(s, input(), 700, 360);
+  const gd = w.guardian!;
+  check(gd.state === 5 && Math.abs((gd.y + gd.h) / REALM_TILE - 80) < 0.1, 'R-13: el Cometa cae al suelo aturdido');
+  const hp0 = gd.hp;
+  put(Math.floor((gd.x + gd.w / 2) / REALM_TILE), 78);
+  idle(20);
+  check(w.guardian!.hp < hp0, `R-13: pisas al Cometa aturdido (${w.guardian!.hp}/${hp0})`);
+  destroyRealmSession(s);
+}
+
+// Pesca en todos los reinos
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
   const w = s.world;
@@ -1179,4 +1294,4 @@ if (failures > 0) {
   console.error(`\n✗ Fallaron ${failures} comprobaciones.`);
   process.exit(1);
 }
-console.log('\n✔ REINOS ABIERTOS 3.16: TODAS LAS PRUEBAS PASARON 🦀🌍');
+console.log('\n✔ REINOS ABIERTOS 3.17: TODAS LAS PRUEBAS PASARON 🦀🌍');
