@@ -1035,6 +1035,71 @@ export function buildTileArt(): TileArt[] {
     pc.set(3, 3, hex('#ffffff', 200));
     add('t_dome', pc);
   }
+  // PAPER x2 (R-14): una hoja de cuaderno con renglones azules, el margen
+  // rojo y una sombrita abajo (en la otra variante, la esquina doblada)
+  for (let f = 0; f < 2; f++) {
+    const pc = canvas();
+    const paper = hex('#fffdf7');
+    const line = hex('#bfdbfe');
+    const shade = hex('#e7e2d6');
+    pc.rect(0, 0, S, S, paper);
+    for (const y of [4, 8, 12]) pc.rect(0, y, S, 1, line);
+    pc.rect(f ? 12 : 3, 0, 1, S, hex('#fca5a5'));
+    pc.rect(0, S - 1, S, 1, shade);
+    pc.rect(S - 1, 0, 1, S, shade);
+    if (f) {
+      for (let k = 0; k < 4; k++) pc.rect(0, k, 4 - k, 1, hex('#e5e7eb'));
+      pc.line(0, 3, 3, 0, hex('#cbd5e1'));
+    } else {
+      pc.set(9, 6, hex('#e0e7ff'));
+    }
+    add(`t_paper_${f}`, pc);
+  }
+  // CARDBOARD (R-14): cartón corrugado con su onda asomando por el borde
+  {
+    const pc = canvas();
+    const card = hex('#c8955c');
+    const cardL = hex('#ddb07a');
+    const cardD = hex('#9a6a3a');
+    pc.rect(0, 0, S, S, card);
+    for (let x = 1; x < S; x += 3) pc.rect(x, 1, 1, S - 2, cardD);
+    pc.rect(0, 0, S, 2, cardL);
+    for (let x = 0; x < S; x++) pc.set(x, 1, x % 3 === 0 ? cardD : cardL);
+    pc.rect(0, S - 1, S, 1, hex('#7c4f25'));
+    pc.set(4, 6, hex('#a67645'));
+    pc.set(11, 10, hex('#a67645'));
+    add('t_cardboard', pc);
+  }
+  // FOLD x2 (R-14): papel con la línea punteada del pliegue; tiembla (1)
+  // cuando está por doblarse
+  for (let f = 0; f < 2; f++) {
+    const pc = canvas();
+    const paper = hex('#fef3c7');
+    const paperD = hex('#fcd34d');
+    const dash = hex('#d97706');
+    const o = f ? 1 : 0;
+    pc.rect(0, o, S, 7, paper);
+    pc.rect(0, 7 + o, S, 1, paperD);
+    pc.rect(0, 8 + o, S, 2, hex('#fde68a'));
+    for (let x = 0; x < S; x += 4) pc.rect(x + o, 3 + o, 2, 1, dash);
+    pc.rect(0, o, S, 1, hex('#fffbeb'));
+    pc.set(0, 9 + o, hex('#b45309'));
+    pc.set(S - 1, 9 + o, hex('#b45309'));
+    add(`t_fold_${f}`, pc);
+  }
+  // FOLD_BENT (R-14): el pliegue doblado hacia abajo, en V; se atraviesa
+  {
+    const pc = canvas();
+    const paper = hex('#fde68a');
+    const paperD = hex('#d97706');
+    for (let y = 0; y < 12; y++) {
+      pc.set(Math.min(7, Math.floor(y * 0.6)), y, paper);
+      pc.set(S - 1 - Math.min(7, Math.floor(y * 0.6)), y, paper);
+      pc.set(Math.min(7, Math.floor(y * 0.6)) + 1, y, paperD);
+      pc.set(S - 2 - Math.min(7, Math.floor(y * 0.6)), y, paperD);
+    }
+    add('t_fold_bent', pc);
+  }
   // CLOUD_SEA (2 cuadros) + superficie: mar de nubes espesas
   for (let f = 0; f < 2; f++) {
     const pc = canvas();
@@ -1395,6 +1460,7 @@ export function buildTileArt(): TileArt[] {
     ['lantern', '#b39a6a', '#5e4a2a', '#e8d7a8', '#f59e0b'],
     ['garden', '#f1e9dc', '#b9a586', '#ffffff', '#f472b6'],
     ['observatory', '#8b8fb8', '#4c4f7a', '#d4d7f5', '#a78bfa'],
+    ['workshop', '#e8d9c4', '#b8a48a', '#ffffff', '#f472b6'],
   ];
   const gemAt = (pc: PixelCanvas, cx: number, cy: number, gem: RGBA) => {
     for (let dy = -2; dy <= 2; dy++) {

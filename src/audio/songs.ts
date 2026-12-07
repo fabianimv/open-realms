@@ -717,6 +717,41 @@ function observatorySong(): Song {
   };
 }
 
+/**
+ * R-14 Taller de Papel: "Pliegue a Pliegue", sol mayor a 132 bpm. Notas
+ * cortas como tijeretazos, un arpegio que se dobla sobre sí mismo y un bajo
+ * que salta como una rana de papel.
+ */
+function workshopSong(): Song {
+  const ch = ['G', 'Em', 'C', 'D', 'G', 'Em', 'Am', 'D', 'C', 'D', 'Bm', 'Em', 'C', 'D', 'G', 'G'];
+  const lead = bars(
+    'G5 . B5 D6 . . B5 . G5 . A5 . B5 . . .',
+    'E5 . G5 B5 . . G5 . E5 . F#5 . G5 . . .',
+    'C6 . . B5 A5 . G5 . E5 . G5 . C6 . . .',
+    'D6 . C6 . B5 . A5 . F#5 . A5 . D6 . - .',
+    'G5 . B5 D6 . . G6 . F#6 . E6 . D6 . . .',
+    'E6 . . D6 B5 . G5 . E5 . G5 . B5 . . .',
+    'A5 . C6 E6 . . C6 . A5 . B5 . C6 . . .',
+    'D6 . . . F#5 . A5 . D6 . . . - . . .',
+    'E6 . E6 . D6 . C6 . . . G5 . C6 . E6 .',
+    'F#6 . F#6 . E6 . D6 . . . A5 . D6 . F#6 .',
+    'D6 . B5 . F#5 . B5 . D6 . . . B5 . . .',
+    'B5 . G5 . E5 . G5 . B5 . E6 . . . - .',
+    'C6 . E6 . G6 . E6 . C6 . . . G5 . . .',
+    'A5 . D6 . F#6 . A6 . . . F#6 . D6 . . .',
+    'G6 . D6 . B5 . G5 . A5 . B5 . D6 . . .',
+    'G5 . . . . . . . - . . . . . . .'
+  );
+  return {
+    bpm: 132,
+    stepsPerBeat: 4,
+    lead: { inst: { ...LEAD_BRIGHT, gain: 0.15, slide: 0 }, steps: lead },
+    harmony: { inst: ARP, steps: arp(ch, '0 . 2 . 1 . 0+ . 2 . 1 . 0 . 2 .', 4) },
+    bass: { inst: BASS, steps: bassLine(ch, 'R . . 5 . . R . 8 . . 5 . R . .') },
+    drums: { steps: drumLoop('K . H . S . H . K K H . S . H H', 16, 'K . H . S . S . K . S . S S S S'), gain: 0.06 },
+  };
+}
+
 // ---------------------------------------------------------------------------
 // ESTRELLA PRISMA — "Carrera Prisma" (la menor, 168 bpm: diez segundos a toda
 // velocidad; el arpegio sube como un arcoíris y el bajo salta de octava)
@@ -762,6 +797,7 @@ const BUILDERS: Record<BgmTrackId, () => Song> = {
   lantern: lanternSong,
   garden: gardenSong,
   observatory: observatorySong,
+  workshop: workshopSong,
   power: powerSong,
   boss: bossSong,
 };

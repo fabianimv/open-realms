@@ -71,6 +71,9 @@ const TILE_RGB: Record<number, [number, number, number]> = {
   [T.METEOR]: [120, 72, 52],
   [T.QUARTZ]: [165, 243, 252],
   [T.DOME]: [148, 163, 184],
+  [T.PAPER]: [250, 250, 245],
+  [T.CARDBOARD]: [200, 149, 92],
+  [T.FOLD]: [253, 230, 138],
 };
 
 /** Con el Detector de Vetas (3.11) las vetas brillan aunque la zona no esté explorada. */

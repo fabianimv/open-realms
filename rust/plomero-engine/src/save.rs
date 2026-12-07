@@ -115,6 +115,10 @@ impl RealmWorld {
                 tiles[r as usize * self.cols + c as usize] = tile::GATE;
             }
         }
+        // R-14: los pliegues doblados se guardan estirados
+        for &(c, r, _) in &self.bent_folds {
+            tiles[r as usize * self.cols + c as usize] = tile::FOLD;
+        }
         kv("tiles", diff(&tiles, &self.pristine_tiles));
         kv("paint", diff(&self.paint, &self.pristine_paint));
         kv("explored", flags(self.explored.iter().map(|&e| e > 0)));
@@ -182,6 +186,15 @@ impl RealmWorld {
             format!(
                 "{},{},{},{}",
                 self.grav_flips, self.stars_thrown, self.enemies_flipped, self.meteors_broken
+            ),
+        );
+        // R-14 (3.18): hojas que llevas, recortadas, pegadas, origamis
+        // recortados y choques de la Grulla Monarca
+        kv(
+            "tal",
+            format!(
+                "{},{},{},{},{}",
+                self.paper_carry, self.papers_cut, self.papers_pasted, self.origami_cut, self.monarch_crashes
             ),
         );
         kv(
@@ -440,6 +453,17 @@ impl RealmWorld {
                 self.stars_thrown = f[1].max(0);
                 self.enemies_flipped = f[2].max(0);
                 self.meteors_broken = f[3].max(0);
+            }
+        }
+        // Taller (3.18): opcional, las partidas viejas no lo traen
+        if let Some(v) = map.get("tal") {
+            let f: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+            if f.len() == 5 {
+                self.paper_carry = f[0].clamp(0, crate::sim::workshop::PAPER_MAX);
+                self.papers_cut = f[1].max(0);
+                self.papers_pasted = f[2].max(0);
+                self.origami_cut = f[3].max(0);
+                self.monarch_crashes = f[4].max(0);
             }
         }
         // Vetas (3.11): opcional, las partidas viejas no la tienen

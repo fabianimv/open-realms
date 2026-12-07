@@ -176,6 +176,14 @@ interface StepDelta {
   starsThrown?: number;
   enemiesFlipped?: number;
   meteorsBroken?: number;
+  paperCarry?: number;
+  snipCool?: number;
+  pasteCool?: number;
+  foldPress?: number;
+  papersCut?: number;
+  papersPasted?: number;
+  origamiCut?: number;
+  monarchCrashes?: number;
   veinsBroken?: number;
   gemsBroken?: number;
   cold?: number;
@@ -372,6 +380,14 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
     starsThrown: 0,
     enemiesFlipped: 0,
     meteorsBroken: 0,
+    paperCarry: 0,
+    snipCool: 0,
+    pasteCool: 0,
+    foldPress: 0,
+    papersCut: 0,
+    papersPasted: 0,
+    origamiCut: 0,
+    monarchCrashes: 0,
     veinsBroken: 0,
     gemsBroken: 0,
     cold: 0,
@@ -541,6 +557,14 @@ export function applyDelta(w: RealmView, d: StepDelta): void {
   w.starsThrown = d.starsThrown ?? 0;
   w.enemiesFlipped = d.enemiesFlipped ?? 0;
   w.meteorsBroken = d.meteorsBroken ?? 0;
+  w.paperCarry = d.paperCarry ?? 0;
+  w.snipCool = d.snipCool ?? 0;
+  w.pasteCool = d.pasteCool ?? 0;
+  w.foldPress = d.foldPress ?? 0;
+  w.papersCut = d.papersCut ?? 0;
+  w.papersPasted = d.papersPasted ?? 0;
+  w.origamiCut = d.origamiCut ?? 0;
+  w.monarchCrashes = d.monarchCrashes ?? 0;
   w.veinsBroken = d.veinsBroken ?? 0;
   w.gemsBroken = d.gemsBroken ?? 0;
   w.cold = d.cold ?? 0;

@@ -158,6 +158,14 @@ impl RealmWorld {
                     self.throw_astro_star(events, input);
                 }
             }
+            RealmId::Workshop => {
+                // X: tijeras (recortan papel); Y: pegamento (pega una hoja)
+                if fire_pressed {
+                    self.snip_tool(events, input);
+                } else if spin_pressed {
+                    self.paste_tool(events, input);
+                }
+            }
         }
     }
 
@@ -690,6 +698,10 @@ impl RealmWorld {
             RealmId::Observatory => {
                 self.fx(fxk::RING, cx, fy, fxc::CYAN, 18);
                 self.fx(fxk::SPARKLE, cx, fy, fxc::YELLOW, 12);
+            }
+            RealmId::Workshop => {
+                self.fx(fxk::RING, cx, fy, fxc::WHITE, 18);
+                self.fx(fxk::DEBRIS, cx, fy, fxc::CREAM, 12);
             }
         }
 

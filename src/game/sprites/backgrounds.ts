@@ -568,6 +568,66 @@ export function buildBackgrounds(): BgLayer[] {
     out.push({ name: 'bg_observatory_far', pc: far });
     out.push({ name: 'bg_observatory_nebula', pc: cloudStrip(W, 56, 313, hex('#a78bfa', 70), hex('#f0abfc', 60)) });
   }
+  // R-14: colinas de cartulina recortada en capas (con su sombra de papel),
+  // casitas dobladas, lápices gigantes clavados como árboles y un molino de
+  // papel
+  {
+    const far = new PixelCanvas(W, 120);
+    const layers: Array<[number, number, number, string, string]> = [
+      [62, 9, 0.018, '#f9a8d4', '#fbcfe8'],
+      [76, 7, 0.031, '#c4b5fd', '#ddd6fe'],
+      [90, 6, 0.045, '#86efac', '#bbf7d0'],
+    ];
+    for (const [base, amp, fq, body, top] of layers) {
+      const bodyC = hex(body);
+      const topC = hex(top);
+      const shade = mix(bodyC, hex('#000000'), 0.18);
+      for (let x = 0; x < W; x++) {
+        const h = base + Math.round(Math.sin(x * fq) * amp + Math.sin(x * fq * 2.7 + 1.1) * amp * 0.35);
+        // Sombra de papel: el recorte proyecta un borde oscuro hacia abajo
+        for (let y = h; y < 120; y++) far.set(x, y, y < h + 2 ? topC : y === h + 2 ? shade : bodyC);
+      }
+    }
+    // Lápices clavados como árboles
+    for (let i = 0; i < 9; i++) {
+      const x = Math.floor(((i * 29 + 11) / 256) * W);
+      const base = 92 + Math.round(Math.sin(x * 0.045) * 6);
+      const hgt = 18 + Math.floor(hash2(i, 4, 77) * 12);
+      const colr = [hex('#ef4444'), hex('#3b82f6'), hex('#facc15'), hex('#22c55e')][i % 4];
+      far.rect(x - 1, base - hgt, 3, hgt, colr);
+      far.rect(x - 1, base - hgt, 1, hgt, mix(colr, hex('#ffffff'), 0.35));
+      far.set(x, base - hgt - 1, hex('#f5d0a9'));
+      far.set(x - 1, base - hgt, hex('#f5d0a9'));
+      far.set(x + 1, base - hgt, hex('#f5d0a9'));
+      far.set(x, base - hgt - 2, hex('#334155'));
+    }
+    // Casitas dobladas de papel
+    for (const fx of [40, 150, 214]) {
+      const x = Math.floor((fx / 256) * W);
+      const base = 78 + Math.round(Math.sin(x * 0.031) * 7);
+      far.rect(x - 5, base - 7, 10, 7, hex('#fff7ed'));
+      for (let k = 0; k <= 6; k++) far.rect(x - 6 + k, base - 7 - k, 13 - k * 2, 1, hex('#fb7185'));
+      far.rect(x - 1, base - 4, 2, 4, hex('#a16207'));
+      far.line(x, base - 13, x, base - 7, hex('#e11d48'));
+    }
+    // Molino de papel
+    {
+      const x = Math.floor((100 / 256) * W);
+      const base = 64 + Math.round(Math.sin(x * 0.018) * 9);
+      far.rect(x - 1, base - 16, 3, 16, hex('#fef3c7'));
+      const blades = [hex('#f472b6'), hex('#60a5fa'), hex('#facc15'), hex('#34d399')];
+      for (let k = 0; k < 4; k++) {
+        const ang = (k * Math.PI) / 2 + 0.4;
+        for (let d = 1; d < 7; d++) {
+          far.set(x + Math.round(Math.cos(ang) * d), base - 17 + Math.round(Math.sin(ang) * d), blades[k]);
+          far.set(x + Math.round(Math.cos(ang + 0.35) * d * 0.7), base - 17 + Math.round(Math.sin(ang + 0.35) * d * 0.7), blades[k]);
+        }
+      }
+    }
+    far.rect(0, 112, W, 8, hex('#86efac'));
+    out.push({ name: 'bg_workshop_far', pc: far });
+    out.push({ name: 'bg_workshop_clouds', pc: cloudStrip(W, 56, 414, hex('#ffffff', 235), hex('#fbcfe8', 220)) });
+  }
   // Estrellas (para cielos nocturnos)
   {
     const stars = new PixelCanvas(W, 128);

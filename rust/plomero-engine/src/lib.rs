@@ -32,9 +32,9 @@ fn worlds() -> &'static Mutex<HashMap<u32, RealmWorld>> {
     WORLDS.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-pub const VERSION: &str = "plomero-reinos-rust 3.17.0";
+pub const VERSION: &str = "plomero-reinos-rust 3.18.0";
 #[cfg(not(target_arch = "wasm32"))]
-static VERSION_CSTR: &[u8] = b"plomero-reinos-rust 3.17.0\0";
+static VERSION_CSTR: &[u8] = b"plomero-reinos-rust 3.18.0\0";
 
 fn create(level_index: u32) -> u32 {
     let id = NEXT_HANDLE.fetch_add(1, Ordering::Relaxed);
@@ -341,6 +341,10 @@ pub extern "C" fn pe_debug(handle: u32, cmd: u32, arg: u32) -> u32 {
                     }
                     w.fury = false;
                     w.portal_open = true;
+                }
+                11 => {
+                    // 3.18 (R-14): fija las hojas de papel que llevas (0 a 3)
+                    w.paper_carry = (arg as i32).clamp(0, crate::sim::workshop::PAPER_MAX);
                 }
                 6 => {
                     w.upgrades.orb_magnet = true;

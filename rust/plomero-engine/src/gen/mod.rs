@@ -17,6 +17,7 @@ mod bubble;
 mod lantern;
 mod garden;
 mod observatory;
+mod workshop;
 
 use crate::types::*;
 
@@ -273,6 +274,17 @@ pub fn empty_world(realm: RealmId, cols: usize, rows: usize) -> RealmWorld {
         stars_thrown: 0,
         enemies_flipped: 0,
         meteors_broken: 0,
+        paper_carry: 0,
+        snip_cool: 0,
+        paste_cool: 0,
+        fold_press: 0,
+        bent_folds: Vec::new(),
+        paper_refill: Vec::new(),
+        paper_hint_cool: 0,
+        papers_cut: 0,
+        papers_pasted: 0,
+        origami_cut: 0,
+        monarch_crashes: 0,
         star_kills: 0,
         golden_kills: 0,
         drill_breaks: 0,
@@ -1102,7 +1114,8 @@ pub fn build_realm_world(level_index: usize) -> RealmWorld {
         9 => bubble::build(),
         10 => lantern::build(),
         11 => garden::build(),
-        _ => observatory::build(),
+        12 => observatory::build(),
+        _ => workshop::build(),
     };
     w.level_index = level_index;
     // Vetas, Minera y Cueva de Vetas (3.11): se agregan al final para que los

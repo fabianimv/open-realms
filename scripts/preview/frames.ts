@@ -64,6 +64,10 @@ const plan: Array<{
   until?: (w: RealmView) => boolean;
   /** 3.16: vence al guardián (pe_debug 10) y se para junto al gong de la revancha */
   gong?: boolean;
+  /** 3.18 (R-14): hojas de papel que llevas (pe_debug 11) */
+  paper?: number;
+  /** 3.18: entrada para cada fotograma de `until` */
+  auto?: (w: RealmView) => Partial<InputState>;
 }> = [
   { realm: 7, name: 'frame_rematch_gong', frames: 30, gong: true },
   { realm: 7, name: 'frame_rematch_fury', frames: 1, gong: true, actions: [[{ up: true }, 1], [{}, 50]] },
@@ -136,6 +140,32 @@ const plan: Array<{
   { realm: 12, name: 'frame_observatory_pond', frames: 30, pos: [236, 80] },
   { realm: 12, name: 'frame_observatory_boss', frames: 160, boss: true, pos: [312, 80] },
   { realm: 12, name: 'frame_observatory_fall', frames: 1, boss: true, pos: [316, 80], actions: [[{ right: true }, 1], ...Array.from({ length: 24 }, (_, i): Step => (i % 2 === 0 ? [{ spin: true, up: true }, 1] : [{}, 31]))], until: (w) => (w.guardian?.state ?? 0) === 5 },
+  { realm: 13, name: 'frame_workshop_village', frames: 60, input: { right: true } },
+  { realm: 13, name: 'frame_workshop_wall', frames: 1, pos: [57, 80], actions: [[{ left: true }, 1], [{}, 12], [{ fire: true }, 1], [{}, 14], [{ fire: true }, 1], [{}, 14], [{ fire: true }, 1], [{}, 14], [{ right: true }, 1], [{}, 12], [{ spin: true, down: true }, 1], [{}, 12]] },
+  { realm: 13, name: 'frame_workshop_fold', frames: 1, pos: [72, 80], actions: [[{}, 33]] },
+  { realm: 13, name: 'frame_workshop_basement', frames: 30, pos: [92, 88] },
+  { realm: 13, name: 'frame_workshop_tower', frames: 1, paper: 1, pos: [104, 76], actions: [[{}, 10], [{ fire: true, up: true }, 1], [{}, 14], [{ jump: true }, 12], [{ spin: true, down: true }, 1], [{}, 30]] },
+  { realm: 13, name: 'frame_workshop_forest', frames: 40, pos: [145, 73] },
+  { realm: 13, name: 'frame_workshop_pond', frames: 30, pos: [192, 80] },
+  { realm: 13, name: 'frame_workshop_library', frames: 34, pos: [244, 70] },
+  { realm: 13, name: 'frame_workshop_boss', frames: 160, boss: true, pos: [312, 80] },
+  {
+    realm: 13,
+    name: 'frame_workshop_crash',
+    frames: 1,
+    boss: true,
+    paper: 3,
+    pos: [314, 80],
+    auto: (w) => {
+      const g = w.guardian;
+      if (!g) return {};
+      const right = g.x + g.w / 2 > w.player.x + w.player.w / 2;
+      if (g.state === 1 && (w.player.facing > 0) !== right) return right ? { right: true } : { left: true };
+      if (g.state === 2 && w.paperCarry === 3) return { spin: true };
+      return {};
+    },
+    until: (w) => (w.guardian?.state ?? 0) === 5,
+  },
   { realm: 0, name: 'frame_star_pickup', shrine: 2, frames: 20 },
   { realm: 0, name: 'frame_star_power', shrine: 2, frames: 2, actions: [[{ jump: true }, 14], [{}, 20], [{ right: true, run: true }, 40]] },
   { realm: 0, name: 'frame_golden', frames: 4, pos: [107, 39] },
@@ -232,9 +262,10 @@ for (const p of plan) {
     for (let f = 0; f < 20; f++) stepRealmSession(s, blank(), VW, VH);
   }
   for (const [inp, n] of p.actions ?? []) for (let f = 0; f < n; f++) stepRealmSession(s, blank(inp), VW, VH);
+  if (p.paper != null) Engine.pe_debug(s.handle, 11, p.paper);
   if (p.until) for (let f = 0; f < 900 && !p.until(s.world); f++) {
     s.world.player.invuln = 99;
-    stepRealmSession(s, blank(), VW, VH);
+    stepRealmSession(s, blank(p.auto ? p.auto(s.world) : {}), VW, VH);
   }
   if (p.fish) {
     const spot = s.world.fishingSpots[0];

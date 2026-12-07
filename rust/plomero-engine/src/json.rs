@@ -615,6 +615,12 @@ impl RealmWorld {
             j.close(']');
             j.ch(',');
         }
+        if self.realm == RealmId::Workshop {
+            j.kint("paperCarry", self.paper_carry as i64);
+            j.kint("snipCool", self.snip_cool as i64);
+            j.kint("pasteCool", self.paste_cool as i64);
+            j.kint("foldPress", self.fold_press as i64);
+        }
         if self.realm == RealmId::Lantern {
             // [id, x, y, apoyo] de los faroles encendidos
             j.key("faroles");
@@ -688,6 +694,10 @@ impl RealmWorld {
         j.kint("starsThrown", self.stars_thrown as i64);
         j.kint("enemiesFlipped", self.enemies_flipped as i64);
         j.kint("meteorsBroken", self.meteors_broken as i64);
+        j.kint("papersCut", self.papers_cut as i64);
+        j.kint("papersPasted", self.papers_pasted as i64);
+        j.kint("origamiCut", self.origami_cut as i64);
+        j.kint("monarchCrashes", self.monarch_crashes as i64);
         j.kint("veinsBroken", self.veins_broken as i64);
         j.kint("gemsBroken", self.gems_broken as i64);
         j.kint("starKills", self.star_kills as i64);
