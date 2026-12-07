@@ -214,10 +214,12 @@ impl RealmWorld {
             kv("quest", format!("{},{}", q.state, q.found as u8));
         }
         if let Some(g) = &self.guardian {
-            kv(
-                "guardian",
-                format!("{},{}", g.defeated as u8, g.active as u8),
-            );
+            // 3.16: a media revancha se guarda vencido (al cargar, el gong espera)
+            let (defeated, active) = if self.fury { (true, false) } else { (g.defeated, g.active) };
+            kv("guardian", format!("{},{}", defeated as u8, active as u8));
+        }
+        if self.fury_wins > 0 {
+            kv("fury", format!("{},{}", self.fury_wins, self.fury_best));
         }
         out
     }
@@ -245,6 +247,13 @@ impl RealmWorld {
         self.deaths = num(map.get("deaths")).unwrap_or(0);
         self.blocks_placed = num(map.get("built")).unwrap_or(0);
         self.portal_open = map.get("portal") == Some(&"1");
+        // 3.16 (opcional): revanchas ganadas y mejor tiempo; a media revancha
+        // se guardó con el portal cerrado
+        if let Some(v) = map.get("fury") {
+            let mut parts = v.split(',');
+            self.fury_wins = parts.next().and_then(|x| x.parse().ok()).unwrap_or(0).max(0);
+            self.fury_best = parts.next().and_then(|x| x.parse().ok()).unwrap_or(0).max(0);
+        }
         let rs: usize = num(map.get("respawn")).unwrap_or(0);
         if rs < self.shrines.len() {
             self.respawn_shrine = rs;
@@ -480,6 +489,9 @@ impl RealmWorld {
             g.active = !g.defeated && parts.next() == Some("1");
             g.x = g.home_x;
             g.y = g.home_y;
+            if g.defeated {
+                self.portal_open = true;
+            }
         }
 
         // Mejoras

@@ -74,6 +74,9 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'buscavetas', title: 'Buscavetas', desc: 'Rompe 40 vetas en los reinos' },
   { id: 'joyero', title: 'Joyero', desc: 'Rompe 20 vetas de gemas' },
   { id: 'turbotaladro', title: 'Doble perforación', desc: 'Encuentra el Turbotaladro en una Cueva de Vetas' },
+  { id: 'furia', title: 'Furia domada', desc: 'Gana la revancha furiosa de un guardián (toca su gong)' },
+  { id: 'domador', title: 'Domador de furias', desc: 'Gana la revancha furiosa en 6 reinos' },
+  { id: 'sin_miedo', title: 'Sin miedo a nada', desc: `Gana la revancha furiosa en los ${REALM_COUNT} reinos` },
   { id: 'perfeccionista', title: 'Perfeccionista', desc: 'Gana la medalla de oro en un reino' },
   { id: 'leyenda_dorada', title: 'Leyenda dorada', desc: `Gana la medalla de oro en los ${REALM_COUNT} reinos` },
 ];
@@ -145,7 +148,8 @@ function snap(w: RealmView): Snapshot {
     blocks: w.blocksPlaced,
     buys: w.npcs.reduce((a, n) => a + popcount(n.soldMask), 0),
     questDone: w.questState === 3,
-    bossDown: w.guardian?.defeated === true,
+    // 3.16: durante la revancha el guardián ya estaba vencido (no cuenta doble)
+    bossDown: w.guardian?.defeated === true || w.fury,
     rings: w.trials.filter((t) => t.done).length,
     fish: w.fishCaught,
     goldenFish: w.goldenFish,
@@ -248,7 +252,13 @@ export class AchievementTracker {
       medalUp = m;
       changed = true;
     }
+    // 3.16: trofeo de furia del reino (revancha ganada)
+    if (w.furyWins > 0 && !realms[w.levelIndex]?.fury) {
+      realms = { ...realms, [w.levelIndex]: { ...prevRec, ...realms[w.levelIndex], fury: true } };
+      changed = true;
+    }
     const golds = Object.values(realms).filter((r) => (r?.medal ?? 0) >= 3).length;
+    const furies = Object.values(realms).filter((r) => r?.fury === true).length;
 
     const have = new Set(prog.achievements);
     const unlocked: AchievementDef[] = [];
@@ -315,6 +325,9 @@ export class AchievementTracker {
       buscavetas: stats.veins >= 40,
       joyero: stats.gems >= 20,
       turbotaladro: w.upgrades.turboDrill,
+      furia: furies >= 1,
+      domador: furies >= 6,
+      sin_miedo: furies >= REALM_COUNT,
       perfeccionista: golds >= 1,
       leyenda_dorada: golds >= REALM_COUNT,
     };

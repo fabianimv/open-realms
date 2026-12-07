@@ -62,7 +62,14 @@ const plan: Array<{
   giant?: boolean;
   /** 3.15: avanza hasta que se cumpla (máx. 900 fotogramas) antes de los `frames` */
   until?: (w: RealmView) => boolean;
+  /** 3.16: vence al guardián (pe_debug 10) y se para junto al gong de la revancha */
+  gong?: boolean;
 }> = [
+  { realm: 7, name: 'frame_rematch_gong', frames: 30, gong: true },
+  { realm: 7, name: 'frame_rematch_fury', frames: 1, gong: true, actions: [[{ up: true }, 1], [{}, 50]] },
+  { realm: 0, name: 'frame_rematch_fury_roots', frames: 1, gong: true, actions: [[{ up: true }, 1], [{}, 150]] },
+  { realm: 6, name: 'frame_rematch_fury_ice', frames: 1, gong: true, actions: [[{ up: true }, 1], [{}, 50]] },
+  { realm: 11, name: 'frame_rematch_fury_garden', frames: 1, gong: true, actions: [[{ up: true }, 1], [{}, 150]] },
   { realm: 6, name: 'frame_ice_village', frames: 60, input: { right: true } },
   { realm: 6, name: 'frame_ice_lake', frames: 6, pos: [73, 79], actions: [[{ right: true }, 1], [{ fire: true }, 1], [{}, 40], [{ fire: true, up: true }, 1], [{}, 30]] },
   { realm: 6, name: 'frame_ice_cave', shrine: 3, frames: 40, input: { right: true } },
@@ -207,6 +214,11 @@ for (const p of plan) {
   if (p.walk) for (let f = 0; f < p.walk; f++) stepRealmSession(s, blank({ right: true }), VW, VH);
   if (p.pos) {
     Engine.pe_debug(s.handle, 5, (p.pos[0] << 16) | p.pos[1]);
+    for (let f = 0; f < 20; f++) stepRealmSession(s, blank(), VW, VH);
+  }
+  if (p.gong) {
+    Engine.pe_debug(s.handle, 10, 0);
+    Engine.pe_debug(s.handle, 5, (Math.floor(s.world.gongX / 32) << 16) | Math.round(s.world.gongY / 32));
     for (let f = 0; f < 20; f++) stepRealmSession(s, blank(), VW, VH);
   }
   for (const [inp, n] of p.actions ?? []) for (let f = 0; f < n; f++) stepRealmSession(s, blank(inp), VW, VH);

@@ -149,6 +149,9 @@ impl RealmWorld {
         j.kf("portalY", self.portal_y);
         j.kint("fragmentsNeeded", self.fragments_needed as i64);
         j.kint("relicsTotal", self.relics_total as i64);
+        // 3.16: gong de la revancha (suelo bajo su centro)
+        j.kf("gongX", self.gong_x);
+        j.kf("gongY", self.gong_y);
         j.ks(
             "guardianName",
             self.guardian.as_ref().map(|g| g.name).unwrap_or(""),
@@ -871,6 +874,11 @@ impl RealmWorld {
         );
         j.flags("brw", self.brawls.iter().map(|b| b.wins > 0));
         j.kint("brawlWins", self.brawl_wins as i64);
+        // 3.16: revancha de guardianes
+        j.kb("fury", self.fury);
+        j.kint("furyWins", self.fury_wins as i64);
+        j.kint("furyTime", self.fury_time as i64);
+        j.kint("furyBest", self.fury_best as i64);
 
         j.key("npcLines");
         j.ch('[');

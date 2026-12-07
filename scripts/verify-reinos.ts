@@ -33,7 +33,7 @@ function input(p: Partial<InputState> = {}): InputState {
 const SFX = new Set<string>(ALL_SFX);
 const BGM = new Set<string>(ALL_BGM);
 
-console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.15 (${jsEngine.version()}) ===`);
+console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.16 (${jsEngine.version()}) ===`);
 
 check(REALM_COUNT === 12, '12 reinos');
 for (let i = 0; i < REALM_COUNT; i++) {
@@ -855,6 +855,65 @@ for (let i = 0; i < REALM_COUNT; i++) {
   destroyRealmSession(s);
 }
 
+// 3.16: Revancha de guardianes: el gong despierta la furia del guardián vencido
+for (let i = 0; i < REALM_COUNT; i++) {
+  const s = createRealmSession(i, jsEngine);
+  const w = s.world;
+  const gc = Math.floor(w.gongX / REALM_TILE);
+  const gr = Math.round(w.gongY / REALM_TILE);
+  check(w.gongX > 0 && w.tiles[gr * w.cols + gc] !== T.AIR && w.tiles[(gr - 1) * w.cols + gc] === T.AIR, `${w.code}: gong de la revancha en suelo firme`);
+  const atGong = () => {
+    Engine.pe_debug(s.handle, 5, (gc << 16) | gr);
+    for (let f = 0; f < 6; f++) stepRealmSession(s, input(), 700, 360);
+    return stepRealmSession(s, input({ up: true }), 700, 360);
+  };
+  atGong();
+  check(!w.fury, `${w.code}: el gong no suena con el guardián vivo`);
+  Engine.pe_debug(s.handle, 10, 0);
+  for (let f = 0; f < 5; f++) stepRealmSession(s, input(), 700, 360);
+  check(w.guardian?.defeated === true && w.portal.open, `${w.code}: guardián vencido y portal abierto`);
+  const evs = atGong();
+  stepRealmSession(s, input(), 700, 360);
+  const g = w.guardian;
+  check(
+    w.fury && !!g && g.active && !g.defeated && g.phase === 2 && evs.some((e) => e.type === 'sfx' && e.id === 'gong') && !w.portal.open && w.music === 'boss',
+    `${w.code}: ▲ junto al gong: ${g?.name ?? '-'} vuelve furioso (fase ${g?.phase ?? 0}, ${g?.hp ?? 0}/${g?.maxHp ?? 0} de vida)`
+  );
+  const t0 = w.furyTime;
+  for (let f = 0; f < 30; f++) {
+    w.player.invuln = 99;
+    stepRealmSession(s, input(), 700, 360);
+  }
+  check(w.furyTime > t0, `${w.code}: corre el cronómetro de la revancha`);
+  // Alejarse de la arena calma la furia y vuelve a abrir el portal
+  const far = [...w.fishingSpots].sort((a, b) => Math.abs(b.x - w.gongX) - Math.abs(a.x - w.gongX))[0];
+  Engine.pe_debug(s.handle, 5, (Math.floor(far.x / REALM_TILE) << 16) | Math.round(far.y / REALM_TILE));
+  for (let f = 0; f < 6; f++) stepRealmSession(s, input(), 700, 360);
+  check(!w.fury && w.guardian?.defeated === true && w.portal.open, `${w.code}: alejarse calma la furia`);
+  destroyRealmSession(s);
+}
+{
+  // El trofeo de furia queda en la ficha del reino y da el logro
+  const s = createRealmSession(0, jsEngine);
+  const tracker = new AchievementTracker();
+  for (let f = 0; f < 5; f++) stepRealmSession(s, input(), 700, 360);
+  tracker.begin(s.world);
+  const prog = {
+    highScore: 0,
+    totalOrbs: 0,
+    lastRealmIndex: 0,
+    realms: {},
+    achievements: [] as string[],
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0 },
+  };
+  const won = { ...s.world, furyWins: 1, furyBest: 3600 };
+  const r = tracker.update(won, prog);
+  const rec = (r.progress.realms as Record<number, { fury?: boolean }>)[0];
+  check(r.unlocked.some((a) => a.id === 'furia') && rec?.fury === true, 'logro "Furia domada" y trofeo 🔥 en la ficha de R-1');
+  check(r.progress.stats.bosses === 0, 'la revancha no cuenta como un guardián más');
+  destroyRealmSession(s);
+}
+
 // 3.8: Super Taladro (B + ▲ hacia arriba, el dash a los lados)
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
@@ -1120,4 +1179,4 @@ if (failures > 0) {
   console.error(`\n✗ Fallaron ${failures} comprobaciones.`);
   process.exit(1);
 }
-console.log('\n✔ REINOS ABIERTOS 3.15: TODAS LAS PRUEBAS PASARON 🦀🌍');
+console.log('\n✔ REINOS ABIERTOS 3.16: TODAS LAS PRUEBAS PASARON 🦀🌍');
