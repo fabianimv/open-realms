@@ -317,6 +317,9 @@ function tileFrameName(w: RealmView, t: number, c: number, r: number, frame: num
       }
       return 't_brazier';
     }
+    case T.MIRROR:
+      // Un destello recorre los espejos de vez en cuando
+      return (Math.floor(frame / 6) + c * 3 + r * 5) % 29 === 0 ? 't_mirror_1' : 't_mirror_0';
     case T.VEIN:
     case T.GEM_VEIN: {
       // Las gemas destellan de vez en cuando; con el Detector de Vetas, también las vetas
@@ -370,6 +373,70 @@ function bolt(c: SkCanvas, x: number, top: number, bottom: number, seed: number,
   stroke.setStrokeWidth(width);
   c.drawPath(path.build(), stroke);
   stroke.setAlphaf(1);
+}
+
+/** Rombo relleno (destellos de cristal de R-9). */
+function diamond(c: SkCanvas, x: number, y: number, r: number, hex: string): void {
+  const pb = Skia.PathBuilder.Make();
+  pb.moveTo(x, y - r);
+  pb.lineTo(x + r * 0.7, y);
+  pb.lineTo(x, y + r);
+  pb.lineTo(x - r * 0.7, y);
+  pb.close();
+  fill.setColor(col(hex));
+  c.drawPath(pb.build(), fill);
+}
+
+/**
+ * Portales de R-9: un óvalo sobre la cara libre del panel de azogue (Sol
+ * dorado, Luna cian). Cuando los dos están abiertos giran chispas por el
+ * borde. La mira es una línea de puntos hasta el panel donde se abriría.
+ */
+function drawMirrorPortals(c: SkCanvas, w: RealmView, t: number): void {
+  const g = w.mirrorGuide;
+  if (g) {
+    const [x0, y0, x1, y1] = g;
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    const n = Math.floor(len / 14);
+    fill.setColor(col('#f5f3ff'));
+    for (let i = 1; i < n; i++) {
+      const k = (i + (t % 14) / 14) / n;
+      fill.setAlphaf(0.25 + 0.35 * (1 - k));
+      c.drawRect(Skia.XYWHRect(x0 + (x1 - x0) * k - 1, y0 + (y1 - y0) * k - 1, 3, 3), fill);
+    }
+    fill.setAlphaf(1);
+    ring(c, x1, y1, 6 + Math.sin(t * 0.3) * 1.5, '#ffffff', 1.5);
+  }
+  const both = !!w.mirrors[0] && !!w.mirrors[1];
+  w.mirrors.forEach((m, i) => {
+    if (!m) return;
+    const [mc, mr, nx, ny] = m;
+    const fx = mc * TS + TS / 2 + nx * (TS / 2 + 3);
+    const fy = mr * TS + TS / 2 + ny * (TS / 2 + 3);
+    const wall = nx !== 0;
+    const rw = wall ? 7 : 22;
+    const rh = wall ? 22 : 7;
+    const main = i === 0 ? '#fbbf24' : '#22d3ee';
+    const light = i === 0 ? '#fef3c7' : '#cffafe';
+    fill.setColor(col(main));
+    fill.setAlphaf(both ? 0.3 + Math.sin(t * 0.2 + i * 3) * 0.08 : 0.18);
+    c.drawOval(Skia.XYWHRect(fx - rw - 6, fy - rh - 6, (rw + 6) * 2, (rh + 6) * 2), fill);
+    fill.setAlphaf(both ? 0.75 : 0.45);
+    c.drawOval(Skia.XYWHRect(fx - rw, fy - rh, rw * 2, rh * 2), fill);
+    fill.setColor(col(light));
+    fill.setAlphaf(0.8);
+    c.drawOval(Skia.XYWHRect(fx - rw * 0.45, fy - rh * 0.45, rw * 0.9, rh * 0.9), fill);
+    fill.setAlphaf(1);
+    stroke.setColor(col(main));
+    stroke.setStrokeWidth(2.5);
+    c.drawOval(Skia.XYWHRect(fx - rw, fy - rh, rw * 2, rh * 2), stroke);
+    if (both) {
+      for (let k = 0; k < 4; k++) {
+        const ang = t * 0.09 * (i === 0 ? 1 : -1) + (k / 4) * Math.PI * 2;
+        diamond(c, fx + Math.cos(ang) * rw, fy + Math.sin(ang) * rh, 3, '#ffffff');
+      }
+    }
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -579,6 +646,31 @@ function drawBackground(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: numbe
     rect(c, 0, 368 + parY, viewW, viewH, '#c7dbf2');
     return;
   }
+  if (w.realm === 'mirror') {
+    const parY = Math.max(-220, Math.min(80, -(w.cameraY - 60 * TS) * 0.3));
+    skyBands(c, viewW, viewH, ['#160d33', '#20134a', '#2d1a5e', '#3d2373', '#552f88', '#73409a', '#9a55a8']);
+    // Luna con halo y destellos prismáticos que titilan en el cielo
+    fill.setColor(col('#e9d5ff'));
+    fill.setAlphaf(0.12);
+    c.drawCircle(viewW * 0.22, 80 + parY * 0.3, 46, fill);
+    fill.setAlphaf(1);
+    circle(c, viewW * 0.22, 80 + parY * 0.3, 22, '#f5f3ff');
+    circle(c, viewW * 0.22 - 6, 74 + parY * 0.3, 5, '#ddd6fe');
+    const hues = ['#f9a8d4', '#fde68a', '#a7f3d0', '#a5f3fc', '#c4b5fd'];
+    for (let i = 0; i < 22; i++) {
+      const x = ((((i * 131 - w.cameraX * 0.06) % viewW) + viewW) % viewW);
+      const y = (i * 37) % 220 + parY * 0.2;
+      const k = Math.abs(Math.sin(t * 0.05 + i * 1.7));
+      if (k < 0.3) continue;
+      fill.setAlphaf(k * 0.8);
+      diamond(c, x, y, 1.5 + k * 2, hues[i % hues.length]);
+    }
+    fill.setAlphaf(1);
+    layer(c, a, 'bg_mirror_clouds', w.cameraX + t * 3, 0.05, 40 + parY * 0.2, 112, viewW, SC, 0.55);
+    layer(c, a, 'bg_mirror_far', w.cameraX, 0.2, 150 + parY, 220, viewW);
+    rect(c, 0, 368 + parY, viewW, viewH, '#3e3180');
+    return;
+  }
   if (w.realm === 'volcano') {
     const parY = Math.max(-220, Math.min(80, -(w.cameraY - 60 * TS) * 0.3));
     skyBands(c, viewW, viewH, ['#1a0b14', '#2a0f18', '#3d141a', '#55191a', '#712216', '#8f3114', '#b04612']);
@@ -695,10 +787,11 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
   const fIce = a.frames.get('bg_icecave');
   const fLavaCave = a.frames.get('bg_lavacave');
   const fStone = a.frames.get('bg_stonecave');
+  const fPalace = a.frames.get('bg_palace');
   // Pared de fondo de huecos cerrados, tapones abiertos y pozos (3.11.1)
   const wallMask = backdropMask(w);
   const fWall =
-    w.realm === 'roots' ? fCave : w.realm === 'magnet' ? fMetal : w.realm === 'storm' ? fStone : w.realm === 'ice' ? fIce : w.realm === 'volcano' ? fLavaCave : fWood;
+    w.realm === 'roots' ? fCave : w.realm === 'magnet' ? fMetal : w.realm === 'storm' ? fStone : w.realm === 'ice' ? fIce : w.realm === 'volcano' ? fLavaCave : w.realm === 'mirror' ? fPalace : fWood;
   const wallSolid = (t: number) => isSolidTile(t) && t !== T.BRAZIER && t !== T.BELL;
   for (let r = r0; r <= r1; r++) {
     for (let cc = c0; cc <= c1; cc++) {
@@ -740,6 +833,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       if (w.realm === 'roots') batch.add(fCave, cc * TS, r * TS);
       else if (w.realm === 'ice' && r > 80) batch.add(fIce, cc * TS, r * TS);
       else if (w.realm === 'volcano' && r > 82) batch.add(fLavaCave, cc * TS, r * TS);
+      else if (w.realm === 'mirror' && r > 80) batch.add(fPalace, cc * TS, r * TS);
       else if (w.realm === 'magnet') batch.add(fMetal, cc * TS, r * TS);
     }
   }
@@ -892,6 +986,9 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
     }
   }
 
+  // 4b. Espejos de R-9: portales Sol (dorado) y Luna (cian) y la mira
+  if (w.realm === 'mirror') drawMirrorPortals(c, w, t);
+
   // 5. Objetos del mundo
   for (const sf of w.sunflowers) {
     if (!inView(sf.x, sf.y, 60)) continue;
@@ -1043,7 +1140,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         break;
       case 'quest_item':
         batch.center(
-          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : w.realm === 'clock' ? 'o_quest_key' : w.realm === 'music' ? 'o_quest_baton' : w.realm === 'ice' ? 'o_quest_scarf' : w.realm === 'volcano' ? 'o_quest_hammer' : 'o_quest_gear',
+          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : w.realm === 'clock' ? 'o_quest_key' : w.realm === 'music' ? 'o_quest_baton' : w.realm === 'ice' ? 'o_quest_scarf' : w.realm === 'volcano' ? 'o_quest_hammer' : w.realm === 'mirror' ? 'o_quest_lens' : 'o_quest_gear',
           pk.x,
           pk.y + bob
         );
@@ -1188,6 +1285,13 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       case 'icicle':
         fr = 0;
         break;
+      case 'mimic':
+        // Corre a tu ritmo cuando te copia
+        fr = e.state === 1 ? flap(5) : flap(12);
+        break;
+      case 'prism':
+        fr = e.state;
+        break;
       case 'gull':
       case 'bat':
         fr = flap(8);
@@ -1213,7 +1317,8 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       e.kind === 'note_hopper' ||
       e.kind === 'penguin' ||
       e.kind === 'snowman' ||
-      e.kind === 'salamander'
+      e.kind === 'salamander' ||
+      e.kind === 'mimic'
     ) {
       batch.foot(name, cx, e.y + e.h + 2);
     } else {
@@ -1237,7 +1342,14 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
   for (const e of w.enemies) {
     const ex = e.x + e.w / 2;
     const ey = e.y + e.h / 2;
-    if (e.kind === 'shade') {
+    if (e.kind === 'prism' && e.state === 1) {
+      // A punto de disparar: el prisma se enciende
+      fill.setColor(col('#a5f3fc'));
+      fill.setAlphaf(0.2 + (t % 6 < 3 ? 0.12 : 0));
+      c.drawCircle(ex, ey, 20, fill);
+      fill.setAlphaf(1);
+      ring(c, ex, ey, 16 + (t % 12) * 0.6, '#e0f2fe', 1.5);
+    } else if (e.kind === 'shade') {
       fill.setColor(col('#a855f7'));
       fill.setAlphaf(0.18);
       c.drawCircle(ex, ey, 22, fill);
@@ -1412,6 +1524,31 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         arc(c, gx, g.y - 18, 12, '#ff7a12', 3, Math.min(1, g.stun / 210) * 360);
       }
     }
+    if (g.kind === 'glass_harlequin') {
+      const gy = g.y + g.h / 2;
+      if (g.stun <= 0) {
+        // Escudo de cristal: un halo prismático que gira
+        const hues = ['#f87171', '#fbbf24', '#4ade80', '#60a5fa', '#c084fc'];
+        fill.setColor(col('#c4b5fd'));
+        fill.setAlphaf(0.12 + Math.sin(t * 0.15) * 0.04);
+        c.drawCircle(gx, gy, 46, fill);
+        fill.setAlphaf(1);
+        for (let i = 0; i < 5; i++) {
+          const ang = t * 0.05 + (i / 5) * Math.PI * 2;
+          const px = gx + Math.cos(ang) * 40;
+          const py = gy + Math.sin(ang) * 14;
+          diamond(c, px, py, 4, hues[i]);
+        }
+        // Al apuntar (estado 2) un destello avisa de dónde sale el rayo
+        if (g.state === 2 && t % 8 < 4) ring(c, gx + (left ? -30 : 30), gy, 9, '#a5f3fc', 2);
+      } else {
+        for (let i = 0; i < 3; i++) {
+          const ang = t * 0.12 + i * 2.1;
+          circle(c, gx + Math.cos(ang) * 24, g.y - 2 + Math.sin(ang) * 6, 3, '#e0f2fe');
+        }
+        arc(c, gx, g.y - 18, 12, '#a5f3fc', 3, Math.min(1, g.stun / 220) * 360);
+      }
+    }
     if (g.kind === 'storm_titan') {
       const gy = g.y + g.h / 2;
       if (g.stun <= 0) {
@@ -1449,7 +1586,9 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
                     ? `b_yeti${g.stun > 0 ? 1 : 0}${left}`
                     : g.kind === 'magma_colossus'
                       ? `b_magma_colossus${g.stun > 0 ? 1 : 0}${left}`
-                      : 'b_leviathan0';
+                      : g.kind === 'glass_harlequin'
+                        ? `b_glass_harlequin${g.stun > 0 ? 1 : 0}${left}`
+                        : 'b_leviathan0';
       if (g.kind === 'magnet_leviathan') {
         c.save();
         c.translate(gx, g.y + g.h / 2);
@@ -1720,6 +1859,27 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       circle(c, pr.x, pr.y, 7.5, '#d19a1c');
       circle(c, pr.x - 1.5, pr.y - 1.5, 4, '#ffd84d');
       circle(c, pr.x, pr.y, 2, '#5b3a1a');
+    } else if (pr.kind === 'light') {
+      // Rayo de luz: cian si es hostil, dorado si lo reflejaste (color 1).
+      // El radio trae la velocidad vertical.
+      const mine = pr.color === 1;
+      const vy = pr.radius;
+      const sp = Math.max(0.01, Math.hypot(pr.vx, vy));
+      const ux = pr.vx / sp;
+      const uy = vy / sp;
+      const glowHex = mine ? '#fde047' : '#67e8f9';
+      stroke.setColor(col(glowHex));
+      stroke.setAlphaf(0.35);
+      stroke.setStrokeWidth(9);
+      c.drawLine(pr.x - ux * 26, pr.y - uy * 26, pr.x, pr.y, stroke);
+      stroke.setAlphaf(1);
+      stroke.setStrokeWidth(4);
+      c.drawLine(pr.x - ux * 22, pr.y - uy * 22, pr.x, pr.y, stroke);
+      stroke.setColor(col('#ffffff'));
+      stroke.setStrokeWidth(1.6);
+      c.drawLine(pr.x - ux * 18, pr.y - uy * 18, pr.x, pr.y, stroke);
+      circle(c, pr.x, pr.y, 4, '#ffffff');
+      if (t % 4 < 2) diamond(c, pr.x - ux * 30, pr.y - uy * 30, 2, glowHex);
     } else if (pr.kind === 'seed') {
       circle(c, pr.x, pr.y, 6, '#22783a');
       circle(c, pr.x - 1, pr.y - 1, 4, '#4cc45a');
@@ -2223,6 +2383,18 @@ function drawAtmosphere(c: SkCanvas, w: RealmView, viewW: number, viewH: number)
     fill.setAlphaf(1);
     return;
   }
+  if (w.realm === 'mirror') {
+    // Polvo de cristal que flota y refleja los colores del arcoíris
+    const hues = ['#fbcfe8', '#fef08a', '#bbf7d0', '#a5f3fc', '#ddd6fe'];
+    for (let i = 0; i < 16; i++) {
+      const x = ((i * 157 - w.cameraX * (0.3 + (i % 3) * 0.15) + Math.sin(t * 0.02 + i) * 18) % viewW + viewW) % viewW;
+      const y = ((i * 89 + t * (0.2 + (i % 4) * 0.08)) % (viewH + 20)) - 10;
+      fill.setAlphaf(0.25 + 0.5 * Math.abs(Math.sin(t * 0.07 + i)));
+      diamond(c, x, y, i % 4 === 0 ? 3 : 2, hues[i % hues.length]);
+    }
+    fill.setAlphaf(1);
+    return;
+  }
   if (w.realm === 'volcano') {
     // Brasas que suben con el calor y parpadean
     for (let i = 0; i < 18; i++) {
@@ -2372,6 +2544,15 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
       rect(c, tx + 63, 13, 28 * (1 - k), 6, k > 0.66 ? '#f87171' : '#38bdf8');
       text(c, font, 'BRRR', tx + 64, 31, '#bae6fd', 0.3);
     }
+  } else if (w.realm === 'mirror') {
+    // Espejos abiertos: Sol (X) y Luna (Y)
+    const sol = !!w.mirrors[0];
+    const luna = !!w.mirrors[1];
+    ring(c, tx + 10, 19, 6, '#fbbf24', 2);
+    if (sol) circle(c, tx + 10, 19, 4, '#fde68a');
+    ring(c, tx + 26, 19, 6, '#22d3ee', 2);
+    if (luna) circle(c, tx + 26, 19, 4, '#a5f3fc');
+    text(c, font, 'ESPEJO', tx + 38, 24, sol && luna ? '#e9d5ff' : '#94a3b8', 0.36);
   } else if (w.realm === 'volcano') {
     // Erupción (Y): lista = llena; recargando = arco; gastada en el aire = apagada
     const ready = p.gusts > 0 && w.metroCool <= 0;

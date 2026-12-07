@@ -42,8 +42,8 @@ fn place_on(w: &mut RealmWorld, x: f32, foot_y: f32) {
 fn ffi_lifecycle_and_valid_json_for_all_realms() {
     let ver = unsafe { CStr::from_ptr(plomero_engine_version()).to_str().unwrap() };
     assert!(ver.starts_with("plomero-reinos-rust 3"));
-    for lvl in 0..8 {
-        let h = plomero_realm_create(lvl);
+    for lvl in 0..REALM_COUNT {
+        let h = plomero_realm_create(lvl as u32);
         let p = plomero_realm_snapshot(h);
         let snap = unsafe { CStr::from_ptr(p).to_str().unwrap().to_string() };
         plomero_string_free(p);
@@ -100,7 +100,7 @@ fn json_numbers_are_formatted_correctly() {
 
 #[test]
 fn fuzz_inputs_never_panic_and_stay_in_bounds() {
-    for lvl in 0..8 {
+    for lvl in 0..REALM_COUNT {
         let mut w = build_realm_world(lvl);
         let mut seed = 12345u32 + lvl as u32;
         for f in 0..6000 {
@@ -143,7 +143,44 @@ fn reachable(w: &RealmWorld) -> Vec<bool> {
     let mut q = VecDeque::new();
     q.push_back((sc, sr));
     seen[sr as usize * w.cols + sc as usize] = true;
+    // R-9: frente a cualquier espejo se puede abrir un portal; se aproxima
+    // uniendo todas las casillas libres junto a un espejo (sin mirar si el
+    // rayo llega: eso lo prueban los tests de `sim/mirror.rs`)
+    let tile_at = |c: i32, r: i32| -> u8 {
+        if c < 0 || r < 0 || c >= w.cols as i32 || r >= w.rows as i32 {
+            tile::BEDROCK
+        } else {
+            w.tiles[r as usize * w.cols + c as usize]
+        }
+    };
+    let mut ports: Vec<(i32, i32)> = Vec::new();
+    if w.realm == RealmId::Mirror {
+        for r in 0..w.rows as i32 {
+            for c in 0..w.cols as i32 {
+                let t = tile_at(c, r);
+                if !is_solid(t)
+                    && !is_hazard_sea(t)
+                    && [(1, 0), (-1, 0), (0, 1), (0, -1)]
+                        .iter()
+                        .any(|&(dc, dr)| tile_at(c + dc, r + dr) == tile::MIRROR)
+                {
+                    ports.push((c, r));
+                }
+            }
+        }
+    }
+    let mut warped = false;
     while let Some((c, r)) = q.pop_front() {
+        if !warped && ports.contains(&(c, r)) {
+            warped = true;
+            for &(pc, pr) in &ports {
+                let i = pr as usize * w.cols + pc as usize;
+                if !seen[i] {
+                    seen[i] = true;
+                    q.push_back((pc, pr));
+                }
+            }
+        }
         for (dc, dr) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
             let (nc, nr) = (c + dc, r + dr);
             if nc < 0 || nr < 0 || nc >= w.cols as i32 || nr >= w.rows as i32 {
@@ -161,7 +198,7 @@ fn reachable(w: &RealmWorld) -> Vec<bool> {
 
 #[test]
 fn every_objective_and_treasure_is_reachable_and_not_buried() {
-    for lvl in 0..8 {
+    for lvl in 0..REALM_COUNT {
         let w = build_realm_world(lvl);
         let seen = reachable(&w);
         let ok = |x: f32, y: f32| -> bool {
@@ -284,7 +321,7 @@ fn every_objective_and_treasure_is_reachable_and_not_buried() {
 
 #[test]
 fn spawn_lands_on_ground_in_every_realm() {
-    for lvl in 0..8 {
+    for lvl in 0..REALM_COUNT {
         let mut w = build_realm_world(lvl);
         run(&mut w, 0, 60);
         assert!(w.player.on_ground, "{} no aterriza", w.realm.as_str());
@@ -624,7 +661,7 @@ fn roots_drilling_gives_blocks_and_builds_dirt() {
 
 #[test]
 fn quest_accept_find_and_complete() {
-    for lvl in 0..8 {
+    for lvl in 0..REALM_COUNT {
         let mut w = build_realm_world(lvl);
         run(&mut w, 0, 20);
         let q = w.quest.clone().expect("cada reino tiene una misión");
@@ -679,7 +716,7 @@ fn bubble_elevator_lifts_fast() {
 
 #[test]
 fn save_and_load_round_trip() {
-    for lvl in 0..8 {
+    for lvl in 0..REALM_COUNT {
         let mut w = build_realm_world(lvl);
         run(&mut w, 0, 20);
         // Progreso: abrir un cofre, tomar un fragmento/encender faro, cambiar mapa
@@ -722,7 +759,7 @@ fn save_and_load_round_trip() {
         assert_eq!(w2.paint[(r + 1) * w2.cols + c], paint::GREEN);
         assert_eq!(w2.explored[3], 1);
         // Un guardado de otro reino no se aplica
-        let mut other = build_realm_world((lvl + 1) % 8);
+        let mut other = build_realm_world((lvl + 1) % REALM_COUNT);
         assert!(!other.apply_save(&text));
         // Sigue funcionando tras cargar
         run(&mut w2, R, 30);
@@ -966,7 +1003,7 @@ fn storm_titan_needs_stun_from_arena_rod() {
 
 #[test]
 fn fishing_cast_bite_and_catch_in_every_realm() {
-    for lvl in 0..8 {
+    for lvl in 0..REALM_COUNT {
         let mut w = build_realm_world(lvl);
         run(&mut w, 0, 10);
         let s = w.fishing_spots[0].clone();
@@ -1738,7 +1775,7 @@ fn ice_enemies_slide_throw_and_fall() {
 
 #[test]
 fn every_realm_has_prisma_stars_and_golden_enemies() {
-    for lvl in 0..8 {
+    for lvl in 0..REALM_COUNT {
         let w = build_realm_world(lvl);
         let stars: Vec<_> = w
             .pickups
@@ -1826,7 +1863,7 @@ fn prisma_star_makes_you_invincible_and_flattens_enemies() {
 
 #[test]
 fn golden_enemies_are_tougher_and_drop_ten_orbs() {
-    for lvl in 0..8 {
+    for lvl in 0..REALM_COUNT {
         let mut w = build_realm_world(lvl);
         run(&mut w, 0, 5);
         let gi = w.enemies.iter().position(|e| e.golden).unwrap();
@@ -1852,7 +1889,7 @@ fn golden_enemies_are_tougher_and_drop_ten_orbs() {
 
 #[test]
 fn every_realm_has_a_combat_arena() {
-    for lvl in 0..8 {
+    for lvl in 0..REALM_COUNT {
         let w = build_realm_world(lvl);
         assert_eq!(w.brawls.len(), 1, "reino {} con desafío de combate", lvl);
         let b = &w.brawls[0];
@@ -1902,7 +1939,7 @@ fn start_brawl_at_totem(w: &mut RealmWorld) -> Vec<RealmEvent> {
 
 #[test]
 fn combat_challenge_three_waves_and_reward() {
-    for lvl in 0..8 {
+    for lvl in 0..REALM_COUNT {
         let mut w = build_realm_world(lvl);
         run(&mut w, 0, 10);
         let evs = start_brawl_at_totem(&mut w);
@@ -1989,7 +2026,7 @@ fn combat_challenge_fails_on_timeout_or_leaving() {
 
 #[test]
 fn combat_challenge_enemies_stay_in_the_arena() {
-    for lvl in 0..8 {
+    for lvl in 0..REALM_COUNT {
         let mut w = build_realm_world(lvl);
         run(&mut w, 0, 10);
         start_brawl_at_totem(&mut w);
@@ -2544,7 +2581,7 @@ fn volcano_colossus_only_hurts_after_eruption_knockdown() {
 }
 
 // ---------------------------------------------------------------------------
-// Vetas y mejoras del taladro (3.11): en los 8 reinos
+// Vetas y mejoras del taladro (3.11): en todos los reinos
 // ---------------------------------------------------------------------------
 
 fn turbo_pickup(w: &RealmWorld) -> Pickup {
@@ -2580,7 +2617,7 @@ fn calm(w: &mut RealmWorld) {
 
 #[test]
 fn every_realm_has_veins_a_miner_and_a_vein_cave() {
-    for lvl in 0..8 {
+    for lvl in 0..REALM_COUNT {
         let w = build_realm_world(lvl);
         let realm = w.realm.as_str();
         let veins = w.tiles.iter().filter(|&&t| t == tile::VEIN).count();
@@ -2619,7 +2656,7 @@ fn every_realm_has_veins_a_miner_and_a_vein_cave() {
 #[test]
 fn veins_never_open_new_paths() {
     use crate::gen::veins::flood_from_player;
-    for lvl in 0..8 {
+    for lvl in 0..REALM_COUNT {
         let w = build_realm_world(lvl);
         let realm = w.realm.as_str();
         let before = flood_from_player(&w);
@@ -2658,7 +2695,7 @@ fn veins_never_open_new_paths() {
 
 #[test]
 fn stomp_opens_the_vein_cave_and_turbo_drill_works() {
-    for lvl in 0..8 {
+    for lvl in 0..REALM_COUNT {
         let mut w = build_realm_world(lvl);
         let realm = w.realm.as_str().to_string();
         run(&mut w, 0, 5);
@@ -2829,7 +2866,7 @@ fn roots_hand_drill_breaks_veins_in_one_hit() {
 
 #[test]
 fn miner_sells_vein_sense_and_wide_drill_in_every_realm() {
-    for lvl in 0..8 {
+    for lvl in 0..REALM_COUNT {
         let mut w = build_realm_world(lvl);
         let realm = w.realm.as_str().to_string();
         run(&mut w, 0, 10);
@@ -2902,7 +2939,7 @@ fn veins_and_drill_upgrades_are_saved_and_old_saves_load() {
 
 #[test]
 fn every_realm_has_a_bedrock_frame() {
-    for lvl in 0..8 {
+    for lvl in 0..REALM_COUNT {
         let w = build_realm_world(lvl);
         let realm = w.realm.as_str();
         let (cols, rows) = (w.cols as i32, w.rows as i32);
@@ -2939,7 +2976,7 @@ fn walking_to_the_edge_does_not_drop_you_out_of_the_map() {
 
 #[test]
 fn no_two_pickups_share_a_tile() {
-    for lvl in 0..8 {
+    for lvl in 0..REALM_COUNT {
         let w = build_realm_world(lvl);
         let realm = w.realm.as_str();
         for (i, a) in w.pickups.iter().enumerate() {
@@ -2959,7 +2996,7 @@ fn no_two_pickups_share_a_tile() {
 
 #[test]
 fn shrines_are_safe_after_travelling() {
-    for lvl in 0..8 {
+    for lvl in 0..REALM_COUNT {
         let mut w = build_realm_world(lvl);
         let realm = w.realm.as_str().to_string();
         run(&mut w, 0, 5);
@@ -3046,7 +3083,7 @@ fn quest_message_matches_the_item_gender() {
 
 #[test]
 fn the_miner_has_room_around_her() {
-    for lvl in 0..8 {
+    for lvl in 0..REALM_COUNT {
         let w = build_realm_world(lvl);
         let realm = w.realm.as_str();
         let m = w.npcs.iter().find(|n| n.kind == NpcKind::Miner).unwrap();

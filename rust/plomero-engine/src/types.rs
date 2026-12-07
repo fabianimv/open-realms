@@ -17,11 +17,15 @@ pub enum RealmId {
     Music = 5,
     Ice = 6,
     Volcano = 7,
+    Mirror = 8,
 }
+
+/// Cantidad de reinos (R-1 a R-9)
+pub const REALM_COUNT: usize = 9;
 
 impl RealmId {
     pub fn from_index(idx: usize) -> Self {
-        match idx % 8 {
+        match idx % REALM_COUNT {
             0 => RealmId::Roots,
             1 => RealmId::Ink,
             2 => RealmId::Magnet,
@@ -29,7 +33,8 @@ impl RealmId {
             4 => RealmId::Clock,
             5 => RealmId::Music,
             6 => RealmId::Ice,
-            _ => RealmId::Volcano,
+            7 => RealmId::Volcano,
+            _ => RealmId::Mirror,
         }
     }
 
@@ -43,6 +48,7 @@ impl RealmId {
             RealmId::Music => "music",
             RealmId::Ice => "ice",
             RealmId::Volcano => "volcano",
+            RealmId::Mirror => "mirror",
         }
     }
 }
@@ -125,7 +131,10 @@ pub mod tile {
     pub const VEIN: u8 = 53;
     /// Veta de gemas (3.11): como la veta, pero suelta orbes al romperse
     pub const GEM_VEIN: u8 = 54;
-    pub const COUNT: u8 = 55;
+    /// Espejo de azogue (R-9): sólido; sobre su cara se abren los portales
+    /// Sol (X) y Luna (Y)
+    pub const MIRROR: u8 = 55;
+    pub const COUNT: u8 = 56;
 }
 
 pub fn is_solid(t: u8) -> bool {
@@ -171,6 +180,7 @@ pub fn is_stable_ground(t: u8) -> bool {
             | tile::BRASS
             | tile::ICE
             | tile::SNOW
+            | tile::MIRROR
     )
 }
 
@@ -348,6 +358,10 @@ pub enum EnemyKind {
     Icicle,
     /// Salamandra (R-8): camina por la roca caliente y escupe bolas de magma
     Salamander,
+    /// Reflejo (R-9): tu sombra de cristal; cerca de ti copia tus pasos al revés
+    Mimic,
+    /// Prisma Vigía (R-9): flota y dispara rayos de luz que tus espejos desvían
+    Prism,
 }
 
 impl EnemyKind {
@@ -363,6 +377,7 @@ impl EnemyKind {
                 | EnemyKind::Cymbal
                 | EnemyKind::Jelly
                 | EnemyKind::StormCloud
+                | EnemyKind::Prism
         )
     }
 
@@ -400,6 +415,8 @@ impl EnemyKind {
             EnemyKind::Snowman => "snowman",
             EnemyKind::Icicle => "icicle",
             EnemyKind::Salamander => "salamander",
+            EnemyKind::Mimic => "mimic",
+            EnemyKind::Prism => "prism",
         }
     }
 
@@ -433,6 +450,8 @@ impl EnemyKind {
             EnemyKind::Snowman => (26.0, 34.0, 3),
             EnemyKind::Icicle => (14.0, 28.0, 1),
             EnemyKind::Salamander => (30.0, 18.0, 2),
+            EnemyKind::Mimic => (20.0, 28.0, 2),
+            EnemyKind::Prism => (24.0, 24.0, 2),
         }
     }
 
@@ -447,6 +466,7 @@ impl EnemyKind {
                 | EnemyKind::NoteHopper
                 | EnemyKind::Penguin
                 | EnemyKind::Salamander
+                | EnemyKind::Mimic
         )
     }
 }
@@ -492,6 +512,9 @@ pub enum GuardianKind {
     /// Coloso de Magma (R-8): sólo se le puede herir tras derribarlo en el
     /// aire con una Erupción (Y)
     MagmaColossus,
+    /// Arlequín de Cristal (R-9): su cristal lo protege; sólo cae aturdido si
+    /// le devuelves su propio rayo de luz a través de tus espejos
+    GlassHarlequin,
 }
 
 impl GuardianKind {
@@ -505,6 +528,7 @@ impl GuardianKind {
             GuardianKind::Maestro => "maestro",
             GuardianKind::Yeti => "yeti",
             GuardianKind::MagmaColossus => "magma_colossus",
+            GuardianKind::GlassHarlequin => "glass_harlequin",
         }
     }
 }
@@ -943,6 +967,9 @@ pub enum ProjectileKind {
     Snowball,
     /// Bola de magma de la salamandra y del Coloso de Magma (R-8)
     Magma,
+    /// Rayo de luz del Prisma Vigía y del Arlequín (R-9). Si cruza uno de tus
+    /// espejos, sale reflejado: pasa a ser tuyo y busca al Arlequín
+    Light,
 }
 
 impl ProjectileKind {
@@ -961,6 +988,7 @@ impl ProjectileKind {
             ProjectileKind::Ice => "ice",
             ProjectileKind::Snowball => "snowball",
             ProjectileKind::Magma => "magma",
+            ProjectileKind::Light => "light",
         }
     }
 }
@@ -1171,6 +1199,16 @@ pub struct TextEvent {
     pub text: String,
 }
 
+/// R-9: portal abierto sobre la cara de un espejo. (c, r) es la casilla del
+/// espejo y (nx, ny) la normal que apunta al lado libre por donde se sale.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MirrorPortal {
+    pub c: i32,
+    pub r: i32,
+    pub nx: i8,
+    pub ny: i8,
+}
+
 pub struct RealmWorld {
     pub realm: RealmId,
     pub level_index: usize,
@@ -1299,6 +1337,21 @@ pub struct RealmWorld {
     /// R-8: erupciones (Y) y veces que derribaste al Coloso de Magma
     pub eruptions: i32,
     pub knockdowns: i32,
+    /// R-9: portales Sol (0, X) y Luna (1, Y) abiertos sobre espejos
+    pub mirrors: [Option<MirrorPortal>; 2],
+    /// R-9: fotogramas sin poder cruzar otro espejo tras atravesar uno
+    pub mirror_cool: i32,
+    /// R-9: portal por el que acabas de salir (no lo cruzas de vuelta hasta alejarte)
+    pub mirror_exit: i8,
+    /// R-9: fotogramas de vuelo con poco roce del aire tras salir disparado
+    pub mirror_fling: i32,
+    /// R-9: espejos abiertos, viajes por ellos y rayos de luz devueltos
+    pub mirrors_made: i32,
+    pub warps: i32,
+    pub reflects: i32,
+    pub mirror_hinted: bool,
+    /// R-9: guía de puntería (desde, hasta) cuando X / Y abrirían un espejo
+    pub mirror_guide: Option<(f32, f32, f32, f32)>,
     /// Enemigos arrollados con la Estrella Prisma
     pub star_kills: i32,
     /// Enemigos dorados derrotados

@@ -14,6 +14,7 @@ import {
   type GameEvent,
   type GuardianView,
   type InputState,
+  type MirrorPortalView,
   type NpcKind,
   type PaintColor,
   type PickupKind,
@@ -126,6 +127,11 @@ interface StepDelta {
   flamesUsed?: number;
   eruptions?: number;
   knockdowns?: number;
+  mirrors?: [MirrorPortalView | null, MirrorPortalView | null];
+  mirrorGuide?: [number, number, number, number] | null;
+  mirrorsMade?: number;
+  warps?: number;
+  reflects?: number;
   veinsBroken?: number;
   gemsBroken?: number;
   cold?: number;
@@ -276,6 +282,11 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
     flamesUsed: 0,
     eruptions: 0,
     knockdowns: 0,
+    mirrors: [null, null],
+    mirrorGuide: null,
+    mirrorsMade: 0,
+    warps: 0,
+    reflects: 0,
     veinsBroken: 0,
     gemsBroken: 0,
     cold: 0,
@@ -406,6 +417,11 @@ export function applyDelta(w: RealmView, d: StepDelta): void {
   w.flamesUsed = d.flamesUsed ?? 0;
   w.eruptions = d.eruptions ?? 0;
   w.knockdowns = d.knockdowns ?? 0;
+  w.mirrors = d.mirrors ?? [null, null];
+  w.mirrorGuide = d.mirrorGuide ?? null;
+  w.mirrorsMade = d.mirrorsMade ?? 0;
+  w.warps = d.warps ?? 0;
+  w.reflects = d.reflects ?? 0;
   w.veinsBroken = d.veinsBroken ?? 0;
   w.gemsBroken = d.gemsBroken ?? 0;
   w.cold = d.cold ?? 0;

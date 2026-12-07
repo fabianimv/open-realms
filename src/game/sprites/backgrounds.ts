@@ -282,6 +282,62 @@ export function buildBackgrounds(): BgLayer[] {
     out.push({ name: 'bg_volcano_far', pc: far });
     out.push({ name: 'bg_volcano_smoke', pc: cloudStrip(W, 56, 61, hex('#3a2a30', 190), hex('#241a1e', 190)) });
   }
+  // R-9: el palacio de cristal a lo lejos, reflejado de cabeza en el lago
+  {
+    const far = new PixelCanvas(W, 110);
+    const wall = hex('#3b2a6b');
+    const wallL = hex('#4c3a86');
+    const gold = hex('#f6c453');
+    const lit = hex('#a5f3fc');
+    const H = 78; // línea del lago
+    // Torres: [centro, ancho, altura]
+    const towers: Array<[number, number, number]> = [
+      [24, 14, 40],
+      [62, 10, 30],
+      [100, 22, 56],
+      [128, 12, 64],
+      [156, 22, 56],
+      [196, 10, 34],
+      [232, 16, 44],
+    ];
+    for (const [cx, w, h] of towers) {
+      const top = H - h;
+      for (let y = top; y < H; y++) {
+        for (let x = cx - (w >> 1); x < cx + (w >> 1); x++) far.set(x, y, x < cx ? wallL : wall);
+      }
+      // Aguja con punta dorada
+      const sh = Math.round(w * 0.9);
+      for (let k = 0; k < sh; k++) {
+        const half = Math.max(0, Math.round(((sh - k) / sh) * (w >> 1)));
+        far.rect(cx - half, top - k, half * 2, 1, k % 5 === 0 ? gold : wall);
+      }
+      far.set(cx, top - sh, gold);
+      far.set(cx, top - sh - 1, hex('#fff4c0'));
+      // Ventanas encendidas en hileras
+      for (let y = top + 4; y < H - 4; y += 7) {
+        for (let x = cx - (w >> 1) + 2; x < cx + (w >> 1) - 2; x += 4) {
+          if (hash2(x, y, 97) > 0.35) far.rect(x, y, 2, 3, hash2(x, y, 98) > 0.5 ? lit : gold);
+        }
+      }
+    }
+    // Muralla que une las torres
+    for (let x = 0; x < W; x++) {
+      for (let y = H - 10; y < H; y++) if (far.alpha(x, y) === 0) far.set(x, y, wall);
+      if (x % 6 < 3) far.set(x, H - 11, wall);
+    }
+    // El reflejo en el lago: la misma silueta de cabeza, apagada y con ondas
+    for (let y = H; y < 110; y++) {
+      const src = H - 1 - (y - H) * 2;
+      const wob = Math.round(Math.sin(y * 1.3) * 1.5);
+      for (let x = 0; x < W; x++) {
+        const c = far.get(((x + wob) % W + W) % W, Math.max(0, src));
+        const water = hex(y % 3 === 0 ? '#5a4a9e' : '#4a3c88');
+        far.set(x, y, c[3] > 0 ? mix(water, c, 0.45) : water);
+      }
+    }
+    out.push({ name: 'bg_mirror_far', pc: far });
+    out.push({ name: 'bg_mirror_clouds', pc: cloudStrip(W, 56, 71, hex('#e9d5ff', 150), hex('#c4b5fd', 150)) });
+  }
   // Estrellas (para cielos nocturnos)
   {
     const stars = new PixelCanvas(W, 128);

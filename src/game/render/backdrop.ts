@@ -11,7 +11,7 @@
 //      cielo o el mar).
 import { isSolidTile, type RealmId, type RealmView } from '../types';
 
-const GAP_REALMS: ReadonlySet<RealmId> = new Set<RealmId>(['roots', 'clock', 'music', 'ice', 'volcano']);
+const GAP_REALMS: ReadonlySet<RealmId> = new Set<RealmId>(['roots', 'clock', 'music', 'ice', 'volcano', 'mirror']);
 
 let cachedFor: RealmView | null = null;
 let cached: Uint8Array = new Uint8Array(0);

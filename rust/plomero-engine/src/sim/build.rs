@@ -24,7 +24,8 @@ impl RealmWorld {
             | RealmId::Clock
             | RealmId::Music
             | RealmId::Ice
-            | RealmId::Volcano => tile::BUILT,
+            | RealmId::Volcano
+            | RealmId::Mirror => tile::BUILT,
             RealmId::Magnet => {
                 if self.player.polarity == 1 {
                     tile::MAGNET_BLUE
@@ -111,7 +112,8 @@ impl RealmWorld {
             | RealmId::Clock
             | RealmId::Music
             | RealmId::Ice
-            | RealmId::Volcano => fxc::ORANGE,
+            | RealmId::Volcano
+            | RealmId::Mirror => fxc::ORANGE,
             RealmId::Magnet => {
                 if t == tile::MAGNET_RED {
                     fxc::RED
@@ -139,6 +141,9 @@ impl RealmWorld {
                 RealmId::Ice => "¡Caja sobre el hielo! Escalones y puentes • B (Dash) la recupera",
                 RealmId::Volcano => {
                     "¡Caja de basalto! Escalones y puentes sobre la forja • B (Dash) la recupera"
+                }
+                RealmId::Mirror => {
+                    "¡Caja de cristal! Ojo: tapa los espejos si la pones enfrente • B (Dash) la recupera"
                 }
             };
             self.show_hint(tip, 300);

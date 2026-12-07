@@ -2,7 +2,7 @@
 // REINOS ABIERTOS 3.0 — Tipos compartidos (vista del mundo que simula Rust)
 // ============================================================================
 
-export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano';
+export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano' | 'mirror';
 
 export const LOGICAL_HEIGHT = 360;
 export const REALM_TILE = 32;
@@ -34,6 +34,7 @@ export type BgmTrackId =
   | 'symphony'
   | 'aurora'
   | 'forge'
+  | 'mirror'
   | 'power'
   | 'boss';
 
@@ -51,6 +52,7 @@ export const ALL_BGM: BgmTrackId[] = [
   'symphony',
   'aurora',
   'forge',
+  'mirror',
   'power',
   'boss',
 ];
@@ -96,6 +98,7 @@ export const ALL_SFX = [
   'gate_close',
   'gate_open',
   'gem',
+  'glass',
   'goal_locked',
   'gravity_flip',
   'grow',
@@ -108,10 +111,12 @@ export const ALL_SFX = [
   'jump',
   'kick',
   'land',
+  'light',
   'magnet_launch',
   'melt',
   'menu_select',
   'metronome',
+  'mirror',
   'note',
   'one_up',
   'paint',
@@ -152,6 +157,7 @@ export const ALL_SFX = [
   'treasure',
   'vault_open',
   'wall_jump',
+  'warp',
   'wrench_throw',
   'zap',
 ] as const;
@@ -232,8 +238,10 @@ export const T = {
   VEIN: 53,
   /** Veta de gemas (3.11): al romperla suelta orbes */
   GEM_VEIN: 54,
+  /** Espejo de azogue (R-9): sólido; X / Y abren portales sobre su cara */
+  MIRROR: 55,
 } as const;
-export const TILE_COUNT = 55;
+export const TILE_COUNT = 56;
 
 export function isSolidTile(t: number): boolean {
   return !(
@@ -312,9 +320,11 @@ export type EnemyKind =
   | 'snowman'
   | 'icicle'
   | 'salamander'
+  | 'mimic'
+  | 'prism'
   | 'hawk';
 
-export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus';
+export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus' | 'glass_harlequin';
 
 export type PickupKind =
   | 'orb'
@@ -369,7 +379,7 @@ export type DecorKind =
   | 'anvil'
   | 'furnace';
 
-export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball' | 'magma';
+export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball' | 'magma' | 'light';
 
 export interface PlayerView {
   x: number;
@@ -627,6 +637,9 @@ export interface FloatText {
   life: number;
 }
 
+/** R-9: portal sobre la cara de un espejo: casilla (c, r) y normal (nx, ny) hacia el lado libre */
+export type MirrorPortalView = [number, number, number, number];
+
 export interface QuestView {
   npc: number;
   item: string;
@@ -733,6 +746,14 @@ export interface RealmView {
   /** R-8: erupciones (Y) y veces que derribaste al Coloso de Magma */
   eruptions: number;
   knockdowns: number;
+  /** R-9: portales Sol (X) y Luna (Y): [c, r, nx, ny] del espejo, o null */
+  mirrors: [MirrorPortalView | null, MirrorPortalView | null];
+  /** R-9: guía de puntería [x0, y0, x1, y1] cuando X / Y abrirían un espejo */
+  mirrorGuide: [number, number, number, number] | null;
+  /** R-9: espejos abiertos, viajes por ellos y rayos de luz devueltos */
+  mirrorsMade: number;
+  warps: number;
+  reflects: number;
   /** 3.11: vetas y vetas de gemas rotas en este reino */
   veinsBroken: number;
   gemsBroken: number;
@@ -847,6 +868,16 @@ export const REALM_METAS: RealmMeta[] = [
     toolY: 'ERUPCIÓN',
     accent: '#ea580c',
   },
+  {
+    id: 'mirror',
+    code: 'R-9',
+    name: 'PALACIO DE LOS ESPEJOS',
+    tagline: 'Abre portales sobre el azogue: entra por un espejo, sal por otro y devuélvele la luz al Arlequín',
+    guardianName: 'ARLEQUÍN DE CRISTAL',
+    toolX: 'SOL',
+    toolY: 'LUNA',
+    accent: '#8b5cf6',
+  },
 ];
 
 export const REALM_COUNT = REALM_METAS.length;
@@ -885,6 +916,9 @@ export interface PlayerStats {
   /** 3.11: vetas y vetas de gemas rotas (opcionales en partidas viejas) */
   veins: number;
   gems: number;
+  /** 3.12: espejos cruzados y rayos reflejados en R-9 */
+  warps: number;
+  reflects: number;
 }
 
 export interface SaveProgress {

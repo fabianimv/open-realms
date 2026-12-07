@@ -12,6 +12,7 @@ mod roots;
 mod storm;
 pub(crate) mod veins;
 mod volcano;
+mod mirror;
 
 use crate::types::*;
 
@@ -206,6 +207,15 @@ pub fn empty_world(realm: RealmId, cols: usize, rows: usize) -> RealmWorld {
         flames_used: 0,
         eruptions: 0,
         knockdowns: 0,
+        mirrors: [None, None],
+        mirror_cool: 0,
+        mirror_exit: -1,
+        mirror_fling: 0,
+        mirrors_made: 0,
+        warps: 0,
+        reflects: 0,
+        mirror_hinted: false,
+        mirror_guide: None,
         star_kills: 0,
         golden_kills: 0,
         drill_breaks: 0,
@@ -1021,7 +1031,8 @@ fn clear_shrine_zones(w: &mut RealmWorld) {
 }
 
 pub fn build_realm_world(level_index: usize) -> RealmWorld {
-    let mut w = match level_index % 8 {
+    let level_index = level_index % REALM_COUNT;
+    let mut w = match level_index {
         0 => roots::build(),
         1 => ink::build(),
         2 => magnet::build(),
@@ -1029,9 +1040,10 @@ pub fn build_realm_world(level_index: usize) -> RealmWorld {
         4 => clock::build(),
         5 => music::build(),
         6 => ice::build(),
-        _ => volcano::build(),
+        7 => volcano::build(),
+        _ => mirror::build(),
     };
-    w.level_index = level_index % 8;
+    w.level_index = level_index;
     // Vetas, Minera y Cueva de Vetas (3.11): se agregan al final para que los
     // índices de objetos, cofres y secretos de las partidas viejas no cambien
     let mut w = veins::add(w);

@@ -515,6 +515,18 @@ export function buildTileArt(): TileArt[] {
     stone.set(12, 3, hex('#4a4466'));
     stone.rect(0, 15, 16, 1, hex('#1e1a2e'));
     add('bg_stonecave', stone);
+    // Salones del palacio (R-9): papel tapiz índigo con rombos dorados
+    const palace = canvas();
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const d = Math.abs(x - 7.5) + Math.abs(y - 7.5);
+        palace.set(x, y, d > 7 && d < 8.6 ? hex('#6b5a2a') : (x + y) % 2 === 0 ? hex('#251a48') : hex('#2a1e52'));
+      }
+    }
+    palace.set(7, 7, hex('#8a6a2a'));
+    palace.set(8, 8, hex('#8a6a2a'));
+    palace.rect(0, 15, 16, 1, hex('#1a1236'));
+    add('bg_palace', palace);
     add('bg_icecave', ice);
     const wood = canvas();
     for (let y = 0; y < S; y++) {
@@ -652,6 +664,40 @@ export function buildTileArt(): TileArt[] {
       pc.set(Math.min(S - 1, x + 1), Math.min(S - 1, y + 1), hex('#c7c0da'));
     }
     add(`t_marble_${v}`, pc);
+  }
+  // MIRROR x2 (R-9): panel de azogue con marco dorado. El cuadro 1 lleva un
+  // destello que recorre el vidrio en diagonal.
+  for (let f = 0; f < 2; f++) {
+    const pc = canvas();
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const t = (x + y) / (2 * S);
+        pc.set(x, y, mix(hex('#e4ecff'), hex('#7e8fc4'), t));
+      }
+    }
+    // Reflejos suaves en diagonal
+    for (let i = 0; i < S; i++) {
+      pc.set(i, S - 1 - i - 6, hex('#ffffff', 150));
+      pc.set(i, S - 1 - i - 4, hex('#f4f8ff', 90));
+    }
+    if (f === 1) {
+      for (let i = 0; i < S; i++) {
+        pc.set(i, S - 1 - i + 2, hex('#ffffff', 230));
+        pc.set(i, S - 1 - i + 3, hex('#ffffff', 160));
+      }
+      pc.set(4, 4, hex('#ffffff'));
+      pc.set(3, 4, hex('#ffffff', 180));
+      pc.set(5, 4, hex('#ffffff', 180));
+      pc.set(4, 3, hex('#ffffff', 180));
+      pc.set(4, 5, hex('#ffffff', 180));
+    }
+    // Marco dorado con bisel
+    pc.rect(0, 0, S, 1, hex('#fff1a8'));
+    pc.rect(0, 0, 1, S, hex('#f6d060'));
+    pc.rect(0, S - 1, S, 1, hex('#a8741a'));
+    pc.rect(S - 1, 0, 1, S, hex('#c88a1e'));
+    pc.set(0, 0, hex('#ffffff'));
+    add(`t_mirror_${f}`, pc);
   }
   // CLOUD_SEA (2 cuadros) + superficie: mar de nubes espesas
   for (let f = 0; f < 2; f++) {
@@ -1008,6 +1054,7 @@ export function buildTileArt(): TileArt[] {
     ['music', '#8b6cc9', '#4b347a', '#c4b0f2', '#5eead4'],
     ['ice', '#9fd8f2', '#3d86b8', '#e6fbff', '#f472b6'],
     ['volcano', '#b9a89a', '#6d5d52', '#e2d6cb', '#fbbf24'],
+    ['mirror', '#cfc8e6', '#7d6fa6', '#f4f1ff', '#22d3ee'],
   ];
   const gemAt = (pc: PixelCanvas, cx: number, cy: number, gem: RGBA) => {
     for (let dy = -2; dy <= 2; dy++) {

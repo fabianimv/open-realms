@@ -52,6 +52,7 @@ fn realm_veins(realm: RealmId) -> RealmVeins {
         RealmId::Music => ("MINERA CORCHEA", "Soy Corchea, minera. Las vetas de este reino suenan al romperse."),
         RealmId::Ice => ("MINERA ESCARCHA", "Soy Escarcha, minera. Bajo la nieve hay vetas de hielo quebradizo."),
         RealmId::Volcano => ("MINERA CENIZA", "Soy Ceniza, minera. La piedra pómez se rompe como si nada."),
+        RealmId::Mirror => ("MINERA AZOGUE", "Soy Azogue, minera. Bajo el mármol del palacio hay vetas de vidrio molido."),
     };
     RealmVeins {
         miner,
@@ -165,6 +166,18 @@ impl Clearance {
         }
         for z in &w.zones {
             rects.push((z.x - TS, z.y - TS, z.x + z.w + TS, z.y + z.h + TS));
+        }
+        // R-9: nadie se para junto a los espejos. Ahí se apunta con ▲ y, con
+        // un aldeano al lado, se abriría la conversación en vez del espejo.
+        if w.realm == RealmId::Mirror {
+            for r in 0..w.rows {
+                for c in 0..w.cols {
+                    if w.tiles[r * w.cols + c] == tile::MIRROR {
+                        let (x, y) = (c as f32 * TS, r as f32 * TS);
+                        rects.push((x - 5.0 * TS, y - 4.0 * TS, x + 6.0 * TS, y + 4.0 * TS));
+                    }
+                }
+            }
         }
         // La arena del Desafío de Combate necesita suelo firme y parejo
         for b in &w.brawls {

@@ -2,8 +2,12 @@
 // Actores: enemigos con IA propia, los 4 Guardianes y los proyectiles.
 // ============================================================================
 
+use super::mirror::LIGHT_SPEED;
 use super::paint_fx;
 use crate::types::*;
+
+/// Distancia (px) desde el centro de la Sala del Trono a la que se posa el Arlequín
+const HARLEQUIN_PERCH: f32 = 11.0 * TS;
 
 const ENEMY_RESPAWN: i32 = 1800;
 /// Largo de la cadena del péndulo (el renderer usa el mismo valor)
@@ -767,6 +771,65 @@ impl RealmWorld {
                             }
                         }
                     }
+                    EnemyKind::Mimic => {
+                        // Reflejo: cerca de ti copia tus pasos al revés (como en
+                        // un espejo) y salta cuando saltas; lejos, patrulla
+                        let pvx = self.player.vx;
+                        let pjump = self.player.vy < -6.0 && !self.player.on_ground;
+                        let near = dx.abs() < 340.0 && dy.abs() < 110.0;
+                        {
+                            let e = &mut self.enemies[idx];
+                            if e.timer > 0 {
+                                e.timer -= 1;
+                            }
+                            if near && e.hurt_timer == 0 {
+                                if pvx.abs() > 0.3 {
+                                    e.dir = if pvx > 0.0 { -1.0 } else { 1.0 };
+                                }
+                                e.state = 1;
+                                if pjump && e.on_ground && e.timer == 0 {
+                                    e.vy = -8.6;
+                                    e.timer = 30;
+                                    e.on_ground = false;
+                                }
+                            } else {
+                                e.state = 0;
+                            }
+                        }
+                        let speed = if near { (pvx.abs() * 0.85).min(4.0) } else { 0.8 };
+                        self.walker_step(idx, speed);
+                    }
+                    EnemyKind::Prism => {
+                        // Prisma Vigía: flota girando y te dispara un rayo de luz
+                        let fire = {
+                            let e = &mut self.enemies[idx];
+                            let t = e.tick as f32;
+                            e.y = e.home_y + (t * 0.05).sin() * 10.0;
+                            e.x = e.home_x + (t * 0.021).sin() * 40.0;
+                            e.dir = if dx > 0.0 { 1.0 } else { -1.0 };
+                            e.timer = (e.timer + 1) % 170;
+                            e.state = (e.timer >= 140) as u8;
+                            e.timer == 0 && dx.abs() < 400.0 && dy.abs() < 260.0
+                        };
+                        if fire {
+                            let (ex, ey) = {
+                                let e = &self.enemies[idx];
+                                (e.x + e.w * 0.5, e.y + e.h * 0.5)
+                            };
+                            let d = dx.hypot(dy).max(1.0);
+                            let sp = LIGHT_SPEED * 0.8;
+                            self.spawn_enemy_shot(
+                                ProjectileKind::Light,
+                                ex,
+                                ey,
+                                dx / d * sp,
+                                dy / d * sp,
+                                paint::NONE,
+                            );
+                            self.fx(fxk::SPARKLE, ex, ey, fxc::CYAN, 6);
+                            events.push(RealmEvent::Sfx("light"));
+                        }
+                    }
                     EnemyKind::Bat => {
                         let e = &mut self.enemies[idx];
                         match e.state {
@@ -915,6 +978,13 @@ impl RealmWorld {
         } else if g.kind == GuardianKind::MagmaColossus {
             if g.stun <= 0 {
                 self.text(gx, gy - 14.0, "¡DERRÍBALO EN EL AIRE! (Y)", fxc::ORANGE);
+                events.push(RealmEvent::Sfx("goal_locked"));
+                return;
+            }
+            g.stun = (g.stun - 70).max(1);
+        } else if g.kind == GuardianKind::GlassHarlequin {
+            if g.stun <= 0 {
+                self.text(gx, gy - 14.0, "¡DEVUÉLVELE SU LUZ! (X/Y)", fxc::CYAN);
                 events.push(RealmEvent::Sfx("goal_locked"));
                 return;
             }
@@ -1307,6 +1377,78 @@ impl RealmWorld {
                         }
                     }
                 }
+                GuardianKind::GlassHarlequin => {
+                    // Baila en el aire sobre la Sala del Trono; luego baja al
+                    // costado contrario al tuyo y dispara un rayo de luz a tu
+                    // altura. Sólo cae si le devuelves su luz con tus espejos.
+                    let floor_y = g.home_y + 6.0 * TS;
+                    if g.stun > 0 {
+                        g.stun -= 1;
+                        g.state = 3;
+                        g.vy = (g.vy + 0.5).min(10.0);
+                        g.y = (g.y + g.vy).min(floor_y);
+                        if g.stun == 0 {
+                            g.state = 0;
+                            g.state_timer = 0;
+                            g.vy = 0.0;
+                        }
+                    } else if g.state == 1 {
+                        let side = if g.vx < 0.0 { -1.0 } else { 1.0 };
+                        let tx = g.home_x + side * HARLEQUIN_PERCH;
+                        let ty = floor_y - 6.0;
+                        g.x += (tx - g.x) * 0.09;
+                        g.y += (ty - g.y) * 0.09;
+                        if ((tx - g.x).abs() < 4.0 && (ty - g.y).abs() < 4.0) || g.state_timer > 80 {
+                            g.state = 2;
+                            g.state_timer = 0;
+                        }
+                    } else if g.state == 2 {
+                        let second = if g.phase == 2 { 64 } else { -1 };
+                        if g.state_timer == 34 || g.state_timer == second {
+                            let dir = if px > gx { 1.0 } else { -1.0 };
+                            let sy = py.clamp(g.y + 6.0, g.y + g.h - 6.0);
+                            shots.push((
+                                ProjectileKind::Light,
+                                gx + dir * g.w * 0.5,
+                                sy,
+                                dir * LIGHT_SPEED,
+                                0.0,
+                                paint::NONE,
+                            ));
+                        }
+                        if g.state_timer > if g.phase == 2 { 96 } else { 70 } {
+                            g.state = 0;
+                            g.state_timer = 0;
+                        }
+                    } else {
+                        g.state = 0;
+                        let t = g.state_timer as f32 * 0.03 * rage;
+                        let tx = g.home_x + t.sin() * 200.0;
+                        let ty = g.home_y + (t * 2.2).sin() * 16.0;
+                        g.x += (tx - g.x) * 0.06;
+                        g.y += (ty - g.y) * 0.06;
+                        if g.phase == 2 && g.state_timer % 75 == 40 {
+                            let base = (py - gy).atan2(px - gx);
+                            for k in 0..3 {
+                                let a = base + (k as f32 - 1.0) * 0.28;
+                                shots.push((
+                                    ProjectileKind::Light,
+                                    gx,
+                                    gy,
+                                    a.cos() * LIGHT_SPEED * 0.8,
+                                    a.sin() * LIGHT_SPEED * 0.8,
+                                    paint::NONE,
+                                ));
+                            }
+                        }
+                        let hover = if g.phase == 2 { 120 } else { 160 };
+                        if g.state_timer >= hover {
+                            g.state = 1;
+                            g.state_timer = 0;
+                            g.vx = if px > g.home_x + g.w * 0.5 { -1.0 } else { 1.0 };
+                        }
+                    }
+                }
                 GuardianKind::StormTitan => {
                     // Flota con escudo de trueno; sus rayos te siguen. Si caen en
                     // un pararrayos de la arena, queda aturdido y baja al suelo.
@@ -1391,7 +1533,8 @@ impl RealmWorld {
                 || (g.kind == GuardianKind::ClockMaster && frozen)
                 || (g.kind == GuardianKind::Maestro && g.stun > 0)
                 || (g.kind == GuardianKind::Yeti && g.stun > 0)
-                || (g.kind == GuardianKind::MagmaColossus && g.stun > 0);
+                || (g.kind == GuardianKind::MagmaColossus && g.stun > 0)
+                || (g.kind == GuardianKind::GlassHarlequin && g.stun > 0);
             if stomp || p.slamming {
                 self.player.vy = -10.5;
                 self.player.slamming = false;
@@ -1480,10 +1623,13 @@ impl RealmWorld {
                         | ProjectileKind::Note
                         | ProjectileKind::Snowball
                         | ProjectileKind::Magma
+                        | ProjectileKind::Light
                 ) {
                     let c = (pr.x / TS).floor() as i32;
                     let r = (pr.y / TS).floor() as i32;
-                    if self.solid_at(c, r) {
+                    let t = self.tile_at(c, r);
+                    // La luz atraviesa el vidrio (R-9)
+                    if is_solid(t) && !(pr.kind == ProjectileKind::Light && t == tile::GLASS) {
                         let col = match pr.kind {
                             ProjectileKind::Seed => fxc::GREEN,
                             ProjectileKind::Bolt => fxc::YELLOW,
@@ -1491,6 +1637,7 @@ impl RealmWorld {
                             ProjectileKind::Note => fxc::PINK,
                             ProjectileKind::Snowball => fxc::WHITE,
                             ProjectileKind::Magma => fxc::ORANGE,
+                            ProjectileKind::Light => fxc::CYAN,
                             _ => fxc::BROWN,
                         };
                         self.fx(fxk::DEBRIS, pr.x, pr.y, col, 8);
@@ -1559,6 +1706,12 @@ impl RealmWorld {
                     && pr.y > g.y
                     && pr.y < g.y + g.h
                 {
+                    // R-9: su propia luz reflejada lo deja aturdido
+                    if pr.kind == ProjectileKind::Light && g.kind == GuardianKind::GlassHarlequin {
+                        self.harlequin_struck(events);
+                        self.fx(fxk::SPARKLE, pr.x, pr.y, fxc::WHITE, 12);
+                        continue;
+                    }
                     self.damage_guardian(events, 1, Some(pr.color));
                     self.fx(fxk::BURST, pr.x, pr.y, paint_fx(pr.color), 10);
                     continue;
@@ -1574,6 +1727,16 @@ impl RealmWorld {
                     pr.life = 0;
                 } else if is_solid(t) || is_hazard_sea(t) {
                     self.fx(fxk::DEBRIS, pr.x, pr.y, fxc::ICE, 6);
+                    pr.life = 0;
+                }
+                if pr.life > 0 {
+                    keep.push(pr);
+                }
+                continue;
+            }
+            if pr.kind == ProjectileKind::Light {
+                if is_solid(t) && t != tile::GLASS {
+                    self.fx(fxk::SPARKLE, pr.x, pr.y, fxc::CYAN, 6);
                     pr.life = 0;
                 }
                 if pr.life > 0 {
