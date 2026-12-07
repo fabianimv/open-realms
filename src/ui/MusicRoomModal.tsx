@@ -31,6 +31,7 @@ const TRACKS: Array<{ id: BgmTrackId; name: string; desc: string; icon: string }
   { id: 'bubble', name: 'Pompas al Sol', desc: 'R-10: la melodía salta y revienta como las pompas de la laguna', icon: '🫧' },
   { id: 'lantern', name: 'Faroles en la Niebla', desc: 'R-11: notas largas que se encienden y se apagan entre los árboles', icon: '🏮' },
   { id: 'garden', name: 'Té en el Jardín', desc: 'R-12: saltos de octava que se encogen y se agrandan, como tú', icon: '🌻' },
+  { id: 'observatory', name: 'Órbitas al Revés', desc: 'R-13: una melodía que sube y luego cae al revés, como la gravedad', icon: '🔭' },
   { id: 'power', name: 'Carrera Prisma', desc: '¡Invencible con la Estrella Prisma!', icon: '🌈' },
   { id: 'boss', name: 'Guardián', desc: 'La batalla contra los jefes', icon: '🔥' },
 ];

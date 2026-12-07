@@ -66,6 +66,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'migas', title: 'Sólo quedan migas', desc: 'Rompe 40 galletas gigantes' },
   { id: 'pisadas', title: 'Pisadas de gigante', desc: 'Aplasta 30 zarzas o bichos siendo gigante' },
   { id: 'escarabajo', title: 'Caparazón boca arriba', desc: 'Derrota al Escarabajo Acorazado' },
+  { id: 'al_reves', title: 'El mundo al revés', desc: 'Camina por el techo con la gravedad invertida' },
+  { id: 'volteretas', title: 'Volteretas estelares', desc: 'Voltea 25 enemigos con estrellas fugaces' },
+  { id: 'meteoritos', title: 'Lluvia de meteoritos', desc: 'Rompe 15 rocas de meteorito con una caída fuerte' },
+  { id: 'cometa', title: 'Cometa apagado', desc: 'Derrota al Cometa Errante' },
   { id: 'prisma', title: 'Arcoíris imparable', desc: 'Arrolla 10 enemigos con la Estrella Prisma' },
   { id: 'fiebre_oro', title: 'Fiebre del oro', desc: 'Derrota 10 enemigos dorados' },
   { id: 'gladiador', title: 'Gladiador', desc: 'Supera un Desafío de Combate' },
@@ -117,6 +121,8 @@ interface Snapshot {
   shades: number;
   cookies: number;
   crushes: number;
+  flipped: number;
+  meteors: number;
 }
 
 /** R-11: ¿el jugador está parado sobre un puente de luz encendido? */
@@ -170,6 +176,8 @@ function snap(w: RealmView): Snapshot {
     shades: w.shadesLit,
     cookies: w.cookiesBroken ?? 0,
     crushes: w.giantCrushes ?? 0,
+    flipped: w.enemiesFlipped ?? 0,
+    meteors: w.meteorsBroken ?? 0,
   };
 }
 
@@ -226,6 +234,8 @@ export class AchievementTracker {
     add('shades', now.shades - b.shades);
     add('cookies', now.cookies - b.cookies);
     add('crushes', now.crushes - b.crushes);
+    add('flipped', now.flipped - b.flipped);
+    add('meteors', now.meteors - b.meteors);
     if (now.questDone && !b.questDone) add('quests', 1);
     if (now.bossDown && !b.bossDown) add('bosses', 1);
     this.base = now;
@@ -306,6 +316,10 @@ export class AchievementTracker {
       migas: stats.cookies >= 40,
       pisadas: stats.crushes >= 30,
       escarabajo: w.realm === 'garden' && w.guardian?.defeated === true,
+      al_reves: w.realm === 'observatory' && w.gravInv && w.player.onGround && Math.abs(w.player.vx) > 1,
+      volteretas: stats.flipped >= 25,
+      meteoritos: stats.meteors >= 15,
+      cometa: w.realm === 'observatory' && w.guardian?.defeated === true,
       arlequin: w.realm === 'mirror' && w.guardian?.defeated === true,
       prisma: stats.starKills >= 10,
       fiebre_oro: stats.goldenKills >= 10,

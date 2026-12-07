@@ -16,6 +16,7 @@ import {
   type InputState,
   type MirrorPortalView,
   type FarolView,
+  type AstroStarView,
   type PompaView,
   type NpcKind,
   type PaintColor,
@@ -159,6 +160,15 @@ interface StepDelta {
   grows?: number;
   cookiesBroken?: number;
   giantCrushes?: number;
+  gravInv?: boolean;
+  gravReady?: boolean;
+  gravAir?: number;
+  astroCool?: number;
+  astroStars?: AstroStarView[];
+  gravFlips?: number;
+  starsThrown?: number;
+  enemiesFlipped?: number;
+  meteorsBroken?: number;
   veinsBroken?: number;
   gemsBroken?: number;
   cold?: number;
@@ -340,6 +350,15 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
     grows: 0,
     cookiesBroken: 0,
     giantCrushes: 0,
+    gravInv: false,
+    gravReady: true,
+    gravAir: 0,
+    astroCool: 0,
+    astroStars: [],
+    gravFlips: 0,
+    starsThrown: 0,
+    enemiesFlipped: 0,
+    meteorsBroken: 0,
     veinsBroken: 0,
     gemsBroken: 0,
     cold: 0,
@@ -500,6 +519,15 @@ export function applyDelta(w: RealmView, d: StepDelta): void {
   w.grows = d.grows ?? 0;
   w.cookiesBroken = d.cookiesBroken ?? 0;
   w.giantCrushes = d.giantCrushes ?? 0;
+  w.gravInv = d.gravInv ?? false;
+  w.gravReady = d.gravReady ?? true;
+  w.gravAir = d.gravAir ?? 0;
+  w.astroCool = d.astroCool ?? 0;
+  w.astroStars = d.astroStars ?? [];
+  w.gravFlips = d.gravFlips ?? 0;
+  w.starsThrown = d.starsThrown ?? 0;
+  w.enemiesFlipped = d.enemiesFlipped ?? 0;
+  w.meteorsBroken = d.meteorsBroken ?? 0;
   w.veinsBroken = d.veinsBroken ?? 0;
   w.gemsBroken = d.gemsBroken ?? 0;
   w.cold = d.cold ?? 0;

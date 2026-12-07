@@ -1109,6 +1109,71 @@ export function synthesizeSfxWav(id: SfxId): Uint8Array {
         ],
         0.14
       );
+    case 'grav_flip':
+      // La gravedad se da vuelta: un barrido que sube y otro que cae
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.14, freqStart: midiFreq(60), freqEnd: midiFreq(84), gain: 0.1, decay: false },
+          { wave: 'pulse12', startSec: 0.12, durSec: 0.16, freqStart: midiFreq(88), freqEnd: midiFreq(67), gain: 0.07, decay: true },
+          { wave: 'triangle', startSec: 0, durSec: 0.12, freqStart: midiFreq(43), freqEnd: midiFreq(55), gain: 0.14, decay: true },
+        ],
+        0.32
+      );
+    case 'grav_pad':
+      // Placa de gravedad: un resorte que vibra
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.22, freqStart: midiFreq(48), freqEnd: midiFreq(72), gain: 0.24, decay: true },
+          ...[79, 83, 86].map((m, i) => ({ wave: 'pulse12' as WaveKind, startSec: 0.06 + i * 0.05, durSec: 0.06, freqStart: midiFreq(m), gain: 0.05, decay: true })),
+        ],
+        0.3
+      );
+    case 'astro_throw':
+      // Estrella fugaz: un silbido brillante que se aleja
+      return renderToneEvents(
+        [
+          { wave: 'pulse12', startSec: 0, durSec: 0.16, freqStart: midiFreq(96), freqEnd: midiFreq(84), gain: 0.07, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.1, freqStart: 6000, freqEnd: 3000, gain: 0.04, decay: true },
+          { wave: 'pulse25', startSec: 0.04, durSec: 0.06, freqStart: midiFreq(100), gain: 0.04, decay: true },
+        ],
+        0.2
+      );
+    case 'star_flip':
+      // Enemigo volteado: un giro que da la vuelta y un destello
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.1, freqStart: midiFreq(72), freqEnd: midiFreq(84), gain: 0.09, decay: false },
+          { wave: 'pulse25', startSec: 0.1, durSec: 0.12, freqStart: midiFreq(84), freqEnd: midiFreq(64), gain: 0.08, decay: true },
+          ...[91, 96].map((m, i) => ({ wave: 'pulse12' as WaveKind, startSec: 0.05 + i * 0.06, durSec: 0.07, freqStart: midiFreq(m), gain: 0.04, decay: true })),
+        ],
+        0.28
+      );
+    case 'meteor_break':
+      // Roca de meteorito rota: un estruendo con piedras que caen
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.3, freqStart: 1800, freqEnd: 300, gain: 0.2, decay: true },
+          { wave: 'triangle', startSec: 0, durSec: 0.26, freqStart: midiFreq(40), freqEnd: midiFreq(26), gain: 0.32, decay: true },
+          { wave: 'noise', startSec: 0.16, durSec: 0.12, freqStart: 2400, freqEnd: 900, gain: 0.08, decay: true },
+        ],
+        0.42
+      );
+    case 'comet_fall':
+      // El Cometa cae aturdido: un silbido que baja y un golpe
+      return renderToneEvents(
+        [
+          { wave: 'pulse50', startSec: 0, durSec: 0.4, freqStart: midiFreq(88), freqEnd: midiFreq(52), gain: 0.08, decay: false },
+          { wave: 'noise', startSec: 0.36, durSec: 0.2, freqStart: 1200, freqEnd: 400, gain: 0.16, decay: true },
+          { wave: 'triangle', startSec: 0.36, durSec: 0.24, freqStart: midiFreq(36), freqEnd: midiFreq(28), gain: 0.3, decay: true },
+        ],
+        0.64
+      );
+    case 'comet_shards':
+      // Lluvia de esquirlas: campanitas de cristal que se dispersan
+      return renderToneEvents(
+        [86, 91, 83, 94, 88, 98].map((m, i) => ({ wave: 'pulse12' as WaveKind, startSec: i * 0.035, durSec: 0.09, freqStart: midiFreq(m), freqEnd: midiFreq(m - 5), gain: 0.05, decay: true })),
+        0.32
+      );
     case 'beetle_flip':
       // El Escarabajo queda panza arriba: un "boing" metálico y un golpe
       return renderToneEvents(

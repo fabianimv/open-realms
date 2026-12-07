@@ -2,7 +2,7 @@
 // REINOS ABIERTOS 3.0 — Tipos compartidos (vista del mundo que simula Rust)
 // ============================================================================
 
-export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano' | 'mirror' | 'bubble' | 'lantern' | 'garden';
+export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano' | 'mirror' | 'bubble' | 'lantern' | 'garden' | 'observatory';
 
 export const LOGICAL_HEIGHT = 360;
 export const REALM_TILE = 32;
@@ -38,6 +38,7 @@ export type BgmTrackId =
   | 'bubble'
   | 'lantern'
   | 'garden'
+  | 'observatory'
   | 'power'
   | 'boss';
 
@@ -59,6 +60,7 @@ export const ALL_BGM: BgmTrackId[] = [
   'bubble',
   'lantern',
   'garden',
+  'observatory',
   'power',
   'boss',
 ];
@@ -100,7 +102,10 @@ export const ALL_SFX = [
   'drum',
   'echo',
   'echo_open',
+  'astro_throw',
   'beetle_flip',
+  'comet_fall',
+  'comet_shards',
   'crunch',
   'farol_hang',
   'farol_out',
@@ -111,6 +116,8 @@ export const ALL_SFX = [
   'fragment',
   'freeze',
   'giant_warn',
+  'grav_flip',
+  'grav_pad',
   'grow',
   'gargoyle',
   'gate_close',
@@ -142,6 +149,8 @@ export const ALL_SFX = [
   'owl_hoot',
   'paint',
   'shrink',
+  'star_flip',
+  'meteor_break',
   'trample',
   'piano_0',
   'piano_1',
@@ -284,8 +293,16 @@ export const T = {
   GALLETA: 64,
   /** Zarza (R-12): se atraviesa pero pincha; el gigante la aplasta */
   ZARZA: 65,
+  /** Placa de gravedad (R-13): sólida; al pisarla te invierte la gravedad */
+  GRAV_PAD: 66,
+  /** Roca de meteorito (R-13): sólida; una caída muy fuerte la rompe */
+  METEOR: 67,
+  /** Cuarzo estelar (R-13): se atraviesa pero corta */
+  QUARTZ: 68,
+  /** Vidrio de cúpula (R-13): sólido y transparente */
+  DOME: 69,
 } as const;
-export const TILE_COUNT = 66;
+export const TILE_COUNT = 70;
 
 export function isSolidTile(t: number): boolean {
   return !(
@@ -309,7 +326,8 @@ export function isSolidTile(t: number): boolean {
     t === T.LUMEN_OFF ||
     t === T.UMBRA_OFF ||
     t === T.HOJA ||
-    t === T.ZARZA
+    t === T.ZARZA ||
+    t === T.QUARTZ
   );
 }
 
@@ -378,9 +396,12 @@ export type EnemyKind =
   | 'ant'
   | 'ladybug'
   | 'snail'
+  | 'selenite'
+  | 'orbiter'
+  | 'meteorin'
   | 'hawk';
 
-export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus' | 'glass_harlequin' | 'foam_whale' | 'eclipse_owl' | 'armored_beetle';
+export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus' | 'glass_harlequin' | 'foam_whale' | 'eclipse_owl' | 'armored_beetle' | 'wandering_comet';
 
 export type PickupKind =
   | 'orb'
@@ -440,9 +461,12 @@ export type DecorKind =
   | 'owl_totem'
   | 'watering_can'
   | 'flower_pot'
-  | 'thimble';
+  | 'thimble'
+  | 'telescope'
+  | 'orrery'
+  | 'moon_rock';
 
-export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball' | 'magma' | 'light' | 'foam' | 'feather';
+export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball' | 'magma' | 'light' | 'foam' | 'feather' | 'shard';
 
 export interface PlayerView {
   x: number;
@@ -707,6 +731,8 @@ export type MirrorPortalView = [number, number, number, number];
 
 /** R-11: farol [id, x, y, apoyo (0 en el aire, 1 en el suelo, 2 colgado de una pared)] */
 export type FarolView = [number, number, number, number];
+/** R-13: estrella fugaz lanzada con Y: [id, x, y, vx, vy] */
+export type AstroStarView = [number, number, number, number, number];
 /** R-11: radio de la luz de un farol y del destello (px), como en `sim/lantern.rs` */
 export const LIGHT_RADIUS = 3.5 * 32;
 
@@ -862,6 +888,18 @@ export interface RealmView {
   grows: number;
   cookiesBroken: number;
   giantCrushes: number;
+  /** R-13: gravedad invertida, X lista, tiempo cayendo hacia arriba y enfriamiento de la estrella */
+  gravInv: boolean;
+  gravReady: boolean;
+  gravAir: number;
+  astroCool: number;
+  /** R-13: estrellas fugaces en vuelo */
+  astroStars: AstroStarView[];
+  /** R-13: giros de gravedad, estrellas lanzadas, enemigos volteados y rocas de meteorito rotas */
+  gravFlips: number;
+  starsThrown: number;
+  enemiesFlipped: number;
+  meteorsBroken: number;
   /** 3.11: vetas y vetas de gemas rotas en este reino */
   veinsBroken: number;
   gemsBroken: number;
@@ -1016,6 +1054,16 @@ export const REALM_METAS: RealmMeta[] = [
     toolY: 'GIGANTE',
     accent: '#22c55e',
   },
+  {
+    id: 'observatory',
+    code: 'R-13',
+    name: 'OBSERVATORIO INVERTIDO',
+    tagline: 'Invierte tu gravedad para caminar por el techo y voltea a tus enemigos con estrellas fugaces',
+    guardianName: 'COMETA ERRANTE',
+    toolX: 'GRAVEDAD',
+    toolY: 'ESTRELLA',
+    accent: '#818cf8',
+  },
 ];
 
 export const REALM_COUNT = REALM_METAS.length;
@@ -1066,6 +1114,9 @@ export interface PlayerStats {
   /** 3.15: galletas rotas y cosas aplastadas siendo gigante en R-12 */
   cookies: number;
   crushes: number;
+  /** 3.16: enemigos volteados y rocas de meteorito rotas en R-13 */
+  flipped: number;
+  meteors: number;
 }
 
 export interface SaveProgress {
