@@ -309,6 +309,8 @@ pub extern "C" fn pe_debug(handle: u32, cmd: u32, arg: u32) -> u32 {
                             types::GuardianKind::ClockMaster | types::GuardianKind::Maestro => {
                                 6.0 * types::TS
                             }
+                            // La Ballena nada 9 casillas sobre la arena
+                            types::GuardianKind::FoamWhale => 9.0 * types::TS - g.h,
                             _ => 0.0,
                         };
                         let (gx, gy) = (g.home_x, g.home_y + g.h + floor);

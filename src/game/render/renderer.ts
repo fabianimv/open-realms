@@ -1650,7 +1650,10 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         }
       }
       // Se sacude antes de picar: aviso
-      if (g.state === 1) ring(c, gx, gy, 52 + (t % 8), '#fbcfe8', 2);
+      if (g.state === 1) {
+        ring(c, gx, gy, 54 + (t % 8), '#1e3a8a', 4);
+        ring(c, gx, gy, 54 + (t % 8), '#ffffff', 2);
+      }
     }
     if (g.kind === 'storm_titan') {
       const gy = g.y + g.h / 2;
