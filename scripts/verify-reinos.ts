@@ -33,9 +33,9 @@ function input(p: Partial<InputState> = {}): InputState {
 const SFX = new Set<string>(ALL_SFX);
 const BGM = new Set<string>(ALL_BGM);
 
-console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.17 (${jsEngine.version()}) ===`);
+console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.18 (${jsEngine.version()}) ===`);
 
-check(REALM_COUNT === 13, '13 reinos');
+check(REALM_COUNT === 14, '14 reinos');
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
   const w = s.world;
@@ -583,7 +583,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
     lastRealmIndex: 10,
     realms: {},
     achievements: [] as string[],
-    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0, traps: 0, rides: 0, faroles: 0, shades: 0, cookies: 0, crushes: 0, flipped: 0, meteors: 0 },
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0, traps: 0, rides: 0, faroles: 0, shades: 0, cookies: 0, crushes: 0, flipped: 0, meteors: 0, papers: 0, origami: 0 },
   };
   const { unlocked } = tracker.update(w, prog);
   check(unlocked.some((a) => a.id === 'puente_luz'), 'R-11: logro "Camino de luz"');
@@ -682,7 +682,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
     lastRealmIndex: 11,
     realms: {},
     achievements: [] as string[],
-    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0, traps: 0, rides: 0, faroles: 0, shades: 0, cookies: 0, crushes: 0, flipped: 0, meteors: 0 },
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0, traps: 0, rides: 0, faroles: 0, shades: 0, cookies: 0, crushes: 0, flipped: 0, meteors: 0, papers: 0, origami: 0 },
   };
   let mouse = false;
   for (let f = 0; f < 40; f++) {
@@ -789,7 +789,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
     lastRealmIndex: 12,
     realms: {},
     achievements: [] as string[],
-    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0, traps: 0, rides: 0, faroles: 0, shades: 0, cookies: 0, crushes: 0, flipped: 0, meteors: 0 },
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0, traps: 0, rides: 0, faroles: 0, shades: 0, cookies: 0, crushes: 0, flipped: 0, meteors: 0, papers: 0, origami: 0 },
   };
   // X invierte la gravedad: caes hacia el techo de la Galería de Cuarzo
   put(62, 80);
@@ -861,6 +861,155 @@ for (let i = 0; i < REALM_COUNT; i++) {
   put(Math.floor((gd.x + gd.w / 2) / REALM_TILE), 78);
   idle(20);
   check(w.guardian!.hp < hp0, `R-13: pisas al Cometa aturdido (${w.guardian!.hp}/${hp0})`);
+  destroyRealmSession(s);
+}
+
+// R-14 Taller de Papel (3.18): tijeras que recortan papel, pegamento que lo
+// pega, pliegues que se doblan, resmas que se reponen y la Grulla Monarca
+{
+  const s = createRealmSession(13, jsEngine);
+  const w = s.world;
+  check(w.realm === 'workshop' && w.name === 'TALLER DE PAPEL' && w.code === 'R-14', 'R-14: Taller de Papel');
+  const count = (t: number) => w.tiles.filter((v) => v === t).length;
+  check(count(T.PAPER) >= 60, `R-14: hojas de papel (${count(T.PAPER)})`);
+  check(count(T.CARDBOARD) >= 100, `R-14: cartón (${count(T.CARDBOARD)})`);
+  check(count(T.FOLD) >= 12, `R-14: pliegues (${count(T.FOLD)})`);
+  for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 12000, 4000);
+  check(w.guardian?.kind === 'paper_monarch' && w.guardian.name === 'GRULLA MONARCA', 'R-14: guardiana Grulla Monarca');
+  check(w.enemies.filter((e) => e.kind === 'paper_crane').length >= 4, 'R-14: grullas de papel');
+  check(w.enemies.filter((e) => e.kind === 'paper_frog').length >= 4, 'R-14: ranas de papel');
+  check(w.enemies.filter((e) => e.kind === 'paper_plane').length >= 4, 'R-14: aviones de papel');
+  check(w.music === 'workshop' && BGM.has('workshop'), `R-14: suena el taller (${w.music})`);
+  const tileAt = (c: number, r: number) => w.tiles[r * w.cols + c];
+  const feet = () => (w.player.y + w.player.h) / REALM_TILE;
+  const put = (c: number, r: number) => Engine.pe_debug(s.handle, 5, (c << 16) | r);
+  const idle = (n: number) => {
+    const evs: GameEvent[] = [];
+    for (let f = 0; f < n; f++) evs.push(...stepRealmSession(s, input(), 700, 360));
+    return evs;
+  };
+  // X (tijeras) o Y (pegamento): se pulsa, se suelta y se espera el enfriamiento
+  const tap = (glue: boolean, extra: Partial<InputState> = {}) => {
+    const evs = stepRealmSession(s, input(glue ? { spin: true, ...extra } : { fire: true, ...extra }), 700, 360);
+    evs.push(...idle(14));
+    return evs;
+  };
+  const face = (right: boolean) => {
+    stepRealmSession(s, input(right ? { right: true } : { left: true }), 700, 360);
+    idle(12);
+  };
+  const sfx = (evs: GameEvent[], id: string) => evs.some((e) => e.type === 'sfx' && e.id === id);
+  const tracker = new AchievementTracker();
+  tracker.begin(w);
+  const prog = {
+    highScore: 0,
+    totalOrbs: 0,
+    lastRealmIndex: 13,
+    realms: {},
+    achievements: [] as string[],
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0, traps: 0, rides: 0, faroles: 0, shades: 0, cookies: 0, crushes: 0, flipped: 0, meteors: 0, papers: 0, origami: 0 },
+  };
+  // Muro de Papel: las tijeras recortan la fila de abajo (hasta 3 hojas)
+  put(53, 80);
+  face(true);
+  put(53, 80);
+  idle(4);
+  let evs = tap(false);
+  check(sfx(evs, 'paper_snip') && tileAt(54, 79) === T.AIR && w.paperCarry === 1, 'R-14: X recorta la hoja de delante y te la llevas');
+  tap(false);
+  tap(false);
+  check(w.paperCarry === 3 && tileAt(55, 79) === T.AIR && tileAt(56, 79) === T.AIR && w.papersCut === 3, `R-14: el muro queda abierto y llevas 3 hojas (${w.paperCarry})`);
+  check(tracker.update(w, prog).unlocked.some((a) => a.id === 'bolsillos'), 'R-14: logro "Bolsillos de papel"');
+  // El cartón no se corta
+  const cardTop = tileAt(53, 71);
+  tap(false, { up: true });
+  check(cardTop === T.CARDBOARD && tileAt(53, 71) === T.CARDBOARD && w.paperCarry === 3, 'R-14: el cartón no se corta');
+  // Pegamento: un puente de papel sobre el foso de púas
+  put(57, 80);
+  idle(4);
+  evs = tap(true, { down: true });
+  check(sfx(evs, 'paper_paste') && tileAt(58, 80) === T.PAPER && w.paperCarry === 2 && w.papersPasted === 1, 'R-14: Y con ▼ pega un puente en el hueco de delante');
+  put(58, 80);
+  idle(4);
+  tap(true, { down: true });
+  put(59, 80);
+  idle(4);
+  tap(true, { down: true });
+  check(tileAt(59, 80) === T.PAPER && tileAt(60, 80) === T.PAPER && w.paperCarry === 0, 'R-14: tres hojas, tres casillas de puente');
+  evs = tap(true);
+  check(sfx(evs, 'goal_locked') && w.paperCarry === 0, 'R-14: sin papel no hay nada que pegar');
+  // Con ▲ las tijeras abren el techo de papel de la torre
+  put(100, 80);
+  idle(10);
+  tap(false, { up: true });
+  check(tileAt(100, 76) === T.AIR && w.paperCarry === 1, 'R-14: ▲ + X recorta el techo de papel');
+  // Escalón: salta y pega la hoja bajo tus pies; desde ahí, subes al piso
+  stepRealmSession(s, input({ jump: true }), 700, 360);
+  let stepped = false;
+  for (let f = 0; f < 40 && !stepped; f++) {
+    stepRealmSession(s, input({ jump: true }), 700, 360);
+    if (w.player.vy >= -0.5) {
+      stepRealmSession(s, input({ spin: true, down: true }), 700, 360);
+      stepped = true;
+    }
+  }
+  idle(30);
+  check(stepped && w.paperCarry === 0 && w.player.onGround && feet() <= 77.01, `R-14: el escalón de papel aguanta (${feet().toFixed(2)})`);
+  // Barranco del Pliegue: parado sobre un pliegue, se dobla y caes
+  put(69, 80);
+  evs = idle(40);
+  check(tileAt(69, 80) === T.FOLD_BENT && sfx(evs, 'paper_fold') && feet() > 80.5, `R-14: el pliegue se dobla y caes (${feet().toFixed(2)})`);
+  idle(200);
+  check(tileAt(69, 80) === T.FOLD, 'R-14: el pliegue se vuelve a estirar');
+  // Resma del bosque: se repone sola
+  put(134, 80);
+  face(true);
+  put(134, 80);
+  idle(4);
+  tap(false);
+  check(tileAt(136, 79) === T.AIR && w.paperCarry === 1, 'R-14: recortas una hoja de la resma');
+  idle(250);
+  check(tileAt(136, 79) === T.PAPER, 'R-14: la resma se repone sola');
+  // La Grulla Monarca: choca contra una hoja pegada en su camino y se arruga
+  Engine.pe_debug(s.handle, 3, 0);
+  const g0 = w.guardian!;
+  const gc = Math.floor((g0.x + g0.w / 2) / REALM_TILE);
+  // Recarga en las resmas del suelo del nido (▼ + X)
+  put(300, 80);
+  idle(4);
+  tap(false, { down: true });
+  put(301, 80);
+  idle(4);
+  tap(false, { down: true });
+  check(w.paperCarry >= 2, `R-14: recortas hojas de las resmas del nido (${w.paperCarry})`);
+  put(gc - 8, 80);
+  idle(4);
+  let crashed = false;
+  let faced = false;
+  for (let f = 0; f < 1500 && !crashed; f++) {
+    const g = w.guardian!;
+    const right = g.x + g.w / 2 > w.player.x + w.player.w / 2;
+    let inp = input();
+    if (g.state === 1 && !faced) {
+      // Toma vuelo: te pones de frente
+      inp = input(right ? { right: true } : { left: true });
+      faced = true;
+    } else if (g.state === 2 && faced) {
+      // Vuelo rasante: pegas una hoja delante
+      inp = input({ spin: true });
+      faced = false;
+    }
+    const e2 = stepRealmSession(s, inp, 700, 360);
+    crashed = sfx(e2, 'monarch_crash') || w.guardian!.stun > 0;
+  }
+  check(crashed && w.monarchCrashes >= 1, `R-14: la Grulla Monarca choca contra tu papel (${w.monarchCrashes})`);
+  for (let f = 0; f < 90 && w.guardian!.state !== 5; f++) stepRealmSession(s, input(), 700, 360);
+  const gd = w.guardian!;
+  check(gd.state === 5 && Math.abs((gd.y + gd.h) / REALM_TILE - 80) < 0.1, 'R-14: la Grulla cae arrugada al suelo');
+  const hp0 = gd.hp;
+  put(Math.floor((gd.x + gd.w / 2) / REALM_TILE), 77);
+  idle(20);
+  check(w.guardian!.hp < hp0, `R-14: pisas a la Grulla arrugada (${w.guardian!.hp}/${hp0})`);
   destroyRealmSession(s);
 }
 
@@ -1294,4 +1443,4 @@ if (failures > 0) {
   console.error(`\n✗ Fallaron ${failures} comprobaciones.`);
   process.exit(1);
 }
-console.log('\n✔ REINOS ABIERTOS 3.17: TODAS LAS PRUEBAS PASARON 🦀🌍');
+console.log('\n✔ REINOS ABIERTOS 3.18: TODAS LAS PRUEBAS PASARON 🦀🌍');

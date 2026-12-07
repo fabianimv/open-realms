@@ -350,6 +350,15 @@ function tileFrameName(w: RealmView, t: number, c: number, r: number, frame: num
       return `t_quartz_${(Math.floor(frame / 16) + c) % 2}`;
     case T.DOME:
       return 't_dome';
+    case T.PAPER:
+      return `t_paper_${(c * 3 + r) % 2}`;
+    case T.CARDBOARD:
+      return 't_cardboard';
+    case T.FOLD:
+      // Si te quedas parado encima, el pliegue tiembla antes de doblarse
+      return w.foldPress > 8 && Math.floor(frame / 3) % 2 === 0 ? 't_fold_1' : 't_fold_0';
+    case T.FOLD_BENT:
+      return 't_fold_bent';
     case T.SOAP:
       return `t_soap_${v % 2}`;
     case T.VENT:
@@ -828,6 +837,45 @@ function drawBackground(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: numbe
     rect(c, 0, 368 + parY, viewW, viewH, '#c7dbf2');
     return;
   }
+  if (w.realm === 'workshop') {
+    const parY = Math.max(-220, Math.min(80, -(w.cameraY - 60 * TS) * 0.3));
+    skyBands(c, viewW, viewH, ['#fde7ef', '#fbdbe7', '#f8cfdf', '#f5c3d7', '#f1b8cf', '#eeadc8', '#e9a3c1']);
+    // Sol de cartulina con rayos recortados que giran despacio
+    const sx = viewW * 0.8;
+    const sy = 64 + parY * 0.3;
+    fill.setColor(col('#fbbf24'));
+    for (let i = 0; i < 12; i++) {
+      const ang = (i * Math.PI) / 6 + t * 0.004;
+      const ray = Skia.PathBuilder.Make();
+      ray.moveTo(sx + Math.cos(ang - 0.13) * 24, sy + Math.sin(ang - 0.13) * 24);
+      ray.lineTo(sx + Math.cos(ang) * 38, sy + Math.sin(ang) * 38);
+      ray.lineTo(sx + Math.cos(ang + 0.13) * 24, sy + Math.sin(ang + 0.13) * 24);
+      ray.close();
+      c.drawPath(ray.build(), fill);
+    }
+    circle(c, sx + 2, sy + 2, 23, '#d97706');
+    circle(c, sx, sy, 23, '#fcd34d');
+    circle(c, sx - 7, sy - 7, 8, '#fef3c7');
+    layer(c, a, 'bg_workshop_clouds', w.cameraX + t * 2, 0.05, 40 + parY * 0.2, 112, viewW, SC, 0.95);
+    // Grullas de papel que cruzan el cielo a lo lejos
+    for (let i = 0; i < 3; i++) {
+      const gx = ((t * (0.35 + i * 0.1) + i * 260 - w.cameraX * 0.06) % (viewW + 80) + viewW + 80) % (viewW + 80) - 40;
+      const gy = 46 + i * 26 + Math.sin(t * 0.03 + i) * 6 + parY * 0.25;
+      const up = Math.floor((t + i * 9) / 14) % 2 === 0;
+      const bird = Skia.PathBuilder.Make();
+      bird.moveTo(gx - 8, gy + (up ? -5 : 3));
+      bird.lineTo(gx, gy);
+      bird.lineTo(gx + 8, gy + (up ? -5 : 3));
+      bird.lineTo(gx + 2, gy + 2);
+      bird.lineTo(gx - 2, gy + 2);
+      bird.close();
+      fill.setColor(col(i === 1 ? '#fef3c7' : '#ffffff'));
+      c.drawPath(bird.build(), fill);
+    }
+    layer(c, a, 'bg_workshop_far', w.cameraX, 0.2, 150 + parY, 240, viewW);
+    rect(c, 0, 388 + parY, viewW, viewH, '#86efac');
+    return;
+  }
   if (w.realm === 'observatory') {
     const parY = Math.max(-220, Math.min(80, -(w.cameraY - 60 * TS) * 0.3));
     skyBands(c, viewW, viewH, ['#05041a', '#0a0826', '#110d33', '#191340', '#22194c', '#2c2058', '#382863']);
@@ -1116,6 +1164,11 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       // Los braseros y campanas son objetos: detrás se ve la pared
       const bgSolid = isSolidTile(tt) && tt !== T.BRAZIER && tt !== T.BELL;
       if (bgSolid || tt === T.WATER || tt === T.KELP || tt === T.INK_SEA || tt === T.LAVA) continue;
+      if (wallMask[r * w.cols + cc] && w.realm === 'workshop') {
+        // R-14: dentro de la torre y la biblioteca, cartón; bajo tierra, piedra
+        batch.add(r <= 80 ? fWood : fStone, cc * TS, r * TS);
+        continue;
+      }
       if (wallMask[r * w.cols + cc]) {
         // R-11: sobre el suelo (torre, árbol) madera; bajo tierra, la cueva del bosque
         batch.add(w.realm === 'lantern' && r <= 80 ? fWood : fWall, cc * TS, r * TS);
@@ -1152,6 +1205,8 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       else if (w.realm === 'garden' && r > 80) batch.add(fAnthill, cc * TS, r * TS);
       // R-13: la gruta bajo el cráter y el sótano del observatorio
       else if (w.realm === 'observatory' && r > 80) batch.add(fStone, cc * TS, r * TS);
+      // R-14: el Sótano de Recortes y el fondo del barranco
+      else if (w.realm === 'workshop' && r > 80) batch.add(fStone, cc * TS, r * TS);
       // R-10: bajo el suelo y dentro de la Torre de Espuma (su techo es la única superficie tan alta)
       else if (w.realm === 'bubble' && (r > 80 || (sr < 50 && r < 80))) batch.add(fSoap, cc * TS, r * TS);
       else if (w.realm === 'magnet') batch.add(fMetal, cc * TS, r * TS);
@@ -1465,7 +1520,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         break;
       case 'quest_item':
         batch.center(
-          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : w.realm === 'clock' ? 'o_quest_key' : w.realm === 'music' ? 'o_quest_baton' : w.realm === 'ice' ? 'o_quest_scarf' : w.realm === 'volcano' ? 'o_quest_hammer' : w.realm === 'mirror' ? 'o_quest_lens' : w.realm === 'bubble' ? 'o_quest_blower' : w.realm === 'lantern' ? 'o_quest_paper_lantern' : w.realm === 'garden' ? 'o_quest_watering_can' : w.realm === 'observatory' ? 'o_quest_star_chart' : 'o_quest_gear',
+          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : w.realm === 'clock' ? 'o_quest_key' : w.realm === 'music' ? 'o_quest_baton' : w.realm === 'ice' ? 'o_quest_scarf' : w.realm === 'volcano' ? 'o_quest_hammer' : w.realm === 'mirror' ? 'o_quest_lens' : w.realm === 'bubble' ? 'o_quest_blower' : w.realm === 'lantern' ? 'o_quest_paper_lantern' : w.realm === 'garden' ? 'o_quest_watering_can' : w.realm === 'observatory' ? 'o_quest_star_chart' : w.realm === 'workshop' ? 'o_quest_crane_mold' : 'o_quest_gear',
           pk.x,
           pk.y + bob
         );
@@ -1646,6 +1701,18 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         fr = e.state & 4 ? (inv ? 5 : 4) : (inv ? 2 : 0) + flap(7);
         break;
       }
+      case 'paper_crane':
+        // Aletea; en picada recoge las alas
+        fr = e.state === 1 ? 2 : flap(7);
+        break;
+      case 'paper_frog':
+        // Sentada, agachada (está por saltar) o en el aire
+        fr = e.state;
+        break;
+      case 'paper_plane':
+        // Con la punta baja cuando acelera hacia ti
+        fr = e.state === 1 ? 1 : 0;
+        break;
       case 'orbiter':
         // Se enoja (y gira más rápido) cuando estás cerca
         fr = (e.state === 1 ? 2 : 0) + flap(e.state === 1 ? 4 : 8);
@@ -1680,7 +1747,8 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       e.kind === 'urchin' ||
       e.kind === 'shadeling' ||
       e.kind === 'ant' ||
-      e.kind === 'snail'
+      e.kind === 'snail' ||
+      e.kind === 'paper_frog'
     ) {
       batch.foot(name, cx, e.y + e.h + 2);
     } else {
@@ -1798,7 +1866,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       fill.setAlphaf(1);
     }
     // El Escarabajo (R-12) mira hacia donde camina o embiste; los demás, hacia ti
-    const left = (g.kind === 'armored_beetle' || g.kind === 'wandering_comet') && g.vx !== undefined && g.stun <= 0 ? (g.vx < 0 ? '_l' : '') : w.player.x + 10 < gx ? '_l' : '';
+    const left = (g.kind === 'armored_beetle' || g.kind === 'wandering_comet' || g.kind === 'paper_monarch') && g.vx !== undefined && g.stun <= 0 ? (g.vx < 0 ? '_l' : '') : w.player.x + 10 < gx ? '_l' : '';
     if (g.kind === 'chroma_kraken') {
       const aura = g.neededColor === 1 ? '#3b82f6' : g.neededColor === 2 ? '#f97316' : '#22c55e';
       fill.setColor(col(aura));
@@ -1978,6 +2046,31 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         if (g.state === 2 && t % 8 < 5) text(c, font, '!', gx - 3, g.y - 10, '#ef4444', 0.9);
       }
     }
+    if (g.kind === 'paper_monarch') {
+      if (g.stun > 0) {
+        // Arrugada en el suelo: estrellitas y el tiempo que le queda
+        for (let i = 0; i < 3; i++) {
+          const ang = t * 0.14 + i * 2.1;
+          diamond(c, gx + Math.cos(ang) * 28, g.y - 2 + Math.sin(ang) * 6, 3, '#fde047');
+        }
+        arc(c, gx, g.y - 18, 12, '#fde047', 3, Math.min(1, g.stun / 220) * 360);
+      } else {
+        if (g.state === 1 && t % 6 < 3) text(c, font, '!', gx - 3, g.y - 10, '#ef4444', 0.9);
+        if (g.state === 2) {
+          // Vuelo rasante: rayas de viento detrás
+          const back = (g.vx ?? 1) < 0 ? 1 : -1;
+          stroke.setColor(col('#ffffff'));
+          stroke.setStrokeWidth(2);
+          for (let i = 0; i < 4; i++) {
+            const k = ((t * 3 + i * 9) % 24) / 24;
+            stroke.setAlphaf(0.7 * (1 - k));
+            const yy = g.y + 6 + i * 8;
+            c.drawLine(gx + back * (30 + k * 30), yy, gx + back * (46 + k * 40), yy, stroke);
+          }
+          stroke.setAlphaf(1);
+        }
+      }
+    }
     if (g.kind === 'armored_beetle') {
       if (g.stun > 0) {
         // Panza arriba: estrellitas y el tiempo que le queda volteado
@@ -2072,7 +2165,9 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
                               ? `b_armored_beetle${g.stun > 0 ? 3 : g.state === 2 || g.state === 1 ? 2 : Math.floor(t / 8) % 2}${left}`
                               : g.kind === 'wandering_comet'
                                 ? `b_wandering_comet${g.stun > 0 ? (g.polarity < 0 ? 3 : 2) : Math.floor(t / 5) % 2}${left}`
-                                : 'b_leviathan0';
+                                : g.kind === 'paper_monarch'
+                                  ? `b_paper_monarch${g.stun > 0 ? 3 : g.state === 2 ? 2 : Math.floor(t / 7) % 2}${left}`
+                                  : 'b_leviathan0';
       if (g.kind === 'magnet_leviathan') {
         c.save();
         c.translate(gx, g.y + g.h / 2);
@@ -2271,6 +2366,27 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         }
       }
     }
+    if (w.realm === 'workshop' && w.paperCarry > 0 && p.onGround) {
+      // R-14: dónde pegarías la hoja con Y (delante de ti, a la altura del cuerpo)
+      const fc = p.facing >= 0 ? Math.floor((p.x + p.w - 1) / TS) + 1 : Math.floor(p.x / TS) - 1;
+      const br = Math.floor((p.y + p.h - 1) / TS);
+      if (fc > 0 && fc < w.cols && br > 0 && br < w.rows && w.tiles[br * w.cols + fc] === T.AIR) {
+        const x0 = fc * TS + 2;
+        const y0 = br * TS + 2;
+        const side = TS - 4;
+        stroke.setColor(col('#f472b6'));
+        stroke.setStrokeWidth(1.5);
+        stroke.setAlphaf(0.5 + 0.25 * Math.sin(t * 0.15));
+        for (let k = 0; k < side; k += 6) {
+          const e = Math.min(side, k + 3);
+          c.drawLine(x0 + k, y0, x0 + e, y0, stroke);
+          c.drawLine(x0 + k, y0 + side, x0 + e, y0 + side, stroke);
+          c.drawLine(x0, y0 + k, x0, y0 + e, stroke);
+          c.drawLine(x0 + side, y0 + k, x0 + side, y0 + e, stroke);
+        }
+        stroke.setAlphaf(1);
+      }
+    }
     if (!blink) {
       if (p.gliding) batch.foot(`tool_glider${p.facing < 0 ? '_l' : ''}`, pcx, p.y + 4);
       // R-12: el sprite crece y se encoge con el jugador (20 px = tamaño normal)
@@ -2464,6 +2580,24 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       diamond(c, pr.x, pr.y, 6, '#7c2d12');
       diamond(c, pr.x, pr.y, 4, t % 6 < 3 ? '#fde047' : '#fb923c');
       diamond(c, pr.x, pr.y, 1.5, '#ffffff');
+    } else if (pr.kind === 'paper_dart') {
+      // Dardo de papel de la Grulla Monarca: un triángulo blanco que apunta adonde va
+      // (la vista no trae vy: apunta hacia adelante, un poco hacia abajo)
+      const dx = pr.vx === 0 ? 1 : Math.sign(pr.vx);
+      const ux = dx * 0.94;
+      const uy = 0.34;
+      const dart = Skia.PathBuilder.Make();
+      dart.moveTo(pr.x + ux * 8, pr.y + uy * 8);
+      dart.lineTo(pr.x - ux * 6 - uy * 5, pr.y - uy * 6 + ux * 5);
+      dart.lineTo(pr.x - ux * 3, pr.y - uy * 3);
+      dart.lineTo(pr.x - ux * 6 + uy * 5, pr.y - uy * 6 - ux * 5);
+      dart.close();
+      const dartPath = dart.build();
+      fill.setColor(col('#ffffff'));
+      c.drawPath(dartPath, fill);
+      stroke.setColor(col('#9d174d'));
+      stroke.setStrokeWidth(1);
+      c.drawPath(dartPath, stroke);
     } else if (pr.kind === 'seed') {
       circle(c, pr.x, pr.y, 6, '#22783a');
       circle(c, pr.x - 1, pr.y - 1, 4, '#4cc45a');
@@ -3004,6 +3138,21 @@ function drawAtmosphere(c: SkCanvas, w: RealmView, viewW: number, viewH: number)
     drawLanternDark(c, w, viewW, viewH, px, py, below);
     return;
   }
+  if (w.realm === 'workshop') {
+    if (below > 3) return;
+    // Recortes de papel de colores que caen girando
+    const colors = ['#f472b6', '#60a5fa', '#facc15', '#34d399', '#ffffff'];
+    for (let i = 0; i < 12; i++) {
+      const x = ((i * 157 + Math.sin(t * 0.02 + i * 1.7) * 26 - w.cameraX * (0.3 + (i % 3) * 0.15)) % (viewW + 40) + viewW + 40) % (viewW + 40) - 20;
+      const y = ((i * 89 + t * (0.4 + (i % 4) * 0.12) - w.cameraY * 0.15) % viewH + viewH) % viewH;
+      const spin = Math.abs(Math.sin(t * 0.06 + i));
+      fill.setColor(col(colors[i % colors.length]));
+      fill.setAlphaf(0.6);
+      c.drawRect(Skia.XYWHRect(x - 2 * spin, y - 1.5, 4 * spin + 0.5, 3), fill);
+    }
+    fill.setAlphaf(1);
+    return;
+  }
   if (w.realm === 'observatory') {
     if (below > 3) return;
     // Polvo de estrellas que titila delante de la cámara
@@ -3265,6 +3414,31 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
       diamond(c, sx0, 19, 2.5, '#ffffff');
     }
     text(c, font, up ? 'TECHO' : 'SUELO', tx + 46, 24, up ? '#c4b5fd' : '#94a3b8', 0.36);
+  } else if (w.realm === 'workshop') {
+    // Hojas que llevas (3 casillas: llenas = papel), tijeras (X) y pegamento (Y)
+    for (let i = 0; i < 3; i++) {
+      const x = tx + 4 + i * 11;
+      const full = i < w.paperCarry;
+      rect(c, x, 12, 9, 13, full ? '#fffdf7' : '#334155');
+      if (full) {
+        rect(c, x, 16, 9, 1, '#bfdbfe');
+        rect(c, x, 20, 9, 1, '#bfdbfe');
+        rect(c, x + 2, 12, 1, 13, '#fca5a5');
+      }
+    }
+    const sx0 = tx + 44;
+    if (w.snipCool > 0) {
+      arc(c, sx0, 19, 6, '#94a3b8', 2, (1 - w.snipCool / 12) * 360);
+    } else {
+      // Tijeras: dos ojitos y dos hojas cruzadas
+      ring(c, sx0 - 3, 23, 2.2, '#f472b6', 1.5);
+      ring(c, sx0 + 3, 23, 2.2, '#f472b6', 1.5);
+      stroke.setColor(col('#e2e8f0'));
+      stroke.setStrokeWidth(1.8);
+      c.drawLine(sx0 - 2, 21, sx0 + 4, 13, stroke);
+      c.drawLine(sx0 + 2, 21, sx0 - 4, 13, stroke);
+    }
+    text(c, font, w.paperCarry >= 3 ? 'LLENO' : 'HOJAS', tx + 54, 24, w.paperCarry >= 3 ? '#f9a8d4' : w.paperCarry > 0 ? '#fdf2f8' : '#94a3b8', 0.36);
   } else if (w.realm === 'garden') {
     // Tamaño: diminuto / normal / gigante; gigante con su tiempo y su recarga
     const sizes: Array<[number, number]> = [[-1, 3], [0, 5], [1, 7.5]];

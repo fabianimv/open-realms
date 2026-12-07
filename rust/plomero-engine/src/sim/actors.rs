@@ -1032,6 +1032,37 @@ impl RealmWorld {
                     // R-13: caminantes con su propia gravedad y orbitones
                     EnemyKind::Selenite | EnemyKind::Meteorin => self.astro_walker(events, idx),
                     EnemyKind::Orbiter => self.orbiter_step(idx, dx, dy),
+                    // R-14: origamis
+                    EnemyKind::PaperCrane => self.crane_step(idx, dx, dy),
+                    EnemyKind::PaperPlane => self.plane_step(idx, dx, dy),
+                    EnemyKind::PaperFrog => {
+                        // Rana de Papel: se agacha y salta hacia ti cada tanto
+                        {
+                            let e = &mut self.enemies[idx];
+                            if e.on_ground && e.hurt_timer == 0 {
+                                e.timer += 1;
+                                let near = dx.abs() < 260.0 && dy.abs() < 140.0;
+                                if (near && e.timer >= 80) || e.timer >= 150 {
+                                    if near {
+                                        e.dir = if dx > 0.0 { 1.0 } else { -1.0 };
+                                    }
+                                    e.timer = 0;
+                                    e.vy = -8.0;
+                                    e.on_ground = false;
+                                }
+                            }
+                        }
+                        let airborne = !self.enemies[idx].on_ground;
+                        self.walker_step(idx, if airborne { 2.4 } else { 0.0 });
+                        let e = &mut self.enemies[idx];
+                        e.state = if !e.on_ground {
+                            2
+                        } else if e.timer >= 60 {
+                            1
+                        } else {
+                            0
+                        };
+                    }
                     EnemyKind::Shadeling => {
                         // Sombrío: a oscuras es intocable y te persigue; con
                         // luz se derrite, anda lento y se le puede pisar
@@ -1290,6 +1321,13 @@ impl RealmWorld {
                 return;
             }
             g.stun = (g.stun - 60).max(1);
+        } else if g.kind == GuardianKind::PaperMonarch {
+            if g.stun <= 0 {
+                self.text(gx, gy - 14.0, "¡PEGA PAPEL EN SU CAMINO (Y)!", fxc::ORANGE);
+                events.push(RealmEvent::Sfx("goal_locked"));
+                return;
+            }
+            g.stun = (g.stun - 70).max(1);
         }
         if end_freeze {
             self.time_freeze = self.time_freeze.min(24);
@@ -1921,6 +1959,9 @@ impl RealmWorld {
                 GuardianKind::WanderingComet => {
                     // R-13: se mueve en update_observatory (cae hacia tu suelo)
                 }
+                GuardianKind::PaperMonarch => {
+                    // R-14: se mueve en update_workshop (vuelo rasante)
+                }
                 GuardianKind::ArmoredBeetle => {
                     // Camina hacia ti, escarba y embiste de lado a lado; en la
                     // fase 2 también salta (temblor al caer). Sólo un gigante lo
@@ -2125,7 +2166,8 @@ impl RealmWorld {
                 || (g.kind == GuardianKind::GlassHarlequin && g.stun > 0)
                 || (g.kind == GuardianKind::EclipseOwl && g.stun > 0)
                 || (g.kind == GuardianKind::ArmoredBeetle && g.stun > 0)
-                || (g.kind == GuardianKind::WanderingComet && g.stun > 0);
+                || (g.kind == GuardianKind::WanderingComet && g.stun > 0)
+                || (g.kind == GuardianKind::PaperMonarch && g.stun > 0);
             let whale = g.kind == GuardianKind::FoamWhale;
             let beetle = g.kind == GuardianKind::ArmoredBeetle;
             let charging = g.state == 2;
@@ -2218,6 +2260,7 @@ impl RealmWorld {
                 }
                 ProjectileKind::Bolt => pr.vy = (pr.vy + 0.18).min(9.0),
                 ProjectileKind::Foam => pr.vy = (pr.vy + 0.16).min(7.0),
+                ProjectileKind::PaperDart => pr.vy = (pr.vy + 0.05).min(5.0),
                 ProjectileKind::Feather => {
                     pr.vy = (pr.vy + 0.06).min(2.2);
                     pr.vx = (pr.life as f32 * 0.09).sin() * 1.3;
@@ -2264,6 +2307,7 @@ impl RealmWorld {
                         | ProjectileKind::Foam
                         | ProjectileKind::Feather
                         | ProjectileKind::Shard
+                        | ProjectileKind::PaperDart
                 ) {
                     let c = (pr.x / TS).floor() as i32;
                     let r = (pr.y / TS).floor() as i32;

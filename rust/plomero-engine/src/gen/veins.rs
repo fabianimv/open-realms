@@ -57,6 +57,7 @@ fn realm_veins(realm: RealmId) -> RealmVeins {
         RealmId::Lantern => ("MINERA PABILO", "Soy Pabilo, minera. Bajo el bosque hay vetas de cera vieja que se rompen como velas."),
         RealmId::Garden => ("MINERA PERLITA", "Soy Perlita, minera. Bajo el jardín hay vetas de terrones de azúcar."),
         RealmId::Observatory => ("MINERA SELENE", "Soy Selene, minera. Bajo el observatorio hay vetas de polvo de luna."),
+        RealmId::Workshop => ("MINERA CARTULINA", "Soy Cartulina, minera. Bajo el taller hay vetas de tiza que se deshacen al tocarlas."),
     };
     RealmVeins {
         miner,
@@ -242,6 +243,22 @@ impl Clearance {
                     let (x, y) = (c as f32 * TS, r as f32 * TS);
                     match w.tiles[r * w.cols + c] {
                         tile::GRAV_PAD | tile::METEOR | tile::QUARTZ => {
+                            rects.push((x - 2.0 * TS, y - 2.0 * TS, x + 3.0 * TS, y + 3.0 * TS))
+                        }
+                        tile::VINE => rects.push((x - 2.0 * TS, y - TS, x + 3.0 * TS, y + 2.0 * TS)),
+                        _ => {}
+                    }
+                }
+            }
+        }
+        // R-14: lejos del papel (se recorta y se pega), los pliegues y las
+        // enredaderas
+        if w.realm == RealmId::Workshop {
+            for r in 0..w.rows {
+                for c in 0..w.cols {
+                    let (x, y) = (c as f32 * TS, r as f32 * TS);
+                    match w.tiles[r * w.cols + c] {
+                        tile::PAPER | tile::FOLD | tile::FOLD_BENT => {
                             rects.push((x - 2.0 * TS, y - 2.0 * TS, x + 3.0 * TS, y + 3.0 * TS))
                         }
                         tile::VINE => rects.push((x - 2.0 * TS, y - TS, x + 3.0 * TS, y + 2.0 * TS)),

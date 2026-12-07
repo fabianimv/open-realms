@@ -70,6 +70,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'volteretas', title: 'Volteretas estelares', desc: 'Voltea 25 enemigos con estrellas fugaces' },
   { id: 'meteoritos', title: 'Lluvia de meteoritos', desc: 'Rompe 15 rocas de meteorito con una caída fuerte' },
   { id: 'cometa', title: 'Cometa apagado', desc: 'Derrota al Cometa Errante' },
+  { id: 'bolsillos', title: 'Bolsillos de papel', desc: 'Lleva 3 hojas de papel a la vez' },
+  { id: 'tijeretazo', title: 'Tijeretazo', desc: 'Recorta 30 hojas de papel con las tijeras' },
+  { id: 'origamista', title: 'Cazador de origamis', desc: 'Recorta 15 origamis con las tijeras' },
+  { id: 'monarca', title: 'Origami desdoblado', desc: 'Derrota a la Grulla Monarca' },
   { id: 'prisma', title: 'Arcoíris imparable', desc: 'Arrolla 10 enemigos con la Estrella Prisma' },
   { id: 'fiebre_oro', title: 'Fiebre del oro', desc: 'Derrota 10 enemigos dorados' },
   { id: 'gladiador', title: 'Gladiador', desc: 'Supera un Desafío de Combate' },
@@ -126,6 +130,8 @@ interface Snapshot {
   crushes: number;
   flipped: number;
   meteors: number;
+  papers: number;
+  origami: number;
 }
 
 /** R-11: ¿el jugador está parado sobre un puente de luz encendido? */
@@ -182,6 +188,8 @@ function snap(w: RealmView): Snapshot {
     crushes: w.giantCrushes ?? 0,
     flipped: w.enemiesFlipped ?? 0,
     meteors: w.meteorsBroken ?? 0,
+    papers: w.papersCut ?? 0,
+    origami: w.origamiCut ?? 0,
   };
 }
 
@@ -240,6 +248,8 @@ export class AchievementTracker {
     add('crushes', now.crushes - b.crushes);
     add('flipped', now.flipped - b.flipped);
     add('meteors', now.meteors - b.meteors);
+    add('papers', now.papers - b.papers);
+    add('origami', now.origami - b.origami);
     if (now.questDone && !b.questDone) add('quests', 1);
     if (now.bossDown && !b.bossDown) add('bosses', 1);
     this.base = now;
@@ -330,6 +340,10 @@ export class AchievementTracker {
       volteretas: stats.flipped >= 25,
       meteoritos: stats.meteors >= 15,
       cometa: w.realm === 'observatory' && w.guardian?.defeated === true,
+      bolsillos: w.realm === 'workshop' && w.paperCarry >= 3,
+      tijeretazo: stats.papers >= 30,
+      origamista: stats.origami >= 15,
+      monarca: w.realm === 'workshop' && w.guardian?.defeated === true,
       arlequin: w.realm === 'mirror' && w.guardian?.defeated === true,
       prisma: stats.starKills >= 10,
       fiebre_oro: stats.goldenKills >= 10,

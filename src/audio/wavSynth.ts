@@ -1174,6 +1174,74 @@ export function synthesizeSfxWav(id: SfxId): Uint8Array {
         [86, 91, 83, 94, 88, 98].map((m, i) => ({ wave: 'pulse12' as WaveKind, startSec: i * 0.035, durSec: 0.09, freqStart: midiFreq(m), freqEnd: midiFreq(m - 5), gain: 0.05, decay: true })),
         0.32
       );
+    case 'paper_snip':
+      // Tijeretazo: dos chasquidos metálicos cortos y el roce del papel
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.035, freqStart: 7000, freqEnd: 4000, gain: 0.09, decay: true },
+          { wave: 'pulse12', startSec: 0, durSec: 0.03, freqStart: midiFreq(96), gain: 0.04, decay: true },
+          { wave: 'noise', startSec: 0.06, durSec: 0.05, freqStart: 6000, freqEnd: 2500, gain: 0.08, decay: true },
+          { wave: 'pulse12', startSec: 0.06, durSec: 0.03, freqStart: midiFreq(91), gain: 0.035, decay: true },
+        ],
+        0.14
+      );
+    case 'paper_paste':
+      // Pegar una hoja: un golpecito blando y un brillo que sube
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.08, freqStart: midiFreq(55), freqEnd: midiFreq(48), gain: 0.22, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.05, freqStart: 1500, gain: 0.05, decay: true },
+          { wave: 'pulse25', startSec: 0.05, durSec: 0.08, freqStart: midiFreq(79), freqEnd: midiFreq(84), gain: 0.05, decay: true },
+        ],
+        0.16
+      );
+    case 'paper_creak':
+      // El pliegue cruje: un roce grave que tiembla
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.12, freqStart: 900, freqEnd: 500, gain: 0.07, decay: true },
+          { wave: 'pulse50', startSec: 0, durSec: 0.12, freqStart: midiFreq(45), freqEnd: midiFreq(43), gain: 0.04, decay: true },
+        ],
+        0.16
+      );
+    case 'paper_fold':
+      // El pliegue se dobla: un "fuup" de papel que cae
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.22, freqStart: 3000, freqEnd: 600, gain: 0.1, decay: true },
+          { wave: 'pulse25', startSec: 0, durSec: 0.24, freqStart: midiFreq(72), freqEnd: midiFreq(55), gain: 0.06, decay: true },
+        ],
+        0.3
+      );
+    case 'paper_dart':
+      // Dardo de papel: un silbido corto que baja
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.14, freqStart: 5000, freqEnd: 2000, gain: 0.05, decay: true },
+          { wave: 'pulse12', startSec: 0, durSec: 0.12, freqStart: midiFreq(88), freqEnd: midiFreq(76), gain: 0.04, decay: true },
+        ],
+        0.18
+      );
+    case 'monarch_swoop':
+      // La Grulla Monarca se lanza: un aleteo y un barrido que baja
+      return renderToneEvents(
+        [
+          ...[0, 0.07, 0.14].map((t) => ({ wave: 'noise' as WaveKind, startSec: t, durSec: 0.05, freqStart: 1800, freqEnd: 800, gain: 0.08, decay: true })),
+          { wave: 'pulse25', startSec: 0.1, durSec: 0.36, freqStart: midiFreq(84), freqEnd: midiFreq(60), gain: 0.07, decay: false },
+        ],
+        0.5
+      );
+    case 'monarch_crash':
+      // La Grulla choca contra el papel: un crujido de papel arrugado y un golpe
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.3, freqStart: 4000, freqEnd: 700, gain: 0.16, decay: true },
+          ...[0.04, 0.1, 0.17, 0.25].map((t) => ({ wave: 'noise' as WaveKind, startSec: t, durSec: 0.03, freqStart: 6000, gain: 0.07, decay: true })),
+          { wave: 'triangle', startSec: 0, durSec: 0.22, freqStart: midiFreq(40), freqEnd: midiFreq(29), gain: 0.3, decay: true },
+          { wave: 'pulse25', startSec: 0.12, durSec: 0.3, freqStart: midiFreq(76), freqEnd: midiFreq(64), gain: 0.05, decay: true },
+        ],
+        0.5
+      );
     case 'gong':
       // 3.16: gong de la revancha: golpe grave de bronce con parciales
       // inarmónicos que vibran y se apagan despacio

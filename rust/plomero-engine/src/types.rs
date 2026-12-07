@@ -22,10 +22,11 @@ pub enum RealmId {
     Lantern = 10,
     Garden = 11,
     Observatory = 12,
+    Workshop = 13,
 }
 
-/// Cantidad de reinos (R-1 a R-13)
-pub const REALM_COUNT: usize = 13;
+/// Cantidad de reinos (R-1 a R-14)
+pub const REALM_COUNT: usize = 14;
 
 impl RealmId {
     pub fn from_index(idx: usize) -> Self {
@@ -42,7 +43,8 @@ impl RealmId {
             9 => RealmId::Bubble,
             10 => RealmId::Lantern,
             11 => RealmId::Garden,
-            _ => RealmId::Observatory,
+            12 => RealmId::Observatory,
+            _ => RealmId::Workshop,
         }
     }
 
@@ -61,6 +63,7 @@ impl RealmId {
             RealmId::Lantern => "lantern",
             RealmId::Garden => "garden",
             RealmId::Observatory => "observatory",
+            RealmId::Workshop => "workshop",
         }
     }
 }
@@ -181,7 +184,16 @@ pub mod tile {
     pub const QUARTZ: u8 = 68;
     /// Vidrio de cúpula (R-13): sólido; deja ver las estrellas
     pub const DOME: u8 = 69;
-    pub const COUNT: u8 = 70;
+    /// Hoja de papel (R-14): sólida; las tijeras (X) la recortan y se lleva
+    /// encima; con Y se pega donde apuntas
+    pub const PAPER: u8 = 70;
+    /// Cartón (R-14): sólido; las tijeras no lo cortan
+    pub const CARDBOARD: u8 = 71;
+    /// Pliegue (R-14): sólido hasta que lo pisas un rato; entonces se dobla
+    pub const FOLD: u8 = 72;
+    /// Pliegue doblado (R-14): se atraviesa; al rato se vuelve a estirar
+    pub const FOLD_BENT: u8 = 73;
+    pub const COUNT: u8 = 74;
 }
 
 pub fn is_solid(t: u8) -> bool {
@@ -209,6 +221,7 @@ pub fn is_solid(t: u8) -> bool {
             | tile::HOJA
             | tile::ZARZA
             | tile::QUARTZ
+            | tile::FOLD_BENT
     )
 }
 
@@ -241,6 +254,7 @@ pub fn is_stable_ground(t: u8) -> bool {
             | tile::MIRROR
             | tile::SOAP
             | tile::VENT
+            | tile::CARDBOARD
     )
 }
 
@@ -450,6 +464,12 @@ pub enum EnemyKind {
     /// Meteorín (R-13): camina y cada tanto invierte su gravedad: cae hacia
     /// arriba y anda por el techo
     Meteorin,
+    /// Grulla de Papel (R-14): flota y se lanza en picada si pasas debajo
+    PaperCrane,
+    /// Rana de Papel (R-14): salta hacia ti cada tanto
+    PaperFrog,
+    /// Avión de Papel (R-14): planea de lado a lado
+    PaperPlane,
 }
 
 impl EnemyKind {
@@ -470,6 +490,8 @@ impl EnemyKind {
                 | EnemyKind::Moth
                 | EnemyKind::Ladybug
                 | EnemyKind::Orbiter
+                | EnemyKind::PaperCrane
+                | EnemyKind::PaperPlane
         )
     }
 
@@ -519,6 +541,9 @@ impl EnemyKind {
             EnemyKind::Selenite => "selenite",
             EnemyKind::Orbiter => "orbiter",
             EnemyKind::Meteorin => "meteorin",
+            EnemyKind::PaperCrane => "paper_crane",
+            EnemyKind::PaperFrog => "paper_frog",
+            EnemyKind::PaperPlane => "paper_plane",
         }
     }
 
@@ -564,6 +589,9 @@ impl EnemyKind {
             EnemyKind::Selenite => (24.0, 20.0, 2),
             EnemyKind::Orbiter => (22.0, 22.0, 1),
             EnemyKind::Meteorin => (22.0, 22.0, 2),
+            EnemyKind::PaperCrane => (26.0, 20.0, 1),
+            EnemyKind::PaperFrog => (22.0, 18.0, 2),
+            EnemyKind::PaperPlane => (26.0, 12.0, 1),
         }
     }
 
@@ -584,6 +612,7 @@ impl EnemyKind {
                 | EnemyKind::Ant
                 | EnemyKind::Snail
                 | EnemyKind::Meteorin
+                | EnemyKind::PaperFrog
         )
     }
 }
@@ -646,6 +675,10 @@ pub enum GuardianKind {
     /// estrella fugaz (Y) lo hace caer hacia tu suelo, aturdido: ahí se le
     /// pisa. En la fase 2 se pega al techo y su cola lo protege por debajo
     WanderingComet,
+    /// Grulla Monarca (R-14): vuela alto y barre la arena en vuelo rasante.
+    /// Si en su camino hay papel pegado (Y), choca, se arruga y cae: ahí se
+    /// la pisa o se la recorta
+    PaperMonarch,
 }
 
 impl GuardianKind {
@@ -664,6 +697,7 @@ impl GuardianKind {
             GuardianKind::EclipseOwl => "eclipse_owl",
             GuardianKind::ArmoredBeetle => "armored_beetle",
             GuardianKind::WanderingComet => "wandering_comet",
+            GuardianKind::PaperMonarch => "paper_monarch",
         }
     }
 }
@@ -1048,6 +1082,10 @@ pub enum DecorKind {
     Telescope,
     Orrery,
     MoonRock,
+    /// Tijeras gigantes, lápices de colores y barquito de papel del Taller (R-14)
+    GiantScissors,
+    Pencils,
+    PaperBoat,
 }
 
 impl DecorKind {
@@ -1091,6 +1129,9 @@ impl DecorKind {
             DecorKind::Telescope => "telescope",
             DecorKind::Orrery => "orrery",
             DecorKind::MoonRock => "moon_rock",
+            DecorKind::GiantScissors => "giant_scissors",
+            DecorKind::Pencils => "pencils",
+            DecorKind::PaperBoat => "paper_boat",
         }
     }
 }
@@ -1135,6 +1176,8 @@ pub enum ProjectileKind {
     Feather,
     /// Esquirla de cometa que suelta el Cometa Errante (R-13)
     Shard,
+    /// Dardo de papel que suelta la Grulla Monarca (R-14)
+    PaperDart,
 }
 
 impl ProjectileKind {
@@ -1157,6 +1200,7 @@ impl ProjectileKind {
             ProjectileKind::Foam => "foam",
             ProjectileKind::Feather => "feather",
             ProjectileKind::Shard => "shard",
+            ProjectileKind::PaperDart => "paper_dart",
         }
     }
 }
@@ -1666,6 +1710,22 @@ pub struct RealmWorld {
     pub stars_thrown: i32,
     pub enemies_flipped: i32,
     pub meteors_broken: i32,
+    /// R-14: papeles que llevas (hasta 3), enfriamiento de las tijeras y del
+    /// pegamento, pliegues doblados [c, r, tiempo] y casillas de las resmas
+    /// de la arena que se reponen solas
+    pub paper_carry: i32,
+    pub snip_cool: i32,
+    pub paste_cool: i32,
+    pub fold_press: i32,
+    pub bent_folds: Vec<(i32, i32, i32)>,
+    pub paper_refill: Vec<(i32, i32)>,
+    pub paper_hint_cool: i32,
+    /// R-14: papeles recortados y pegados, origamis recortados y veces que
+    /// la Grulla Monarca chocó contra tu papel
+    pub papers_cut: i32,
+    pub papers_pasted: i32,
+    pub origami_cut: i32,
+    pub monarch_crashes: i32,
     /// Enemigos arrollados con la Estrella Prisma
     pub star_kills: i32,
     /// Enemigos dorados derrotados

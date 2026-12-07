@@ -2,7 +2,7 @@
 // REINOS ABIERTOS 3.0 — Tipos compartidos (vista del mundo que simula Rust)
 // ============================================================================
 
-export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano' | 'mirror' | 'bubble' | 'lantern' | 'garden' | 'observatory';
+export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano' | 'mirror' | 'bubble' | 'lantern' | 'garden' | 'observatory' | 'workshop';
 
 export const LOGICAL_HEIGHT = 360;
 export const REALM_TILE = 32;
@@ -39,6 +39,7 @@ export type BgmTrackId =
   | 'lantern'
   | 'garden'
   | 'observatory'
+  | 'workshop'
   | 'power'
   | 'boss';
 
@@ -61,6 +62,7 @@ export const ALL_BGM: BgmTrackId[] = [
   'lantern',
   'garden',
   'observatory',
+  'workshop',
   'power',
   'boss',
 ];
@@ -118,6 +120,13 @@ export const ALL_SFX = [
   'giant_warn',
   'grav_flip',
   'grav_pad',
+  'monarch_crash',
+  'monarch_swoop',
+  'paper_creak',
+  'paper_dart',
+  'paper_fold',
+  'paper_paste',
+  'paper_snip',
   'grow',
   'gargoyle',
   'gate_close',
@@ -302,8 +311,16 @@ export const T = {
   QUARTZ: 68,
   /** Vidrio de cúpula (R-13): sólido y transparente */
   DOME: 69,
+  /** Hoja de papel (R-14): sólida; las tijeras (X) la recortan y Y la pega */
+  PAPER: 70,
+  /** Cartón (R-14): sólido; las tijeras no lo cortan */
+  CARDBOARD: 71,
+  /** Pliegue (R-14): sólido; se dobla si te quedas parado encima */
+  FOLD: 72,
+  /** Pliegue doblado (R-14): se atraviesa; al rato se vuelve a estirar */
+  FOLD_BENT: 73,
 } as const;
-export const TILE_COUNT = 70;
+export const TILE_COUNT = 74;
 
 export function isSolidTile(t: number): boolean {
   return !(
@@ -328,7 +345,8 @@ export function isSolidTile(t: number): boolean {
     t === T.UMBRA_OFF ||
     t === T.HOJA ||
     t === T.ZARZA ||
-    t === T.QUARTZ
+    t === T.QUARTZ ||
+    t === T.FOLD_BENT
   );
 }
 
@@ -400,9 +418,12 @@ export type EnemyKind =
   | 'selenite'
   | 'orbiter'
   | 'meteorin'
+  | 'paper_crane'
+  | 'paper_frog'
+  | 'paper_plane'
   | 'hawk';
 
-export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus' | 'glass_harlequin' | 'foam_whale' | 'eclipse_owl' | 'armored_beetle' | 'wandering_comet';
+export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus' | 'glass_harlequin' | 'foam_whale' | 'eclipse_owl' | 'armored_beetle' | 'wandering_comet' | 'paper_monarch';
 
 export type PickupKind =
   | 'orb'
@@ -465,9 +486,12 @@ export type DecorKind =
   | 'thimble'
   | 'telescope'
   | 'orrery'
-  | 'moon_rock';
+  | 'moon_rock'
+  | 'giant_scissors'
+  | 'pencils'
+  | 'paper_boat';
 
-export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball' | 'magma' | 'light' | 'foam' | 'feather' | 'shard';
+export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball' | 'magma' | 'light' | 'foam' | 'feather' | 'shard' | 'paper_dart';
 
 export interface PlayerView {
   x: number;
@@ -909,6 +933,17 @@ export interface RealmView {
   starsThrown: number;
   enemiesFlipped: number;
   meteorsBroken: number;
+  /** R-14: hojas que llevas (0 a 3), enfriamiento de las tijeras y del pegamento y
+   * fotogramas parado sobre un pliegue */
+  paperCarry: number;
+  snipCool: number;
+  pasteCool: number;
+  foldPress: number;
+  /** R-14: hojas recortadas y pegadas, origamis recortados y choques de la Grulla Monarca */
+  papersCut: number;
+  papersPasted: number;
+  origamiCut: number;
+  monarchCrashes: number;
   /** 3.11: vetas y vetas de gemas rotas en este reino */
   veinsBroken: number;
   gemsBroken: number;
@@ -1073,6 +1108,16 @@ export const REALM_METAS: RealmMeta[] = [
     toolY: 'ESTRELLA',
     accent: '#818cf8',
   },
+  {
+    id: 'workshop',
+    code: 'R-14',
+    name: 'TALLER DE PAPEL',
+    tagline: 'Recorta hojas de papel con tus tijeras y pégalas para hacer muros, puentes y escalones',
+    guardianName: 'GRULLA MONARCA',
+    toolX: 'TIJERAS',
+    toolY: 'PEGAR',
+    accent: '#f472b6',
+  },
 ];
 
 export const REALM_COUNT = REALM_METAS.length;
@@ -1128,6 +1173,9 @@ export interface PlayerStats {
   /** 3.17: enemigos volteados y rocas de meteorito rotas en R-13 */
   flipped: number;
   meteors: number;
+  /** 3.18: hojas recortadas y origamis recortados en R-14 */
+  papers: number;
+  origami: number;
 }
 
 export interface SaveProgress {

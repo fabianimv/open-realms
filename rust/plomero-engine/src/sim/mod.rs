@@ -17,6 +17,7 @@ pub(crate) mod lantern;
 pub(crate) mod garden;
 pub(crate) mod observatory;
 pub(crate) mod rematch;
+pub(crate) mod workshop;
 mod fishing;
 mod interact;
 mod storm;
@@ -141,6 +142,13 @@ pub fn music_for(w: &RealmWorld) -> &'static str {
                 "caves"
             } else {
                 "observatory"
+            }
+        }
+        RealmId::Workshop => {
+            if pr > 89 {
+                "caves"
+            } else {
+                "workshop"
             }
         }
     }
@@ -552,6 +560,7 @@ impl RealmWorld {
         self.update_lantern(&mut events);
         self.update_garden(&mut events);
         self.update_observatory(&mut events);
+        self.update_workshop(&mut events);
         self.update_storm(&mut events, view_w);
         self.update_clock(&mut events);
         self.update_symphony(&mut events);
