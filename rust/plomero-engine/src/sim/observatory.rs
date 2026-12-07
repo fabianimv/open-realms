@@ -364,7 +364,10 @@ impl RealmWorld {
                 self.player.y = (tr + 1) as f32 * TS;
                 self.player.vy = 0.0;
                 self.player.on_ground = true;
-                if !was_ground && fall_speed < -6.0 {
+                if self.player.slamming {
+                    // Pisotón hacia el techo: rompe lo que pisas allá arriba
+                    self.execute_slam_impact(events);
+                } else if !was_ground && fall_speed < -6.0 {
                     self.player.land_timer = 8;
                     let (x, y) = (self.pcx(), self.player.y);
                     self.fx(fxk::DUST, x, y, fxc::PURPLE, 6);
@@ -928,6 +931,62 @@ mod tests {
         assert!(w.meteors_broken >= 5);
         assert!(w.player.on_ground && w.player.y < 68.0 * TS, "entras a la bóveda");
         assert!((head_row(&w) - 65.0).abs() < 0.01, "y te paras en su techo");
+    }
+
+    #[test]
+    fn a_slam_upside_down_breaks_the_meteor_floor() {
+        let mut w = observatory();
+        no_enemies(&mut w);
+        assert_eq!(w.tile_at(66, 69), tile::METEOR);
+        // De cabeza, parado bajo la roca de meteorito (que ahora es tu suelo)
+        put(&mut w, 66.5, 80);
+        w.grav_inv = true;
+        w.grav_ready = false;
+        w.player.y = 70.0 * TS;
+        w.player.vy = -1.0;
+        idle(&mut w, 4);
+        assert!(w.player.on_ground && (head_row(&w) - 70.0).abs() < 0.01, "parado de cabeza bajo la roca");
+        // Saltas (hacia abajo) y ▼ en el aire: pisotón hacia tus pies, el techo
+        let jump = RealmInput { jump: true, ..Default::default() };
+        hold(&mut w, jump, 1);
+        idle(&mut w, 4);
+        assert!(!w.player.on_ground && w.player.y > 70.0 * TS + 8.0, "el salto te aleja del techo");
+        let down = RealmInput { down: true, ..Default::default() };
+        for _ in 0..30 {
+            hold(&mut w, down, 1);
+            if w.player.slamming {
+                break;
+            }
+        }
+        assert!(w.player.slamming && w.player.vy < -11.0, "pisotón hacia arriba ({})", w.player.vy);
+        idle(&mut w, 40);
+        assert_eq!(w.tile_at(66, 69), tile::AIR, "el pisotón rompe la roca");
+        assert_eq!(w.tile_at(66, 68), tile::AIR, "las dos capas");
+        assert!(!w.player.slamming && w.player.on_ground, "y aterrizas en el techo de la bóveda");
+    }
+
+    #[test]
+    fn a_slam_upside_down_breaks_cracked_blocks_and_stomps_the_ceiling() {
+        let mut w = observatory();
+        no_enemies(&mut w);
+        // Un bloque agrietado en el techo, sobre tu cabeza invertida
+        put(&mut w, 66.5, 80);
+        let c = 66;
+        let r = 74;
+        for dc in -1..=1 {
+            w.set_tile(c + dc, r, tile::CRACKED);
+        }
+        w.grav_inv = true;
+        w.grav_ready = false;
+        w.player.y = (r + 1) as f32 * TS + 40.0;
+        w.player.vy = 0.0;
+        w.player.on_ground = false;
+        let down = RealmInput { down: true, ..Default::default() };
+        hold(&mut w, down, 1);
+        assert!(w.player.slamming, "▼ en el aire también funciona de cabeza");
+        idle(&mut w, 20);
+        assert_ne!(w.tile_at(c, r), tile::CRACKED, "el pisotón rompe el bloque agrietado del techo");
+        assert!(!w.player.slamming);
     }
 
     #[test]
