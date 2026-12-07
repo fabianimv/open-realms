@@ -1,17 +1,28 @@
 // ============================================================================
 // Audio: efectos chiptune pre-sintetizados y música por zona.
-// La música se sintetiza la primera vez (en segundo plano, una pista a la vez)
-// y queda en caché como WAV, así los siguientes arranques son instantáneos.
+// La música se sintetiza la primera vez (en segundo plano, una pista a la vez
+// y por trozos de pocos milisegundos para no congelar el juego) y queda en
+// caché como WAV, así los siguientes arranques son instantáneos.
 // ============================================================================
 
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import { Directory, File, Paths } from 'expo-file-system';
 import { ALL_BGM, ALL_SFX, type BgmTrackId, type SfxId } from '../game/types';
-import { encodeWav, renderSong } from './chiptune';
+import { SongSynth, WavEncoder } from './chiptune';
 import { getSong } from './songs';
 import { synthesizeSfxWav } from './wavSynth';
 
 const CACHE_DIR = 'reinos_audio_v6';
+
+/**
+ * Trozos de síntesis: en Hermes (sin JIT) una pista entera tarda varios
+ * segundos, así que se hace un poco entre cuadro y cuadro. La pista que debe
+ * sonar ya va más rápido; las demás, en segundo plano y más despacio.
+ */
+const SLICE_NOW_MS = 8;
+const GAP_NOW_MS = 12;
+const SLICE_LATER_MS = 4;
+const GAP_LATER_MS = 40;
 
 // Efectos frecuentes usan varios reproductores en ronda para no cortarse
 const POOL_SIZES: Partial<Record<SfxId, number>> = {
@@ -114,26 +125,52 @@ class RetroSoundManager {
     }
   }
 
-  /** Sintetiza la siguiente pista pendiente sin bloquear varios frames seguidos. */
+  /** Sintetiza la siguiente pista pendiente, por trozos, sin congelar el juego. */
   private pumpSynth(): void {
     if (this.synthBusy || this.pending.length === 0 || !this.dir) return;
+    const track = this.pending.shift();
+    if (!track) return;
     this.synthBusy = true;
-    setTimeout(() => {
-      const track = this.pending.shift();
+    let synth: SongSynth | null = null;
+    let wav: WavEncoder | null = null;
+    const finish = () => {
+      this.synthBusy = false;
+      setTimeout(() => this.pumpSynth(), 350);
+    };
+    const slice = () => {
+      const now = this.currentBgm === track;
+      if (!now && this.currentBgm && this.pending[0] === this.currentBgm) {
+        // La pista que debe sonar ya pasa adelante; ésta vuelve a la cola
+        this.pending.push(track);
+        this.synthBusy = false;
+        this.pumpSynth();
+        return;
+      }
+      const ms = now ? SLICE_NOW_MS : SLICE_LATER_MS;
       try {
-        if (track && this.dir) {
+        if (!synth) synth = new SongSynth(getSong(track));
+        if (!wav) {
+          if (!synth.work(ms)) return later();
+          wav = new WavEncoder(synth.out);
+          return later();
+        }
+        if (!wav.work(ms)) return later();
+        if (this.dir) {
           const f = new File(this.dir, `bgm_${track}.wav`);
           f.create({ overwrite: true });
-          f.write(encodeWav(renderSong(getSong(track))));
+          f.write(wav.bytes);
           this.attachBgm(track, f);
           if (this.currentBgm === track && !this.paused && this.musicEnabled) this.startBgm(track);
         }
       } catch {
         // Si falla una pista seguimos con las demás
       }
-      this.synthBusy = false;
-      setTimeout(() => this.pumpSynth(), 350);
-    }, 60);
+      finish();
+    };
+    const later = () => {
+      setTimeout(slice, this.currentBgm === track ? GAP_NOW_MS : GAP_LATER_MS);
+    };
+    setTimeout(slice, 60);
   }
 
   setPreferences(soundEnabled: boolean, musicEnabled: boolean): void {

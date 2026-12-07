@@ -22,6 +22,8 @@ import {
   unlockedOutfits,
 } from '../src/game/outfits';
 import { PLAYER } from '../src/game/sprites/art';
+import { SongSynth, WavEncoder, encodeWav, renderSong } from '../src/audio/chiptune';
+import { getSong } from '../src/audio/songs';
 import {
   createRealmSession,
   destroyRealmSession,
@@ -1260,6 +1262,40 @@ for (let i = 0; i < REALM_COUNT; i++) {
   check(!clean.no_existe && clean.mole?.kills === 0 && clean.mole?.golden === 0 && clean.bat?.kills === 25, 'el Bestiario guardado se limpia al leerlo');
   check(Object.keys(sanitizeBestiary(undefined)).length === 0, 'un progreso viejo sin Bestiario carga uno vacío');
   destroyRealmSession(s);
+}
+
+// Música por trozos: en el teléfono una pista entera tarda segundos y congelaba
+// el juego al entrar a un reino con música nueva. Ahora se sintetiza entre cuadros.
+{
+  let same = 0;
+  let worst = 0;
+  let fewest = Infinity;
+  for (const t of ALL_BGM) {
+    const song = getSong(t);
+    const whole = encodeWav(renderSong(song));
+    // Dos pasadas: por trozo se toma la más rápida (así una pausa del recolector no cuenta)
+    let best: number[] = [];
+    let out: Float32Array | null = null;
+    for (let pass = 0; pass < 2; pass++) {
+      const synth = new SongSynth(song);
+      const times: number[] = [];
+      for (;;) {
+        const a = performance.now();
+        const done = synth.work(0);
+        times.push(performance.now() - a);
+        if (done || times.length > 2_000_000) break;
+      }
+      best = pass === 0 ? times : best.map((x, i) => Math.min(x, times[i] ?? x));
+      out = synth.out;
+    }
+    worst = Math.max(worst, ...best.slice(1));
+    fewest = Math.min(fewest, best.length);
+    const wav = new WavEncoder(out!);
+    while (!wav.work(0));
+    if (Buffer.compare(Buffer.from(wav.bytes), Buffer.from(whole)) === 0) same++;
+  }
+  check(same === ALL_BGM.length, `música por trozos: las ${ALL_BGM.length} pistas salen idénticas a sintetizarlas de una vez (${same})`);
+  check(fewest >= 100 && worst < 12, `música por trozos: cada pista va en ${fewest}+ trozos y el más largo tarda ${worst.toFixed(2)} ms en Node`);
 }
 
 // Vestuario: un traje por reino y 4 especiales; se repintan dentro del atlas

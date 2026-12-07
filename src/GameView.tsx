@@ -108,6 +108,16 @@ export const GameView: React.FC = () => {
   const trackerRef = useRef(new AchievementTracker());
   const toastRef = useRef<Toast | null>(null);
   const toastQueue = useRef<Toast[]>([]);
+  // Si algo falla en el ciclo del juego se muestra aquí, en vez de congelarse
+  const [crash, setCrash] = useState<string | null>(null);
+  const crashRef = useRef<string | null>(null);
+  const reportCrash = useCallback((where: string, e: unknown) => {
+    const msg = `${where}: ${e instanceof Error ? e.message : String(e)}`;
+    if (crashRef.current === msg) return;
+    crashRef.current = msg;
+    console.warn('[Reinos]', msg, e instanceof Error ? e.stack : '');
+    setCrash(`${msg} • ${REALM_METAS[realmIndexRef.current]?.code ?? '?'}`);
+  }, []);
   // Vestuario: trajes ya ganados (para avisar sólo de los nuevos)
   const outfitsKnownRef = useRef<Set<string> | null>(null);
   const noteOutfits = useCallback((prog: SaveProgress) => {
@@ -137,7 +147,7 @@ export const GameView: React.FC = () => {
     const idx = realmIndexRef.current;
     void saveRealmSave(idx, data);
     markSave(idx, true);
-  }, [markSave, noteOutfits]);
+  }, [markSave]);
   persistRef.current = persistSession;
 
   const playMusic = useCallback((track: BgmTrackId | null) => {
@@ -220,13 +230,30 @@ export const GameView: React.FC = () => {
         markSave(ev.realmIndex, false);
       }
     }
-  }, [markSave]);
+  }, [markSave, noteOutfits]);
 
   const launchRealm = useCallback(
     (idx: number, saveData: string | null = null) => {
       const safe = ((idx % REALM_METAS.length) + REALM_METAS.length) % REALM_METAS.length;
+      // Se crea el reino nuevo antes de soltar el actual: si falla, el juego sigue
+      let next;
+      try {
+        next = createRealmSession(safe, engine, saveData);
+      } catch (e) {
+        if (!saveData) {
+          reportCrash(`No se pudo abrir ${REALM_METAS[safe].code}`, e);
+          return;
+        }
+        // Partida guardada dañada: empieza el reino de cero
+        try {
+          next = createRealmSession(safe, engine, null);
+        } catch (e2) {
+          reportCrash(`No se pudo abrir ${REALM_METAS[safe].code}`, e2);
+          return;
+        }
+      }
       destroyRealmSession(sessionRef.current);
-      sessionRef.current = createRealmSession(safe, engine, saveData);
+      sessionRef.current = next;
       trackerRef.current.begin(sessionRef.current.world);
       realmIndexRef.current = safe;
       inputRef.current = emptyInput();
@@ -241,19 +268,23 @@ export const GameView: React.FC = () => {
       soundManager.playSfx('portal');
       playMusic(sessionRef.current.world.music);
     },
-    [playMusic]
+    [playMusic, reportCrash]
   );
   /** Continúa la partida guardada del reino (si existe) o empieza una nueva. */
   const startRealm = useCallback(
     async (idx: number, fresh = false) => {
-      if (fresh) {
-        await clearRealmSave(idx);
-        markSave(idx, false);
+      try {
+        if (fresh) {
+          await clearRealmSave(idx);
+          markSave(idx, false);
+        }
+        const data = fresh ? null : await loadRealmSave(idx);
+        launchRealm(idx, data);
+      } catch (e) {
+        reportCrash('Al entrar al reino', e);
       }
-      const data = fresh ? null : await loadRealmSave(idx);
-      launchRealm(idx, data);
     },
-    [launchRealm, markSave]
+    [launchRealm, markSave, reportCrash]
   );
   const startRealmRef = useRef(startRealm);
   startRealmRef.current = startRealm;
@@ -265,6 +296,8 @@ export const GameView: React.FC = () => {
     let autosave = 0;
     let achCheck = 0;
     const tick = (now: number) => {
+      // Primero se pide el próximo cuadro: un error nunca más congela el juego
+      raf = requestAnimationFrame(tick);
       const elapsed = Math.min(0.05, Math.max(0, (now - last) / 1000));
       last = now;
       const scale = Math.max(0.1, height / LOGICAL_HEIGHT);
@@ -272,59 +305,64 @@ export const GameView: React.FC = () => {
       const sess = sessionRef.current;
 
       if (!pausedRef.current && !mapOpenRef.current) {
-        acc += elapsed;
-        let steps = 0;
-        while (acc >= FIXED_DT && steps < 3) {
-          acc -= FIXED_DT;
-          steps++;
-          if (inTitleRef.current) {
-            stepRealmSession(sess, demoInput(sess.world.frame), viewW, LOGICAL_HEIGHT);
-          } else {
-            const evs = stepRealmSession(sess, inputRef.current, viewW, LOGICAL_HEIGHT);
-            if (evs.length > 0) handleEvents(evs);
-            if (sess.world.music !== musicRef.current && !sess.world.cleared) playMusic(sess.world.music);
-            if (++autosave >= AUTOSAVE_STEPS) {
-              autosave = 0;
-              persistRef.current();
-            }
-            if (++achCheck >= 30) {
-              achCheck = 0;
-              const { progress: np, unlocked, medal, discovered } = trackerRef.current.update(sess.world, progressRef.current, viewW, LOGICAL_HEIGHT);
-              if (np !== progressRef.current) {
-                progressRef.current = np;
-                noteOutfits(np);
+        try {
+          acc += elapsed;
+          let steps = 0;
+          while (acc >= FIXED_DT && steps < 3) {
+            acc -= FIXED_DT;
+            steps++;
+            if (inTitleRef.current) {
+              stepRealmSession(sess, demoInput(sess.world.frame), viewW, LOGICAL_HEIGHT);
+            } else {
+              const evs = stepRealmSession(sess, inputRef.current, viewW, LOGICAL_HEIGHT);
+              if (evs.length > 0) handleEvents(evs);
+              if (sess.world.music !== musicRef.current && !sess.world.cleared) playMusic(sess.world.music);
+              if (++autosave >= AUTOSAVE_STEPS) {
+                autosave = 0;
+                persistRef.current();
               }
-              // 3.19: especie nueva en el Bestiario
-              for (const b of discovered) {
-                toastQueue.current.push({ tag: 'BESTIARIO: ', title: b.name, desc: 'Especie nueva. Mira su ficha en la portada', t: 180, sprite: beastSprite(b.kind) });
+              if (++achCheck >= 30) {
+                achCheck = 0;
+                const { progress: np, unlocked, medal, discovered } = trackerRef.current.update(sess.world, progressRef.current, viewW, LOGICAL_HEIGHT);
+                if (np !== progressRef.current) {
+                  progressRef.current = np;
+                  noteOutfits(np);
+                }
+                // 3.19: especie nueva en el Bestiario
+                for (const b of discovered) {
+                  toastQueue.current.push({ tag: 'BESTIARIO: ', title: b.name, desc: 'Especie nueva. Mira su ficha en la portada', t: 180, sprite: beastSprite(b.kind) });
+                }
+                if (discovered.length > 0 && unlocked.length === 0 && !medal) {
+                  soundManager.playSfx('bestiary');
+                  setProgress(np);
+                }
+                if (medal) {
+                  toastQueue.current.push({
+                    title: `${MEDAL_ICON[medal]} ¡MEDALLA DE ${MEDAL_NAME[medal]}!`,
+                    desc: medal < 3 ? `${sess.world.name}: mira en PAUSA qué falta para la siguiente` : `${sess.world.name} completado al 100%`,
+                    t: 200,
+                  });
+                }
+                if (unlocked.length > 0 || medal) {
+                  for (const a of unlocked) toastQueue.current.push({ title: a.title, desc: a.desc, t: 180 });
+                  soundManager.playSfx('achievement');
+                  haptics.trigger('success');
+                  setProgress(np);
+                  void saveProgress(np);
+                }
               }
-              if (discovered.length > 0 && unlocked.length === 0 && !medal) {
-                soundManager.playSfx('bestiary');
-                setProgress(np);
+              if (sess.world.requestNext) {
+                sess.world.requestNext = false;
+                void startRealmRef.current((realmIndexRef.current + 1) % REALM_METAS.length);
+                break;
               }
-              if (medal) {
-                toastQueue.current.push({
-                  title: `${MEDAL_ICON[medal]} ¡MEDALLA DE ${MEDAL_NAME[medal]}!`,
-                  desc: medal < 3 ? `${sess.world.name}: mira en PAUSA qué falta para la siguiente` : `${sess.world.name} completado al 100%`,
-                  t: 200,
-                });
-              }
-              if (unlocked.length > 0 || medal) {
-                for (const a of unlocked) toastQueue.current.push({ title: a.title, desc: a.desc, t: 180 });
-                soundManager.playSfx('achievement');
-                haptics.trigger('success');
-                setProgress(np);
-                void saveProgress(np);
-              }
-            }
-            if (sess.world.requestNext) {
-              sess.world.requestNext = false;
-              void startRealmRef.current((realmIndexRef.current + 1) % REALM_METAS.length);
-              break;
             }
           }
+          if (acc > FIXED_DT * 3) acc = 0;
+        } catch (e) {
+          acc = 0;
+          reportCrash('Juego', e);
         }
-        if (acc > FIXED_DT * 3) acc = 0;
       }
 
       const world = sessionRef.current.world;
@@ -335,20 +373,23 @@ export const GameView: React.FC = () => {
         (canvas) => {
           canvas.save();
           canvas.scale(scale, scale);
-          drawRealm(canvas, world, viewW, LOGICAL_HEIGHT, pixelFont, {
-            hud: !inTitleRef.current,
-            showCompass: settingsRef.current.showCompass,
-          });
-          if (toast && !inTitleRef.current) drawToast(canvas, pixelFont, viewW, toast);
+          try {
+            drawRealm(canvas, world, viewW, LOGICAL_HEIGHT, pixelFont, {
+              hud: !inTitleRef.current,
+              showCompass: settingsRef.current.showCompass,
+            });
+            if (toast && !inTitleRef.current) drawToast(canvas, pixelFont, viewW, toast);
+          } catch (e) {
+            reportCrash('Dibujo', e);
+          }
           canvas.restore();
         },
         { width, height }
       );
-      raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [width, height, framePicture, pixelFont, handleEvents, playMusic]);
+  }, [width, height, framePicture, pixelFont, handleEvents, playMusic, reportCrash]);
 
   const openPause = useCallback(() => {
     haptics.trigger('light');
@@ -541,6 +582,16 @@ export const GameView: React.FC = () => {
         onUpdateSettings={updateSettings}
         onQuitToTitle={quitToTitle}
       />
+
+      {crash && (
+        <Pressable style={styles.crashBox} onPress={() => setCrash(null)}>
+          <Text style={styles.crashTitle}>⚠️ Algo falló, pero el juego sigue</Text>
+          <Text style={styles.crashMsg} numberOfLines={3}>
+            {crash}
+          </Text>
+          <Text style={styles.crashHint}>Saca una captura para arreglarlo • toca para cerrar</Text>
+        </Pressable>
+      )}
     </View>
   );
 };
@@ -548,6 +599,22 @@ export const GameView: React.FC = () => {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#060913' },
   canvas: { ...StyleSheet.absoluteFill },
+  crashBox: {
+    position: 'absolute',
+    top: 54,
+    alignSelf: 'center',
+    maxWidth: '70%',
+    zIndex: 50,
+    backgroundColor: 'rgba(127, 29, 29, 0.94)',
+    borderColor: '#fca5a5',
+    borderWidth: 1.5,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  crashTitle: { color: '#fee2e2', fontSize: 12, fontWeight: '900' },
+  crashMsg: { color: '#ffffff', fontSize: 11, marginTop: 2 },
+  crashHint: { color: '#fecaca', fontSize: 9, marginTop: 3 },
   pauseBtn: {
     position: 'absolute',
     top: 6,
