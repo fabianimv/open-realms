@@ -55,6 +55,7 @@ fn realm_veins(realm: RealmId) -> RealmVeins {
         RealmId::Mirror => ("MINERA AZOGUE", "Soy Azogue, minera. Bajo el mármol del palacio hay vetas de vidrio molido."),
         RealmId::Bubble => ("MINERA ESPUMILLA", "Soy Espumilla, minera. Bajo la laguna hay vetas de sal, blandas como el jabón."),
         RealmId::Lantern => ("MINERA PABILO", "Soy Pabilo, minera. Bajo el bosque hay vetas de cera vieja que se rompen como velas."),
+        RealmId::Garden => ("MINERA PERLITA", "Soy Perlita, minera. Bajo el jardín hay vetas de terrones de azúcar."),
     };
     RealmVeins {
         miner,
@@ -94,6 +95,8 @@ fn walkable_eventually(t: u8) -> bool {
             t,
             tile::ICE_WALL
                 | tile::UMBRA
+                | tile::GALLETA
+                | tile::RATONERA
                 | tile::GATE
                 | tile::BEAT_RED
                 | tile::BEAT_BLUE
@@ -209,6 +212,22 @@ impl Clearance {
                         rects.push((x - 2.0 * TS, y - 2.0 * TS, x + 3.0 * TS, y + 3.0 * TS));
                     } else if t == tile::VINE {
                         rects.push((x - 2.0 * TS, y - TS, x + 3.0 * TS, y + 2.0 * TS));
+                    }
+                }
+            }
+        }
+        // R-12: lejos de las ratoneras, hojas, galletas y zarzas (cambian con
+        // tu tamaño) y de las enredaderas
+        if w.realm == RealmId::Garden {
+            for r in 0..w.rows {
+                for c in 0..w.cols {
+                    let (x, y) = (c as f32 * TS, r as f32 * TS);
+                    match w.tiles[r * w.cols + c] {
+                        tile::RATONERA | tile::HOJA | tile::GALLETA | tile::ZARZA => {
+                            rects.push((x - 2.0 * TS, y - 2.0 * TS, x + 3.0 * TS, y + 3.0 * TS))
+                        }
+                        tile::VINE => rects.push((x - 2.0 * TS, y - TS, x + 3.0 * TS, y + 2.0 * TS)),
+                        _ => {}
                     }
                 }
             }

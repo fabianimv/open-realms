@@ -168,6 +168,14 @@ impl RealmWorld {
                 self.faroles_thrown, self.flashes, self.shades_lit, self.faroles_lost
             ),
         );
+        // R-12 (3.15): veces encogido y gigante, galletas rotas y aplastados
+        kv(
+            "jar",
+            format!(
+                "{},{},{},{}",
+                self.shrinks, self.grows, self.cookies_broken, self.giant_crushes
+            ),
+        );
         kv(
             "vetas",
             format!(
@@ -395,6 +403,16 @@ impl RealmWorld {
                 self.flashes = f[1].max(0);
                 self.shades_lit = f[2].max(0);
                 self.faroles_lost = f[3].max(0);
+            }
+        }
+        // Jardín (3.15): opcional, las partidas viejas no lo traen
+        if let Some(v) = map.get("jar") {
+            let f: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+            if f.len() == 4 {
+                self.shrinks = f[0].max(0);
+                self.grows = f[1].max(0);
+                self.cookies_broken = f[2].max(0);
+                self.giant_crushes = f[3].max(0);
             }
         }
         // Vetas (3.11): opcional, las partidas viejas no la tienen

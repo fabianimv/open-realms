@@ -15,6 +15,7 @@ mod volcano;
 mod mirror;
 mod bubble;
 mod lantern;
+mod garden;
 
 use crate::types::*;
 
@@ -243,6 +244,15 @@ pub fn empty_world(realm: RealmId, cols: usize, rows: usize) -> RealmWorld {
         farol_hinted: false,
         light_sfx_cool: 0,
         owl_cool: 0,
+        size_state: 0,
+        giant_timer: 0,
+        giant_cool: 0,
+        garden_fall: 0.0,
+        garden_hint_cool: 0,
+        shrinks: 0,
+        grows: 0,
+        cookies_broken: 0,
+        giant_crushes: 0,
         star_kills: 0,
         golden_kills: 0,
         drill_breaks: 0,
@@ -1070,7 +1080,8 @@ pub fn build_realm_world(level_index: usize) -> RealmWorld {
         7 => volcano::build(),
         8 => mirror::build(),
         9 => bubble::build(),
-        _ => lantern::build(),
+        10 => lantern::build(),
+        _ => garden::build(),
     };
     w.level_index = level_index;
     // Vetas, Minera y Cueva de Vetas (3.11): se agregan al final para que los
