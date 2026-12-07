@@ -1184,6 +1184,17 @@ export function synthesizeSfxWav(id: SfxId): Uint8Array {
         ],
         0.6
       );
+    case 'wardrobe':
+      // Vestuario: un frufrú de tela y un acorde mayor que sube y brilla
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.09, freqStart: 3200, freqEnd: 1400, gain: 0.07, decay: true },
+          ...[67, 71, 74, 79].map((m, i) => ({ wave: 'pulse12' as WaveKind, startSec: 0.06 + i * 0.05, durSec: i === 3 ? 0.3 : 0.06, freqStart: midiFreq(m), gain: 0.16 })),
+          { wave: 'pulse25', startSec: 0.21, durSec: 0.3, freqStart: midiFreq(91), freqEnd: midiFreq(86), gain: 0.05, decay: true },
+          { wave: 'triangle', startSec: 0.21, durSec: 0.3, freqStart: midiFreq(55), gain: 0.16, decay: true },
+        ],
+        0.6
+      );
     case 'paper_snip':
       // Tijeretazo: dos chasquidos metálicos cortos y el roce del papel
       return renderToneEvents(

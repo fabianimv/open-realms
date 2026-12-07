@@ -64,9 +64,10 @@ Cómo trabajar en este repositorio **sin una máquina local**: tú editas el có
 | `game/render/renderer.ts` | Dibuja el mundo y el HUD con Skia (`minimap.ts`: minimapa) |
 | `game/sprites/` | Pixel-art en ASCII y procedural, un archivo por reino |
 | `audio/` | Tracker chiptune (`songs.ts`) y efectos de sonido |
-| `ui/` | Portada, pausa, mapa, logros y sala de música |
+| `ui/` | Portada, pausa, mapa, logros, Bestiario, Vestuario y sala de música |
 | `controls/ArcadeTouchControls.tsx` | Controles táctiles |
 | `game/achievements.ts`, `game/medals.ts`, `game/bestiary.ts` | Logros, medallas y fichas del Bestiario (cada especie de enemigo nueva necesita su ficha: `npm run verify` lo revisa) |
+| `game/outfits.ts` | Trajes del Vestuario: uno por reino (se gana al vencer a su guardián) y 4 especiales. Si agregas un reino, agrégale su traje: `npm run verify` lo revisa. Un traje sólo cambia las letras `r R w y Y b B u` del arte del plomero y se repinta dentro del atlas (`setPlayerOutfit` en `render/assets.ts`) |
 
 **Scripts**: `scripts/verify-reinos.ts` (la verificación de `npm run verify`), `scripts/build-engine-js.mjs` (Rust → JS) y `scripts/preview/` (capturas y clips del README).
 

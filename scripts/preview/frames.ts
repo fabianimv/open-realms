@@ -8,7 +8,8 @@ import { drawRealm, drawToast, type Toast } from '../../src/game/render/renderer
 let toastFor: Toast | null = null;
 import { REALM_METAS, type InputState, type RealmView } from '../../src/game/types';
 import { BEASTS, GUARDIANS, beastInfo, beastSprite } from '../../src/game/bestiary';
-import { getRenderAssets } from '../../src/game/render/assets';
+import { getRenderAssets, outfitImage, setPlayerOutfit } from '../../src/game/render/assets';
+import { OUTFITS, outfitById } from '../../src/game/outfits';
 import { Skia } from '@shopify/react-native-skia';
 
 const VW = 780;
@@ -68,11 +69,18 @@ const plan: Array<{
   gong?: boolean;
   /** 3.19: se para a unas casillas de un enemigo de esta especie y muestra su aviso del Bestiario */
   beast?: string;
+  /** Vestuario: traje puesto (y, con outfitToast, el aviso de traje nuevo) */
+  outfit?: string;
+  outfitToast?: boolean;
   /** 3.18 (R-14): hojas de papel que llevas (pe_debug 11) */
   paper?: number;
   /** 3.18: entrada para cada fotograma de `until` */
   auto?: (w: RealmView) => Partial<InputState>;
 }> = [
+  { realm: 0, name: 'frame_outfit_minero', frames: 30, outfit: 'minero', outfitToast: true, walk: 150, input: { right: true } },
+  { realm: 6, name: 'frame_outfit_glaciar', frames: 30, outfit: 'glaciar', walk: 50, input: { right: true, run: true } },
+  { realm: 7, name: 'frame_outfit_magma', frames: 30, outfit: 'magma', walk: 40, input: { right: true } },
+  { realm: 12, name: 'frame_outfit_astronomo', frames: 30, outfit: 'astronomo', walk: 30, input: { right: true } },
   { realm: 0, name: 'frame_bestiary_mole', frames: 50, beast: 'mole' },
   { realm: 6, name: 'frame_bestiary_penguin', frames: 50, beast: 'penguin' },
   { realm: 7, name: 'frame_rematch_gong', frames: 30, gong: true },
@@ -244,6 +252,7 @@ const plan: Array<{
 const only = process.argv[3];
 for (const p of plan) {
   if (only && !p.name.includes(only)) continue;
+  setPlayerOutfit(p.outfit ?? 'clasico');
   const s = createRealmSession(p.realm, jsEngine);
   Engine.pe_debug(s.handle, 1, 0);
   if (p.night) Engine.pe_debug(s.handle, 2, 4000);
@@ -315,7 +324,8 @@ for (const p of plan) {
     stepRealmSession(s, blank({ right: f > 20 }), VW, VH);
     s.world.introTimer = 0;
   }
-  if (!p.beast) toastFor = p.toast ? { title: 'Bajo las estrellas', desc: 'Explora Raíces Hondas de noche', t: 90 } : null;
+  if (p.outfitToast) toastFor = { tag: 'VESTUARIO: ', title: outfitById(p.outfit).name, desc: 'Traje nuevo. Póntelo en el Vestuario de la portada', t: 150, outfit: p.outfit };
+  else if (!p.beast) toastFor = p.toast ? { title: 'Bajo las estrellas', desc: 'Explora Raíces Hondas de noche', t: 90 } : null;
   for (let f = 0; f < p.frames; f++) stepRealmSession(s, blank(f < p.frames - 10 ? p.input : {}), VW, VH);
   shot(p.name, s.world);
 }
@@ -392,3 +402,61 @@ function bestiarySheet(): void {
   console.log('preview/bestiary_sheet.png');
 }
 if (!only || 'bestiary_sheet'.includes(only)) bestiarySheet();
+setPlayerOutfit('clasico');
+
+// Vestuario: los 19 trajes en fila
+function wardrobeSheet(): void {
+  const W = 780;
+  const H = 360;
+  const scale = 1.5;
+  const surface = Skia.Surface.MakeOffscreen(Math.round(W * scale), Math.round(H * scale))!;
+  const c = surface.getCanvas();
+  c.scale(scale, scale);
+  const tf = fontData ? Skia.Typeface.MakeFreeTypeFaceFromData(Skia.Data.fromBytes(fontData)) : null;
+  const font = tf ? Skia.Font(tf, 16) : null;
+  const paint = Skia.Paint();
+  const label = (txt: string, x: number, y: number, hex: string, size: number) => {
+    if (!font) return;
+    c.save();
+    c.translate(x, y);
+    c.scale(size, size);
+    paint.setColor(Skia.Color(hex));
+    c.drawText(txt, 0, 0, paint, font);
+    c.restore();
+  };
+  const a = getRenderAssets();
+  paint.setColor(Skia.Color('#0f172a'));
+  c.drawRect(Skia.XYWHRect(0, 0, W, H), paint);
+  label('VESTUARIO', 14, 26, '#f9a8d4', 0.9);
+  label(`${OUTFITS.length} TRAJES: UNO POR REINO Y 4 ESPECIALES`, 196, 24, '#94a3b8', 0.42);
+  const cols = 10;
+  const cw = Math.floor((W - 28 - (cols - 1) * 3) / cols);
+  const ch = 152;
+  OUTFITS.forEach((o, i) => {
+    const x = 14 + (i % cols) * (cw + 3) + (i >= cols ? Math.floor(cw / 2) : 0);
+    const y = 40 + Math.floor(i / cols) * (ch + 6);
+    const st = Skia.Paint();
+    paint.setColor(Skia.Color(o.realm >= 0 || o.id === 'clasico' ? 'rgba(30, 41, 59, 0.9)' : 'rgba(131, 24, 67, 0.55)'));
+    c.drawRRect(Skia.RRectXY(Skia.XYWHRect(x, y, cw, ch), 6, 6), paint);
+    st.setStyle(1);
+    st.setStrokeWidth(1);
+    st.setColor(Skia.Color(o.realm >= 0 ? REALM_METAS[o.realm].accent : '#f472b6'));
+    c.drawRRect(Skia.RRectXY(Skia.XYWHRect(x, y, cw, ch), 6, 6), st);
+    const img = outfitImage(o.id);
+    const k = 4;
+    c.drawImageRectOptions(img.image, Skia.XYWHRect(0, 0, img.w, img.h), Skia.XYWHRect(x + (cw - img.w * k) / 2, y + 12, img.w * k, img.h * k), a.sampling.filter, a.sampling.mipmap, a.spritePaint);
+    const words = o.name.split(' ');
+    const lines: string[] = [''];
+    for (const wd of words) {
+      const cur = lines[lines.length - 1];
+      if (cur && (cur + ' ' + wd).length > 11) lines.push(wd);
+      else lines[lines.length - 1] = cur ? cur + ' ' + wd : wd;
+    }
+    lines.slice(0, 3).forEach((ln, j) => label(ln, x + 4, y + 96 + j * 10, '#fdf2f8', Math.min(0.34, (cw - 8) / (ln.length * 16))));
+    label(o.realm >= 0 ? REALM_METAS[o.realm].code : o.id === 'clasico' ? 'INICIAL' : 'ESPECIAL', x + 4, y + ch - 7, o.realm >= 0 ? '#94a3b8' : '#f9a8d4', 0.28);
+  });
+  surface.flush();
+  writeFileSync('preview/wardrobe_sheet.png', Buffer.from(surface.makeImageSnapshot().encodeToBytes()));
+  console.log('preview/wardrobe_sheet.png');
+}
+if (!only || 'wardrobe_sheet'.includes(only)) wardrobeSheet();

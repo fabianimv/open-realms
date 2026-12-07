@@ -201,6 +201,7 @@ export const ALL_SFX = [
   'vault_open',
   'vent',
   'wall_jump',
+  'wardrobe',
   'warp',
   'wrench_throw',
   'zap',
@@ -1204,4 +1205,6 @@ export interface GameSettings {
   hapticsEnabled: boolean;
   controlScale: number;
   showCompass: boolean;
+  /** Vestuario: id del traje elegido (si está bloqueado se usa el clásico) */
+  outfit: string;
 }

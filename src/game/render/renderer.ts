@@ -19,7 +19,7 @@ import {
 } from '@shopify/react-native-skia';
 import { fragmentsCollected } from '../realmBridge';
 import { isSolidTile, LIGHT_RADIUS, PAINT, POMPA, REALM_TILE, T, type RealmView } from '../types';
-import { bgShader, getRenderAssets, type RenderAssets, type SpriteFrame } from './assets';
+import { bgShader, getRenderAssets, outfitImage, type RenderAssets, type SpriteFrame } from './assets';
 import { backdropMask } from './backdrop';
 import { getMinimap } from './minimap';
 
@@ -2851,6 +2851,8 @@ export interface Toast {
   /** 3.19: sprite en lugar del trofeo y otra etiqueta (Bestiario) */
   sprite?: string;
   tag?: string;
+  /** Vestuario: traje recién ganado (se dibuja el plomero con él) */
+  outfit?: string;
 }
 
 /** Aviso de logro desbloqueado (espacio de pantalla, sobre el HUD). */
@@ -2864,12 +2866,16 @@ export function drawToast(c: SkCanvas, font: SkFont | null | undefined, viewW: n
   const x = (viewW - w) / 2;
   const y = -48 + slide * 104;
   rrect(c, x, y, w, 40, 10, '#0f172a');
-  stroke.setColor(col(toast.sprite ? '#4ade80' : '#facc15'));
+  stroke.setColor(col(toast.outfit ? '#f472b6' : toast.sprite ? '#4ade80' : '#facc15'));
   stroke.setStrokeWidth(2);
   c.drawRRect(Skia.RRectXY(Skia.XYWHRect(x, y, w, 40), 10, 10), stroke);
-  const a = toast.sprite ? getRenderAssets() : null;
+  const a = toast.sprite || toast.outfit ? getRenderAssets() : null;
   const f = toast.sprite ? a?.frames.get(toast.sprite) : undefined;
-  if (a && f) {
+  if (a && toast.outfit) {
+    // El plomero con el traje nuevo, a 2x
+    const img = outfitImage(toast.outfit);
+    c.drawImageRectOptions(img.image, Skia.XYWHRect(0, 0, img.w, img.h), Skia.XYWHRect(x + 21 - img.w, y + 20 - img.h, img.w * 2, img.h * 2), a.sampling.filter, a.sampling.mipmap, a.spritePaint);
+  } else if (a && f) {
     // 3.19: la especie recién descubierta, dentro de un cuadrito de 30 px
     const k = Math.min(30 / f.w, 30 / f.h, 2);
     c.drawImageRectOptions(a.atlas, f.src, Skia.XYWHRect(x + 21 - (f.w * k) / 2, y + 20 - (f.h * k) / 2, f.w * k, f.h * k), a.sampling.filter, a.sampling.mipmap, a.spritePaint);
@@ -2882,7 +2888,7 @@ export function drawToast(c: SkCanvas, font: SkFont | null | undefined, viewW: n
     rect(c, x + 15, y + 26, 12, 3, '#ca8a04');
     rect(c, x + 16, y + 12, 3, 4, '#fff7c0');
   }
-  text(c, font, tag + toast.title, x + 40, y + 17, toast.sprite ? '#86efac' : '#fde047', s1);
+  text(c, font, tag + toast.title, x + 40, y + 17, toast.outfit ? '#f9a8d4' : toast.sprite ? '#86efac' : '#fde047', s1);
   text(c, font, toast.desc, x + 40, y + 32, '#e2e8f0', s2);
 }
 
