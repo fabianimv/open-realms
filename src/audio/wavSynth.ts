@@ -1026,5 +1026,53 @@ export function synthesizeSfxWav(id: SfxId): Uint8Array {
         ],
         0.38
       );
+    case 'bubble_blow':
+      // Soplar una pompa: un soplido suave y un "blub" que sube
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.1, freqStart: 1800, freqEnd: 900, gain: 0.07, decay: true },
+          { wave: 'triangle', startSec: 0.02, durSec: 0.16, freqStart: midiFreq(67), freqEnd: midiFreq(79), gain: 0.2, decay: true },
+          { wave: 'pulse25', startSec: 0.06, durSec: 0.08, freqStart: midiFreq(84), gain: 0.05, decay: true },
+        ],
+        0.22
+      );
+    case 'bubble_pop':
+      // Pompa que revienta: un "plop" corto y unas gotitas
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.06, freqStart: 1300, freqEnd: 420, gain: 0.24, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.05, freqStart: 7000, gain: 0.08, decay: true },
+          ...[91, 96].map((m, i) => ({ wave: 'pulse12' as WaveKind, startSec: 0.05 + i * 0.04, durSec: 0.05, freqStart: midiFreq(m), gain: 0.05, decay: true })),
+        ],
+        0.16
+      );
+    case 'bubble_trap':
+      // Enemigo atrapado: la pompa se cierra con un acorde que flota
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.22, freqStart: midiFreq(72), freqEnd: midiFreq(79), gain: 0.18, decay: true },
+          ...[76, 79, 84].map((m, i) => ({ wave: 'pulse12' as WaveKind, startSec: 0.05 + i * 0.05, durSec: 0.14, freqStart: midiFreq(m), gain: 0.07, decay: true })),
+        ],
+        0.32
+      );
+    case 'float':
+      // Burbuja (Y): un trino que sube despacio
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.34, freqStart: midiFreq(64), freqEnd: midiFreq(76), gain: 0.16, decay: true },
+          ...[79, 83, 86, 91].map((m, i) => ({ wave: 'pulse12' as WaveKind, startSec: i * 0.06, durSec: 0.07, freqStart: midiFreq(m), gain: 0.05, decay: true })),
+        ],
+        0.36
+      );
+    case 'vent':
+      // Burbujero: un gorgoteo grave
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.08, freqStart: 220, freqEnd: 360, gain: 0.14, decay: true },
+          { wave: 'triangle', startSec: 0.08, durSec: 0.08, freqStart: 260, freqEnd: 420, gain: 0.1, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.12, freqStart: 900, gain: 0.03, decay: true },
+        ],
+        0.18
+      );
   }
 }

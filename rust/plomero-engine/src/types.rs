@@ -18,10 +18,11 @@ pub enum RealmId {
     Ice = 6,
     Volcano = 7,
     Mirror = 8,
+    Bubble = 9,
 }
 
-/// Cantidad de reinos (R-1 a R-9)
-pub const REALM_COUNT: usize = 9;
+/// Cantidad de reinos (R-1 a R-10)
+pub const REALM_COUNT: usize = 10;
 
 impl RealmId {
     pub fn from_index(idx: usize) -> Self {
@@ -34,7 +35,8 @@ impl RealmId {
             5 => RealmId::Music,
             6 => RealmId::Ice,
             7 => RealmId::Volcano,
-            _ => RealmId::Mirror,
+            8 => RealmId::Mirror,
+            _ => RealmId::Bubble,
         }
     }
 
@@ -49,6 +51,7 @@ impl RealmId {
             RealmId::Ice => "ice",
             RealmId::Volcano => "volcano",
             RealmId::Mirror => "mirror",
+            RealmId::Bubble => "bubble",
         }
     }
 }
@@ -134,7 +137,12 @@ pub mod tile {
     /// Espejo de azogue (R-9): sólido; sobre su cara se abren los portales
     /// Sol (X) y Luna (Y)
     pub const MIRROR: u8 = 55;
-    pub const COUNT: u8 = 56;
+    /// Jabón (R-10): suelo sólido y resbaladizo, como el hielo
+    pub const SOAP: u8 = 56;
+    /// Burbujero (R-10): sólido e indestructible; suelta una pompa que sube y
+    /// te lleva montado
+    pub const VENT: u8 = 57;
+    pub const COUNT: u8 = 58;
 }
 
 pub fn is_solid(t: u8) -> bool {
@@ -181,12 +189,14 @@ pub fn is_stable_ground(t: u8) -> bool {
             | tile::ICE
             | tile::SNOW
             | tile::MIRROR
+            | tile::SOAP
+            | tile::VENT
     )
 }
 
 /// Suelos donde se patina (R-7)
 pub fn is_slippery(t: u8) -> bool {
-    t == tile::ICE || t == tile::FROZEN
+    t == tile::ICE || t == tile::FROZEN || t == tile::SOAP
 }
 
 /// Mares dañinos (tinta, nubes de tormenta): dañan y devuelven a suelo seguro.
@@ -362,6 +372,11 @@ pub enum EnemyKind {
     Mimic,
     /// Prisma Vigía (R-9): flota y dispara rayos de luz que tus espejos desvían
     Prism,
+    /// Erizo de Espuma (R-10): camina con púas; no se pisa, pero sí se atrapa
+    /// en una pompa
+    Urchin,
+    /// Pez Pompero (R-10): flota y sopla pompas que te encierran y te elevan
+    BubbleFish,
 }
 
 impl EnemyKind {
@@ -378,6 +393,7 @@ impl EnemyKind {
                 | EnemyKind::Jelly
                 | EnemyKind::StormCloud
                 | EnemyKind::Prism
+                | EnemyKind::BubbleFish
         )
     }
 
@@ -417,6 +433,8 @@ impl EnemyKind {
             EnemyKind::Salamander => "salamander",
             EnemyKind::Mimic => "mimic",
             EnemyKind::Prism => "prism",
+            EnemyKind::Urchin => "urchin",
+            EnemyKind::BubbleFish => "bubble_fish",
         }
     }
 
@@ -452,6 +470,8 @@ impl EnemyKind {
             EnemyKind::Salamander => (30.0, 18.0, 2),
             EnemyKind::Mimic => (20.0, 28.0, 2),
             EnemyKind::Prism => (24.0, 24.0, 2),
+            EnemyKind::Urchin => (26.0, 22.0, 2),
+            EnemyKind::BubbleFish => (28.0, 22.0, 2),
         }
     }
 
@@ -467,6 +487,7 @@ impl EnemyKind {
                 | EnemyKind::Penguin
                 | EnemyKind::Salamander
                 | EnemyKind::Mimic
+                | EnemyKind::Urchin
         )
     }
 }
@@ -515,6 +536,9 @@ pub enum GuardianKind {
     /// Arlequín de Cristal (R-9): su cristal lo protege; sólo cae aturdido si
     /// le devuelves su propio rayo de luz a través de tus espejos
     GlassHarlequin,
+    /// Ballena de Espuma (R-10): nada en el aire sobre la laguna. Sólo le duele
+    /// que le pises el lomo; para llegar tan alto hay que subir en una pompa
+    FoamWhale,
 }
 
 impl GuardianKind {
@@ -529,6 +553,7 @@ impl GuardianKind {
             GuardianKind::Yeti => "yeti",
             GuardianKind::MagmaColossus => "magma_colossus",
             GuardianKind::GlassHarlequin => "glass_harlequin",
+            GuardianKind::FoamWhale => "foam_whale",
         }
     }
 }
@@ -899,6 +924,9 @@ pub enum DecorKind {
     /// Yunque y horno de la Aldea de la Forja (R-8)
     Anvil,
     Furnace,
+    /// Tina de jabón y aro de pompas gigante de la Aldea Jabonera (R-10)
+    Tub,
+    Wand,
 }
 
 impl DecorKind {
@@ -932,6 +960,8 @@ impl DecorKind {
             DecorKind::SnowPine => "snow_pine",
             DecorKind::Anvil => "anvil",
             DecorKind::Furnace => "furnace",
+            DecorKind::Tub => "tub",
+            DecorKind::Wand => "wand",
         }
     }
 }
@@ -970,6 +1000,8 @@ pub enum ProjectileKind {
     /// Rayo de luz del Prisma Vigía y del Arlequín (R-9). Si cruza uno de tus
     /// espejos, sale reflejado: pasa a ser tuyo y busca al Arlequín
     Light,
+    /// Gota de espuma que deja caer la Ballena de Espuma (R-10)
+    Foam,
 }
 
 impl ProjectileKind {
@@ -989,6 +1021,7 @@ impl ProjectileKind {
             ProjectileKind::Snowball => "snowball",
             ProjectileKind::Magma => "magma",
             ProjectileKind::Light => "light",
+            ProjectileKind::Foam => "foam",
         }
     }
 }
@@ -1209,6 +1242,44 @@ pub struct MirrorPortal {
     pub ny: i8,
 }
 
+/// R-10: tipos de pompa
+pub mod pompa {
+    /// Disparada con X: avanza, frena y sube. Si toca un enemigo lo atrapa;
+    /// si caes encima, revienta y rebotas
+    pub const SHOT: u8 = 0;
+    /// Con un enemigo adentro: sube despacio y te lleva montado
+    pub const TRAP: u8 = 1;
+    /// Del burbujero: sube recto y te lleva montado
+    pub const VENT: u8 = 2;
+    /// Del Pez Pompero: si te toca, te encierra y te eleva un rato
+    pub const HOSTILE: u8 = 3;
+}
+
+/// R-10: pompa de jabón
+#[derive(Clone, Debug)]
+pub struct Pompa {
+    pub id: u32,
+    pub kind: u8,
+    pub x: f32,
+    pub y: f32,
+    pub r: f32,
+    pub vx: f32,
+    pub vy: f32,
+    pub life: i32,
+    /// Enemigo atrapado (índice) o -1
+    pub enemy: i32,
+    /// Altura (centro) donde deja de subir
+    pub top: f32,
+}
+
+/// R-10: burbujero (casilla VENT) y su temporizador
+#[derive(Clone, Copy, Debug)]
+pub struct Vent {
+    pub c: i32,
+    pub r: i32,
+    pub timer: i32,
+}
+
 pub struct RealmWorld {
     pub realm: RealmId,
     pub level_index: usize,
@@ -1352,6 +1423,25 @@ pub struct RealmWorld {
     pub mirror_hinted: bool,
     /// R-9: guía de puntería (desde, hasta) cuando X / Y abrirían un espejo
     pub mirror_guide: Option<(f32, f32, f32, f32)>,
+    /// R-10: pompas en el aire y burbujeros del mapa
+    pub pompas: Vec<Pompa>,
+    pub vents: Vec<Vent>,
+    /// R-10: pompa en la que vas montado (id)
+    pub riding: Option<u32>,
+    /// R-10: burbuja (Y) que te envuelve: fotogramas restantes, si es la de un
+    /// Pez Pompero (no la controlas) y si ya la usaste en este salto
+    pub float_timer: i32,
+    pub float_forced: bool,
+    pub float_spent: bool,
+    /// R-10: pompas sopladas, enemigos atrapados, pompas reventadas con un
+    /// enemigo adentro, viajes en pompa y burbujas (Y)
+    pub pompas_blown: i32,
+    pub traps: i32,
+    pub pops: i32,
+    pub rides: i32,
+    pub floats: i32,
+    pub pompa_hinted: bool,
+    pub whale_hint: i32,
     /// Enemigos arrollados con la Estrella Prisma
     pub star_kills: i32,
     /// Enemigos dorados derrotados

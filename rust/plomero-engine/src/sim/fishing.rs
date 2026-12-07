@@ -95,6 +95,7 @@ impl RealmWorld {
             RealmId::Ice => "¡UN PEZ DE HIELO!",
             RealmId::Volcano => "¡UN PEZ DE LAVA!",
             RealmId::Mirror => "¡UN PEZ ESPEJO!",
+            RealmId::Bubble => "¡UN PEZ BURBUJA!",
         };
         let (label, orbs, color): (&'static str, i32, u8) = if roll < 52 {
             (common, 3, fxc::SKY)

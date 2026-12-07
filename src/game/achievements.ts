@@ -54,6 +54,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'azogue', title: 'Viajero del azogue', desc: 'Cruza 50 espejos' },
   { id: 'luz_devuelta', title: 'Luz devuelta', desc: 'Refleja 10 rayos enemigos por tus espejos' },
   { id: 'arlequin', title: 'Cristal trizado', desc: 'Derrota al Arlequín de Cristal' },
+  { id: 'en_pompa', title: 'Pasajero de espuma', desc: 'Viaja montado en una pompa' },
+  { id: 'atrapapompas', title: 'Atrapapompas', desc: 'Encierra 30 enemigos en pompas' },
+  { id: 'plop', title: '¡Plop, plop!', desc: 'Revienta 10 pompas con un enemigo adentro en R-10' },
+  { id: 'ballena', title: 'Lomo de espuma', desc: 'Derrota a la Ballena de Espuma' },
   { id: 'prisma', title: 'Arcoíris imparable', desc: 'Arrolla 10 enemigos con la Estrella Prisma' },
   { id: 'fiebre_oro', title: 'Fiebre del oro', desc: 'Derrota 10 enemigos dorados' },
   { id: 'gladiador', title: 'Gladiador', desc: 'Supera un Desafío de Combate' },
@@ -99,6 +103,8 @@ interface Snapshot {
   gems: number;
   warps: number;
   reflects: number;
+  traps: number;
+  rides: number;
 }
 
 function snap(w: RealmView): Snapshot {
@@ -126,6 +132,8 @@ function snap(w: RealmView): Snapshot {
     gems: w.gemsBroken,
     warps: w.warps,
     reflects: w.reflects,
+    traps: w.traps,
+    rides: w.rides,
   };
 }
 
@@ -176,6 +184,8 @@ export class AchievementTracker {
     add('gems', now.gems - b.gems);
     add('warps', now.warps - b.warps);
     add('reflects', now.reflects - b.reflects);
+    add('traps', now.traps - b.traps);
+    add('rides', now.rides - b.rides);
     if (now.questDone && !b.questDone) add('quests', 1);
     if (now.bossDown && !b.bossDown) add('bosses', 1);
     this.base = now;
@@ -244,6 +254,10 @@ export class AchievementTracker {
       otro_lado: stats.warps >= 1,
       azogue: stats.warps >= 50,
       luz_devuelta: stats.reflects >= 10,
+      en_pompa: stats.rides >= 1,
+      atrapapompas: stats.traps >= 30,
+      plop: w.realm === 'bubble' && w.pops >= 10,
+      ballena: w.realm === 'bubble' && w.guardian?.defeated === true,
       arlequin: w.realm === 'mirror' && w.guardian?.defeated === true,
       prisma: stats.starKills >= 10,
       fiebre_oro: stats.goldenKills >= 10,

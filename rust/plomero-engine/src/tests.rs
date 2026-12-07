@@ -3154,3 +3154,5 @@ fn magnet_vein_cave_floor_is_a_beam_between_the_pillars() {
         assert!((cc - c).abs() > crate::gen::veins::CAVE_HALF + 2, "R-3: la viga es más ancha que la cueva");
     }
 }
+
+

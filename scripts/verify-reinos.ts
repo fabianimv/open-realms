@@ -33,9 +33,9 @@ function input(p: Partial<InputState> = {}): InputState {
 const SFX = new Set<string>(ALL_SFX);
 const BGM = new Set<string>(ALL_BGM);
 
-console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.12 (${jsEngine.version()}) ===`);
+console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.13 (${jsEngine.version()}) ===`);
 
-check(REALM_COUNT === 9, '9 reinos');
+check(REALM_COUNT === 10, '10 reinos');
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
   const w = s.world;
@@ -440,7 +440,87 @@ for (let i = 0; i < REALM_COUNT; i++) {
   destroyRealmSession(s);
 }
 
-// Pesca en los nueve reinos
+// R-10 Laguna de Pompas (3.13): pompas, burbujeros, burbuja y la Ballena de Espuma
+{
+  const s = createRealmSession(9, jsEngine);
+  const w = s.world;
+  check(w.realm === 'bubble' && w.name === 'LAGUNA DE POMPAS' && w.code === 'R-10', 'R-10: Laguna de Pompas');
+  const soap = w.tiles.filter((t) => t === T.SOAP).length;
+  const vents = w.tiles.filter((t) => t === T.VENT).length;
+  check(soap >= 20, `R-10: pisos de jabón (${soap} casillas)`);
+  check(vents >= 8, `R-10: burbujeros (${vents})`);
+  for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 12000, 4000);
+  check(w.guardian?.kind === 'foam_whale' && w.guardian.name === 'BALLENA DE ESPUMA', 'R-10: guardiana Ballena de Espuma');
+  check(w.enemies.filter((e) => e.kind === 'urchin').length >= 4, 'R-10: erizos de espuma');
+  check(w.enemies.filter((e) => e.kind === 'bubble_fish').length >= 4, 'R-10: peces pomperos');
+  check(w.music === 'bubble' && BGM.has('bubble'), `R-10: suena "Pompas al Sol" (${w.music})`);
+  const tracker = new AchievementTracker();
+  tracker.begin(w);
+  // El burbujero del Mirador te sube en su pompa hasta la repisa
+  Engine.pe_debug(s.handle, 5, (46 << 16) | 80);
+  for (let f = 0; f < 4; f++) stepRealmSession(s, input(), 700, 360);
+  const foot0 = (w.player.y + w.player.h) / REALM_TILE;
+  let rode = false;
+  let best = foot0;
+  let vented = false;
+  for (let f = 0; f < 420; f++) {
+    const evs = stepRealmSession(s, input(), 700, 360);
+    vented = vented || evs.some((e) => e.type === 'sfx' && e.id === 'vent');
+    rode = rode || w.riding >= 0;
+    best = Math.min(best, (w.player.y + w.player.h) / REALM_TILE);
+  }
+  check(vented && w.pompas.some((p) => p[1] === 2), 'R-10: el burbujero suelta pompas');
+  check(rode && w.rides >= 1, 'R-10: vas montado en la pompa del burbujero');
+  check(foot0 - best > 6, `R-10: la pompa te sube (${(foot0 - best).toFixed(1)} casillas)`);
+  const prog = {
+    highScore: 0,
+    totalOrbs: 0,
+    lastRealmIndex: 9,
+    realms: {},
+    achievements: [] as string[],
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0, traps: 0, rides: 0 },
+  };
+  const { unlocked } = tracker.update(w, prog);
+  check(unlocked.some((a) => a.id === 'en_pompa'), 'R-10: logro "Pasajero de espuma"');
+  // X sopla una pompa que sale volando hacia adelante
+  Engine.pe_debug(s.handle, 5, (226 << 16) | 80);
+  for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 700, 360);
+  stepRealmSession(s, input({ right: true }), 700, 360);
+  for (let f = 0; f < 20; f++) stepRealmSession(s, input(), 700, 360);
+  let evs = stepRealmSession(s, input({ fire: true }), 700, 360);
+  const shot = w.pompas.find((p) => p[1] === 0);
+  check(evs.some((e) => e.type === 'sfx' && e.id === 'bubble_blow') && !!shot && shot[2] > w.player.x, 'R-10: X sopla una pompa');
+  // Y en el aire: la burbuja te envuelve y te eleva; solo una por salto
+  for (let f = 0; f < 60; f++) stepRealmSession(s, input(), 700, 360);
+  stepRealmSession(s, input({ jump: true }), 700, 360);
+  for (let f = 0; f < 6; f++) stepRealmSession(s, input({ jump: true }), 700, 360);
+  evs = stepRealmSession(s, input({ spin: true }), 700, 360);
+  check(evs.some((e) => e.type === 'sfx' && e.id === 'float') && w.floatTimer > 0 && !w.floatForced, 'R-10: Y te envuelve en tu burbuja');
+  const fy = w.player.y;
+  for (let f = 0; f < 30; f++) stepRealmSession(s, input({ spin: f === 0 }), 700, 360);
+  check(w.player.y < fy, 'R-10: la burbuja te eleva');
+  for (let f = 0; f < 120 && w.floatTimer > 0; f++) stepRealmSession(s, input(), 700, 360);
+  check(w.floatSpent && !w.player.onGround, 'R-10: una burbuja por salto');
+  for (let f = 0; f < 120; f++) stepRealmSession(s, input(), 700, 360);
+  check(w.player.onGround && !w.floatSpent, 'R-10: al tocar el suelo se recarga');
+  // La Ballena de Espuma nada en lo alto y suelta gotas de espuma
+  Engine.pe_debug(s.handle, 3, 0);
+  for (let f = 0; f < 5; f++) stepRealmSession(s, input(), 700, 360);
+  check(!!w.guardian?.active, 'R-10: la Ballena despierta');
+  let foam = false;
+  let dove = false;
+  const gy0 = w.guardian?.y ?? 0;
+  for (let f = 0; f < 900 && !(foam && dove); f++) {
+    stepRealmSession(s, input(), 700, 360);
+    foam = foam || w.projectiles.some((p) => p.kind === 'foam');
+    dove = dove || (w.guardian?.state === 2 && (w.guardian?.y ?? 0) > gy0 + REALM_TILE * 3);
+  }
+  check(foam, 'R-10: la Ballena suelta espuma');
+  check(dove, 'R-10: la Ballena pica y su lomo queda a tu alcance');
+  destroyRealmSession(s);
+}
+
+// Pesca en los diez reinos
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
   const w = s.world;
@@ -811,4 +891,4 @@ if (failures > 0) {
   console.error(`\n✗ Fallaron ${failures} comprobaciones.`);
   process.exit(1);
 }
-console.log('\n✔ REINOS ABIERTOS 3.12: TODAS LAS PRUEBAS PASARON 🦀🌍');
+console.log('\n✔ REINOS ABIERTOS 3.13: TODAS LAS PRUEBAS PASARON 🦀🌍');

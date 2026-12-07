@@ -527,6 +527,19 @@ export function buildTileArt(): TileArt[] {
     palace.set(8, 8, hex('#8a6a2a'));
     palace.rect(0, 15, 16, 1, hex('#1a1236'));
     add('bg_palace', palace);
+    // Fábrica de jabón y grutas (R-10): azulejos verde agua con una burbujita
+    const soap = canvas();
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const grout = x % 8 === 0 || y % 8 === 0;
+        const odd = (Math.floor(x / 8) + Math.floor(y / 8)) % 2 === 1;
+        soap.set(x, y, grout ? hex('#173a44') : odd ? hex('#24525e') : hex('#285a66'));
+      }
+    }
+    soap.set(2, 2, hex('#3d7a86'));
+    soap.set(10, 10, hex('#3d7a86'));
+    for (const [x, y] of [[12, 3], [13, 4], [12, 5], [11, 4]]) soap.set(x, y, hex('#5fa9b5'));
+    add('bg_soapcave', soap);
     add('bg_icecave', ice);
     const wood = canvas();
     for (let y = 0; y < S; y++) {
@@ -698,6 +711,59 @@ export function buildTileArt(): TileArt[] {
     pc.rect(S - 1, 0, 1, S, hex('#c88a1e'));
     pc.set(0, 0, hex('#ffffff'));
     add(`t_mirror_${f}`, pc);
+  }
+  // SOAP x2 (R-10): pastilla de jabón rosada y resbalosa, con brillo húmedo
+  // arriba y burbujitas pegadas en la superficie
+  for (let v = 0; v < 2; v++) {
+    const pc = canvas();
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const t = (y + (x % 4 === 0 ? 1 : 0)) / S;
+        pc.set(x, y, mix(hex('#ffd6ea'), hex('#e58bb8'), t));
+      }
+    }
+    pc.rect(0, 0, S, 1, hex('#fff6fb'));
+    pc.rect(1, 1, S - 2, 1, hex('#ffe9f4'));
+    pc.rect(2, 3, 5, 1, hex('#ffffff', 200));
+    pc.rect(2, 4, 2, 1, hex('#ffffff', 140));
+    pc.rect(0, S - 1, S, 1, hex('#b85a8c'));
+    pc.rect(S - 1, 0, 1, S, hex('#cf6fa1'));
+    // Burbujitas de espuma
+    const foam: Array<[number, number, number]> = v ? [[11, 6, 1.6], [5, 10, 1.2], [9, 12, 0.9]] : [[4, 8, 1.5], [11, 11, 1.2], [12, 5, 0.9]];
+    for (const [cx, cy, r] of foam) {
+      for (let y = 0; y < S; y++) {
+        for (let x = 0; x < S; x++) {
+          const d = Math.hypot(x - cx, y - cy);
+          if (d <= r + 0.5 && d > r - 0.6) pc.set(x, y, hex('#fff4fa'));
+        }
+      }
+      pc.set(Math.round(cx - r * 0.5), Math.round(cy - r * 0.5), hex('#ffffff'));
+    }
+    add(`t_soap_${v}`, pc);
+  }
+  // VENT x3 (R-10): burbujero de piedra con boca oscura; las burbujitas suben
+  // por la boca (3 cuadros)
+  for (let f = 0; f < 3; f++) {
+    const pc = canvas();
+    cobble(pc, 271, hex('#7c8fb0'), hex('#3f4d6b'), hex('#c4d2ee'), 4);
+    // Brocal de nácar
+    pc.rect(0, 0, S, 3, hex('#d9e8ff'));
+    pc.rect(0, 0, S, 1, hex('#ffffff'));
+    pc.rect(0, 3, S, 1, hex('#5b6f99'));
+    // Boca
+    pc.rect(4, 0, 8, 6, hex('#1a2440'));
+    pc.rect(5, 6, 6, 2, hex('#1a2440'));
+    pc.rect(3, 0, 1, 5, hex('#f4f8ff'));
+    pc.rect(12, 0, 1, 5, hex('#9fb3d9'));
+    // Burbujitas que suben por la boca
+    const ys = [7 - f * 2, 5 - f * 2 + 6, 3 - f * 2 + 6];
+    const xs = [6, 9, 7];
+    for (let k = 0; k < 3; k++) {
+      const y = ((ys[k] % 8) + 8) % 8;
+      pc.set(xs[k], y, hex('#bff3ff'));
+      pc.set(xs[k] + 1, y, hex('#7fd9f2'));
+    }
+    add(`t_vent_${f}`, pc);
   }
   // CLOUD_SEA (2 cuadros) + superficie: mar de nubes espesas
   for (let f = 0; f < 2; f++) {
@@ -1055,6 +1121,7 @@ export function buildTileArt(): TileArt[] {
     ['ice', '#9fd8f2', '#3d86b8', '#e6fbff', '#f472b6'],
     ['volcano', '#b9a89a', '#6d5d52', '#e2d6cb', '#fbbf24'],
     ['mirror', '#cfc8e6', '#7d6fa6', '#f4f1ff', '#22d3ee'],
+    ['bubble', '#f2c4da', '#a95c86', '#fff0f7', '#38bdf8'],
   ];
   const gemAt = (pc: PixelCanvas, cx: number, cy: number, gem: RGBA) => {
     for (let dy = -2; dy <= 2; dy++) {

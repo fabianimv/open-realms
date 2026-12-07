@@ -15,6 +15,7 @@ import {
   type GuardianView,
   type InputState,
   type MirrorPortalView,
+  type PompaView,
   type NpcKind,
   type PaintColor,
   type PickupKind,
@@ -132,6 +133,16 @@ interface StepDelta {
   mirrorsMade?: number;
   warps?: number;
   reflects?: number;
+  pompas?: PompaView[];
+  floatTimer?: number;
+  floatForced?: boolean;
+  floatSpent?: boolean;
+  riding?: number;
+  pompasBlown?: number;
+  traps?: number;
+  pops?: number;
+  rides?: number;
+  floats?: number;
   veinsBroken?: number;
   gemsBroken?: number;
   cold?: number;
@@ -287,6 +298,16 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
     mirrorsMade: 0,
     warps: 0,
     reflects: 0,
+    pompas: [],
+    floatTimer: 0,
+    floatForced: false,
+    floatSpent: false,
+    riding: -1,
+    pompasBlown: 0,
+    traps: 0,
+    pops: 0,
+    rides: 0,
+    floats: 0,
     veinsBroken: 0,
     gemsBroken: 0,
     cold: 0,
@@ -422,6 +443,16 @@ export function applyDelta(w: RealmView, d: StepDelta): void {
   w.mirrorsMade = d.mirrorsMade ?? 0;
   w.warps = d.warps ?? 0;
   w.reflects = d.reflects ?? 0;
+  w.pompas = d.pompas ?? [];
+  w.floatTimer = d.floatTimer ?? 0;
+  w.floatForced = d.floatForced ?? false;
+  w.floatSpent = d.floatSpent ?? false;
+  w.riding = d.riding ?? -1;
+  w.pompasBlown = d.pompasBlown ?? 0;
+  w.traps = d.traps ?? 0;
+  w.pops = d.pops ?? 0;
+  w.rides = d.rides ?? 0;
+  w.floats = d.floats ?? 0;
   w.veinsBroken = d.veinsBroken ?? 0;
   w.gemsBroken = d.gemsBroken ?? 0;
   w.cold = d.cold ?? 0;

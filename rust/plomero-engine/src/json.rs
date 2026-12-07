@@ -550,6 +550,39 @@ impl RealmWorld {
                 j.raw("null,");
             }
         }
+        if self.realm == RealmId::Bubble {
+            // [id, tipo, x, y, radio, vida, enemigo] de las pompas cerca de la cámara
+            let (x0, y0) = (self.camera_x - 120.0, self.camera_y - 120.0);
+            let (x1, y1) = (self.camera_x + view_w + 120.0, self.camera_y + view_h + 120.0);
+            j.key("pompas");
+            j.ch('[');
+            for p in self.pompas.iter() {
+                if p.life < 0 || p.x < x0 || p.x > x1 || p.y < y0 || p.y > y1 {
+                    continue;
+                }
+                j.ch('[');
+                j.int(p.id as i64);
+                j.ch(',');
+                j.int(p.kind as i64);
+                j.ch(',');
+                j.f1(p.x);
+                j.ch(',');
+                j.f1(p.y);
+                j.ch(',');
+                j.f1(p.r);
+                j.ch(',');
+                j.int(p.life as i64);
+                j.ch(',');
+                j.int(p.enemy as i64);
+                j.raw("],");
+            }
+            j.close(']');
+            j.ch(',');
+            j.kint("floatTimer", self.float_timer as i64);
+            j.kb("floatForced", self.float_forced);
+            j.kb("floatSpent", self.float_spent);
+            j.kint("riding", self.riding.map(|id| id as i64).unwrap_or(-1));
+        }
         if self.realm == RealmId::Music {
             j.kint("beatPhase", self.beat_phase as i64);
             j.kint("beatTimer", self.beat_timer as i64);
@@ -585,6 +618,11 @@ impl RealmWorld {
         j.kint("mirrorsMade", self.mirrors_made as i64);
         j.kint("warps", self.warps as i64);
         j.kint("reflects", self.reflects as i64);
+        j.kint("pompasBlown", self.pompas_blown as i64);
+        j.kint("traps", self.traps as i64);
+        j.kint("pops", self.pops as i64);
+        j.kint("rides", self.rides as i64);
+        j.kint("floats", self.floats as i64);
         j.kint("veinsBroken", self.veins_broken as i64);
         j.kint("gemsBroken", self.gems_broken as i64);
         j.kint("starKills", self.star_kills as i64);

@@ -13,6 +13,7 @@ mod storm;
 pub(crate) mod veins;
 mod volcano;
 mod mirror;
+mod bubble;
 
 use crate::types::*;
 
@@ -216,6 +217,19 @@ pub fn empty_world(realm: RealmId, cols: usize, rows: usize) -> RealmWorld {
         reflects: 0,
         mirror_hinted: false,
         mirror_guide: None,
+        pompas: Vec::new(),
+        vents: Vec::new(),
+        riding: None,
+        float_timer: 0,
+        float_forced: false,
+        float_spent: false,
+        pompas_blown: 0,
+        traps: 0,
+        pops: 0,
+        rides: 0,
+        floats: 0,
+        pompa_hinted: false,
+        whale_hint: 0,
         star_kills: 0,
         golden_kills: 0,
         drill_breaks: 0,
@@ -1041,7 +1055,8 @@ pub fn build_realm_world(level_index: usize) -> RealmWorld {
         5 => music::build(),
         6 => ice::build(),
         7 => volcano::build(),
-        _ => mirror::build(),
+        8 => mirror::build(),
+        _ => bubble::build(),
     };
     w.level_index = level_index;
     // Vetas, Minera y Cueva de Vetas (3.11): se agregan al final para que los
@@ -1049,6 +1064,18 @@ pub fn build_realm_world(level_index: usize) -> RealmWorld {
     let mut w = veins::add(w);
     spread_pickups(&mut w);
     clear_shrine_zones(&mut w);
+    // R-10: lista de burbujeros (son indestructibles: no cambian)
+    for r in 0..w.rows {
+        for c in 0..w.cols {
+            if w.tiles[r * w.cols + c] == tile::VENT {
+                w.vents.push(Vent {
+                    c: c as i32,
+                    r: r as i32,
+                    timer: ((c * 37) % 90) as i32,
+                });
+            }
+        }
+    }
     w.music = crate::sim::music_for(&w);
     w.music_candidate = w.music;
     w.pristine_tiles = w.tiles.clone();
