@@ -4,6 +4,7 @@
 // (así continuar una partida guardada no cuenta dos veces lo mismo).
 // ============================================================================
 
+import { BEASTS, onScreen, recordBestiary, speciesSeen, totalKills, type BeastInfo } from './bestiary';
 import { realmMedal } from './medals';
 import { fragmentsCollected } from './realmBridge';
 import { REALM_COUNT, T, type PlayerStats, type RealmRecord, type RealmView, type SaveProgress } from './types';
@@ -85,6 +86,9 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'furia', title: 'Furia domada', desc: 'Gana la revancha furiosa de un guardián (toca su gong)' },
   { id: 'domador', title: 'Domador de furias', desc: 'Gana la revancha furiosa en 6 reinos' },
   { id: 'sin_miedo', title: 'Sin miedo a nada', desc: `Gana la revancha furiosa en los ${REALM_COUNT} reinos` },
+  { id: 'naturalista', title: 'Naturalista', desc: 'Descubre 20 especies del Bestiario' },
+  { id: 'enciclopedia', title: 'Enciclopedia viviente', desc: `Descubre las ${BEASTS.length} especies del Bestiario` },
+  { id: 'gran_cazador', title: 'Gran cazador', desc: 'Derrota 500 enemigos (cuenta el Bestiario)' },
   { id: 'perfeccionista', title: 'Perfeccionista', desc: 'Gana la medalla de oro en un reino' },
   { id: 'leyenda_dorada', title: 'Leyenda dorada', desc: `Gana la medalla de oro en los ${REALM_COUNT} reinos` },
 ];
@@ -196,6 +200,12 @@ function snap(w: RealmView): Snapshot {
 export class AchievementTracker {
   private base: Snapshot | null = null;
   private world: RealmView | null = null;
+  /** 3.19: derrotas avisadas por el motor desde la última revisión */
+  private kills: { kind: string; golden: boolean }[] = [];
+
+  noteKill(kind: string, golden: boolean): void {
+    if (this.kills.length < 500) this.kills.push({ kind, golden });
+  }
 
   /** Llamar al iniciar/continuar un reino: fija la línea base de la sesión. */
   begin(w: RealmView): void {
@@ -207,12 +217,23 @@ export class AchievementTracker {
    * Suma lo nuevo al progreso y devuelve los logros recién desbloqueados.
    * No muta `prog`: devuelve el progreso actualizado (o el mismo si no cambió).
    */
-  update(w: RealmView, prog: SaveProgress): { progress: SaveProgress; unlocked: AchievementDef[]; medal: number | null } {
+  update(
+    w: RealmView,
+    progIn: SaveProgress,
+    viewW = 700,
+    viewH = 360
+  ): { progress: SaveProgress; unlocked: AchievementDef[]; medal: number | null; discovered: BeastInfo[] } {
     if (this.world !== w || !this.base) this.begin(w);
     const now = snap(w);
     const b = this.base!;
+    // 3.19: Bestiario (especies en pantalla y derrotas avisadas por el motor)
+    const seen = w.enemies.filter((e) => onScreen(w, e, viewW, viewH)).map((e) => e.kind);
+    const bes = recordBestiary(progIn, seen, this.kills);
+    this.kills = [];
+    const prog = bes.progress;
+    const discovered = bes.discovered;
     const stats: PlayerStats = { ...prog.stats };
-    let changed = false;
+    let changed = prog !== progIn;
     const add = (k: keyof PlayerStats, d: number) => {
       if (d > 0) {
         stats[k] += d;
@@ -356,17 +377,21 @@ export class AchievementTracker {
       furia: furies >= 1,
       domador: furies >= 6,
       sin_miedo: furies >= REALM_COUNT,
+      naturalista: speciesSeen(prog) >= 20,
+      enciclopedia: speciesSeen(prog) >= BEASTS.length,
+      gran_cazador: totalKills(prog) >= 500,
       perfeccionista: golds >= 1,
       leyenda_dorada: golds >= REALM_COUNT,
     };
     for (const a of ACHIEVEMENTS) {
       if (!have.has(a.id) && cond[a.id]) unlocked.push(a);
     }
-    if (!changed && unlocked.length === 0) return { progress: prog, unlocked, medal: null };
+    if (!changed && unlocked.length === 0) return { progress: prog, unlocked, medal: null, discovered };
     return {
       progress: { ...prog, realms, stats, achievements: [...prog.achievements, ...unlocked.map((a) => a.id)] },
       unlocked,
       medal: medalUp,
+      discovered,
     };
   }
 }

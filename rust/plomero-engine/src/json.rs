@@ -1087,6 +1087,11 @@ impl RealmWorld {
                     j.str(k);
                     j.raw("},");
                 }
+                RealmEvent::Kill { kind, golden } => {
+                    j.raw("{\"type\":\"kill\",\"kind\":");
+                    j.str(kind);
+                    j.raw(if *golden { ",\"golden\":true}," } else { ",\"golden\":false}," });
+                }
                 RealmEvent::Cleared {
                     realm_index,
                     score,

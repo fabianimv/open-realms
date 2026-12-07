@@ -6,6 +6,8 @@
 import * as Engine from '../src/engine/generated/plomeroEngine';
 import { jsEngine } from '../src/engine/jsEngine';
 import { AchievementTracker } from '../src/game/achievements';
+import { BEASTS, GUARDIANS, beastInfo, beastSprite, sanitizeBestiary, speciesSeen } from '../src/game/bestiary';
+import { buildGameAtlas } from '../src/game/sprites/gameAtlas';
 import { medalChecks, realmMedal } from '../src/game/medals';
 import {
   createRealmSession,
@@ -33,7 +35,7 @@ function input(p: Partial<InputState> = {}): InputState {
 const SFX = new Set<string>(ALL_SFX);
 const BGM = new Set<string>(ALL_BGM);
 
-console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.18 (${jsEngine.version()}) ===`);
+console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.19 (${jsEngine.version()}) ===`);
 
 check(REALM_COUNT === 14, '14 reinos');
 for (let i = 0; i < REALM_COUNT; i++) {
@@ -1178,6 +1180,75 @@ for (let i = 0; i < REALM_COUNT; i++) {
   destroyRealmSession(s);
 }
 
+// 3.19: Bestiario: cada especie tiene ficha y sprite, y el motor avisa cada derrota
+{
+  const atlas = buildGameAtlas();
+  const found = new Map<string, Set<number>>();
+  for (let i = 0; i < REALM_COUNT; i++) {
+    const s = createRealmSession(i, jsEngine);
+    const g = GUARDIANS.find((x) => x.realm === i);
+    check(!!g && g.name === s.world.guardianName && atlas.frames.has(g.sprite), `${s.world.code}: ficha del guardián ${s.world.guardianName} (${g?.sprite ?? '-'})`);
+    for (const night of [0, 4000]) {
+      Engine.pe_debug(s.handle, 2, night);
+      Engine.pe_debug(s.handle, 5, (1 << 16) | 1);
+      stepRealmSession(s, input(), 24000, 8000);
+      for (const e of s.world.enemies) {
+        if (!found.has(e.kind)) found.set(e.kind, new Set());
+        found.get(e.kind)!.add(i);
+      }
+    }
+    destroyRealmSession(s);
+  }
+  const missing = [...found.keys()].filter((k) => !beastInfo(k));
+  check(missing.length === 0, `todas las especies tienen ficha en el Bestiario (${found.size} especies) ${missing.join(',')}`);
+  const badHome = BEASTS.filter((b) => !found.get(b.kind)?.has(b.realms[0]) || b.realms.some((r) => !found.get(b.kind)?.has(r)));
+  check(badHome.length === 0, `cada ficha dice bien en qué reinos vive ${badHome.map((b) => b.kind).join(',')}`);
+  const noSprite = BEASTS.filter((b) => !atlas.frames.has(beastSprite(b.kind)));
+  check(noSprite.length === 0, `cada especie tiene sprite ${noSprite.map((b) => b.kind).join(',')}`);
+  check(new Set(BEASTS.map((b) => b.kind)).size === BEASTS.length && GUARDIANS.length === REALM_COUNT, `${BEASTS.length} especies y ${GUARDIANS.length} guardianes sin repetir`);
+
+  // Con la Estrella Prisma, arrollar un topo de R-1 avisa su especie
+  const s = createRealmSession(0, jsEngine);
+  const w = s.world;
+  const tracker = new AchievementTracker();
+  for (let f = 0; f < 10; f++) stepRealmSession(s, input(), 700, 360);
+  tracker.begin(w);
+  const star = w.pickups.find((p) => p.kind === 'super_star')!;
+  Engine.pe_debug(s.handle, 5, (Math.floor(star.x / REALM_TILE) << 16) | (Math.floor(star.y / REALM_TILE) + 1));
+  stepRealmSession(s, input(), 700, 360);
+  Engine.pe_debug(s.handle, 5, (1 << 16) | 1);
+  stepRealmSession(s, input(), 24000, 8000);
+  const mole = w.enemies.find((e) => e.kind === 'mole')!;
+  let kills: GameEvent[] = [];
+  for (let k = 0; k < 4 && kills.length === 0; k++) {
+    const e = w.enemies.find((x) => x.idx === mole.idx);
+    if (!e) break;
+    Engine.pe_debug(s.handle, 5, (Math.floor((e.x + e.w / 2) / REALM_TILE) << 16) | Math.floor((e.y + e.h) / REALM_TILE));
+    kills = stepRealmSession(s, input(), 700, 360).filter((ev) => ev.type === 'kill');
+  }
+  check(kills.length === 1 && kills[0].type === 'kill' && kills[0].kind === 'mole', `R-1: el motor avisa la derrota de un topo (${JSON.stringify(kills[0] ?? null)})`);
+  for (const ev of kills) if (ev.type === 'kill') tracker.noteKill(ev.kind, ev.golden);
+  const prog = {
+    highScore: 0,
+    totalOrbs: 0,
+    lastRealmIndex: 0,
+    realms: {},
+    achievements: [] as string[],
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0, traps: 0, rides: 0, faroles: 0, shades: 0, cookies: 0, crushes: 0, flipped: 0, meteors: 0 },
+  };
+  const r = tracker.update(w, prog, 700, 360);
+  check(r.progress.bestiary?.mole?.kills === 1 && r.discovered.some((b) => b.kind === 'mole'), `R-1: el topo entra al Bestiario con 1 derrota (${speciesSeen(r.progress)} especies)`);
+  const again = tracker.update(w, r.progress, 700, 360);
+  check(again.discovered.length === 0 && again.progress.bestiary?.mole?.kills === 1, 'el Bestiario no cuenta dos veces ni repite el aviso');
+  const many = { ...r.progress, bestiary: Object.fromEntries(BEASTS.slice(0, 20).map((b) => [b.kind, { kills: 25, golden: 1 }])) };
+  const r2 = tracker.update(w, many, 700, 360);
+  check(r2.unlocked.some((a) => a.id === 'naturalista') && r2.unlocked.some((a) => a.id === 'gran_cazador'), 'logros "Naturalista" y "Gran cazador"');
+  const clean = sanitizeBestiary(JSON.parse(JSON.stringify({ ...many.bestiary, no_existe: { kills: 3 }, mole: { kills: -2, golden: 9 } })));
+  check(!clean.no_existe && clean.mole?.kills === 0 && clean.mole?.golden === 0 && clean.bat?.kills === 25, 'el Bestiario guardado se limpia al leerlo');
+  check(Object.keys(sanitizeBestiary(undefined)).length === 0, 'un progreso viejo sin Bestiario carga uno vacío');
+  destroyRealmSession(s);
+}
+
 // 3.8: Super Taladro (B + ▲ hacia arriba, el dash a los lados)
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
@@ -1443,4 +1514,4 @@ if (failures > 0) {
   console.error(`\n✗ Fallaron ${failures} comprobaciones.`);
   process.exit(1);
 }
-console.log('\n✔ REINOS ABIERTOS 3.18: TODAS LAS PRUEBAS PASARON 🦀🌍');
+console.log('\n✔ REINOS ABIERTOS 3.19: TODAS LAS PRUEBAS PASARON 🦀🌍');

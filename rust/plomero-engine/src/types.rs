@@ -1382,6 +1382,11 @@ pub struct Bell {
 pub enum RealmEvent {
     Sfx(&'static str),
     Haptic(&'static str),
+    /// 3.19: un enemigo cayó (para el Bestiario del cliente)
+    Kill {
+        kind: &'static str,
+        golden: bool,
+    },
     Cleared {
         realm_index: usize,
         score: i32,

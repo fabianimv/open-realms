@@ -89,7 +89,9 @@ impl RealmWorld {
                 if mult > 1 { fxc::ORANGE } else { fxc::YELLOW },
             );
             self.fx(fxk::BURST, ex, ey, fxc::CREAM, 12);
-            if self.enemies[idx].golden {
+            let golden = self.enemies[idx].golden;
+            events.push(RealmEvent::Kill { kind: kind.as_str(), golden });
+            if golden {
                 self.golden_reward(events, ex, ey);
             }
             if kind == EnemyKind::Shadeling {
