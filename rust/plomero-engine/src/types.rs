@@ -1458,6 +1458,18 @@ pub struct RealmWorld {
     pub active_brawl: Option<usize>,
     /// Desafíos de Combate superados (cuenta repeticiones)
     pub brawl_wins: i32,
+    /// 3.16: gong de la revancha (centro y suelo; 0 si el reino no tiene)
+    pub gong_x: f32,
+    pub gong_y: f32,
+    /// 3.16: revancha en curso (guardián furioso), victorias, tiempo de la
+    /// revancha actual, mejor tiempo (fotogramas, 0 = sin récord), espera
+    /// tras calmarse y vida base del guardián
+    pub fury: bool,
+    pub fury_wins: i32,
+    pub fury_time: i32,
+    pub fury_best: i32,
+    pub fury_cool: i32,
+    pub fury_base_hp: i32,
     pub secrets_found: i32,
     pub chests_opened: i32,
     pub talk_npc: i32,

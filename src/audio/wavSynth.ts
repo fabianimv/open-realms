@@ -1109,6 +1109,19 @@ export function synthesizeSfxWav(id: SfxId): Uint8Array {
         ],
         0.14
       );
+    case 'gong':
+      // 3.16: gong de la revancha: golpe grave de bronce con parciales
+      // inarmónicos que vibran y se apagan despacio
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 1.5, freqStart: midiFreq(41), freqEnd: midiFreq(40), gain: 0.3, decay: true },
+          { wave: 'triangle', startSec: 0, durSec: 1.2, freqStart: midiFreq(41) * 1.48, gain: 0.14, decay: true },
+          { wave: 'triangle', startSec: 0.01, durSec: 0.9, freqStart: midiFreq(41) * 2.09, gain: 0.1, decay: true },
+          { wave: 'pulse25', startSec: 0.02, durSec: 0.6, freqStart: midiFreq(41) * 2.76, gain: 0.04, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.06, freqStart: 900, gain: 0.1, decay: true },
+        ],
+        1.55
+      );
     case 'beetle_flip':
       // El Escarabajo queda panza arriba: un "boing" metálico y un golpe
       return renderToneEvents(

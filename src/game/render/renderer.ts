@@ -1278,6 +1278,11 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
     if (!inView(b.x, b.y, 60)) continue;
     batch.foot(b.won ? 'o_brawl_won' : 'o_brawl', b.x, b.y + 1);
   }
+  // 3.16: gong de la revancha (tras vencer al guardián); vibra al empezar
+  if (w.gongX > 0 && (w.fury || w.guardian?.defeated) && inView(w.gongX, w.gongY, 80)) {
+    const ringing = w.fury && w.furyTime < 90;
+    batch.foot(ringing ? (Math.floor(t / 3) % 2 ? 'o_gong1' : 'o_gong2') : 'o_gong', w.gongX, w.gongY + 1);
+  }
   for (const b of w.beacons) {
     if (!inView(b.x, b.y, 80)) continue;
     batch.foot('o_beacon', b.x, b.y + 1);
@@ -1706,6 +1711,26 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
   if (g && g.active && !g.defeated) {
     const gx = g.x + g.w / 2;
     const flash = g.hurtTimer > 0 && Math.floor(t / 2) % 2 === 0;
+    if (w.fury) {
+      // 3.16: revancha: aura roja que late y chispas de furia que suben
+      const gy = g.y + g.h / 2;
+      const r0 = Math.max(g.w, g.h) * 0.62;
+      for (let i = 0; i < 3; i++) {
+        fill.setColor(col(i === 0 ? '#7f1d1d' : i === 1 ? '#dc2626' : '#f97316'));
+        fill.setAlphaf(0.16 - i * 0.04);
+        c.drawCircle(gx, gy, r0 + 10 - i * 6 + Math.sin(t * 0.2 + i) * 3, fill);
+      }
+      fill.setAlphaf(1);
+      for (let i = 0; i < 6; i++) {
+        const k = ((t * 1.6 + i * 23) % 60) / 60;
+        const sx = gx + Math.sin(i * 2.1 + t * 0.05) * g.w * 0.45;
+        const sy = g.y + g.h - k * (g.h + 24);
+        fill.setColor(col(k < 0.5 ? '#fb923c' : '#ef4444'));
+        fill.setAlphaf(1 - k);
+        c.drawRect(Skia.XYWHRect(Math.round(sx), Math.round(sy), 3, 3), fill);
+      }
+      fill.setAlphaf(1);
+    }
     // El Escarabajo (R-12) mira hacia donde camina o embiste; los demás, hacia ti
     const left = g.kind === 'armored_beetle' && g.vx !== undefined && g.stun <= 0 ? (g.vx < 0 ? '_l' : '') : w.player.x + 10 < gx ? '_l' : '';
     if (g.kind === 'chroma_kraken') {
@@ -2136,6 +2161,14 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
             const label = b.won ? '▲: REVANCHA' : '▲: DESAFÍO DE COMBATE';
             text(c, font, label, pcx - textWidth(font, label, 0.42) / 2, p.y - 12 + Math.sin(t * 0.12) * 2, '#fca5a5', 0.42);
           }
+        }
+      }
+      if (w.gongX > 0 && !w.fury && w.guardian?.defeated && Math.abs(w.gongX - pcx) < 34 && Math.abs(w.gongY - foot) < 30) {
+        const label = '▲: GONG DE LA REVANCHA';
+        text(c, font, label, pcx - textWidth(font, label, 0.42) / 2, p.y - 12 + Math.sin(t * 0.12) * 2, '#fb923c', 0.42);
+        if (w.furyBest > 0) {
+          const rec = `RÉCORD ${formatFury(w.furyBest)}`;
+          text(c, font, rec, pcx - textWidth(font, rec, 0.36) / 2, p.y - 26 + Math.sin(t * 0.12) * 2, '#fde68a', 0.36);
         }
       }
       for (const f of w.fishingSpots) {
@@ -2915,6 +2948,12 @@ function darkness(c: SkCanvas, viewW: number, viewH: number, px: number, py: num
 // ---------------------------------------------------------------------------
 // HUD
 // ---------------------------------------------------------------------------
+/** 3.16: cronómetro de la revancha (frames a m:ss) */
+function formatFury(frames: number): string {
+  const secs = Math.floor(Math.max(0, frames) / 60);
+  return `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+}
+
 function icon(c: SkCanvas, a: RenderAssets, name: string, x: number, y: number, scale = 2): void {
   const f = a.frames.get(name);
   if (!f) return;
@@ -3209,12 +3248,21 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
     const bw = 240;
     const bx = (viewW - bw) / 2;
     const by = 58;
-    rrect(c, bx - 8, by - 6, bw + 16, 30, 8, 'rgba(2, 6, 23, 0.88)');
-    text(c, font, g.name + (g.phase === 2 ? '  ¡FURIA!' : ''), bx, by + 6, g.phase === 2 ? '#fca5a5' : '#fde047', 0.42);
+    rrect(c, bx - 8, by - 6, bw + 16, 30, 8, w.fury ? 'rgba(69, 10, 10, 0.92)' : 'rgba(2, 6, 23, 0.88)');
+    if (w.fury) {
+      // 3.16: revancha: trofeo de furia, nombre y cronómetro
+      icon(c, a, 'h_fury', bx - 38, by - 5);
+      const clock = formatFury(w.furyTime);
+      const clockRight = bx + bw - (g.kind === 'chroma_kraken' ? 96 : 0);
+      text(c, font, `${g.name}  REVANCHA`, bx, by + 6, '#fca5a5', 0.42);
+      text(c, font, clock, clockRight - textWidth(font, clock, 0.42), by + 6, '#fde68a', 0.42);
+    } else {
+      text(c, font, g.name + (g.phase === 2 ? '  ¡FURIA!' : ''), bx, by + 6, g.phase === 2 ? '#fca5a5' : '#fde047', 0.42);
+    }
     rect(c, bx, by + 12, bw, 8, '#1e293b');
     const ratio = Math.max(0, Math.min(1, g.hp / g.maxHp));
-    rect(c, bx, by + 12, bw * ratio, 8, g.phase === 2 ? '#ef4444' : '#f97316');
-    rect(c, bx, by + 12, bw * ratio, 2, g.phase === 2 ? '#fca5a5' : '#fdba74');
+    rect(c, bx, by + 12, bw * ratio, 8, w.fury ? '#b91c1c' : g.phase === 2 ? '#ef4444' : '#f97316');
+    rect(c, bx, by + 12, bw * ratio, 2, w.fury ? '#fb923c' : g.phase === 2 ? '#fca5a5' : '#fdba74');
     if (g.kind === 'chroma_kraken') {
       const hex = g.neededColor === 1 ? '#3b82f6' : g.neededColor === 2 ? '#f97316' : '#22c55e';
       text(c, font, 'COLOR:', bx + bw - 86, by + 6, '#e2e8f0', 0.36);
