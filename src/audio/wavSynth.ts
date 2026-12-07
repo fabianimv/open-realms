@@ -1064,6 +1064,61 @@ export function synthesizeSfxWav(id: SfxId): Uint8Array {
         ],
         0.36
       );
+    case 'grow':
+      // Crecer: un barrido que sube y un golpe grave al final
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.32, freqStart: midiFreq(48), freqEnd: midiFreq(72), gain: 0.12, decay: false },
+          { wave: 'triangle', startSec: 0.28, durSec: 0.2, freqStart: midiFreq(40), freqEnd: midiFreq(36), gain: 0.25, decay: true },
+          ...[79, 84].map((m, i) => ({ wave: 'pulse12' as WaveKind, startSec: 0.3 + i * 0.05, durSec: 0.08, freqStart: midiFreq(m), gain: 0.05, decay: true })),
+        ],
+        0.52
+      );
+    case 'shrink':
+      // Encogerse: un barrido que baja hasta un pitido chiquito
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.22, freqStart: midiFreq(84), freqEnd: midiFreq(64), gain: 0.1, decay: false },
+          { wave: 'pulse12', startSec: 0.22, durSec: 0.06, freqStart: midiFreq(96), gain: 0.06, decay: true },
+        ],
+        0.3
+      );
+    case 'giant_warn':
+      // Se acaba el gigante: tres pitidos que bajan
+      return renderToneEvents(
+        [76, 72, 67].map((m, i) => ({ wave: 'pulse50' as WaveKind, startSec: i * 0.12, durSec: 0.08, freqStart: midiFreq(m), gain: 0.08, decay: true })),
+        0.4
+      );
+    case 'crunch':
+      // Galleta hecha migas: crujido de ruido con migas que rebotan
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.12, freqStart: 2200, freqEnd: 700, gain: 0.14, decay: true },
+          { wave: 'noise', startSec: 0.07, durSec: 0.08, freqStart: 3200, freqEnd: 1500, gain: 0.08, decay: true },
+          { wave: 'triangle', startSec: 0, durSec: 0.1, freqStart: midiFreq(50), freqEnd: midiFreq(43), gain: 0.15, decay: true },
+        ],
+        0.2
+      );
+    case 'trample':
+      // Zarzas aplastadas: un crujido de ramitas
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.05, freqStart: 4200, gain: 0.07, decay: true },
+          { wave: 'noise', startSec: 0.06, durSec: 0.05, freqStart: 3600, gain: 0.06, decay: true },
+          { wave: 'pulse12', startSec: 0.02, durSec: 0.05, freqStart: midiFreq(62), freqEnd: midiFreq(55), gain: 0.05, decay: true },
+        ],
+        0.14
+      );
+    case 'beetle_flip':
+      // El Escarabajo queda panza arriba: un "boing" metálico y un golpe
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.16, freqStart: midiFreq(43), freqEnd: midiFreq(31), gain: 0.28, decay: true },
+          { wave: 'pulse25', startSec: 0.05, durSec: 0.3, freqStart: midiFreq(67), freqEnd: midiFreq(79), gain: 0.09, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.1, freqStart: 1200, gain: 0.08, decay: true },
+        ],
+        0.4
+      );
     case 'farol_throw':
       // Farol lanzado: un soplido y un tintineo de vidrio
       return renderToneEvents(

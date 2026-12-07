@@ -552,6 +552,17 @@ export function buildTileArt(): TileArt[] {
     forest.set(4, 11, hex('#a16207', 130));
     forest.rect(0, 15, 16, 1, hex('#151122'));
     add('bg_forestcave', forest);
+    // Hormiguero (R-12): tierra tibia con galerías y granitos de arena
+    const ant = canvas();
+    speckle(ant, 293, hex('#6b4a2e'), hex('#5a3d25'), hex('#7d5a3a'), 0.18, 0.12);
+    ant.line(0, 4, 5, 3, hex('#4a3220'));
+    ant.line(5, 3, 9, 6, hex('#4a3220'));
+    ant.line(9, 11, 15, 12, hex('#4a3220'));
+    ant.set(3, 9, hex('#e7cfa0'));
+    ant.set(12, 5, hex('#e7cfa0'));
+    ant.set(7, 14, hex('#c9a46a'));
+    ant.rect(0, 15, 16, 1, hex('#4a3220'));
+    add('bg_anthill', ant);
     add('bg_icecave', ice);
     const wood = canvas();
     for (let y = 0; y < S; y++) {
@@ -848,6 +859,95 @@ export function buildTileArt(): TileArt[] {
       }
     }
     add('t_umbra_off', pc);
+  }
+  // RATONERA (R-12): una rejilla de madera con agujeros por donde sólo cabe
+  // alguien diminuto
+  {
+    const pc = canvas();
+    const wood = hex('#a16207');
+    const woodL = hex('#ca8a04');
+    const woodD = hex('#713f12');
+    const hole = hex('#2b1a0a');
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const bar = x % 5 === 0 || y % 5 === 0;
+        pc.set(x, y, bar ? ((x + y) % 7 === 0 ? woodL : wood) : hole);
+      }
+    }
+    // Borde de los agujeros: sombra arriba, luz abajo
+    for (let y = 1; y < S; y += 5) for (let x = 1; x < S; x += 5) {
+      pc.rect(x, y, 4, 1, woodD);
+      pc.rect(x, y + 3, 4, 1, hex('#3d2610'));
+    }
+    pc.rect(0, 0, S, 1, woodL);
+    pc.rect(0, S - 1, S, 1, woodD);
+    add('t_ratonera', pc);
+  }
+  // HOJA x2 (R-12): una hoja grande con su nervadura; se mece un poquito
+  for (let f = 0; f < 2; f++) {
+    const pc = canvas();
+    const leaf = hex('#4ade80');
+    const leafL = hex('#bbf7d0');
+    const leafD = hex('#15803d');
+    for (let y = 0; y < 7; y++) {
+      for (let x = 0; x < S; x++) {
+        const k = Math.abs(x - 7.5) / 8;
+        const thick = 3.2 - k * k * 2.6 + (f && x > 10 ? -0.6 : 0);
+        if (Math.abs(y - 2.5) > thick) continue;
+        pc.set(x, y, y < 2 ? leafL : y > 4 ? leafD : leaf);
+      }
+    }
+    // Nervadura
+    pc.rect(1, 3, S - 2, 1, leafD);
+    for (let x = 3; x < S - 2; x += 3) {
+      pc.set(x, 2, leafD);
+      pc.set(x + 1, 4, leafD);
+    }
+    // Gota de rocío
+    pc.set(f ? 11 : 5, 1, hex('#ffffff'));
+    add(`t_hoja_${f}`, pc);
+  }
+  // GALLETA (R-12): galleta gigante con chispas de chocolate y bordes tostados
+  {
+    const pc = canvas();
+    speckle(pc, 307, hex('#e0a458'), hex('#d4913f'), hex('#ecc07c'), 0.22, 0.16);
+    for (const [x, y] of [[3, 3], [10, 2], [6, 7], [12, 9], [2, 11], [8, 12], [13, 5]]) {
+      pc.set(x, y, hex('#4a2511'));
+      pc.set(x + 1, y, hex('#6b3a1e'));
+      pc.set(x, y + 1, hex('#3a1c0c'));
+    }
+    // Agujeritos del horno
+    for (const [x, y] of [[5, 4], [11, 12], [4, 9]]) pc.set(x, y, hex('#a86b2d'));
+    pc.rect(0, 0, S, 1, hex('#f3d29b'));
+    pc.rect(0, S - 1, S, 1, hex('#a86b2d'));
+    pc.rect(S - 1, 0, 1, S, hex('#b77a35'));
+    add('t_galleta', pc);
+  }
+  // ZARZA x2 (R-12): tallos espinosos enredados con moras
+  for (let f = 0; f < 2; f++) {
+    const pc = canvas();
+    const stem = hex('#3f6212');
+    const stemD = hex('#1a2e05');
+    const thorn = hex('#fca5a5');
+    for (let i = 0; i < 4; i++) {
+      const x0 = (i * 5 + f) % S;
+      for (let y = 0; y < S; y++) {
+        const x = Math.round(x0 + Math.sin(y * 0.6 + i * 1.7 + f * 0.5) * 2.5);
+        if (x < 0 || x >= S) continue;
+        pc.set(x, y, (y + i) % 4 === 0 ? stemD : stem);
+        if ((y + i * 2) % 4 === 1) {
+          const tx = x + ((i + y) % 2 ? 1 : -1);
+          if (tx >= 0 && tx < S) pc.set(tx, y, thorn);
+        }
+      }
+    }
+    // Moritas
+    for (const [x, y] of f ? [[4, 5], [11, 10]] : [[9, 3], [3, 12]]) {
+      pc.set(x, y, hex('#581c87'));
+      pc.set(x + 1, y, hex('#7e22ce'));
+      pc.set(x, y + 1, hex('#7e22ce'));
+    }
+    add(`t_zarza_${f}`, pc);
   }
   // CLOUD_SEA (2 cuadros) + superficie: mar de nubes espesas
   for (let f = 0; f < 2; f++) {
@@ -1207,6 +1307,7 @@ export function buildTileArt(): TileArt[] {
     ['mirror', '#cfc8e6', '#7d6fa6', '#f4f1ff', '#22d3ee'],
     ['bubble', '#f2c4da', '#a95c86', '#fff0f7', '#38bdf8'],
     ['lantern', '#b39a6a', '#5e4a2a', '#e8d7a8', '#f59e0b'],
+    ['garden', '#f1e9dc', '#b9a586', '#ffffff', '#f472b6'],
   ];
   const gemAt = (pc: PixelCanvas, cx: number, cy: number, gem: RGBA) => {
     for (let dy = -2; dy <= 2; dy++) {

@@ -2,7 +2,7 @@
 // REINOS ABIERTOS 3.0 — Tipos compartidos (vista del mundo que simula Rust)
 // ============================================================================
 
-export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano' | 'mirror' | 'bubble' | 'lantern';
+export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano' | 'mirror' | 'bubble' | 'lantern' | 'garden';
 
 export const LOGICAL_HEIGHT = 360;
 export const REALM_TILE = 32;
@@ -37,6 +37,7 @@ export type BgmTrackId =
   | 'mirror'
   | 'bubble'
   | 'lantern'
+  | 'garden'
   | 'power'
   | 'boss';
 
@@ -57,6 +58,7 @@ export const ALL_BGM: BgmTrackId[] = [
   'mirror',
   'bubble',
   'lantern',
+  'garden',
   'power',
   'boss',
 ];
@@ -98,6 +100,8 @@ export const ALL_SFX = [
   'drum',
   'echo',
   'echo_open',
+  'beetle_flip',
+  'crunch',
   'farol_hang',
   'farol_out',
   'farol_throw',
@@ -106,6 +110,8 @@ export const ALL_SFX = [
   'float',
   'fragment',
   'freeze',
+  'giant_warn',
+  'grow',
   'gargoyle',
   'gate_close',
   'gate_open',
@@ -135,6 +141,8 @@ export const ALL_SFX = [
   'owl_dazzle',
   'owl_hoot',
   'paint',
+  'shrink',
+  'trample',
   'piano_0',
   'piano_1',
   'piano_2',
@@ -268,8 +276,16 @@ export const T = {
   UMBRA: 60,
   /** Bloque de sombra disuelto por la luz: se atraviesa */
   UMBRA_OFF: 61,
+  /** Ratonera (R-12): sólida, salvo para el jugador diminuto */
+  RATONERA: 62,
+  /** Hoja (R-12): sólo aguanta al jugador diminuto */
+  HOJA: 63,
+  /** Galleta gigante (R-12): sólida; el gigante la hace migas */
+  GALLETA: 64,
+  /** Zarza (R-12): se atraviesa pero pincha; el gigante la aplasta */
+  ZARZA: 65,
 } as const;
-export const TILE_COUNT = 62;
+export const TILE_COUNT = 66;
 
 export function isSolidTile(t: number): boolean {
   return !(
@@ -291,7 +307,9 @@ export function isSolidTile(t: number): boolean {
     t === T.BEAT_BLUE_OFF ||
     t === T.LUMEN ||
     t === T.LUMEN_OFF ||
-    t === T.UMBRA_OFF
+    t === T.UMBRA_OFF ||
+    t === T.HOJA ||
+    t === T.ZARZA
   );
 }
 
@@ -357,9 +375,12 @@ export type EnemyKind =
   | 'bubble_fish'
   | 'moth'
   | 'shadeling'
+  | 'ant'
+  | 'ladybug'
+  | 'snail'
   | 'hawk';
 
-export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus' | 'glass_harlequin' | 'foam_whale' | 'eclipse_owl';
+export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus' | 'glass_harlequin' | 'foam_whale' | 'eclipse_owl' | 'armored_beetle';
 
 export type PickupKind =
   | 'orb'
@@ -416,7 +437,10 @@ export type DecorKind =
   | 'tub'
   | 'wand'
   | 'lantern_arch'
-  | 'owl_totem';
+  | 'owl_totem'
+  | 'watering_can'
+  | 'flower_pot'
+  | 'thimble';
 
 export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball' | 'magma' | 'light' | 'foam' | 'feather';
 
@@ -504,6 +528,8 @@ export interface GuardianView {
   neededColor: PaintColor;
   onGround: boolean;
   stun: number;
+  /** 3.15: velocidad horizontal (el Escarabajo mira hacia donde embiste) */
+  vx?: number;
 }
 
 export interface EnemyView {
@@ -827,6 +853,15 @@ export interface RealmView {
   flashes: number;
   shadesLit: number;
   farolesLost: number;
+  /** R-12: tamaño (-1 diminuto, 0 normal, 1 gigante), tiempo de gigante y enfriamiento */
+  sizeState: number;
+  giantTimer: number;
+  giantCool: number;
+  /** R-12: veces encogido y gigante, galletas rotas y cosas aplastadas siendo gigante */
+  shrinks: number;
+  grows: number;
+  cookiesBroken: number;
+  giantCrushes: number;
   /** 3.11: vetas y vetas de gemas rotas en este reino */
   veinsBroken: number;
   gemsBroken: number;
@@ -971,6 +1006,16 @@ export const REALM_METAS: RealmMeta[] = [
     toolY: 'DESTELLO',
     accent: '#f59e0b',
   },
+  {
+    id: 'garden',
+    code: 'R-12',
+    name: 'JARDÍN DEL GIGANTE',
+    tagline: 'Encógete para pasar por las ratoneras o hazte gigante para romper galletas',
+    guardianName: 'ESCARABAJO ACORAZADO',
+    toolX: 'ENCOGER',
+    toolY: 'GIGANTE',
+    accent: '#22c55e',
+  },
 ];
 
 export const REALM_COUNT = REALM_METAS.length;
@@ -1018,6 +1063,9 @@ export interface PlayerStats {
   /** 3.14: faroles lanzados y sombríos derrotados en R-11 */
   faroles: number;
   shades: number;
+  /** 3.15: galletas rotas y cosas aplastadas siendo gigante en R-12 */
+  cookies: number;
+  crushes: number;
 }
 
 export interface SaveProgress {

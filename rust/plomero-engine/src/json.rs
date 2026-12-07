@@ -770,6 +770,8 @@ impl RealmWorld {
             j.kint("neededColor", g.needed_color as i64);
             j.kb("onGround", g.on_ground);
             j.kint("stun", g.stun as i64);
+            // 3.15: hacia dónde se mueve (el Escarabajo mira hacia su embestida)
+            j.kf("vx", g.vx);
             j.close('}');
             j.ch(',');
         } else {

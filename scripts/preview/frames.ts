@@ -57,6 +57,11 @@ const plan: Array<{
   toast?: boolean;
   fish?: boolean;
   hook?: boolean;
+  /** 3.15 (R-12): encogerse o crecer antes de colocarse */
+  tiny?: boolean;
+  giant?: boolean;
+  /** 3.15: avanza hasta que se cumpla (máx. 900 fotogramas) antes de los `frames` */
+  until?: (w: RealmView) => boolean;
 }> = [
   { realm: 6, name: 'frame_ice_village', frames: 60, input: { right: true } },
   { realm: 6, name: 'frame_ice_lake', frames: 6, pos: [73, 79], actions: [[{ right: true }, 1], [{ fire: true }, 1], [{}, 40], [{ fire: true, up: true }, 1], [{}, 30]] },
@@ -104,6 +109,16 @@ const plan: Array<{
   { realm: 10, name: 'frame_lantern_nest', frames: 1, pos: [258, 80], actions: [[{ right: true }, 1], [{}, 20], [{ fire: true }, 1], [{}, 60]] },
   { realm: 10, name: 'frame_lantern_boss', frames: 220, boss: true, pos: [318, 80] },
   { realm: 10, name: 'frame_lantern_dazzle', frames: 1, boss: true, pos: [318, 80], actions: [[{ fire: true, down: true }, 1], [{}, 285]] },
+  { realm: 11, name: 'frame_garden_village', frames: 60, input: { right: true } },
+  { realm: 11, name: 'frame_garden_meadow', frames: 40, tiny: true, pos: [55, 76], actions: [[{ right: true }, 1]] },
+  { realm: 11, name: 'frame_garden_trample', frames: 1, pos: [44, 80], actions: [[{ spin: true }, 1], [{}, 14], [{ right: true }, 210]] },
+  { realm: 11, name: 'frame_garden_cookies', frames: 1, pos: [88, 80], actions: [[{ spin: true }, 1], [{}, 14], [{ right: true }, 62]] },
+  { realm: 11, name: 'frame_garden_anthill', frames: 1, tiny: true, pos: [139, 92], actions: [[{ right: true }, 24]] },
+  { realm: 11, name: 'frame_garden_picnic', frames: 20, pos: [180, 68] },
+  { realm: 11, name: 'frame_garden_pot', frames: 40, tiny: true, pos: [215, 58] },
+  { realm: 11, name: 'frame_garden_pond', frames: 40, tiny: true, pos: [255, 79] },
+  { realm: 11, name: 'frame_garden_boss', frames: 220, boss: true, pos: [312, 80] },
+  { realm: 11, name: 'frame_garden_flip', frames: 30, boss: true, pos: [316, 80], actions: [[{ spin: true }, 1]], until: (w) => (w.guardian?.stun ?? 0) > 0 },
   { realm: 0, name: 'frame_star_pickup', shrine: 2, frames: 20 },
   { realm: 0, name: 'frame_star_power', shrine: 2, frames: 2, actions: [[{ jump: true }, 14], [{}, 20], [{ right: true, run: true }, 40]] },
   { realm: 0, name: 'frame_golden', frames: 4, pos: [107, 39] },
@@ -185,12 +200,20 @@ for (const p of plan) {
   if (p.diamond) Engine.pe_debug(s.handle, 7, 1);
   if (p.vine) Engine.pe_debug(s.handle, 8, 1);
   if (p.sense) Engine.pe_debug(s.handle, 9, p.sense);
+  if (p.tiny || p.giant) {
+    stepRealmSession(s, blank(p.tiny ? { fire: true } : { spin: true }), VW, VH);
+    for (let f = 0; f < 12; f++) stepRealmSession(s, blank(), VW, VH);
+  }
   if (p.walk) for (let f = 0; f < p.walk; f++) stepRealmSession(s, blank({ right: true }), VW, VH);
   if (p.pos) {
     Engine.pe_debug(s.handle, 5, (p.pos[0] << 16) | p.pos[1]);
     for (let f = 0; f < 20; f++) stepRealmSession(s, blank(), VW, VH);
   }
   for (const [inp, n] of p.actions ?? []) for (let f = 0; f < n; f++) stepRealmSession(s, blank(inp), VW, VH);
+  if (p.until) for (let f = 0; f < 900 && !p.until(s.world); f++) {
+    s.world.player.invuln = 99;
+    stepRealmSession(s, blank(), VW, VH);
+  }
   if (p.fish) {
     const spot = s.world.fishingSpots[0];
     Engine.pe_debug(s.handle, 5, (Math.floor(spot.x / 32) << 16) | Math.round(spot.y / 32));

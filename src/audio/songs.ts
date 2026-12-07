@@ -647,6 +647,41 @@ function lanternSong(): Song {
   };
 }
 
+/**
+ * R-12 Jardín del Gigante: "Té en el Jardín", sol mayor a 126 bpm. La melodía
+ * salta de octava, como tú cuando te encoges y te agrandas; el bajo da pasitos
+ * de hormiga y la batería suena a cucharitas.
+ */
+function gardenSong(): Song {
+  const ch = ['G', 'Em', 'C', 'D', 'G', 'B7', 'Em', 'D', 'C', 'D', 'G', 'Em', 'Am', 'D7', 'G', 'G'];
+  const lead = bars(
+    'G5 . B5 . D6 . . . G5 . . . D5 . . .',
+    'E5 . G5 . B5 . . . E6 . . . B5 . G5 .',
+    'C6 . . . E6 . C6 . G5 . . . E5 . G5 .',
+    'F#5 . A5 . D6 . . . A5 . F#5 . D5 . . .',
+    'G5 . G6 . G5 . G6 . D6 . B5 . G5 . . .',
+    'D#6 . F#6 . B5 . . . F#5 . A5 . D#6 . . .',
+    'E6 . . . B5 . G5 . E5 . G5 . B5 . E6 .',
+    'D6 . C6 . B5 . A5 . F#5 . . . - . . .',
+    'C6 . E6 . G6 . . . E6 . C6 . G5 . . .',
+    'D6 . F#6 . A6 . . . F#6 . D6 . A5 . . .',
+    'B5 . D6 . G6 . . . D6 . B5 . G5 . . .',
+    'E6 . . . G6 . E6 . B5 . . . G5 . . .',
+    'A5 . C6 . E6 . . . A5 . . . A4 . . .',
+    'D5 . F#5 . A5 . C6 . F#6 . . . A6 . . .',
+    'G6 . . . D6 . B5 . G5 . B5 . D6 . . .',
+    'G5 . . . . . . . - . . . . . . .'
+  );
+  return {
+    bpm: 126,
+    stepsPerBeat: 4,
+    lead: { inst: { ...LEAD_BRIGHT, gain: 0.15, slide: 0.2, echo: 0.2 }, steps: lead },
+    harmony: { inst: ARP, steps: arp(ch, '0 . 2 . 1+ . 2 . 0+ . 2 . 1+ . 2 .', 4) },
+    bass: { inst: BASS, steps: bassLine(ch, 'R . . . 5 . . . R . . . 5 . 3 .') },
+    drums: { steps: drumLoop('K . . . S . . H K . H . S . . H', 16, 'K . . H S . H . K . S . S S S S'), gain: 0.065 },
+  };
+}
+
 // ---------------------------------------------------------------------------
 // ESTRELLA PRISMA — "Carrera Prisma" (la menor, 168 bpm: diez segundos a toda
 // velocidad; el arpegio sube como un arcoíris y el bajo salta de octava)
@@ -690,6 +725,7 @@ const BUILDERS: Record<BgmTrackId, () => Song> = {
   mirror: mirrorSong,
   bubble: bubbleSong,
   lantern: lanternSong,
+  garden: gardenSong,
   power: powerSong,
   boss: bossSong,
 };

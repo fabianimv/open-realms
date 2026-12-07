@@ -33,9 +33,9 @@ function input(p: Partial<InputState> = {}): InputState {
 const SFX = new Set<string>(ALL_SFX);
 const BGM = new Set<string>(ALL_BGM);
 
-console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.14 (${jsEngine.version()}) ===`);
+console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.15 (${jsEngine.version()}) ===`);
 
-check(REALM_COUNT === 11, '11 reinos');
+check(REALM_COUNT === 12, '12 reinos');
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
   const w = s.world;
@@ -583,7 +583,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
     lastRealmIndex: 10,
     realms: {},
     achievements: [] as string[],
-    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0, traps: 0, rides: 0, faroles: 0, shades: 0 },
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0, traps: 0, rides: 0, faroles: 0, shades: 0, cookies: 0, crushes: 0 },
   };
   const { unlocked } = tracker.update(w, prog);
   check(unlocked.some((a) => a.id === 'puente_luz'), 'R-11: logro "Camino de luz"');
@@ -628,7 +628,128 @@ for (let i = 0; i < REALM_COUNT; i++) {
   destroyRealmSession(s);
 }
 
-// Pesca en los once reinos
+// R-12 Jardín del Gigante (3.15): encogerse y crecer, ratoneras, hojas,
+// galletas gigantes, zarzas y el Escarabajo Acorazado
+{
+  const s = createRealmSession(11, jsEngine);
+  const w = s.world;
+  check(w.realm === 'garden' && w.name === 'JARDÍN DEL GIGANTE' && w.code === 'R-12', 'R-12: Jardín del Gigante');
+  const count = (t: number) => w.tiles.filter((v) => v === t).length;
+  check(count(T.RATONERA) >= 6, `R-12: ratoneras (${count(T.RATONERA)})`);
+  check(count(T.HOJA) >= 25, `R-12: hojas (${count(T.HOJA)})`);
+  check(count(T.GALLETA) >= 60, `R-12: galletas gigantes (${count(T.GALLETA)})`);
+  check(count(T.ZARZA) >= 50, `R-12: zarzas (${count(T.ZARZA)})`);
+  for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 12000, 4000);
+  check(w.guardian?.kind === 'armored_beetle' && w.guardian.name === 'ESCARABAJO ACORAZADO', 'R-12: guardián Escarabajo Acorazado');
+  check(w.enemies.filter((e) => e.kind === 'ant').length >= 6, 'R-12: hormigas');
+  check(w.enemies.filter((e) => e.kind === 'ladybug').length >= 4, 'R-12: mariquitas');
+  check(w.enemies.filter((e) => e.kind === 'snail').length >= 3, 'R-12: caracoles');
+  check(w.music === 'garden' && BGM.has('garden'), `R-12: suena el jardín (${w.music})`);
+  const feet = () => (w.player.y + w.player.h) / REALM_TILE;
+  const put = (c: number, r: number) => {
+    Engine.pe_debug(s.handle, 5, (c << 16) | r);
+    w.player.invuln = 9999;
+  };
+  const idle = (n: number) => {
+    const evs: GameEvent[] = [];
+    for (let f = 0; f < n; f++) evs.push(...stepRealmSession(s, input(), 700, 360));
+    return evs;
+  };
+  // X (encoger) o Y (gigante): se pulsa y se suelta
+  const tap = (giant: boolean) => {
+    const evs = stepRealmSession(s, input(giant ? { spin: true } : { fire: true }), 700, 360);
+    evs.push(...idle(12));
+    return evs;
+  };
+  const tracker = new AchievementTracker();
+  tracker.begin(w);
+  // X te encoge sin mover los pies; otra X te devuelve a tu tamaño
+  put(40, 80);
+  idle(20);
+  let evs = tap(false);
+  check(w.sizeState === -1 && w.player.w === 10 && Math.abs(feet() - 80) < 0.05, 'R-12: X te encoge');
+  check(evs.some((e) => e.type === 'sfx' && e.id === 'shrink'), 'R-12: suena al encogerte');
+  tap(false);
+  check(w.sizeState === 0 && w.player.w === 20, 'R-12: X otra vez te devuelve a tu tamaño');
+  // Ratonera del sótano de la aldea: aguanta al normal, el diminuto pasa
+  put(15, 80);
+  idle(20);
+  check(w.player.onGround && Math.abs(feet() - 80) < 0.05, 'R-12: la ratonera aguanta a tu tamaño normal');
+  stepRealmSession(s, input({ fire: true }), 700, 360);
+  const prog = {
+    highScore: 0,
+    totalOrbs: 0,
+    lastRealmIndex: 11,
+    realms: {},
+    achievements: [] as string[],
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0, traps: 0, rides: 0, faroles: 0, shades: 0, cookies: 0, crushes: 0 },
+  };
+  let mouse = false;
+  for (let f = 0; f < 40; f++) {
+    stepRealmSession(s, input(), 700, 360);
+    mouse = mouse || tracker.update(w, prog).unlocked.some((a) => a.id === 'ratonera');
+  }
+  check(feet() > 82.5, `R-12: diminuto, cruzas la ratonera (${feet().toFixed(1)})`);
+  check(mouse, 'R-12: logro "Del tamaño de un ratón"');
+  tap(false);
+  // Hojas: se doblan con tu peso normal, pero aguantan al diminuto
+  put(47, 78);
+  idle(25);
+  check(Math.abs(feet() - 80) < 0.05, 'R-12: a tu tamaño, la hoja se dobla');
+  tap(false);
+  put(47, 78);
+  idle(25);
+  check(w.sizeState === -1 && Math.abs(feet() - 78) < 0.05, 'R-12: diminuto, te paras en la hoja');
+  tap(false);
+  // Muro de Galletas: frena al normal; el gigante lo hace migas
+  put(89, 80);
+  idle(10);
+  for (let f = 0; f < 60; f++) stepRealmSession(s, input({ right: true }), 700, 360);
+  check(w.player.x + w.player.w <= 94 * REALM_TILE + 0.5, 'R-12: el Muro de Galletas te frena');
+  evs = tap(true);
+  check(w.sizeState === 1 && w.player.w === 40 && w.giantTimer > 0, 'R-12: Y te hace gigante');
+  check(evs.some((e) => e.type === 'sfx' && e.id === 'grow'), 'R-12: suena al crecer');
+  let crunch = false;
+  for (let f = 0; f < 150; f++) {
+    const e2 = stepRealmSession(s, input({ right: true }), 700, 360);
+    crunch = crunch || e2.some((e) => e.type === 'sfx' && e.id === 'crunch');
+  }
+  check(crunch && w.cookiesBroken >= 5 && (w.player.x + w.player.w / 2) / REALM_TILE > 99, `R-12: el gigante atraviesa el muro (${w.cookiesBroken} galletas)`);
+  // Volver a tu tamaño antes de tiempo deja a Y recuperándose
+  tap(true);
+  check(w.sizeState === 0 && w.giantCool > 0, 'R-12: el gigante necesita recuperarse');
+  // Pradera de Zarzas: el gigante las aplasta
+  for (let f = 0; f < 700 && w.giantCool > 0; f++) stepRealmSession(s, input(), 700, 360);
+  put(45, 80);
+  idle(10);
+  tap(true);
+  let trample = false;
+  for (let f = 0; f < 90; f++) {
+    const e2 = stepRealmSession(s, input({ right: true }), 700, 360);
+    trample = trample || e2.some((e) => e.type === 'sfx' && e.id === 'trample');
+  }
+  check(trample && w.tiles[79 * w.cols + 52] === T.AIR && w.giantCrushes > 0, `R-12: el gigante aplasta las zarzas (${w.giantCrushes})`);
+  // El Escarabajo Acorazado embiste; el gigante plantado lo voltea
+  tap(true);
+  for (let f = 0; f < 700 && w.giantCool > 0; f++) stepRealmSession(s, input(), 700, 360);
+  Engine.pe_debug(s.handle, 3, 0);
+  const g0 = w.guardian!;
+  const gc = Math.floor((g0.x + g0.w / 2) / REALM_TILE);
+  put(gc - 6, 80);
+  idle(2);
+  tap(true);
+  let flipped = false;
+  for (let f = 0; f < 600 && !flipped; f++) {
+    w.player.invuln = 9999;
+    const e2 = stepRealmSession(s, input(), 700, 360);
+    flipped = e2.some((e) => e.type === 'sfx' && e.id === 'beetle_flip') || (w.guardian?.stun ?? 0) > 0;
+    if (!flipped && w.sizeState === 0 && w.giantCool === 0) tap(true);
+  }
+  check(flipped, 'R-12: el gigante frena la embestida y voltea al Escarabajo');
+  destroyRealmSession(s);
+}
+
+// Pesca en los doce reinos
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
   const w = s.world;
@@ -999,4 +1120,4 @@ if (failures > 0) {
   console.error(`\n✗ Fallaron ${failures} comprobaciones.`);
   process.exit(1);
 }
-console.log('\n✔ REINOS ABIERTOS 3.13: TODAS LAS PRUEBAS PASARON 🦀🌍');
+console.log('\n✔ REINOS ABIERTOS 3.15: TODAS LAS PRUEBAS PASARON 🦀🌍');

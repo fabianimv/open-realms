@@ -62,6 +62,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'sin_sombras', title: 'Sin sombras', desc: 'Derrota 15 Sombríos alumbrándolos' },
   { id: 'puente_luz', title: 'Camino de luz', desc: 'Camina sobre un puente de luz encendido' },
   { id: 'buho', title: 'Fin del eclipse', desc: 'Derrota al Búho Eclipse' },
+  { id: 'ratonera', title: 'Del tamaño de un ratón', desc: 'Cruza una ratonera siendo diminuto' },
+  { id: 'migas', title: 'Sólo quedan migas', desc: 'Rompe 40 galletas gigantes' },
+  { id: 'pisadas', title: 'Pisadas de gigante', desc: 'Aplasta 30 zarzas o bichos siendo gigante' },
+  { id: 'escarabajo', title: 'Caparazón boca arriba', desc: 'Derrota al Escarabajo Acorazado' },
   { id: 'prisma', title: 'Arcoíris imparable', desc: 'Arrolla 10 enemigos con la Estrella Prisma' },
   { id: 'fiebre_oro', title: 'Fiebre del oro', desc: 'Derrota 10 enemigos dorados' },
   { id: 'gladiador', title: 'Gladiador', desc: 'Supera un Desafío de Combate' },
@@ -111,6 +115,8 @@ interface Snapshot {
   rides: number;
   faroles: number;
   shades: number;
+  cookies: number;
+  crushes: number;
 }
 
 /** R-11: ¿el jugador está parado sobre un puente de luz encendido? */
@@ -122,6 +128,15 @@ function onLight(w: RealmView): boolean {
     if (c >= 0 && c < w.cols && r >= 0 && r < w.rows && w.tiles[r * w.cols + c] === T.LUMEN) return true;
   }
   return false;
+}
+
+/** R-12: ¿el jugador diminuto está dentro de una ratonera? */
+function inMouseHole(w: RealmView): boolean {
+  if (w.sizeState >= 0) return false;
+  const p = w.player;
+  const c = Math.floor((p.x + p.w / 2) / 32);
+  const r = Math.floor((p.y + p.h / 2) / 32);
+  return c >= 0 && c < w.cols && r >= 0 && r < w.rows && w.tiles[r * w.cols + c] === T.RATONERA;
 }
 
 function snap(w: RealmView): Snapshot {
@@ -153,6 +168,8 @@ function snap(w: RealmView): Snapshot {
     rides: w.rides,
     faroles: w.farolesThrown,
     shades: w.shadesLit,
+    cookies: w.cookiesBroken ?? 0,
+    crushes: w.giantCrushes ?? 0,
   };
 }
 
@@ -207,6 +224,8 @@ export class AchievementTracker {
     add('rides', now.rides - b.rides);
     add('faroles', now.faroles - b.faroles);
     add('shades', now.shades - b.shades);
+    add('cookies', now.cookies - b.cookies);
+    add('crushes', now.crushes - b.crushes);
     if (now.questDone && !b.questDone) add('quests', 1);
     if (now.bossDown && !b.bossDown) add('bosses', 1);
     this.base = now;
@@ -283,6 +302,10 @@ export class AchievementTracker {
       sin_sombras: stats.shades >= 15,
       puente_luz: w.realm === 'lantern' && w.player.onGround && onLight(w),
       buho: w.realm === 'lantern' && w.guardian?.defeated === true,
+      ratonera: w.realm === 'garden' && inMouseHole(w),
+      migas: stats.cookies >= 40,
+      pisadas: stats.crushes >= 30,
+      escarabajo: w.realm === 'garden' && w.guardian?.defeated === true,
       arlequin: w.realm === 'mirror' && w.guardian?.defeated === true,
       prisma: stats.starKills >= 10,
       fiebre_oro: stats.goldenKills >= 10,
