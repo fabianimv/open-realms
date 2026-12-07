@@ -2848,6 +2848,9 @@ export interface Toast {
   desc: string;
   /** Fotogramas restantes */
   t: number;
+  /** 3.19: sprite en lugar del trofeo y otra etiqueta (Bestiario) */
+  sprite?: string;
+  tag?: string;
 }
 
 /** Aviso de logro desbloqueado (espacio de pantalla, sobre el HUD). */
@@ -2856,21 +2859,30 @@ export function drawToast(c: SkCanvas, font: SkFont | null | undefined, viewW: n
   const slide = Math.min(1, (180 - toast.t) / 12, toast.t / 12);
   const s1 = 0.48;
   const s2 = 0.38;
-  const w = Math.max(textWidth(font, toast.title, s1), textWidth(font, toast.desc, s2)) + 62;
+  const tag = toast.tag ?? '¡LOGRO! ';
+  const w = Math.max(textWidth(font, tag + toast.title, s1), textWidth(font, toast.desc, s2)) + 62;
   const x = (viewW - w) / 2;
   const y = -48 + slide * 104;
   rrect(c, x, y, w, 40, 10, '#0f172a');
-  stroke.setColor(col('#facc15'));
+  stroke.setColor(col(toast.sprite ? '#4ade80' : '#facc15'));
   stroke.setStrokeWidth(2);
   c.drawRRect(Skia.RRectXY(Skia.XYWHRect(x, y, w, 40), 10, 10), stroke);
-  // Trofeo
-  rect(c, x + 14, y + 10, 14, 10, '#facc15');
-  rect(c, x + 11, y + 11, 3, 5, '#facc15');
-  rect(c, x + 28, y + 11, 3, 5, '#facc15');
-  rect(c, x + 19, y + 20, 4, 6, '#ca8a04');
-  rect(c, x + 15, y + 26, 12, 3, '#ca8a04');
-  rect(c, x + 16, y + 12, 3, 4, '#fff7c0');
-  text(c, font, '¡LOGRO! ' + toast.title, x + 40, y + 17, '#fde047', s1);
+  const a = toast.sprite ? getRenderAssets() : null;
+  const f = toast.sprite ? a?.frames.get(toast.sprite) : undefined;
+  if (a && f) {
+    // 3.19: la especie recién descubierta, dentro de un cuadrito de 30 px
+    const k = Math.min(30 / f.w, 30 / f.h, 2);
+    c.drawImageRectOptions(a.atlas, f.src, Skia.XYWHRect(x + 21 - (f.w * k) / 2, y + 20 - (f.h * k) / 2, f.w * k, f.h * k), a.sampling.filter, a.sampling.mipmap, a.spritePaint);
+  } else {
+    // Trofeo
+    rect(c, x + 14, y + 10, 14, 10, '#facc15');
+    rect(c, x + 11, y + 11, 3, 5, '#facc15');
+    rect(c, x + 28, y + 11, 3, 5, '#facc15');
+    rect(c, x + 19, y + 20, 4, 6, '#ca8a04');
+    rect(c, x + 15, y + 26, 12, 3, '#ca8a04');
+    rect(c, x + 16, y + 12, 3, 4, '#fff7c0');
+  }
+  text(c, font, tag + toast.title, x + 40, y + 17, toast.sprite ? '#86efac' : '#fde047', s1);
   text(c, font, toast.desc, x + 40, y + 32, '#e2e8f0', s2);
 }
 

@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { sanitizeBestiary } from '../game/bestiary';
 import { REALM_COUNT, type GameSettings, type RealmRecord, type SaveProgress } from '../game/types';
 
 const PROGRESS_KEY = '@reinos_abiertos_rust_progress_v3';
@@ -87,6 +88,7 @@ export function sanitizeProgress(parsed: Partial<SaveProgress> = {}): SaveProgre
     realms,
     achievements: Array.isArray(parsed.achievements) ? parsed.achievements.filter((a) => typeof a === 'string') : [],
     stats: { ...DEFAULT_PROGRESS.stats, ...(parsed.stats ?? {}) },
+    bestiary: sanitizeBestiary(parsed.bestiary),
   };
 }
 

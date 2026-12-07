@@ -66,7 +66,7 @@ Cómo trabajar en este repositorio **sin una máquina local**: tú editas el có
 | `audio/` | Tracker chiptune (`songs.ts`) y efectos de sonido |
 | `ui/` | Portada, pausa, mapa, logros y sala de música |
 | `controls/ArcadeTouchControls.tsx` | Controles táctiles |
-| `game/achievements.ts`, `game/medals.ts` | Logros y medallas |
+| `game/achievements.ts`, `game/medals.ts`, `game/bestiary.ts` | Logros, medallas y fichas del Bestiario (cada especie de enemigo nueva necesita su ficha: `npm run verify` lo revisa) |
 
 **Scripts**: `scripts/verify-reinos.ts` (la verificación de `npm run verify`), `scripts/build-engine-js.mjs` (Rust → JS) y `scripts/preview/` (capturas y clips del README).
 

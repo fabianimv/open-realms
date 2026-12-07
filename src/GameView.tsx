@@ -10,6 +10,7 @@ import { soundManager } from './audio/soundManager';
 import { ArcadeTouchControls } from './controls/ArcadeTouchControls';
 import { getEngine } from './engine/engine';
 import { AchievementTracker } from './game/achievements';
+import { beastSprite } from './game/bestiary';
 import { MEDAL_ICON, MEDAL_NAME } from './game/medals';
 import {
   createRealmSession,
@@ -45,6 +46,7 @@ import {
   saveSettings,
 } from './storage/saveStorage';
 import { AchievementsModal } from './ui/AchievementsModal';
+import { BestiaryModal } from './ui/BestiaryModal';
 import { MusicRoomModal } from './ui/MusicRoomModal';
 import { PauseModal } from './ui/PauseModal';
 import { TitleScreen } from './ui/TitleScreen';
@@ -85,6 +87,7 @@ export const GameView: React.FC = () => {
   const [saves, setSaves] = useState<boolean[]>(() => Array(REALM_COUNT).fill(false));
   const [achOpen, setAchOpen] = useState(false);
   const [musicOpen, setMusicOpen] = useState(false);
+  const [bookOpen, setBookOpen] = useState(false);
   const [musicTrack, setMusicTrack] = useState<BgmTrackId | null>(null);
 
   const progressRef = useRef<SaveProgress>(DEFAULT_PROGRESS);
@@ -178,6 +181,7 @@ export const GameView: React.FC = () => {
         // Santuario activado: buen momento para guardar
         if (ev.id === 'checkpoint' || ev.id === 'quest') persistRef.current();
       } else if (ev.type === 'haptic') haptics.trigger(ev.kind);
+      else if (ev.type === 'kill') trackerRef.current.noteKill(ev.kind, ev.golden);
       else if (ev.type === 'realm_cleared') {
         const updated = recordRealmClear(
           progressRef.current,
@@ -266,8 +270,16 @@ export const GameView: React.FC = () => {
             }
             if (++achCheck >= 30) {
               achCheck = 0;
-              const { progress: np, unlocked, medal } = trackerRef.current.update(sess.world, progressRef.current);
+              const { progress: np, unlocked, medal, discovered } = trackerRef.current.update(sess.world, progressRef.current, viewW, LOGICAL_HEIGHT);
               if (np !== progressRef.current) progressRef.current = np;
+              // 3.19: especie nueva en el Bestiario
+              for (const b of discovered) {
+                toastQueue.current.push({ tag: 'BESTIARIO: ', title: b.name, desc: 'Especie nueva. Mira su ficha en la portada', t: 180, sprite: beastSprite(b.kind) });
+              }
+              if (discovered.length > 0 && unlocked.length === 0 && !medal) {
+                soundManager.playSfx('bestiary');
+                setProgress(np);
+              }
               if (medal) {
                 toastQueue.current.push({
                   title: `${MEDAL_ICON[medal]} ¡MEDALLA DE ${MEDAL_NAME[medal]}!`,
@@ -438,6 +450,10 @@ export const GameView: React.FC = () => {
           soundManager.playSfx('menu_select');
           setAchOpen(true);
         }}
+        onOpenBestiary={() => {
+          soundManager.playSfx('menu_select');
+          setBookOpen(true);
+        }}
         onOpenMusic={() => {
           soundManager.playSfx('menu_select');
           setMusicTrack(musicRef.current);
@@ -450,6 +466,7 @@ export const GameView: React.FC = () => {
       />
 
       <AchievementsModal visible={achOpen} progress={progress} onClose={() => setAchOpen(false)} />
+      <BestiaryModal visible={bookOpen} progress={progress} onClose={() => setBookOpen(false)} />
 
       <MusicRoomModal
         visible={musicOpen}

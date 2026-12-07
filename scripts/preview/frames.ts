@@ -6,7 +6,9 @@ import * as Engine from '../../src/engine/generated/plomeroEngine';
 import { createRealmSession, stepRealmSession, teleportRealmSession } from '../../src/game/realmBridge';
 import { drawRealm, drawToast, type Toast } from '../../src/game/render/renderer';
 let toastFor: Toast | null = null;
-import type { InputState, RealmView } from '../../src/game/types';
+import { REALM_METAS, type InputState, type RealmView } from '../../src/game/types';
+import { BEASTS, GUARDIANS, beastInfo, beastSprite } from '../../src/game/bestiary';
+import { getRenderAssets } from '../../src/game/render/assets';
 import { Skia } from '@shopify/react-native-skia';
 
 const VW = 780;
@@ -64,11 +66,15 @@ const plan: Array<{
   until?: (w: RealmView) => boolean;
   /** 3.16: vence al guardián (pe_debug 10) y se para junto al gong de la revancha */
   gong?: boolean;
+  /** 3.19: se para a unas casillas de un enemigo de esta especie y muestra su aviso del Bestiario */
+  beast?: string;
   /** 3.18 (R-14): hojas de papel que llevas (pe_debug 11) */
   paper?: number;
   /** 3.18: entrada para cada fotograma de `until` */
   auto?: (w: RealmView) => Partial<InputState>;
 }> = [
+  { realm: 0, name: 'frame_bestiary_mole', frames: 50, beast: 'mole' },
+  { realm: 6, name: 'frame_bestiary_penguin', frames: 50, beast: 'penguin' },
   { realm: 7, name: 'frame_rematch_gong', frames: 30, gong: true },
   { realm: 7, name: 'frame_rematch_fury', frames: 1, gong: true, actions: [[{ up: true }, 1], [{}, 50]] },
   { realm: 0, name: 'frame_rematch_fury_roots', frames: 1, gong: true, actions: [[{ up: true }, 1], [{}, 150]] },
@@ -256,6 +262,17 @@ for (const p of plan) {
     Engine.pe_debug(s.handle, 5, (p.pos[0] << 16) | p.pos[1]);
     for (let f = 0; f < 20; f++) stepRealmSession(s, blank(), VW, VH);
   }
+  if (p.beast) {
+    Engine.pe_debug(s.handle, 5, (1 << 16) | 1);
+    stepRealmSession(s, blank(), 24000, 8000);
+    const e = s.world.enemies.find((x) => x.kind === p.beast);
+    if (e) {
+      Engine.pe_debug(s.handle, 5, ((Math.floor(e.x / 32) - 4) << 16) | Math.round((e.y + e.h) / 32));
+      for (let f = 0; f < 20; f++) stepRealmSession(s, blank(), VW, VH);
+    }
+    const info = beastInfo(p.beast);
+    toastFor = { tag: 'BESTIARIO: ', title: info?.name ?? p.beast, desc: 'Especie nueva. Mira su ficha en la portada', t: 150, sprite: beastSprite(p.beast) };
+  }
   if (p.gong) {
     Engine.pe_debug(s.handle, 10, 0);
     Engine.pe_debug(s.handle, 5, (Math.floor(s.world.gongX / 32) << 16) | Math.round(s.world.gongY / 32));
@@ -298,7 +315,80 @@ for (const p of plan) {
     stepRealmSession(s, blank({ right: f > 20 }), VW, VH);
     s.world.introTimer = 0;
   }
-  toastFor = p.toast ? { title: 'Bajo las estrellas', desc: 'Explora Raíces Hondas de noche', t: 90 } : null;
+  if (!p.beast) toastFor = p.toast ? { title: 'Bajo las estrellas', desc: 'Explora Raíces Hondas de noche', t: 90 } : null;
   for (let f = 0; f < p.frames; f++) stepRealmSession(s, blank(f < p.frames - 10 ? p.input : {}), VW, VH);
   shot(p.name, s.world);
 }
+
+// 3.19: lámina con todas las especies del Bestiario y los guardianes
+function bestiarySheet(): void {
+  const W = 780;
+  const H = 360;
+  const scale = 1.5;
+  const surface = Skia.Surface.MakeOffscreen(Math.round(W * scale), Math.round(H * scale))!;
+  const c = surface.getCanvas();
+  c.scale(scale, scale);
+  const tf = fontData ? Skia.Typeface.MakeFreeTypeFaceFromData(Skia.Data.fromBytes(fontData)) : null;
+  const font = tf ? Skia.Font(tf, 16) : null;
+  const paint = Skia.Paint();
+  const label = (txt: string, x: number, y: number, hex: string, size: number) => {
+    if (!font) return;
+    c.save();
+    c.translate(x, y);
+    c.scale(size, size);
+    paint.setColor(Skia.Color(hex));
+    c.drawText(txt, 0, 0, paint, font);
+    c.restore();
+  };
+  const box = (x: number, y: number, w: number, h: number, fill: string, border: string) => {
+    paint.setColor(Skia.Color(fill));
+    c.drawRRect(Skia.RRectXY(Skia.XYWHRect(x, y, w, h), 5, 5), paint);
+    const st = Skia.Paint();
+    st.setStyle(1);
+    st.setStrokeWidth(1);
+    st.setColor(Skia.Color(border));
+    c.drawRRect(Skia.RRectXY(Skia.XYWHRect(x, y, w, h), 5, 5), st);
+  };
+  const a = getRenderAssets();
+  const sprite = (name: string, cx: number, cy: number, maxH: number, maxW = maxH * 2) => {
+    const f = a.frames.get(name);
+    if (!f) return;
+    const k = Math.min(2, maxW / f.w, maxH / f.h);
+    c.drawImageRectOptions(a.atlas, f.src, Skia.XYWHRect(cx - (f.w * k) / 2, cy - (f.h * k) / 2, f.w * k, f.h * k), a.sampling.filter, a.sampling.mipmap, a.spritePaint);
+  };
+  paint.setColor(Skia.Color('#0f172a'));
+  c.drawRect(Skia.XYWHRect(0, 0, W, H), paint);
+  label('BESTIARIO', 14, 24, '#86efac', 0.9);
+  label(`${BEASTS.length} ESPECIES Y ${GUARDIANS.length} GUARDIANES`, 180, 22, '#94a3b8', 0.42);
+  const cols = Math.ceil(BEASTS.length / 4);
+  const cw = Math.floor((W - 28 - (cols - 1) * 2) / cols);
+  const ch = 56;
+  BEASTS.forEach((b, i) => {
+    const x = 14 + (i % cols) * (cw + 2);
+    const y = 34 + Math.floor(i / cols) * (ch + 3);
+    box(x, y, cw, ch, 'rgba(20, 83, 45, 0.5)', '#4ade80');
+    sprite(beastSprite(b.kind), x + cw / 2, y + 20, 30);
+    // Nombre en una o dos líneas
+    const words = b.name.split(' ');
+    const lines: string[] = [''];
+    for (const wd of words) {
+      const cur = lines[lines.length - 1];
+      if (cur && (cur + ' ' + wd).length > Math.floor((cw - 6) / 5)) lines.push(wd);
+      else lines[lines.length - 1] = cur ? cur + ' ' + wd : wd;
+    }
+    lines.slice(0, 2).forEach((ln, k) => label(ln, x + 4, y + (lines.length > 1 ? 44 : 51) + k * 8, '#f0fdf4', 0.31));
+    label(REALM_METAS[b.realms[0]].code, x + cw - (REALM_METAS[b.realms[0]].code.length > 3 ? 23 : 18), y + 9, '#64748b', 0.24);
+  });
+  const gy = 34 + 4 * (ch + 3) + 4;
+  const gw = (W - 28 - 12 * 2) / GUARDIANS.length;
+  GUARDIANS.forEach((g, i) => {
+    const x = 14 + i * (gw + 2);
+    box(x, gy, gw, 80, 'rgba(113, 63, 18, 0.55)', '#facc15');
+    sprite(g.sprite, x + gw / 2, gy + 34, 58, gw - 6);
+    label(REALM_METAS[g.realm].code, x + 4, gy + 75, '#fde68a', 0.28);
+  });
+  surface.flush();
+  writeFileSync('preview/bestiary_sheet.png', Buffer.from(surface.makeImageSnapshot().encodeToBytes()));
+  console.log('preview/bestiary_sheet.png');
+}
+if (!only || 'bestiary_sheet'.includes(only)) bestiarySheet();

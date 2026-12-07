@@ -1174,6 +1174,16 @@ export function synthesizeSfxWav(id: SfxId): Uint8Array {
         [86, 91, 83, 94, 88, 98].map((m, i) => ({ wave: 'pulse12' as WaveKind, startSec: i * 0.035, durSec: 0.09, freqStart: midiFreq(m), freqEnd: midiFreq(m - 5), gain: 0.05, decay: true })),
         0.32
       );
+    case 'bestiary':
+      // 3.19: especie nueva en el Bestiario: hoja que pasa y un arpegio curioso
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.07, freqStart: 2400, gain: 0.06, decay: true },
+          ...[72, 76, 79, 83].map((m, i) => ({ wave: 'pulse25' as WaveKind, startSec: 0.05 + i * 0.06, durSec: i === 3 ? 0.26 : 0.07, freqStart: midiFreq(m), gain: 0.2 })),
+          { wave: 'triangle', startSec: 0.23, durSec: 0.3, freqStart: midiFreq(55), gain: 0.18, decay: true },
+        ],
+        0.6
+      );
     case 'paper_snip':
       // Tijeretazo: dos chasquidos metálicos cortos y el roce del papel
       return renderToneEvents(

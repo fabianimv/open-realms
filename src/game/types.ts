@@ -71,6 +71,7 @@ export const ALL_SFX = [
   'achievement',
   'arena_wave',
   'beat_flip',
+  'bestiary',
   'bell',
   'bite',
   'boss_defeat',
@@ -211,6 +212,8 @@ export type HapticKind = 'tick' | 'light' | 'medium' | 'heavy' | 'rigid' | 'succ
 export type GameEvent =
   | { type: 'sfx'; id: SfxId }
   | { type: 'haptic'; kind: HapticKind }
+  /** 3.19: un enemigo cayó (Bestiario) */
+  | { type: 'kill'; kind: EnemyKind; golden: boolean }
   | {
       type: 'realm_cleared';
       realmIndex: number;
@@ -1178,6 +1181,12 @@ export interface PlayerStats {
   origami: number;
 }
 
+/** 3.19: ficha del Bestiario (la especie está descubierta si tiene ficha) */
+export interface BestiaryEntry {
+  kills: number;
+  golden: number;
+}
+
 export interface SaveProgress {
   highScore: number;
   totalOrbs: number;
@@ -1185,6 +1194,8 @@ export interface SaveProgress {
   realms: Record<number, RealmRecord>;
   achievements: string[];
   stats: PlayerStats;
+  /** 3.19: especies vistas y derrotadas (opcional en partidas viejas) */
+  bestiary?: Record<string, BestiaryEntry>;
 }
 
 export interface GameSettings {

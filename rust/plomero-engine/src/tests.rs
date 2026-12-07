@@ -3157,3 +3157,29 @@ fn magnet_vein_cave_floor_is_a_beam_between_the_pillars() {
 }
 
 
+
+/// 3.19: al derrotar a un enemigo, el motor avisa su especie (Bestiario)
+#[test]
+fn defeating_an_enemy_reports_its_kind_for_the_bestiary() {
+    for level in 0..REALM_COUNT {
+        let mut w = build_realm_world(level);
+        let idx = w.enemies.iter().position(|e| e.kind != EnemyKind::Pendulum && e.kind != EnemyKind::Snail && e.kind != EnemyKind::Shadeling).unwrap();
+        let kind = w.enemies[idx].kind;
+        let golden = w.enemies[idx].golden;
+        let mut evs = Vec::new();
+        w.damage_enemy(&mut evs, idx, 99, 1.0);
+        assert!(!w.enemies[idx].alive, "nivel {level}: {:?} cae", kind);
+        let got: Vec<_> = evs
+            .iter()
+            .filter_map(|e| match e {
+                RealmEvent::Kill { kind, golden } => Some((*kind, *golden)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(got, vec![(kind.as_str(), golden)], "nivel {level}: evento de derrota");
+        // Un golpe a un enemigo que ya cayó no cuenta dos veces
+        let mut again = Vec::new();
+        w.damage_enemy(&mut again, idx, 99, 1.0);
+        assert!(!again.iter().any(|e| matches!(e, RealmEvent::Kill { .. })));
+    }
+}
