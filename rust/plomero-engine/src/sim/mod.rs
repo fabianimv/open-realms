@@ -12,6 +12,7 @@ pub(crate) mod brawl;
 pub(crate) mod drill;
 pub(crate) mod volcano;
 pub(crate) mod mirror;
+pub(crate) mod bubble;
 mod fishing;
 mod interact;
 mod storm;
@@ -108,6 +109,13 @@ pub fn music_for(w: &RealmWorld) -> &'static str {
                 "caves"
             } else {
                 "mirror"
+            }
+        }
+        RealmId::Bubble => {
+            if pr > 85 {
+                "caves"
+            } else {
+                "bubble"
             }
         }
     }
@@ -502,6 +510,7 @@ impl RealmWorld {
         self.step_guardian(&mut events);
         self.mirror_projectiles(&mut events);
         self.step_projectiles(&mut events);
+        self.update_bubble(&mut events);
         self.update_storm(&mut events, view_w);
         self.update_clock(&mut events);
         self.update_symphony(&mut events);
@@ -516,6 +525,13 @@ impl RealmWorld {
     }
 
     fn physics(&mut self, events: &mut Vec<RealmEvent>, input: RealmInput, jump_pressed: bool) {
+        // R-10: A dentro de la burbuja la revienta (no salta)
+        let jump_pressed = if jump_pressed && self.float_timer > 0 {
+            self.float_jump(events);
+            false
+        } else {
+            jump_pressed
+        };
         let cc = (self.pcx() / TS).floor() as i32;
         let cr = (self.pcy() / TS).floor() as i32;
         let hr = ((self.player.y + 4.0) / TS).floor() as i32;
@@ -705,6 +721,9 @@ impl RealmWorld {
                 let (x, y) = (self.pcx() - self.player.facing * 12.0, self.pcy());
                 self.fx(fxk::DUST, x, y, fxc::SKY, 2);
             }
+        } else if self.float_timer > 0 {
+            // R-10: dentro de una burbuja
+            self.float_physics(dir_x);
         } else {
             // En el hielo cuesta frenar y arrancar (R-7)
             let on_ice = self.player.on_ground && {
@@ -966,6 +985,10 @@ impl RealmWorld {
                     break;
                 }
             }
+        }
+        // R-10: pompas en las que te montas o rebotas
+        if self.realm == RealmId::Bubble {
+            self.pompa_land(events, prev_bottom, input);
         }
         if self.player.on_ground {
             if self.player.hooked {

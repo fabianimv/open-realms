@@ -2,7 +2,7 @@
 // REINOS ABIERTOS 3.0 — Tipos compartidos (vista del mundo que simula Rust)
 // ============================================================================
 
-export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano' | 'mirror';
+export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano' | 'mirror' | 'bubble';
 
 export const LOGICAL_HEIGHT = 360;
 export const REALM_TILE = 32;
@@ -35,6 +35,7 @@ export type BgmTrackId =
   | 'aurora'
   | 'forge'
   | 'mirror'
+  | 'bubble'
   | 'power'
   | 'boss';
 
@@ -53,6 +54,7 @@ export const ALL_BGM: BgmTrackId[] = [
   'aurora',
   'forge',
   'mirror',
+  'bubble',
   'power',
   'boss',
 ];
@@ -70,6 +72,9 @@ export const ALL_SFX = [
   'bounce',
   'brazier',
   'break_block',
+  'bubble_blow',
+  'bubble_pop',
+  'bubble_trap',
   'build',
   'bump',
   'buy',
@@ -92,6 +97,7 @@ export const ALL_SFX = [
   'echo',
   'echo_open',
   'flame',
+  'float',
   'fragment',
   'freeze',
   'gargoyle',
@@ -156,6 +162,7 @@ export const ALL_SFX = [
   'time_stop',
   'treasure',
   'vault_open',
+  'vent',
   'wall_jump',
   'warp',
   'wrench_throw',
@@ -240,8 +247,12 @@ export const T = {
   GEM_VEIN: 54,
   /** Espejo de azogue (R-9): sólido; X / Y abren portales sobre su cara */
   MIRROR: 55,
+  /** Jabón (R-10): sólido y resbaladizo */
+  SOAP: 56,
+  /** Burbujero (R-10): sólido; suelta pompas que suben */
+  VENT: 57,
 } as const;
-export const TILE_COUNT = 56;
+export const TILE_COUNT = 58;
 
 export function isSolidTile(t: number): boolean {
   return !(
@@ -322,9 +333,11 @@ export type EnemyKind =
   | 'salamander'
   | 'mimic'
   | 'prism'
+  | 'urchin'
+  | 'bubble_fish'
   | 'hawk';
 
-export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus' | 'glass_harlequin';
+export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus' | 'glass_harlequin' | 'foam_whale';
 
 export type PickupKind =
   | 'orb'
@@ -377,9 +390,11 @@ export type DecorKind =
   | 'igloo'
   | 'snow_pine'
   | 'anvil'
-  | 'furnace';
+  | 'furnace'
+  | 'tub'
+  | 'wand';
 
-export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball' | 'magma' | 'light';
+export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball' | 'magma' | 'light' | 'foam';
 
 export interface PlayerView {
   x: number;
@@ -640,6 +655,11 @@ export interface FloatText {
 /** R-9: portal sobre la cara de un espejo: casilla (c, r) y normal (nx, ny) hacia el lado libre */
 export type MirrorPortalView = [number, number, number, number];
 
+/** R-10: tipos de pompa (ver `pompa` en types.rs) */
+export const POMPA = { SHOT: 0, TRAP: 1, VENT: 2, HOSTILE: 3 } as const;
+/** R-10: pompa [id, tipo, x, y, radio, vida, índice del enemigo atrapado o -1] */
+export type PompaView = [number, number, number, number, number, number, number];
+
 export interface QuestView {
   npc: number;
   item: string;
@@ -754,6 +774,20 @@ export interface RealmView {
   mirrorsMade: number;
   warps: number;
   reflects: number;
+  /** R-10: pompas cerca de la cámara */
+  pompas: PompaView[];
+  /** R-10: burbuja que te envuelve (fotogramas), si es la del Pez Pompero y si ya la usaste en este salto */
+  floatTimer: number;
+  floatForced: boolean;
+  floatSpent: boolean;
+  /** R-10: id de la pompa en la que vas montado, o -1 */
+  riding: number;
+  /** R-10: pompas sopladas, enemigos atrapados, pompas reventadas, viajes y burbujas */
+  pompasBlown: number;
+  traps: number;
+  pops: number;
+  rides: number;
+  floats: number;
   /** 3.11: vetas y vetas de gemas rotas en este reino */
   veinsBroken: number;
   gemsBroken: number;
@@ -878,6 +912,16 @@ export const REALM_METAS: RealmMeta[] = [
     toolY: 'LUNA',
     accent: '#8b5cf6',
   },
+  {
+    id: 'bubble',
+    code: 'R-10',
+    name: 'LAGUNA DE POMPAS',
+    tagline: 'Encierra enemigos en pompas, súbete encima y pisa el lomo de la Ballena de Espuma',
+    guardianName: 'BALLENA DE ESPUMA',
+    toolX: 'POMPA',
+    toolY: 'BURBUJA',
+    accent: '#ec4899',
+  },
 ];
 
 export const REALM_COUNT = REALM_METAS.length;
@@ -919,6 +963,9 @@ export interface PlayerStats {
   /** 3.12: espejos cruzados y rayos reflejados en R-9 */
   warps: number;
   reflects: number;
+  /** 3.13: enemigos atrapados en pompas y viajes en pompa en R-10 */
+  traps: number;
+  rides: number;
 }
 
 export interface SaveProgress {

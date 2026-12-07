@@ -8,6 +8,12 @@ use crate::types::*;
 
 /// Distancia (px) desde el centro de la Sala del Trono a la que se posa el Arlequín
 const HARLEQUIN_PERCH: f32 = 11.0 * TS;
+/// Ballena de Espuma (R-10): cuánto se aleja del centro de la laguna al nadar
+/// en lo alto, cuánto baja en la picada (su lomo queda a 3,4 casillas del
+/// suelo: se alcanza con un salto corriendo) y a qué velocidad la cruza
+const WHALE_SWAY: f32 = 260.0;
+pub const WHALE_DIVE: f32 = 5.6 * TS;
+const WHALE_DIVE_SPEED: f32 = 4.2;
 
 const ENEMY_RESPAWN: i32 = 1800;
 /// Largo de la cadena del péndulo (el renderer usa el mismo valor)
@@ -151,6 +157,12 @@ impl RealmWorld {
         let px = self.pcx();
         let py = self.pcy();
         let frozen = self.time_freeze > 0;
+        // R-10: los enemigos encerrados en una pompa no actúan ni dañan
+        let trapped = if self.pompas.is_empty() {
+            Vec::new()
+        } else {
+            self.trapped_enemies()
+        };
         for idx in 0..self.enemies.len() {
             if !self.enemies[idx].alive {
                 // Reaparición lejos de la cámara para que el mundo siga vivo
@@ -184,6 +196,9 @@ impl RealmWorld {
                 if !frozen {
                     e.tick = e.tick.wrapping_add(1);
                 }
+            }
+            if trapped.contains(&(idx as i32)) {
+                continue;
             }
             let kind = self.enemies[idx].kind;
             let dx = px - (self.enemies[idx].x + self.enemies[idx].w * 0.5);
@@ -294,9 +309,16 @@ impl RealmWorld {
                         let e = &mut self.enemies[idx];
                         let t = e.tick as f32;
                         e.x += e.dir * 0.6;
-                        e.y = e.home_y + (t * 0.045).sin() * 34.0;
+                        // Vuelve despacio a su vaivén si algo la sacó de él
+                        // (una pompa de R-10, un brote...)
+                        let ty = e.home_y + (t * 0.045).sin() * 34.0;
+                        if (ty - e.y).abs() > 6.0 {
+                            e.y += (ty - e.y) * 0.06;
+                        } else {
+                            e.y = ty;
+                        }
                         if (e.x - e.home_x).abs() > 110.0 {
-                            e.dir = -e.dir;
+                            e.dir = if e.x > e.home_x { -1.0 } else { 1.0 };
                         }
                     }
                     EnemyKind::Puffer => {
@@ -830,6 +852,37 @@ impl RealmWorld {
                             events.push(RealmEvent::Sfx("light"));
                         }
                     }
+                    EnemyKind::Urchin => {
+                        // Erizo de Espuma: pasea y, cerca de ti, eriza las púas y apura
+                        let near = dx.abs() < 200.0 && dy.abs() < 70.0;
+                        self.enemies[idx].state = near as u8;
+                        self.walker_step(idx, if near { 1.1 } else { 0.6 });
+                    }
+                    EnemyKind::BubbleFish => {
+                        // Pez Pompero: flota y te sopla pompas que te encierran
+                        let fire = {
+                            let e = &mut self.enemies[idx];
+                            let t = e.tick as f32;
+                            let tx = e.home_x + (t * 0.018).sin() * 36.0;
+                            let ty = e.home_y + (t * 0.045).sin() * 8.0;
+                            e.x += (tx - e.x) * 0.05;
+                            e.y += (ty - e.y) * 0.05;
+                            e.dir = if dx > 0.0 { 1.0 } else { -1.0 };
+                            e.timer = (e.timer + 1) % 170;
+                            e.state = (e.timer >= 140) as u8;
+                            e.timer == 0 && dx.abs() < 380.0 && dy.abs() < 220.0
+                        };
+                        if fire {
+                            let (mx, my, dir) = {
+                                let e = &self.enemies[idx];
+                                (e.x + e.w * 0.5 + e.dir * e.w * 0.5, e.y + e.h * 0.5, e.dir)
+                            };
+                            self.spawn_hostile_pompa(mx, my, dir);
+                            if dx.abs() < 500.0 && dy.abs() < 300.0 {
+                                events.push(RealmEvent::Sfx("bubble_blow"));
+                            }
+                        }
+                    }
                     EnemyKind::Bat => {
                         let e = &mut self.enemies[idx];
                         match e.state {
@@ -892,7 +945,8 @@ impl RealmWorld {
                 }
                 let spiky = (e.kind == EnemyKind::Puffer && e.state == 1)
                     || (e.kind == EnemyKind::Eel && e.state == 2)
-                    || e.kind == EnemyKind::Pendulum;
+                    || e.kind == EnemyKind::Pendulum
+                    || e.kind == EnemyKind::Urchin;
                 let stomp = p.vy > 0.0 && p.y + p.h - p.vy <= e.y + e.h * 0.55 && !spiky;
                 let ex = e.x + e.w * 0.5;
                 if stomp || p.dash_timer > 0 || p.slamming || p.drill_up > 0 {
@@ -909,6 +963,11 @@ impl RealmWorld {
                         self.player.air_jumps = if self.upgrades.double_jump { 1 } else { 0 };
                         self.combo_timer = 90;
                     }
+                } else if self.float_timer > 0 && self.player.invuln == 0 && !frozen {
+                    // R-10: la burbuja te protege de un toque y revienta
+                    self.pop_float(events, false);
+                    self.player.invuln = self.player.invuln.max(45);
+                    self.player.vy = -3.0;
                 } else if !frozen {
                     self.hurt_player(events, ex);
                 }
@@ -989,6 +1048,14 @@ impl RealmWorld {
                 return;
             }
             g.stun = (g.stun - 70).max(1);
+        } else if g.kind == GuardianKind::FoamWhale {
+            // `stun` = 1 solo durante el pisotón sobre su lomo (ver el contacto)
+            if g.stun <= 0 {
+                self.text(gx, gy - 14.0, "¡PISA SU LOMO! Sube en una pompa", fxc::SKY);
+                events.push(RealmEvent::Sfx("goal_locked"));
+                return;
+            }
+            g.stun = 0;
         }
         if end_freeze {
             self.time_freeze = self.time_freeze.min(24);
@@ -1449,6 +1516,71 @@ impl RealmWorld {
                         }
                     }
                 }
+                GuardianKind::FoamWhale => {
+                    // Nada en lo alto soltando gotas de espuma; cada tanto se
+                    // sacude y cruza la laguna en picada, a ras de suelo
+                    g.stun = 0;
+                    let low_y = g.home_y + WHALE_DIVE;
+                    match g.state {
+                        0 => {
+                            let t = g.state_timer as f32 * 0.016 * rage;
+                            let tx = g.home_x + t.sin() * WHALE_SWAY;
+                            let ty = g.home_y + (t * 2.0).sin() * 10.0;
+                            g.vx = tx - g.x;
+                            g.x += (tx - g.x) * 0.05;
+                            g.y += (ty - g.y) * 0.05;
+                            let period = if g.phase == 2 { 70 } else { 100 };
+                            if g.state_timer % period == period / 2 {
+                                let n = if g.phase == 2 { 5 } else { 3 };
+                                for k in 0..n {
+                                    let off = k as f32 - (n - 1) as f32 * 0.5;
+                                    shots.push((
+                                        ProjectileKind::Foam,
+                                        gx + off * 22.0,
+                                        g.y + g.h - 6.0,
+                                        off * 0.7,
+                                        1.0,
+                                        paint::NONE,
+                                    ));
+                                }
+                            }
+                            let cruise = if g.phase == 2 { 330 } else { 450 };
+                            if g.state_timer >= cruise {
+                                g.state = 1;
+                                g.state_timer = 0;
+                            }
+                        }
+                        1 => {
+                            // Aviso: se sacude antes de la picada
+                            g.x += (g.state_timer as f32 * 0.9).sin() * 1.5;
+                            g.vx = if px > gx { 1.0 } else { -1.0 };
+                            if g.state_timer >= 45 {
+                                g.state = 2;
+                                g.state_timer = 0;
+                                // Entra por el lado contrario al tuyo
+                                g.vx = if px > g.home_x + g.w * 0.5 { 1.0 } else { -1.0 };
+                            }
+                        }
+                        2 => {
+                            let dir = if g.vx < 0.0 { -1.0 } else { 1.0 };
+                            g.y += (low_y - g.y) * 0.08;
+                            g.x += dir * WHALE_DIVE_SPEED * rage.min(1.2);
+                            let far = (g.x - g.home_x) * dir > WHALE_SWAY + 40.0;
+                            if far || g.state_timer > 170 {
+                                g.state = 3;
+                                g.state_timer = 0;
+                            }
+                        }
+                        _ => {
+                            g.y += (g.home_y - g.y) * 0.05;
+                            g.x += (g.home_x - g.x) * 0.02;
+                            if (g.y - g.home_y).abs() < 6.0 || g.state_timer > 100 {
+                                g.state = 0;
+                                g.state_timer = 0;
+                            }
+                        }
+                    }
+                }
                 GuardianKind::StormTitan => {
                     // Flota con escudo de trueno; sus rayos te siguen. Si caen en
                     // un pararrayos de la arena, queda aturdido y baja al suelo.
@@ -1535,9 +1667,23 @@ impl RealmWorld {
                 || (g.kind == GuardianKind::Yeti && g.stun > 0)
                 || (g.kind == GuardianKind::MagmaColossus && g.stun > 0)
                 || (g.kind == GuardianKind::GlassHarlequin && g.stun > 0);
+            let whale = g.kind == GuardianKind::FoamWhale;
             if stomp || p.slamming {
                 self.player.vy = -10.5;
                 self.player.slamming = false;
+                if whale {
+                    // R-10: el pisotón en el lomo es lo único que le duele; te
+                    // lanza de costado y vuelve a subir
+                    let away = if self.pcx() < gx { -1.0 } else { 1.0 };
+                    self.player.vx = away * 5.0;
+                    if let Some(g) = self.guardian.as_mut() {
+                        g.stun = 1;
+                        if g.hurt_timer == 0 {
+                            g.state = 3;
+                            g.state_timer = 0;
+                        }
+                    }
+                }
                 self.damage_guardian(events, 2, None);
             } else if p.drill_up > 0 {
                 // Super Taladro desde abajo: golpe fuerte y rebote
@@ -1548,6 +1694,10 @@ impl RealmWorld {
                 self.player.vx = -self.player.facing * 6.0;
                 self.player.dash_timer = 0;
                 self.damage_guardian(events, 1, None);
+            } else if !dazed && self.float_timer > 0 && self.player.invuln == 0 {
+                self.pop_float(events, false);
+                self.player.invuln = self.player.invuln.max(45);
+                self.player.vx = if self.pcx() < gx { -4.0 } else { 4.0 };
             } else if !dazed {
                 self.hurt_player(events, gx);
             }
@@ -1585,6 +1735,7 @@ impl RealmWorld {
                     }
                 }
                 ProjectileKind::Bolt => pr.vy = (pr.vy + 0.18).min(9.0),
+                ProjectileKind::Foam => pr.vy = (pr.vy + 0.16).min(7.0),
                 _ => {}
             }
             pr.x += pr.vx;
@@ -1624,6 +1775,7 @@ impl RealmWorld {
                         | ProjectileKind::Snowball
                         | ProjectileKind::Magma
                         | ProjectileKind::Light
+                        | ProjectileKind::Foam
                 ) {
                     let c = (pr.x / TS).floor() as i32;
                     let r = (pr.y / TS).floor() as i32;
@@ -1638,6 +1790,7 @@ impl RealmWorld {
                             ProjectileKind::Snowball => fxc::WHITE,
                             ProjectileKind::Magma => fxc::ORANGE,
                             ProjectileKind::Light => fxc::CYAN,
+                            ProjectileKind::Foam => fxc::WHITE,
                             _ => fxc::BROWN,
                         };
                         self.fx(fxk::DEBRIS, pr.x, pr.y, col, 8);

@@ -28,6 +28,7 @@ const TRACKS: Array<{ id: BgmTrackId; name: string; desc: string; icon: string }
   { id: 'aurora', name: 'Vals de la Aurora', desc: 'R-7: cristal y copos bajo la aurora', icon: '❄️' },
   { id: 'forge', name: 'Yunque de Magma', desc: 'R-8: el galope de la Forja de Magma', icon: '🌋' },
   { id: 'mirror', name: 'Reflejos de Azogue', desc: 'R-9: la melodía vuelve al revés, como en un espejo', icon: '🪞' },
+  { id: 'bubble', name: 'Pompas al Sol', desc: 'R-10: la melodía salta y revienta como las pompas de la laguna', icon: '🫧' },
   { id: 'power', name: 'Carrera Prisma', desc: '¡Invencible con la Estrella Prisma!', icon: '🌈' },
   { id: 'boss', name: 'Guardián', desc: 'La batalla contra los jefes', icon: '🔥' },
 ];

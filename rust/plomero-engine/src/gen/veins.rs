@@ -53,6 +53,7 @@ fn realm_veins(realm: RealmId) -> RealmVeins {
         RealmId::Ice => ("MINERA ESCARCHA", "Soy Escarcha, minera. Bajo la nieve hay vetas de hielo quebradizo."),
         RealmId::Volcano => ("MINERA CENIZA", "Soy Ceniza, minera. La piedra pómez se rompe como si nada."),
         RealmId::Mirror => ("MINERA AZOGUE", "Soy Azogue, minera. Bajo el mármol del palacio hay vetas de vidrio molido."),
+        RealmId::Bubble => ("MINERA ESPUMILLA", "Soy Espumilla, minera. Bajo la laguna hay vetas de sal, blandas como el jabón."),
     };
     RealmVeins {
         miner,
@@ -175,6 +176,22 @@ impl Clearance {
                     if w.tiles[r * w.cols + c] == tile::MIRROR {
                         let (x, y) = (c as f32 * TS, r as f32 * TS);
                         rects.push((x - 5.0 * TS, y - 4.0 * TS, x + 6.0 * TS, y + 4.0 * TS));
+                    }
+                }
+            }
+        }
+        // R-10: ni la Minera ni las cuevas sobre los burbujeros ni en su
+        // columna; tampoco junto a una enredadera (▲ trepa en vez de hablar)
+        if w.realm == RealmId::Bubble {
+            for r in 0..w.rows {
+                for c in 0..w.cols {
+                    let (x, y) = (c as f32 * TS, r as f32 * TS);
+                    match w.tiles[r * w.cols + c] {
+                        tile::VENT => {
+                            rects.push((x - TS, y - 12.0 * TS, x + 2.0 * TS, y + 2.0 * TS))
+                        }
+                        tile::VINE => rects.push((x - 2.0 * TS, y - TS, x + 3.0 * TS, y + 2.0 * TS)),
+                        _ => {}
                     }
                 }
             }

@@ -58,6 +58,8 @@ const TILE_RGB: Record<number, [number, number, number]> = {
   [T.VEIN]: [196, 140, 92],
   [T.GEM_VEIN]: [80, 214, 186],
   [T.MIRROR]: [196, 210, 255],
+  [T.SOAP]: [244, 170, 206],
+  [T.VENT]: [124, 143, 176],
 };
 
 /** Con el Detector de Vetas (3.11) las vetas brillan aunque la zona no esté explorada. */

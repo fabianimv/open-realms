@@ -123,6 +123,15 @@ impl RealmWorld {
                     self.place_mirror(events, input, 1);
                 }
             }
+            RealmId::Bubble => {
+                if fire_pressed && self.player.tool_cooldown <= 0 {
+                    self.blow_pompa(events);
+                    self.player.tool_cooldown = 14;
+                }
+                if spin_pressed {
+                    self.bubble_float(events);
+                }
+            }
         }
     }
 
@@ -639,6 +648,10 @@ impl RealmWorld {
             RealmId::Mirror => {
                 self.fx(fxk::RING, cx, fy, fxc::CYAN, 18);
                 self.fx(fxk::SPARKLE, cx, fy, fxc::WHITE, 12);
+            }
+            RealmId::Bubble => {
+                self.fx(fxk::RING, cx, fy, fxc::PINK, 18);
+                self.fx(fxk::SPLASH, cx, fy, fxc::SKY, 12);
             }
         }
 

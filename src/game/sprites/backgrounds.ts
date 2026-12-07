@@ -338,6 +338,80 @@ export function buildBackgrounds(): BgLayer[] {
     out.push({ name: 'bg_mirror_far', pc: far });
     out.push({ name: 'bg_mirror_clouds', pc: cloudStrip(W, 56, 71, hex('#e9d5ff', 150), hex('#c4b5fd', 150)) });
   }
+  // R-10: islotes redondos de coral con palmeras jabonosas sobre la laguna,
+  // pompas gigantes que flotan y la laguna turquesa con destellos
+  {
+    const far = new PixelCanvas(W, 110);
+    const H = 80; // línea de la laguna
+    const isle = hex('#f0a6c8');
+    const isleL = hex('#ffc9df');
+    const isleD = hex('#c77aa3');
+    const palm = hex('#3fae9a');
+    const palmD = hex('#2a7f72');
+    const trunk = hex('#a56a8a');
+    // Islotes: [centro, radio]
+    const isles: Array<[number, number]> = [
+      [30, 22],
+      [92, 14],
+      [150, 30],
+      [214, 18],
+    ];
+    for (const [cx, r] of isles) {
+      for (let y = H - r; y < H; y++) {
+        for (let x = cx - r - 4; x <= cx + r + 4; x++) {
+          const dx = (x - cx) / (r + 4);
+          const dy = (y - H) / r;
+          if (dx * dx + dy * dy > 1) continue;
+          const xx = ((x % W) + W) % W;
+          far.set(xx, y, dx < -0.3 && dy < -0.4 ? isleL : dx > 0.45 ? isleD : isle);
+        }
+      }
+      // Palmera: tronco curvo y cuatro hojas
+      const top = H - r;
+      const px = cx + (r > 20 ? -6 : 3);
+      for (let k = 0; k < 14; k++) far.set(((px + Math.round(Math.sin(k * 0.18) * 3)) % W + W) % W, top - k, trunk);
+      const hx = px + Math.round(Math.sin(13 * 0.18) * 3);
+      const hy = top - 14;
+      for (const dir of [-1, 1]) {
+        for (let k = 0; k < 9; k++) {
+          const y = hy + Math.round((k * k) / 18);
+          far.set(((hx + dir * k) % W + W) % W, y, k > 6 ? palmD : palm);
+          far.set(((hx + dir * k) % W + W) % W, y + 1, palmD);
+        }
+        for (let k = 0; k < 5; k++) far.set(((hx + dir * (k + 1)) % W + W) % W, hy - 2 + Math.round(k * 0.6), palm);
+      }
+      far.disc(hx, hy + 1, 1.6, hex('#f6d36a'));
+    }
+    // Pompas gigantes que flotan sobre los islotes
+    for (let i = 0; i < 6; i++) {
+      const cx = Math.floor(hash2(i, 1, 131) * W);
+      const cy = 12 + Math.floor(hash2(i, 2, 131) * 46);
+      const r = 4 + Math.floor(hash2(i, 3, 131) * 7);
+      for (let y = cy - r - 1; y <= cy + r + 1; y++) {
+        for (let x = cx - r - 1; x <= cx + r + 1; x++) {
+          const d = Math.hypot(x - cx, y - cy);
+          const xx = ((x % W) + W) % W;
+          if (d <= r + 0.5 && d > r - 0.7) far.set(xx, y, hex(x < cx ? '#f5d0fe' : '#a5f3fc', 210));
+          else if (d <= r - 0.7 && far.alpha(xx, y) === 0) far.set(xx, y, hex('#ffffff', 28));
+        }
+      }
+      far.set(((cx - Math.round(r * 0.45)) % W + W) % W, cy - Math.round(r * 0.45), hex('#ffffff'));
+    }
+    // La laguna: bandas turquesa con reflejo rosado de los islotes y destellos
+    for (let y = H; y < 110; y++) {
+      for (let x = 0; x < W; x++) {
+        let c = hex(y < H + 3 ? '#8be3e8' : y % 4 === 0 ? '#4fc4d4' : '#5fd0dd');
+        const src = H - 1 - (y - H) * 2;
+        const wob = Math.round(Math.sin(y * 1.1) * 1.5);
+        const above = far.get(((x + wob) % W + W) % W, Math.max(0, src));
+        if (src > 40 && above[3] > 200) c = mix(c, above, 0.3);
+        if (hash2(x, y, 141) > 0.985) c = hex('#ffffff');
+        far.set(x, y, c);
+      }
+    }
+    out.push({ name: 'bg_bubble_far', pc: far });
+    out.push({ name: 'bg_bubble_clouds', pc: cloudStrip(W, 56, 83, hex('#fff1f8', 170), hex('#fbcfe8', 170)) });
+  }
   // Estrellas (para cielos nocturnos)
   {
     const stars = new PixelCanvas(W, 128);

@@ -18,7 +18,7 @@ import {
   type SkRect,
 } from '@shopify/react-native-skia';
 import { fragmentsCollected } from '../realmBridge';
-import { isSolidTile, PAINT, REALM_TILE, T, type RealmView } from '../types';
+import { isSolidTile, PAINT, POMPA, REALM_TILE, T, type RealmView } from '../types';
 import { bgShader, getRenderAssets, type RenderAssets, type SpriteFrame } from './assets';
 import { backdropMask } from './backdrop';
 import { getMinimap } from './minimap';
@@ -320,6 +320,10 @@ function tileFrameName(w: RealmView, t: number, c: number, r: number, frame: num
     case T.MIRROR:
       // Un destello recorre los espejos de vez en cuando
       return (Math.floor(frame / 6) + c * 3 + r * 5) % 29 === 0 ? 't_mirror_1' : 't_mirror_0';
+    case T.SOAP:
+      return `t_soap_${v % 2}`;
+    case T.VENT:
+      return `t_vent_${Math.floor(frame / 8 + c) % 3}`;
     case T.VEIN:
     case T.GEM_VEIN: {
       // Las gemas destellan de vez en cuando; con el Detector de Vetas, también las vetas
@@ -437,6 +441,57 @@ function drawMirrorPortals(c: SkCanvas, w: RealmView, t: number): void {
       }
     }
   });
+}
+
+// ---------------------------------------------------------------------------
+// R-10: pompas
+// ---------------------------------------------------------------------------
+type BubbleStyle = { rim: string; tint: string; sheen: string; alpha: number };
+const SHOT_BUBBLE: BubbleStyle = { rim: '#7dd3fc', tint: '#e0f2fe', sheen: '#f5d0fe', alpha: 0.16 };
+const TRAP_BUBBLE: BubbleStyle = { rim: '#f472b6', tint: '#fbcfe8', sheen: '#a5f3fc', alpha: 0.24 };
+const VENT_BUBBLE: BubbleStyle = { rim: '#67e8f9', tint: '#cffafe', sheen: '#fbcfe8', alpha: 0.18 };
+const HOSTILE_BUBBLE: BubbleStyle = { rim: '#a855f7', tint: '#e9d5ff', sheen: '#f0abfc', alpha: 0.3 };
+const FLOAT_BUBBLE: BubbleStyle = { rim: '#38bdf8', tint: '#e0f2fe', sheen: '#f9a8d4', alpha: 0.14 };
+
+/** Una pompa irisada que tiembla un poco, con su brillo arriba a la izquierda. */
+function drawBubble(c: SkCanvas, x: number, y: number, r: number, t: number, st: BubbleStyle, seed = 0): void {
+  const wob = Math.sin(t * 0.16 + seed) * 1.3;
+  const rx = r + wob;
+  const ry = r - wob;
+  fill.setColor(col(st.tint));
+  fill.setAlphaf(st.alpha);
+  fill.setAntiAlias(true);
+  c.drawOval(Skia.XYWHRect(x - rx, y - ry, rx * 2, ry * 2), fill);
+  fill.setAlphaf(1);
+  stroke.setColor(col(st.rim));
+  stroke.setStrokeWidth(2);
+  stroke.setAlphaf(0.9);
+  c.drawOval(Skia.XYWHRect(x - rx, y - ry, rx * 2, ry * 2), stroke);
+  // Reflejo irisado que gira por el borde
+  stroke.setColor(col(st.sheen));
+  stroke.setStrokeWidth(2.4);
+  stroke.setAlphaf(0.75);
+  const pb = Skia.PathBuilder.Make();
+  pb.addArc(Skia.XYWHRect(x - rx + 1.5, y - ry + 1.5, rx * 2 - 3, ry * 2 - 3), (t * 2 + seed * 40) % 360, 70);
+  c.drawPath(pb.build(), stroke);
+  stroke.setAlphaf(1);
+  fill.setColor(col('#ffffff'));
+  fill.setAlphaf(0.85);
+  c.drawOval(Skia.XYWHRect(x - rx * 0.62, y - ry * 0.66, r * 0.42, r * 0.26), fill);
+  c.drawCircle(x + rx * 0.45, y + ry * 0.4, Math.max(1, r * 0.07), fill);
+  fill.setAlphaf(1);
+  fill.setAntiAlias(false);
+}
+
+function drawPompas(c: SkCanvas, w: RealmView, t: number): void {
+  for (const [id, kind, x, y, r, life] of w.pompas) {
+    // Parpadea cuando está por reventar
+    if (life < 50 && t % 6 < 2) continue;
+    const st = kind === POMPA.TRAP ? TRAP_BUBBLE : kind === POMPA.VENT ? VENT_BUBBLE : kind === POMPA.HOSTILE ? HOSTILE_BUBBLE : SHOT_BUBBLE;
+    drawBubble(c, x, y, r, t, st, id);
+    // La pompa en que vas montado lleva un aro bajo tus pies
+    if (w.riding === id) ring(c, x, y - r * 0.8, 6 + (t % 12) * 0.4, '#fef9c3', 1.2);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -646,6 +701,36 @@ function drawBackground(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: numbe
     rect(c, 0, 368 + parY, viewW, viewH, '#c7dbf2');
     return;
   }
+  if (w.realm === 'bubble') {
+    const parY = Math.max(-220, Math.min(80, -(w.cameraY - 60 * TS) * 0.3));
+    skyBands(c, viewW, viewH, ['#7dd3fc', '#93dcfd', '#a9e4fb', '#c2ebf8', '#dcefff', '#f5e8fa', '#fde2f0']);
+    // Sol tibio con halo
+    fill.setColor(col('#fff7d6'));
+    fill.setAlphaf(0.25);
+    c.drawCircle(viewW * 0.8, 72 + parY * 0.3, 44, fill);
+    fill.setAlphaf(1);
+    circle(c, viewW * 0.8, 72 + parY * 0.3, 21, '#fff3b0');
+    circle(c, viewW * 0.8 - 5, 67 + parY * 0.3, 7, '#fffbe6');
+    layer(c, a, 'bg_bubble_clouds', w.cameraX + t * 3, 0.05, 36 + parY * 0.2, 112, viewW, SC, 0.8);
+    layer(c, a, 'bg_bubble_far', w.cameraX, 0.2, 150 + parY, 220, viewW);
+    rect(c, 0, 368 + parY, viewW, viewH, '#4fc4d4');
+    // Pompitas que suben por el cielo con un vaivén
+    stroke.setStrokeWidth(1.5);
+    for (let i = 0; i < 18; i++) {
+      const r = 3 + (i % 4) * 2;
+      const x = ((((i * 173 - w.cameraX * (0.1 + (i % 3) * 0.08)) % (viewW + 40)) + viewW + 40) % (viewW + 40)) - 20 + Math.sin(t * 0.03 + i) * 10;
+      const y = viewH + 20 - ((i * 89 + t * (0.4 + (i % 5) * 0.15)) % (viewH + 60));
+      stroke.setColor(col(i % 2 ? '#f5d0fe' : '#e0f7ff'));
+      stroke.setAlphaf(0.55);
+      c.drawCircle(x, y, r, stroke);
+      fill.setColor(col('#ffffff'));
+      fill.setAlphaf(0.7);
+      c.drawCircle(x - r * 0.4, y - r * 0.4, 1.2, fill);
+    }
+    stroke.setAlphaf(1);
+    fill.setAlphaf(1);
+    return;
+  }
   if (w.realm === 'mirror') {
     const parY = Math.max(-220, Math.min(80, -(w.cameraY - 60 * TS) * 0.3));
     skyBands(c, viewW, viewH, ['#160d33', '#20134a', '#2d1a5e', '#3d2373', '#552f88', '#73409a', '#9a55a8']);
@@ -788,10 +873,11 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
   const fLavaCave = a.frames.get('bg_lavacave');
   const fStone = a.frames.get('bg_stonecave');
   const fPalace = a.frames.get('bg_palace');
+  const fSoap = a.frames.get('bg_soapcave');
   // Pared de fondo de huecos cerrados, tapones abiertos y pozos (3.11.1)
   const wallMask = backdropMask(w);
   const fWall =
-    w.realm === 'roots' ? fCave : w.realm === 'magnet' ? fMetal : w.realm === 'storm' ? fStone : w.realm === 'ice' ? fIce : w.realm === 'volcano' ? fLavaCave : w.realm === 'mirror' ? fPalace : fWood;
+    w.realm === 'roots' ? fCave : w.realm === 'magnet' ? fMetal : w.realm === 'storm' ? fStone : w.realm === 'ice' ? fIce : w.realm === 'volcano' ? fLavaCave : w.realm === 'mirror' ? fPalace : w.realm === 'bubble' ? fSoap : fWood;
   const wallSolid = (t: number) => isSolidTile(t) && t !== T.BRAZIER && t !== T.BELL;
   for (let r = r0; r <= r1; r++) {
     for (let cc = c0; cc <= c1; cc++) {
@@ -834,6 +920,8 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       else if (w.realm === 'ice' && r > 80) batch.add(fIce, cc * TS, r * TS);
       else if (w.realm === 'volcano' && r > 82) batch.add(fLavaCave, cc * TS, r * TS);
       else if (w.realm === 'mirror' && r > 80) batch.add(fPalace, cc * TS, r * TS);
+      // R-10: bajo el suelo y dentro de la Torre de Espuma (su techo es la única superficie tan alta)
+      else if (w.realm === 'bubble' && (r > 80 || (sr < 50 && r < 80))) batch.add(fSoap, cc * TS, r * TS);
       else if (w.realm === 'magnet') batch.add(fMetal, cc * TS, r * TS);
     }
   }
@@ -1140,7 +1228,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         break;
       case 'quest_item':
         batch.center(
-          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : w.realm === 'clock' ? 'o_quest_key' : w.realm === 'music' ? 'o_quest_baton' : w.realm === 'ice' ? 'o_quest_scarf' : w.realm === 'volcano' ? 'o_quest_hammer' : w.realm === 'mirror' ? 'o_quest_lens' : 'o_quest_gear',
+          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : w.realm === 'clock' ? 'o_quest_key' : w.realm === 'music' ? 'o_quest_baton' : w.realm === 'ice' ? 'o_quest_scarf' : w.realm === 'volcano' ? 'o_quest_hammer' : w.realm === 'mirror' ? 'o_quest_lens' : w.realm === 'bubble' ? 'o_quest_blower' : 'o_quest_gear',
           pk.x,
           pk.y + bob
         );
@@ -1290,6 +1378,8 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         fr = e.state === 1 ? flap(5) : flap(12);
         break;
       case 'prism':
+      case 'urchin':
+      case 'bubble_fish':
         fr = e.state;
         break;
       case 'gull':
@@ -1318,7 +1408,8 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       e.kind === 'penguin' ||
       e.kind === 'snowman' ||
       e.kind === 'salamander' ||
-      e.kind === 'mimic'
+      e.kind === 'mimic' ||
+      e.kind === 'urchin'
     ) {
       batch.foot(name, cx, e.y + e.h + 2);
     } else {
@@ -1549,6 +1640,21 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         arc(c, gx, g.y - 18, 12, '#a5f3fc', 3, Math.min(1, g.stun / 220) * 360);
       }
     }
+    if (g.kind === 'foam_whale') {
+      const gy = g.y + g.h / 2;
+      // Espuma que gotea de la panza mientras nada en lo alto
+      if (g.state === 0) {
+        for (let i = 0; i < 4; i++) {
+          const k = ((t + i * 13) % 36) / 36;
+          circle(c, gx - 30 + i * 20, g.y + g.h - 4 + k * 22, 3.5 * (1 - k) + 1, '#f0f9ff');
+        }
+      }
+      // Se sacude antes de picar: aviso
+      if (g.state === 1) {
+        ring(c, gx, gy, 54 + (t % 8), '#1e3a8a', 4);
+        ring(c, gx, gy, 54 + (t % 8), '#ffffff', 2);
+      }
+    }
     if (g.kind === 'storm_titan') {
       const gy = g.y + g.h / 2;
       if (g.stun <= 0) {
@@ -1588,7 +1694,9 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
                       ? `b_magma_colossus${g.stun > 0 ? 1 : 0}${left}`
                       : g.kind === 'glass_harlequin'
                         ? `b_glass_harlequin${g.stun > 0 ? 1 : 0}${left}`
-                        : 'b_leviathan0';
+                        : g.kind === 'foam_whale'
+                          ? `b_foam_whale${g.state === 1 || g.state === 2 ? 1 : 0}${left}`
+                          : 'b_leviathan0';
       if (g.kind === 'magnet_leviathan') {
         c.save();
         c.translate(gx, g.y + g.h / 2);
@@ -1604,6 +1712,32 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       }
     }
     batch.flush(c);
+    if (g.kind === 'foam_whale' && (g.state === 2 || g.state === 3)) {
+      // En la picada y al volver a subir su lomo queda a tu alcance: la corona
+      // de espuma brilla y una flecha te indica dónde pisar (sobre el sprite,
+      // para que la barra del jefe no la tape)
+      const cx = gx + (left ? -2 : 2);
+      stroke.setColor(col('#fde047'));
+      stroke.setStrokeWidth(2);
+      stroke.setAlphaf(t % 10 < 5 ? 1 : 0.55);
+      stroke.setAntiAlias(true);
+      c.drawOval(Skia.XYWHRect(cx - 28, g.y + 1, 56, 18), stroke);
+      stroke.setAlphaf(1);
+      const ay = g.y + 4 + Math.sin(t * 0.3) * 2;
+      const tri = Skia.PathBuilder.Make();
+      tri.moveTo(cx - 7, ay - 8);
+      tri.lineTo(cx + 7, ay - 8);
+      tri.lineTo(cx, ay + 1);
+      tri.close();
+      const triPath = tri.build();
+      fill.setColor(col('#fde047'));
+      fill.setAntiAlias(true);
+      c.drawPath(triPath, fill);
+      fill.setAntiAlias(false);
+      stroke.setColor(col('#7c2d12'));
+      stroke.setStrokeWidth(1.5);
+      c.drawPath(triPath, stroke);
+    }
     if (g.phase === 2 && Math.floor(t / 6) % 2 === 0) {
       fill.setColor(col('#ef4444'));
       fill.setAlphaf(0.18);
@@ -1638,6 +1772,9 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       arc(c, ecx, ey - 12, 7, '#d8b4fe', 2.5, (et / 300) * 360);
     }
   }
+
+  // 8b. Pompas de R-10 (delante de los enemigos atrapados, detrás del jugador)
+  if (w.realm === 'bubble') drawPompas(c, w, t);
 
   // 9. Jugador
   {
@@ -1764,6 +1901,11 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
     batch.flush(c);
     if (p.slamming) ring(c, pcx, p.y + p.h / 2, 20, '#facc15', 3);
     if (w.returnHold > 10) arc(c, pcx, p.y + p.h / 2, 24, '#fde047', 3, (w.returnHold / 100) * 360);
+    if (w.realm === 'bubble' && w.floatTimer > 0 && (w.floatTimer > 24 || t % 4 < 2)) {
+      // Burbuja (Y): la tuya es celeste; la del Pez Pompero, violeta (A para salir)
+      drawBubble(c, pcx, p.y + p.h / 2, 22, t, w.floatForced ? HOSTILE_BUBBLE : FLOAT_BUBBLE);
+      if (w.floatForced && t % 20 < 14) text(c, font, 'A', pcx - 4, p.y - 26, '#f5d0fe', 0.45);
+    }
     if (p.swimming && p.oxygen < p.maxOxygen) {
       const n = Math.ceil((p.oxygen / p.maxOxygen) * 6);
       for (let i = 0; i < 6; i++) ring(c, pcx - 20 + i * 8, p.y - 10, 3, i < n ? '#d8f4ff' : '#334155', 1.5);
@@ -1880,6 +2022,16 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       c.drawLine(pr.x - ux * 18, pr.y - uy * 18, pr.x, pr.y, stroke);
       circle(c, pr.x, pr.y, 4, '#ffffff');
       if (t % 4 < 2) diamond(c, pr.x - ux * 30, pr.y - uy * 30, 2, glowHex);
+    } else if (pr.kind === 'foam') {
+      // Gota de espuma de la ballena: racimo de burbujas con estela
+      fill.setColor(col('#e0f2fe'));
+      fill.setAlphaf(0.35);
+      c.drawCircle(pr.x - pr.vx * 1.5, pr.y - 6, 5, fill);
+      fill.setAlphaf(1);
+      circle(c, pr.x, pr.y, 7.5, '#bae6fd');
+      circle(c, pr.x - 4, pr.y - 3, 4.5, '#f0f9ff');
+      circle(c, pr.x + 3, pr.y + 2, 4, '#e0f2fe');
+      circle(c, pr.x - 2, pr.y - 3, 1.6, '#ffffff');
     } else if (pr.kind === 'seed') {
       circle(c, pr.x, pr.y, 6, '#22783a');
       circle(c, pr.x - 1, pr.y - 1, 4, '#4cc45a');
@@ -2383,6 +2535,20 @@ function drawAtmosphere(c: SkCanvas, w: RealmView, viewW: number, viewH: number)
     fill.setAlphaf(1);
     return;
   }
+  if (w.realm === 'bubble') {
+    // Pompitas de espuma que suben delante de la cámara
+    stroke.setStrokeWidth(1.2);
+    for (let i = 0; i < 12; i++) {
+      const sp = 0.35 + (i % 4) * 0.15;
+      const x = ((i * 149 - w.cameraX * (0.35 + (i % 3) * 0.12) + Math.sin(t * 0.03 + i * 1.7) * 14) % viewW + viewW) % viewW;
+      const y = viewH + 10 - ((t * sp + i * 83) % (viewH + 20));
+      stroke.setColor(col(i % 2 ? '#fbcfe8' : '#e0f2fe'));
+      stroke.setAlphaf(0.5);
+      c.drawCircle(x, y, 2 + (i % 3), stroke);
+    }
+    stroke.setAlphaf(1);
+    return;
+  }
   if (w.realm === 'mirror') {
     // Polvo de cristal que flota y refleja los colores del arcoíris
     const hues = ['#fbcfe8', '#fef08a', '#bbf7d0', '#a5f3fc', '#ddd6fe'];
@@ -2553,6 +2719,22 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
     ring(c, tx + 26, 19, 6, '#22d3ee', 2);
     if (luna) circle(c, tx + 26, 19, 4, '#a5f3fc');
     text(c, font, 'ESPEJO', tx + 38, 24, sol && luna ? '#e9d5ff' : '#94a3b8', 0.36);
+  } else if (w.realm === 'bubble') {
+    // Pompas (X) disponibles y Burbuja (Y): lista = llena; en uso = arco; gastada = apagada
+    let shots = 0;
+    for (const pm of w.pompas) if (pm[1] === POMPA.SHOT) shots++;
+    for (let i = 0; i < 3; i++) {
+      const free = i < 3 - shots;
+      ring(c, tx + 8 + i * 11, 19, 4.5, free ? '#7dd3fc' : '#475569', 1.6);
+      if (free) circle(c, tx + 6.5 + i * 11, 17.5, 1.3, '#ffffff');
+    }
+    const bx = tx + 50;
+    if (w.floatTimer > 0) arc(c, bx, 19, 6, w.floatForced ? '#c084fc' : '#f9a8d4', 2.5, (w.floatTimer / 100) * 360);
+    else if (!w.floatSpent) {
+      circle(c, bx, 19, 6.5, '#fbcfe8');
+      circle(c, bx - 2, 17, 1.8, '#ffffff');
+    } else ring(c, bx, 19, 6, '#475569', 1.6);
+    text(c, font, 'POMPA', tx + 60, 24, w.floatSpent ? '#94a3b8' : '#fbcfe8', 0.36);
   } else if (w.realm === 'volcano') {
     // Erupción (Y): lista = llena; recargando = arco; gastada en el aire = apagada
     const ready = p.gusts > 0 && w.metroCool <= 0;

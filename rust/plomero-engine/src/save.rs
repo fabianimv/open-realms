@@ -152,6 +152,14 @@ impl RealmWorld {
             None => "-".to_string(),
         };
         kv("espp", format!("{};{}", port(self.mirrors[0]), port(self.mirrors[1])));
+        // R-10 (3.13): pompas, atrapados, reventadas, viajes y burbujas
+        kv(
+            "pom",
+            format!(
+                "{},{},{},{},{}",
+                self.pompas_blown, self.traps, self.pops, self.rides, self.floats
+            ),
+        );
         kv(
             "vetas",
             format!(
@@ -358,6 +366,17 @@ impl RealmWorld {
                 {
                     self.mirrors[i] = Some(m);
                 }
+            }
+        }
+        // Pompas (3.13): opcional, las partidas viejas no lo traen
+        if let Some(v) = map.get("pom") {
+            let f: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+            if f.len() == 5 {
+                self.pompas_blown = f[0].max(0);
+                self.traps = f[1].max(0);
+                self.pops = f[2].max(0);
+                self.rides = f[3].max(0);
+                self.floats = f[4].max(0);
             }
         }
         // Vetas (3.11): opcional, las partidas viejas no la tienen
