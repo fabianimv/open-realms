@@ -11,6 +11,7 @@ pub(crate) mod power;
 pub(crate) mod brawl;
 pub(crate) mod drill;
 pub(crate) mod volcano;
+pub(crate) mod mirror;
 mod fishing;
 mod interact;
 mod storm;
@@ -102,6 +103,13 @@ pub fn music_for(w: &RealmWorld) -> &'static str {
         RealmId::Music => "symphony",
         RealmId::Ice => "aurora",
         RealmId::Volcano => "forge",
+        RealmId::Mirror => {
+            if pr > 85 {
+                "caves"
+            } else {
+                "mirror"
+            }
+        }
     }
 }
 
@@ -492,12 +500,14 @@ impl RealmWorld {
         self.step_enemies(&mut events);
         self.ward_shrines();
         self.step_guardian(&mut events);
+        self.mirror_projectiles(&mut events);
         self.step_projectiles(&mut events);
         self.update_storm(&mut events, view_w);
         self.update_clock(&mut events);
         self.update_symphony(&mut events);
         self.update_glacier(&mut events);
         self.update_volcano();
+        self.update_mirror();
         self.update_star();
         self.explore();
         self.update_music();
@@ -711,6 +721,9 @@ impl RealmWorld {
                 }
             } else if self.player.on_ground {
                 0.42
+            } else if self.mirror_fling > 0 && dir_x * self.player.vx >= 0.0 {
+                // R-9: tras salir disparado de un espejo casi no frenas en el aire
+                0.04
             } else {
                 0.28
             };
@@ -828,6 +841,11 @@ impl RealmWorld {
         // Dash = Super Taladro lateral: grietas, tus bloques y (en Raíces) la tierra
         if self.player.dash_timer > 0 {
             self.drill_sideways(events);
+        }
+
+        // R-9: cruzar un espejo antes de chocar con su panel
+        if self.mirror_warp(events) {
+            return;
         }
 
         // Colisión horizontal
@@ -1141,11 +1159,12 @@ impl RealmWorld {
         if let Some(spot) = self.fishing.and_then(|(i, _, _)| self.fishing_spots.get(i)) {
             ty = ty.max(spot.bob_y + 60.0 - view_h).min(self.player.y - 40.0);
         }
-        // Jefe que flota sobre ti (Titán): sube la cámara para verlo, sin perderte
+        // Jefe que flota sobre ti (Titán, Arlequín): sube la cámara para verlo
+        // entero bajo el HUD y su barra de vida, sin perderte
         if let Some(g) = &self.guardian {
             if g.active && !g.defeated && (g.x + g.w * 0.5 - self.pcx()).abs() < view_w * 0.75 {
                 let p = &self.player;
-                ty = ty.min(g.y - 36.0).max(p.y + p.h + 56.0 - view_h);
+                ty = ty.min(g.y - 84.0).max(p.y + p.h + 56.0 - view_h);
             }
         }
         let max_x = (self.cols as f32 * TS - view_w).max(0.0);

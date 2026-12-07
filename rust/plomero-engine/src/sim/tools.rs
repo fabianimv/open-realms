@@ -113,6 +113,16 @@ impl RealmWorld {
                     self.volcano_eruption(events);
                 }
             }
+            RealmId::Mirror => {
+                self.update_mirror_guide(input);
+                if fire_pressed && self.player.tool_cooldown <= 0 {
+                    self.place_mirror(events, input, 0);
+                    self.player.tool_cooldown = 8;
+                }
+                if spin_pressed {
+                    self.place_mirror(events, input, 1);
+                }
+            }
         }
     }
 
@@ -625,6 +635,10 @@ impl RealmWorld {
             RealmId::Volcano => {
                 self.fx(fxk::RING, cx, fy, fxc::ORANGE, 18);
                 self.fx(fxk::BURST, cx, fy, fxc::RED, 14);
+            }
+            RealmId::Mirror => {
+                self.fx(fxk::RING, cx, fy, fxc::CYAN, 18);
+                self.fx(fxk::SPARKLE, cx, fy, fxc::WHITE, 12);
             }
         }
 

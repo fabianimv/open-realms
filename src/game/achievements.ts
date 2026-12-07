@@ -50,6 +50,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'volcan', title: 'Corazón volcánico', desc: 'Lanza 30 Erupciones en la Forja de Magma' },
   { id: 'derribo', title: 'Derribo de altura', desc: 'Derriba al Coloso de Magma en pleno salto' },
   { id: 'coloso', title: 'Forjador de leyendas', desc: 'Derrota al Coloso de Magma' },
+  { id: 'otro_lado', title: 'Al otro lado', desc: 'Cruza un espejo del Palacio de los Espejos' },
+  { id: 'azogue', title: 'Viajero del azogue', desc: 'Cruza 50 espejos' },
+  { id: 'luz_devuelta', title: 'Luz devuelta', desc: 'Refleja 10 rayos enemigos por tus espejos' },
+  { id: 'arlequin', title: 'Cristal trizado', desc: 'Derrota al Arlequín de Cristal' },
   { id: 'prisma', title: 'Arcoíris imparable', desc: 'Arrolla 10 enemigos con la Estrella Prisma' },
   { id: 'fiebre_oro', title: 'Fiebre del oro', desc: 'Derrota 10 enemigos dorados' },
   { id: 'gladiador', title: 'Gladiador', desc: 'Supera un Desafío de Combate' },
@@ -93,6 +97,8 @@ interface Snapshot {
   drills: number;
   veins: number;
   gems: number;
+  warps: number;
+  reflects: number;
 }
 
 function snap(w: RealmView): Snapshot {
@@ -118,6 +124,8 @@ function snap(w: RealmView): Snapshot {
     drills: w.drillBreaks,
     veins: w.veinsBroken,
     gems: w.gemsBroken,
+    warps: w.warps,
+    reflects: w.reflects,
   };
 }
 
@@ -166,6 +174,8 @@ export class AchievementTracker {
     add('drills', now.drills - b.drills);
     add('veins', now.veins - b.veins);
     add('gems', now.gems - b.gems);
+    add('warps', now.warps - b.warps);
+    add('reflects', now.reflects - b.reflects);
     if (now.questDone && !b.questDone) add('quests', 1);
     if (now.bossDown && !b.bossDown) add('bosses', 1);
     this.base = now;
@@ -231,6 +241,10 @@ export class AchievementTracker {
       volcan: stats.eruptions >= 30,
       derribo: w.realm === 'volcano' && w.knockdowns >= 1,
       coloso: w.realm === 'volcano' && w.guardian?.defeated === true,
+      otro_lado: stats.warps >= 1,
+      azogue: stats.warps >= 50,
+      luz_devuelta: stats.reflects >= 10,
+      arlequin: w.realm === 'mirror' && w.guardian?.defeated === true,
       prisma: stats.starKills >= 10,
       fiebre_oro: stats.goldenKills >= 10,
       gladiador: stats.brawls >= 1,

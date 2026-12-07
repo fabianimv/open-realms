@@ -985,7 +985,46 @@ export function synthesizeSfxWav(id: SfxId): Uint8Array {
           { wave: 'pulse12', startSec: 0, durSec: 0.28, freqStart: 2400, freqEnd: 1100, gain: 0.14 },
           { wave: 'noise', startSec: 0.05, durSec: 0.25, freqStart: 1800, freqEnd: 900, gain: 0.06 },
         ],
+                0.3
+      );
+    case 'mirror':
+      // Portal de espejo: campanitas de cristal que suben con un brillo
+      return renderToneEvents(
+        [
+          ...[84, 88, 91, 96].map((m, i) => ({ wave: 'pulse12' as WaveKind, startSec: i * 0.035, durSec: 0.12, freqStart: midiFreq(m), gain: 0.1, decay: true })),
+          { wave: 'triangle', startSec: 0, durSec: 0.26, freqStart: midiFreq(72), freqEnd: midiFreq(84), gain: 0.16, decay: true },
+        ],
         0.3
+      );
+    case 'warp':
+      // Cruce por el espejo: barrido que baja y vuelve a subir del otro lado
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.12, freqStart: 1400, freqEnd: 260, gain: 0.22 },
+          { wave: 'triangle', startSec: 0.12, durSec: 0.16, freqStart: 260, freqEnd: 1600, gain: 0.22, decay: true },
+          { wave: 'pulse12', startSec: 0.1, durSec: 0.18, freqStart: midiFreq(91), freqEnd: midiFreq(96), gain: 0.07, decay: true },
+          { wave: 'noise', startSec: 0.08, durSec: 0.08, freqStart: 6000, gain: 0.05, decay: true },
+        ],
+        0.32
+      );
+    case 'light':
+      // Rayo de luz: un zumbido fino que se apaga
+      return renderToneEvents(
+        [
+          { wave: 'pulse12', startSec: 0, durSec: 0.2, freqStart: 2600, freqEnd: 1500, gain: 0.11, decay: true },
+          { wave: 'pulse25', startSec: 0, durSec: 0.12, freqStart: midiFreq(88), gain: 0.06, decay: true },
+        ],
+        0.22
+      );
+    case 'glass':
+      // Cristal trizado: chasquido agudo y astillas que tintinean
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.12, freqStart: 9000, freqEnd: 3000, gain: 0.22, decay: true },
+          ...[100, 95, 98, 93].map((m, i) => ({ wave: 'pulse12' as WaveKind, startSec: 0.04 + i * 0.045, durSec: 0.08, freqStart: midiFreq(m), gain: 0.08, decay: true })),
+          { wave: 'triangle', startSec: 0, durSec: 0.2, freqStart: midiFreq(64), freqEnd: midiFreq(52), gain: 0.18, decay: true },
+        ],
+        0.38
       );
   }
 }

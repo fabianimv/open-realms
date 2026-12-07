@@ -6,7 +6,7 @@ fn main() {
         .map(|x| x.parse().unwrap())
         .collect();
     let w = build_realm_world(a[0] as usize);
-    let chars = b".dsBgo*n|cRwrb^M=CiTmxlSKGPk#@Avz";
+    let chars = b".dsBgo*n|cRwrb^M=CiTmxlSKGPk#@AvzhpQqLlDdUuTtNnFfJjIiVY%";
     print!("    ");
     for c in a[1]..=a[3] {
         print!("{}", (c % 10));

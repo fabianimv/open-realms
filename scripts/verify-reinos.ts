@@ -33,9 +33,9 @@ function input(p: Partial<InputState> = {}): InputState {
 const SFX = new Set<string>(ALL_SFX);
 const BGM = new Set<string>(ALL_BGM);
 
-console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.11 (${jsEngine.version()}) ===`);
+console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.12 (${jsEngine.version()}) ===`);
 
-check(REALM_COUNT === 8, '8 reinos');
+check(REALM_COUNT === 9, '9 reinos');
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
   const w = s.world;
@@ -366,14 +366,81 @@ for (let i = 0; i < REALM_COUNT; i++) {
     lastRealmIndex: 7,
     realms: {},
     achievements: [] as string[],
-    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0 },
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0 },
   };
   const { unlocked } = tracker.update(w, prog);
   check(unlocked.some((a) => a.id === 'derribo'), 'R-8: logro "Derribo de altura"');
   destroyRealmSession(s);
 }
 
-// Pesca en los ocho reinos
+// R-9 Palacio de los Espejos (3.12): portales Sol y Luna sobre el azogue
+{
+  const s = createRealmSession(8, jsEngine);
+  const w = s.world;
+  check(w.realm === 'mirror' && w.name === 'PALACIO DE LOS ESPEJOS', 'R-9: Palacio de los Espejos');
+  const panes = w.tiles.filter((t) => t === T.MIRROR).length;
+  check(panes >= 60, `R-9: paneles de azogue (${panes} casillas)`);
+  for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 12000, 4000);
+  check(w.guardian?.kind === 'glass_harlequin' && w.guardian.name === 'ARLEQUÍN DE CRISTAL', 'R-9: guardián Arlequín de Cristal');
+  check(w.enemies.filter((e) => e.kind === 'mimic').length >= 4, 'R-9: mímicos');
+  check(w.enemies.filter((e) => e.kind === 'prism').length >= 4, 'R-9: prismas');
+  check(w.music === 'mirror' && BGM.has('mirror'), `R-9: suena "Reflejos de Azogue" (${w.music})`);
+  const tracker = new AchievementTracker();
+  tracker.begin(w);
+  // Tutorial de la plaza: Sol en diagonal a la columna, Luna en el espejo de la plaza
+  Engine.pe_debug(s.handle, 5, (42 << 16) | 80);
+  for (let f = 0; f < 4; f++) stepRealmSession(s, input(), 700, 360);
+  stepRealmSession(s, input({ up: true, right: true }), 700, 360);
+  check(w.mirrorGuide != null, 'R-9: la mira marca el panel de azogue');
+  let evs = stepRealmSession(s, input({ up: true, right: true, fire: true }), 700, 360);
+  check(evs.some((e) => e.type === 'sfx' && e.id === 'mirror') && !!w.mirrors[0] && w.mirrors[0][0] === 55 && w.mirrors[0][2] === -1, 'R-9: X abre el espejo Sol en la columna');
+  Engine.pe_debug(s.handle, 5, (42 << 16) | 80);
+  for (let f = 0; f < 4; f++) stepRealmSession(s, input(), 700, 360);
+  stepRealmSession(s, input({ left: true, spin: true }), 700, 360);
+  const luna = w.mirrors[1];
+  check(!!luna && luna[0] === 39 && luna[1] === 79 && luna[2] === 1, 'R-9: Y abre el espejo Luna en la plaza');
+  let warped = false;
+  for (let f = 0; f < 40; f++) {
+    evs = stepRealmSession(s, input({ left: true }), 700, 360);
+    warped = warped || evs.some((e) => e.type === 'sfx' && e.id === 'warp');
+  }
+  for (let f = 0; f < 40; f++) stepRealmSession(s, input(), 700, 360);
+  check(warped && w.warps >= 1, 'R-9: cruzas el espejo');
+  check(w.player.onGround && w.player.y + w.player.h <= 75 * REALM_TILE + 1, 'R-9: sales sobre la Torre del Primer Reflejo');
+  const prog = {
+    highScore: 0,
+    totalOrbs: 0,
+    lastRealmIndex: 8,
+    realms: {},
+    achievements: [] as string[],
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0 },
+  };
+  const { unlocked } = tracker.update(w, prog);
+  check(unlocked.some((a) => a.id === 'otro_lado'), 'R-9: logro "Al otro lado"');
+  // Los prismas disparan luz hostil (color 0 en la vista)
+  Engine.pe_debug(s.handle, 5, (168 << 16) | 80);
+  let lit = false;
+  for (let f = 0; f < 420 && !lit; f++) {
+    w.player.invuln = 99;
+    stepRealmSession(s, input(), 700, 360);
+    lit = w.projectiles.some((p) => p.kind === 'light' && p.color === 0);
+  }
+  check(lit, 'R-9: los prismas disparan rayos de luz');
+  // El Arlequín no recibe daño si no está aturdido por su propia luz
+  Engine.pe_debug(s.handle, 3, 0);
+  for (let f = 0; f < 5; f++) stepRealmSession(s, input(), 700, 360);
+  check(!!w.guardian?.active, 'R-9: el Arlequín despierta');
+  let beam = false;
+  for (let f = 0; f < 600 && !beam; f++) {
+    w.player.invuln = 99;
+    stepRealmSession(s, input(), 700, 360);
+    beam = w.projectiles.some((p) => p.kind === 'light' && p.color === 0);
+  }
+  check(beam, 'R-9: el Arlequín dispara su rayo');
+  destroyRealmSession(s);
+}
+
+// Pesca en los nueve reinos
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
   const w = s.world;
@@ -431,7 +498,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
     lastRealmIndex: 0,
     realms: {},
     achievements: [] as string[],
-    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, starKills: 9, goldenKills: 9, brawls: 0, drills: 0, veins: 0, gems: 0 },
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, starKills: 9, goldenKills: 9, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0 },
   };
   const r = tracker.update(w, prog);
   check(r.unlocked.some((a) => a.id === 'prisma') && r.unlocked.some((a) => a.id === 'fiebre_oro'), `${w.code}: logros "Arcoíris imparable" y "Fiebre del oro"`);
@@ -468,7 +535,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
       lastRealmIndex: 0,
       realms: {},
       achievements: [] as string[],
-      stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0 },
+      stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0 },
     };
     const r = tracker.update(gold, prog);
     const rec = (r.progress.realms as Record<number, { medal: number }>)[0];
@@ -715,7 +782,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
     lastRealmIndex: 0,
     realms: {},
     achievements: [] as string[],
-    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0 },
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0 },
   };
   const ch = s.world.chests[0];
   Engine.pe_debug(s.handle, 5, (Math.floor(ch.x / REALM_TILE) << 16) | Math.floor(ch.y / REALM_TILE));
@@ -744,4 +811,4 @@ if (failures > 0) {
   console.error(`\n✗ Fallaron ${failures} comprobaciones.`);
   process.exit(1);
 }
-console.log('\n✔ REINOS ABIERTOS 3.11: TODAS LAS PRUEBAS PASARON 🦀🌍');
+console.log('\n✔ REINOS ABIERTOS 3.12: TODAS LAS PRUEBAS PASARON 🦀🌍');

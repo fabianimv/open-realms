@@ -145,6 +145,13 @@ impl RealmWorld {
         );
         kv("ice", format!("{},{}", self.frozen_made, self.flames_used));
         kv("lava", format!("{},{}", self.eruptions, self.knockdowns));
+        // R-9 (3.12): espejos abiertos, viajes y luz devuelta
+        kv("esp", format!("{},{},{}", self.mirrors_made, self.warps, self.reflects));
+        let port = |m: Option<MirrorPortal>| match m {
+            Some(m) => format!("{},{},{},{}", m.c, m.r, m.nx, m.ny),
+            None => "-".to_string(),
+        };
+        kv("espp", format!("{};{}", port(self.mirrors[0]), port(self.mirrors[1])));
         kv(
             "vetas",
             format!(
@@ -322,6 +329,35 @@ impl RealmWorld {
             if f.len() == 2 {
                 self.eruptions = f[0].max(0);
                 self.knockdowns = f[1].max(0);
+            }
+        }
+        // Espejos (3.12): opcional, las partidas viejas no lo traen
+        if let Some(v) = map.get("esp") {
+            let f: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+            if f.len() == 3 {
+                self.mirrors_made = f[0].max(0);
+                self.warps = f[1].max(0);
+                self.reflects = f[2].max(0);
+            }
+        }
+        if let Some(v) = map.get("espp") {
+            for (i, part) in v.split(';').take(2).enumerate() {
+                let f: Vec<i32> = part.split(',').filter_map(|x| x.parse().ok()).collect();
+                if f.len() != 4 || (f[2].abs() + f[3].abs()) != 1 {
+                    continue;
+                }
+                let m = MirrorPortal {
+                    c: f[0],
+                    r: f[1],
+                    nx: f[2] as i8,
+                    ny: f[3] as i8,
+                };
+                // Sólo si sigue habiendo un espejo con su lado libre
+                if self.tile_at(m.c, m.r) == tile::MIRROR
+                    && !self.solid_at(m.c + m.nx as i32, m.r + m.ny as i32)
+                {
+                    self.mirrors[i] = Some(m);
+                }
             }
         }
         // Vetas (3.11): opcional, las partidas viejas no la tienen

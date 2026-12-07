@@ -514,6 +514,42 @@ impl RealmWorld {
             j.close(']');
             j.ch(',');
         }
+        if self.realm == RealmId::Mirror {
+            j.key("mirrors");
+            j.ch('[');
+            for m in self.mirrors.iter() {
+                match m {
+                    Some(m) => {
+                        j.ch('[');
+                        j.int(m.c as i64);
+                        j.ch(',');
+                        j.int(m.r as i64);
+                        j.ch(',');
+                        j.int(m.nx as i64);
+                        j.ch(',');
+                        j.int(m.ny as i64);
+                        j.raw("],");
+                    }
+                    None => j.raw("null,"),
+                }
+            }
+            j.close(']');
+            j.ch(',');
+            j.key("mirrorGuide");
+            if let Some((x0, y0, x1, y1)) = self.mirror_guide {
+                j.ch('[');
+                j.f1(x0);
+                j.ch(',');
+                j.f1(y0);
+                j.ch(',');
+                j.f1(x1);
+                j.ch(',');
+                j.f1(y1);
+                j.raw("],");
+            } else {
+                j.raw("null,");
+            }
+        }
         if self.realm == RealmId::Music {
             j.kint("beatPhase", self.beat_phase as i64);
             j.kint("beatTimer", self.beat_timer as i64);
@@ -546,6 +582,9 @@ impl RealmWorld {
         j.kint("flamesUsed", self.flames_used as i64);
         j.kint("eruptions", self.eruptions as i64);
         j.kint("knockdowns", self.knockdowns as i64);
+        j.kint("mirrorsMade", self.mirrors_made as i64);
+        j.kint("warps", self.warps as i64);
+        j.kint("reflects", self.reflects as i64);
         j.kint("veinsBroken", self.veins_broken as i64);
         j.kint("gemsBroken", self.gems_broken as i64);
         j.kint("starKills", self.star_kills as i64);
@@ -824,13 +863,16 @@ impl RealmWorld {
             j.ch(',');
             j.f1(pr.y);
             j.ch(',');
-            j.int(pr.color as i64);
+            // La luz de R-9 no lleva pintura: el color dice de quién es (1 =
+            // tuya, reflejada) y el radio trae su velocidad vertical
+            let light = pr.kind == ProjectileKind::Light;
+            j.int(if light { pr.player_owned as i64 } else { pr.color as i64 });
             j.ch(',');
             j.int(pr.life as i64);
             j.ch(',');
             j.int(pr.max_life as i64);
             j.ch(',');
-            j.f1(pr.radius);
+            j.f1(if light { pr.vy } else { pr.radius });
             j.ch(',');
             j.f1(pr.vx);
             j.raw("],");

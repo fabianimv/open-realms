@@ -540,6 +540,43 @@ function forgeSong(): Song {
   };
 }
 
+/** Invierte el orden de las notas de un compás conservando su ritmo (frase espejo). */
+function mirrorBar(bar: string): string {
+  const t = bar.trim().split(/\s+/);
+  const notes = t.filter((x) => x !== '.' && x !== '-').reverse();
+  let i = 0;
+  return t.map((x) => (x === '.' || x === '-' ? x : notes[i++])).join(' ');
+}
+
+/**
+ * R-9 Palacio de los Espejos: "Reflejos de Azogue", mi menor a 104 bpm. La
+ * segunda mitad es el reflejo exacto de la primera: los acordes van al revés y
+ * cada compás repite sus notas en orden inverso, como visto en un espejo.
+ */
+function mirrorSong(): Song {
+  const half = ['Em', 'Cmaj7', 'Am', 'B7', 'Em', 'Cmaj7', 'D', 'G'];
+  const ch = [...half, ...[...half].reverse()];
+  const front = [
+    'E5 . G5 . B5 . . . E6 . . . D#6 . B5 .',
+    'C6 . . . B5 . G5 . E5 . . . G5 . B5 .',
+    'A5 . . . C6 . E6 . . . D6 . C6 . . .',
+    'B5 . . . D#6 . F#6 . A6 . . . - . . .',
+    'G6 . . . F#6 . E6 . B5 . . . E6 . G6 .',
+    'B6 . . . G6 . E6 . C6 . . . E6 . . .',
+    'F#6 . . . A6 . F#6 . D6 . . . A5 . . .',
+    'B5 . . . D6 . . . G6 . . . - . . .',
+  ];
+  const lead = bars(...front, ...[...front].reverse().map(mirrorBar));
+  return {
+    bpm: 104,
+    stepsPerBeat: 4,
+    lead: { inst: { ...LEAD_SOFT, gain: 0.15, echo: 0.4 }, steps: lead },
+    harmony: { inst: ARP_ECHO, steps: arp(ch, '0 . 1 . 2 . 0+ . 1+ . 0+ . 2 . 1 .', 4) },
+    bass: { inst: BASS_LONG, steps: bassLine(ch, 'R . . . 5 . . . 8 . . . 5 . . .') },
+    drums: { steps: drumLoop('K . . . H . . H S . . . H . . .', 16, 'K . . . H . H H S . S . H S S S'), gain: 0.06 },
+  };
+}
+
 // ---------------------------------------------------------------------------
 // ESTRELLA PRISMA — "Carrera Prisma" (la menor, 168 bpm: diez segundos a toda
 // velocidad; el arpegio sube como un arcoíris y el bajo salta de octava)
@@ -580,6 +617,7 @@ const BUILDERS: Record<BgmTrackId, () => Song> = {
   symphony: symphonySong,
   aurora: auroraSong,
   forge: forgeSong,
+  mirror: mirrorSong,
   power: powerSong,
   boss: bossSong,
 };
