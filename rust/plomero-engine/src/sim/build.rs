@@ -26,7 +26,8 @@ impl RealmWorld {
             | RealmId::Ice
             | RealmId::Volcano
             | RealmId::Mirror
-            | RealmId::Bubble => tile::BUILT,
+            | RealmId::Bubble
+            | RealmId::Lantern => tile::BUILT,
             RealmId::Magnet => {
                 if self.player.polarity == 1 {
                     tile::MAGNET_BLUE
@@ -115,7 +116,8 @@ impl RealmWorld {
             | RealmId::Ice
             | RealmId::Volcano
             | RealmId::Mirror
-            | RealmId::Bubble => fxc::ORANGE,
+            | RealmId::Bubble
+            | RealmId::Lantern => fxc::ORANGE,
             RealmId::Magnet => {
                 if t == tile::MAGNET_RED {
                     fxc::RED
@@ -149,6 +151,9 @@ impl RealmWorld {
                 }
                 RealmId::Bubble => {
                     "¡Caja de jabón! Ojo: frena las pompas del burbujero • B (Dash) la recupera"
+                }
+                RealmId::Lantern => {
+                    "¡Caja de cera! Escalones y puentes en la oscuridad • B (Dash) la recupera"
                 }
             };
             self.show_hint(tip, 300);

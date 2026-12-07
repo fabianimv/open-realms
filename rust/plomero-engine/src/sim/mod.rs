@@ -13,6 +13,7 @@ pub(crate) mod drill;
 pub(crate) mod volcano;
 pub(crate) mod mirror;
 pub(crate) mod bubble;
+pub(crate) mod lantern;
 mod fishing;
 mod interact;
 mod storm;
@@ -116,6 +117,13 @@ pub fn music_for(w: &RealmWorld) -> &'static str {
                 "caves"
             } else {
                 "bubble"
+            }
+        }
+        RealmId::Lantern => {
+            if pr > 85 {
+                "caves"
+            } else {
+                "lantern"
             }
         }
     }
@@ -511,6 +519,7 @@ impl RealmWorld {
         self.mirror_projectiles(&mut events);
         self.step_projectiles(&mut events);
         self.update_bubble(&mut events);
+        self.update_lantern(&mut events);
         self.update_storm(&mut events, view_w);
         self.update_clock(&mut events);
         self.update_symphony(&mut events);

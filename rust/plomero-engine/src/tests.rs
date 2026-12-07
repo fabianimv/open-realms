@@ -132,7 +132,7 @@ fn reachable(w: &RealmWorld) -> Vec<bool> {
         }
         // Las compuertas del tiempo se abren con placas (y el eco)
         // Las vetas (3.11) se rompen con el Super Taladro en todos los reinos
-        if !is_solid(t) || t == tile::CRACKED || t == tile::VEIN || t == tile::GEM_VEIN || t == tile::GATE || t == tile::BEAT_RED || t == tile::BEAT_BLUE || t == tile::ICE_WALL || t == tile::BRAZIER {
+        if !is_solid(t) || t == tile::CRACKED || t == tile::VEIN || t == tile::GEM_VEIN || t == tile::GATE || t == tile::BEAT_RED || t == tile::BEAT_BLUE || t == tile::ICE_WALL || t == tile::BRAZIER || t == tile::UMBRA {
             return true;
         }
         w.realm == RealmId::Roots && tile_hardness(t, true) < i32::MAX
@@ -208,8 +208,9 @@ fn every_objective_and_treasure_is_reachable_and_not_buried() {
                 return false;
             }
             let i = r as usize * w.cols + c as usize;
-            // Un muro de hielo se derrite con el fuego (R-7)
-            seen[i] && (!is_solid(w.tiles[i]) || w.tiles[i] == tile::ICE_WALL)
+            // Un muro de hielo se derrite con el fuego (R-7) y la sombra con
+            // la luz de un farol (R-11)
+            seen[i] && (!is_solid(w.tiles[i]) || w.tiles[i] == tile::ICE_WALL || w.tiles[i] == tile::UMBRA)
         };
         let realm = w.realm.as_str();
         for f in &w.fragments {

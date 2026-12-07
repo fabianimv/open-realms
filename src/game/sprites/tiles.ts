@@ -540,6 +540,18 @@ export function buildTileArt(): TileArt[] {
     soap.set(10, 10, hex('#3d7a86'));
     for (const [x, y] of [[12, 3], [13, 4], [12, 5], [11, 4]]) soap.set(x, y, hex('#5fa9b5'));
     add('bg_soapcave', soap);
+    // Bodegas y cuevas del bosque (R-11): tierra oscura con raíces y hongos
+    // que brillan apenas
+    const forest = canvas();
+    speckle(forest, 281, hex('#1f1a2e'), hex('#151122'), hex('#2a2440'), 0.16, 0.1);
+    forest.line(1, 3, 6, 6, hex('#2e2236'));
+    forest.line(6, 6, 9, 5, hex('#2e2236'));
+    forest.line(10, 12, 14, 14, hex('#2e2236'));
+    forest.set(12, 4, hex('#5eead4', 150));
+    forest.set(3, 11, hex('#fbbf24', 130));
+    forest.set(4, 11, hex('#a16207', 130));
+    forest.rect(0, 15, 16, 1, hex('#151122'));
+    add('bg_forestcave', forest);
     add('bg_icecave', ice);
     const wood = canvas();
     for (let y = 0; y < S; y++) {
@@ -764,6 +776,78 @@ export function buildTileArt(): TileArt[] {
       pc.set(xs[k] + 1, y, hex('#7fd9f2'));
     }
     add(`t_vent_${f}`, pc);
+  }
+  // LUMEN x2 (R-11): puente de luz encendido, una tabla de cristal ámbar que
+  // brilla y suelta motas de luz hacia abajo (2 cuadros de titileo)
+  for (let f = 0; f < 2; f++) {
+    const pc = canvas();
+    for (let y = 0; y < 6; y++) {
+      for (let x = 0; x < S; x++) {
+        const k = y / 5;
+        let c = mix(hex('#fff7c2'), hex('#f59e0b'), k);
+        if ((x + f * 3) % 7 === 0 && y > 0 && y < 5) c = mix(c, hex('#ffffff'), 0.5);
+        pc.set(x, y, c);
+      }
+    }
+    pc.rect(0, 0, S, 1, hex('#ffffff'));
+    pc.rect(0, 5, S, 1, hex('#b45309'));
+    // Motas que caen del puente
+    const motes: Array<[number, number]> = f ? [[3, 8], [11, 10], [7, 13]] : [[5, 9], [12, 7], [9, 12]];
+    for (const [x, y] of motes) {
+      pc.set(x, y, hex('#fde68a', 220));
+      pc.set(x, y + 1, hex('#f59e0b', 120));
+    }
+    add(`t_lumen_${f}`, pc);
+  }
+  // LUMEN_OFF: el puente apagado se adivina como un contorno punteado
+  {
+    const pc = canvas();
+    for (let x = 0; x < S; x++) {
+      if (x % 3 !== 2) {
+        pc.set(x, 0, hex('#fbbf24', 120));
+        pc.set(x, 5, hex('#92400e', 110));
+      }
+    }
+    pc.set(0, 2, hex('#fbbf24', 90));
+    pc.set(0, 3, hex('#fbbf24', 90));
+    pc.set(S - 1, 2, hex('#fbbf24', 90));
+    pc.set(S - 1, 3, hex('#fbbf24', 90));
+    pc.set(7, 2, hex('#fde68a', 80));
+    add('t_lumen_off', pc);
+  }
+  // UMBRA x2 (R-11): muro de sombra sólida que se arremolina; en la oscuridad
+  // a veces se le abren dos ojitos
+  for (let f = 0; f < 2; f++) {
+    const pc = canvas();
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const swirl = Math.sin(x * 0.55 + y * 0.35 + f * 1.4) + Math.sin(y * 0.7 - x * 0.25);
+        const c = swirl > 1.1 ? hex('#3b2a63') : swirl > 0.2 ? hex('#251a40') : swirl < -1.2 ? hex('#0d0818') : hex('#160f29');
+        pc.set(x, y, c);
+      }
+    }
+    // Bordes que humean
+    for (let x = 0; x < S; x += 2) pc.set(x, 0, hex('#4c3a7a'));
+    pc.rect(0, S - 1, S, 1, hex('#0a0614'));
+    if (f === 1) {
+      pc.set(5, 7, hex('#facc15'));
+      pc.set(6, 7, hex('#fde68a'));
+      pc.set(10, 7, hex('#facc15'));
+      pc.set(11, 7, hex('#fde68a'));
+    }
+    add(`t_umbra_${f}`, pc);
+  }
+  // UMBRA_OFF: el muro disuelto deja jirones de humo violeta
+  {
+    const pc = canvas();
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const k = Math.sin(x * 0.8 + y * 0.5) + Math.sin(y * 0.9 - x * 0.3);
+        if (k > 1.3) pc.set(x, y, hex('#6d5aa8', 70));
+        else if (k > 1.0 && (x + y) % 2 === 0) pc.set(x, y, hex('#6d5aa8', 40));
+      }
+    }
+    add('t_umbra_off', pc);
   }
   // CLOUD_SEA (2 cuadros) + superficie: mar de nubes espesas
   for (let f = 0; f < 2; f++) {
@@ -1122,6 +1206,7 @@ export function buildTileArt(): TileArt[] {
     ['volcano', '#b9a89a', '#6d5d52', '#e2d6cb', '#fbbf24'],
     ['mirror', '#cfc8e6', '#7d6fa6', '#f4f1ff', '#22d3ee'],
     ['bubble', '#f2c4da', '#a95c86', '#fff0f7', '#38bdf8'],
+    ['lantern', '#b39a6a', '#5e4a2a', '#e8d7a8', '#f59e0b'],
   ];
   const gemAt = (pc: PixelCanvas, cx: number, cy: number, gem: RGBA) => {
     for (let dy = -2; dy <= 2; dy++) {

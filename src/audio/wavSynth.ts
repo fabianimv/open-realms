@@ -1064,6 +1064,73 @@ export function synthesizeSfxWav(id: SfxId): Uint8Array {
         ],
         0.36
       );
+    case 'farol_throw':
+      // Farol lanzado: un soplido y un tintineo de vidrio
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.08, freqStart: 2400, freqEnd: 1200, gain: 0.05, decay: true },
+          { wave: 'pulse12', startSec: 0.02, durSec: 0.1, freqStart: midiFreq(84), freqEnd: midiFreq(88), gain: 0.07, decay: true },
+          { wave: 'triangle', startSec: 0.04, durSec: 0.12, freqStart: midiFreq(76), gain: 0.1, decay: true },
+        ],
+        0.18
+      );
+    case 'farol_hang':
+      // Farol que se cuelga de una pared: un clic de gancho
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.03, freqStart: 1800, gain: 0.09, decay: true },
+          { wave: 'triangle', startSec: 0.03, durSec: 0.09, freqStart: midiFreq(81), freqEnd: midiFreq(79), gain: 0.1, decay: true },
+        ],
+        0.14
+      );
+    case 'farol_out':
+      // Farol apagado: un soplido que baja
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.18, freqStart: 1600, freqEnd: 300, gain: 0.08, decay: true },
+          { wave: 'triangle', startSec: 0, durSec: 0.16, freqStart: midiFreq(72), freqEnd: midiFreq(60), gain: 0.1, decay: true },
+        ],
+        0.22
+      );
+    case 'flash':
+      // Destello: un barrido brillante que sube y un brillo
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.14, freqStart: midiFreq(72), freqEnd: midiFreq(96), gain: 0.1, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.06, freqStart: 6000, gain: 0.05, decay: true },
+          ...[88, 91, 95].map((m, i) => ({ wave: 'pulse12' as WaveKind, startSec: 0.08 + i * 0.04, durSec: 0.08, freqStart: midiFreq(m), gain: 0.05, decay: true })),
+        ],
+        0.3
+      );
+    case 'lumen':
+      // Bloques de luz que se encienden: una campanita suave
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.16, freqStart: midiFreq(81), gain: 0.08, decay: true },
+          { wave: 'pulse12', startSec: 0.03, durSec: 0.12, freqStart: midiFreq(88), gain: 0.04, decay: true },
+        ],
+        0.2
+      );
+    case 'owl_dazzle':
+      // Búho encandilado: un chillido que sube y se quiebra
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.18, freqStart: midiFreq(79), freqEnd: midiFreq(91), gain: 0.12, decay: true },
+          { wave: 'pulse25', startSec: 0.18, durSec: 0.16, freqStart: midiFreq(86), freqEnd: midiFreq(74), gain: 0.09, decay: true },
+          ...[96, 93, 91].map((m, i) => ({ wave: 'pulse12' as WaveKind, startSec: 0.05 + i * 0.05, durSec: 0.06, freqStart: midiFreq(m), gain: 0.04, decay: true })),
+        ],
+        0.4
+      );
+    case 'owl_hoot':
+      // Ulular del Búho Eclipse: dos notas graves
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.2, freqStart: midiFreq(57), freqEnd: midiFreq(59), gain: 0.22, decay: true },
+          { wave: 'triangle', startSec: 0.26, durSec: 0.3, freqStart: midiFreq(55), freqEnd: midiFreq(53), gain: 0.2, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.3, freqStart: 500, gain: 0.03, decay: true },
+        ],
+        0.6
+      );
     case 'vent':
       // Burbujero: un gorgoteo grave
       return renderToneEvents(

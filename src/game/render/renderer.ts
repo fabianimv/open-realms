@@ -18,7 +18,7 @@ import {
   type SkRect,
 } from '@shopify/react-native-skia';
 import { fragmentsCollected } from '../realmBridge';
-import { isSolidTile, PAINT, POMPA, REALM_TILE, T, type RealmView } from '../types';
+import { isSolidTile, LIGHT_RADIUS, PAINT, POMPA, REALM_TILE, T, type RealmView } from '../types';
 import { bgShader, getRenderAssets, type RenderAssets, type SpriteFrame } from './assets';
 import { backdropMask } from './backdrop';
 import { getMinimap } from './minimap';
@@ -36,6 +36,8 @@ let fill: SkPaint;
 let stroke: SkPaint;
 let textPaint: SkPaint;
 let shaderPaint: SkPaint;
+/** Borra la oscuridad de R-11 alrededor de cada luz (DstOut dentro de una capa). */
+let holePaint: SkPaint | null = null;
 const colorCache = new Map<string, SkColor>();
 /** Colores de la Estrella Prisma (aura, brillo y barra del HUD) */
 const PRISM = ['#ff4d6d', '#ff9f1c', '#ffe14d', '#5ee06b', '#4dc3ff', '#b06bff'];
@@ -320,6 +322,15 @@ function tileFrameName(w: RealmView, t: number, c: number, r: number, frame: num
     case T.MIRROR:
       // Un destello recorre los espejos de vez en cuando
       return (Math.floor(frame / 6) + c * 3 + r * 5) % 29 === 0 ? 't_mirror_1' : 't_mirror_0';
+    case T.LUMEN:
+      return `t_lumen_${Math.floor(frame / 8 + c) % 2}`;
+    case T.LUMEN_OFF:
+      return 't_lumen_off';
+    case T.UMBRA:
+      // De vez en cuando el muro de sombra abre los ojos
+      return (Math.floor(frame / 10) + c * 7 + r * 3) % 23 === 0 ? 't_umbra_1' : 't_umbra_0';
+    case T.UMBRA_OFF:
+      return 't_umbra_off';
     case T.SOAP:
       return `t_soap_${v % 2}`;
     case T.VENT:
@@ -492,6 +503,103 @@ function drawPompas(c: SkCanvas, w: RealmView, t: number): void {
     // La pompa en que vas montado lleva un aro bajo tus pies
     if (w.riding === id) ring(c, x, y - r * 0.8, 6 + (t % 12) * 0.4, '#fef9c3', 1.2);
   }
+}
+
+// ---------------------------------------------------------------------------
+// R-11: faroles, destello y oscuridad
+// ---------------------------------------------------------------------------
+function drawFaroles(c: SkCanvas, batch: Batch, w: RealmView, t: number): void {
+  for (const [id, x, y, rest] of w.faroles) {
+    // Halo cálido que late un poco
+    fill.setColor(col('#fbbf24'));
+    fill.setAlphaf(0.16 + Math.sin(t * 0.2 + id) * 0.04);
+    c.drawCircle(x, y, 22, fill);
+    fill.setAlphaf(1);
+    // Colgado de una pared: un clavo y su cadenita
+    if (rest === 2) {
+      stroke.setColor(col('#71717a'));
+      stroke.setStrokeWidth(1.5);
+      c.drawLine(x, y - 16, x, y - 10, stroke);
+      circle(c, x, y - 17, 2, '#a1a1aa');
+    }
+    batch.center(`o_farol${Math.floor(t / 6 + id) % 2}`, x, y);
+  }
+  batch.flush(c);
+  if (w.flashTimer > 0) {
+    // Destello (Y): un anillo de luz que se abre desde ti hasta el radio de la luz
+    const p = w.player;
+    const k = 1 - w.flashTimer / 50;
+    const cx = p.x + p.w / 2;
+    const cy = p.y + p.h / 2;
+    fill.setColor(col('#fef9c3'));
+    fill.setAlphaf(0.28 * (1 - k));
+    c.drawCircle(cx, cy, LIGHT_RADIUS * Math.min(1, 0.35 + k * 1.6), fill);
+    fill.setAlphaf(1);
+    ring(c, cx, cy, LIGHT_RADIUS * Math.min(1, 0.3 + k * 2), '#fde68a', 3 * (1 - k) + 1);
+  }
+}
+
+/** Noche cerrada de R-11: la oscuridad tapa el bosque y solo la rompen tu
+ *  resplandor, tus faroles, el destello, los faroles de la aldea y los puentes
+ *  de luz encendidos. */
+function drawLanternDark(c: SkCanvas, w: RealmView, viewW: number, viewH: number, px: number, py: number, below: number): void {
+  const t = w.frame;
+  if (!holePaint) {
+    holePaint = Skia.Paint();
+    holePaint.setBlendMode(BlendMode.DstOut);
+    holePaint.setAntiAlias(true);
+  }
+  const holes: Array<[number, number, number, number]> = [[px, py, 96, 0.95]];
+  for (const [id, fx, fy] of w.faroles) holes.push([fx - w.cameraX, fy - w.cameraY, LIGHT_RADIUS + 22 + Math.sin(t * 0.2 + id) * 3, 1]);
+  if (w.flashTimer > 0) holes.push([px, py, LIGHT_RADIUS + 24, Math.min(1, w.flashTimer / 16)]);
+  for (const d of w.decor) {
+    if (d.kind === 'lamp' || d.kind === 'lantern_arch') holes.push([d.x - w.cameraX, d.y - 40 - w.cameraY, 84, 0.85]);
+  }
+  // El guardián y los enemigos se adivinan en la penumbra
+  const g = w.guardian;
+  if (g && g.active && !g.defeated) holes.push([g.x + g.w / 2 - w.cameraX, g.y + g.h / 2 - w.cameraY, 90, g.stun > 0 ? 0.9 : 0.6]);
+  for (const e of w.enemies) holes.push([e.x + e.w / 2 - w.cameraX, e.y + e.h / 2 - w.cameraY, 34, 0.45]);
+  // Los puentes de luz encendidos alumbran un poco a su alrededor
+  const c0 = Math.max(0, Math.floor(w.cameraX / TS));
+  const c1 = Math.min(w.cols - 1, Math.ceil((w.cameraX + viewW) / TS));
+  const r0 = Math.max(0, Math.floor(w.cameraY / TS));
+  const r1 = Math.min(w.rows - 1, Math.ceil((w.cameraY + viewH) / TS));
+  for (let r = r0; r <= r1; r++) {
+    for (let cc = c0; cc <= c1; cc += 2) {
+      if (w.tiles[r * w.cols + cc] === T.LUMEN) holes.push([cc * TS + 16 - w.cameraX, r * TS + 6 - w.cameraY, 40, 0.6]);
+    }
+  }
+  c.saveLayer();
+  fill.setColor(col('#05030f'));
+  fill.setAlphaf(below > 3 ? 0.78 : 0.6);
+  c.drawRect(Skia.XYWHRect(0, 0, viewW, viewH), fill);
+  fill.setAlphaf(1);
+  for (const [hx, hy, r, k] of holes) {
+    if (hx < -r || hx > viewW + r || hy < -r || hy > viewH + r) continue;
+    const sh = Skia.Shader.MakeRadialGradient(
+      { x: hx, y: hy },
+      r,
+      [Skia.Color(`rgba(0,0,0,${k})`), Skia.Color(`rgba(0,0,0,${k * 0.8})`), Skia.Color('rgba(0,0,0,0)')],
+      [0, 0.55, 1],
+      TileMode.Clamp
+    );
+    holePaint.setShader(sh);
+    c.drawCircle(hx, hy, r, holePaint);
+  }
+  c.restore();
+  // Luciérnagas sobre la oscuridad
+  for (let i = 0; i < 14; i++) {
+    const x = ((i * 137 - w.cameraX * (0.5 + (i % 3) * 0.15) + Math.sin(t * 0.021 + i) * 26) % viewW + viewW) % viewW;
+    const y = ((i * 67 + Math.cos(t * 0.016 + i * 2) * 22 - w.cameraY * 0.1) % viewH + viewH) % viewH;
+    const on = Math.sin(t * 0.07 + i * 1.9);
+    if (on < 0.2) continue;
+    fill.setColor(col(i % 4 === 0 ? '#a7f3d0' : '#fde68a'));
+    fill.setAlphaf(0.25 * on);
+    c.drawCircle(x, y, 5, fill);
+    fill.setAlphaf(0.9 * on);
+    c.drawRect(Skia.XYWHRect(x - 1, y - 1, 2, 2), fill);
+  }
+  fill.setAlphaf(1);
 }
 
 // ---------------------------------------------------------------------------
@@ -701,6 +809,39 @@ function drawBackground(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: numbe
     rect(c, 0, 368 + parY, viewW, viewH, '#c7dbf2');
     return;
   }
+  if (w.realm === 'lantern') {
+    const parY = Math.max(-220, Math.min(80, -(w.cameraY - 60 * TS) * 0.3));
+    skyBands(c, viewW, viewH, ['#070616', '#0b0a22', '#110f30', '#18163f', '#201d4d', '#2a2558', '#352d5f']);
+    layer(c, a, 'bg_stars', w.cameraX, 0.02, 0, 256, viewW, SC, 0.8);
+    // Luna con un eclipse: el Búho Eclipse le tapa un bocado
+    const mx = viewW * 0.74;
+    const my = 70 + parY * 0.3;
+    fill.setColor(col('#fde68a'));
+    fill.setAlphaf(0.1);
+    c.drawCircle(mx, my, 48, fill);
+    fill.setAlphaf(1);
+    circle(c, mx, my, 22, '#fef3c7');
+    circle(c, mx + 4, my + 5, 4, '#fde68a');
+    circle(c, mx + 12, my - 6, 19, '#0b0a22');
+    // Faroles del cielo que suben despacio
+    for (let i = 0; i < 9; i++) {
+      const x = ((((i * 151 - w.cameraX * (0.05 + (i % 3) * 0.04)) % (viewW + 40)) + viewW + 40) % (viewW + 40)) - 20 + Math.sin(t * 0.02 + i) * 8;
+      const y = 300 - ((i * 61 + t * (0.12 + (i % 4) * 0.05)) % 320) + parY * 0.2;
+      fill.setColor(col('#f59e0b'));
+      fill.setAlphaf(0.22);
+      c.drawCircle(x, y, 7, fill);
+      fill.setAlphaf(0.95);
+      fill.setColor(col(i % 3 === 0 ? '#ef4444' : '#fbbf24'));
+      c.drawRect(Skia.XYWHRect(Math.round(x) - 2, Math.round(y) - 3, 4, 5), fill);
+      fill.setColor(col('#fde68a'));
+      c.drawRect(Skia.XYWHRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2), fill);
+    }
+    fill.setAlphaf(1);
+    layer(c, a, 'bg_lantern_mist', w.cameraX + t * 2, 0.05, 60 + parY * 0.2, 112, viewW, SC, 0.5);
+    layer(c, a, 'bg_lantern_far', w.cameraX, 0.2, 150 + parY, 220, viewW);
+    rect(c, 0, 368 + parY, viewW, viewH, '#18213f');
+    return;
+  }
   if (w.realm === 'bubble') {
     const parY = Math.max(-220, Math.min(80, -(w.cameraY - 60 * TS) * 0.3));
     skyBands(c, viewW, viewH, ['#7dd3fc', '#93dcfd', '#a9e4fb', '#c2ebf8', '#dcefff', '#f5e8fa', '#fde2f0']);
@@ -874,10 +1015,11 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
   const fStone = a.frames.get('bg_stonecave');
   const fPalace = a.frames.get('bg_palace');
   const fSoap = a.frames.get('bg_soapcave');
+  const fForest = a.frames.get('bg_forestcave');
   // Pared de fondo de huecos cerrados, tapones abiertos y pozos (3.11.1)
   const wallMask = backdropMask(w);
   const fWall =
-    w.realm === 'roots' ? fCave : w.realm === 'magnet' ? fMetal : w.realm === 'storm' ? fStone : w.realm === 'ice' ? fIce : w.realm === 'volcano' ? fLavaCave : w.realm === 'mirror' ? fPalace : w.realm === 'bubble' ? fSoap : fWood;
+    w.realm === 'roots' ? fCave : w.realm === 'magnet' ? fMetal : w.realm === 'storm' ? fStone : w.realm === 'ice' ? fIce : w.realm === 'volcano' ? fLavaCave : w.realm === 'mirror' ? fPalace : w.realm === 'bubble' ? fSoap : w.realm === 'lantern' ? fForest : fWood;
   const wallSolid = (t: number) => isSolidTile(t) && t !== T.BRAZIER && t !== T.BELL;
   for (let r = r0; r <= r1; r++) {
     for (let cc = c0; cc <= c1; cc++) {
@@ -892,7 +1034,8 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       const bgSolid = isSolidTile(tt) && tt !== T.BRAZIER && tt !== T.BELL;
       if (bgSolid || tt === T.WATER || tt === T.KELP || tt === T.INK_SEA || tt === T.LAVA) continue;
       if (wallMask[r * w.cols + cc]) {
-        batch.add(fWall, cc * TS, r * TS);
+        // R-11: sobre el suelo (torre, árbol) madera; bajo tierra, la cueva del bosque
+        batch.add(w.realm === 'lantern' && r <= 80 ? fWood : fWall, cc * TS, r * TS);
         continue;
       }
       if (w.realm === 'ink') {
@@ -920,6 +1063,8 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       else if (w.realm === 'ice' && r > 80) batch.add(fIce, cc * TS, r * TS);
       else if (w.realm === 'volcano' && r > 82) batch.add(fLavaCave, cc * TS, r * TS);
       else if (w.realm === 'mirror' && r > 80) batch.add(fPalace, cc * TS, r * TS);
+      // R-11: cuevas y bodegas bajo el suelo; dentro de la Torre del Faro y del Gran Árbol, madera
+      else if (w.realm === 'lantern') batch.add(r > 80 ? fForest : fWood, cc * TS, r * TS);
       // R-10: bajo el suelo y dentro de la Torre de Espuma (su techo es la única superficie tan alta)
       else if (w.realm === 'bubble' && (r > 80 || (sr < 50 && r < 80))) batch.add(fSoap, cc * TS, r * TS);
       else if (w.realm === 'magnet') batch.add(fMetal, cc * TS, r * TS);
@@ -1228,7 +1373,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         break;
       case 'quest_item':
         batch.center(
-          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : w.realm === 'clock' ? 'o_quest_key' : w.realm === 'music' ? 'o_quest_baton' : w.realm === 'ice' ? 'o_quest_scarf' : w.realm === 'volcano' ? 'o_quest_hammer' : w.realm === 'mirror' ? 'o_quest_lens' : w.realm === 'bubble' ? 'o_quest_blower' : 'o_quest_gear',
+          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : w.realm === 'clock' ? 'o_quest_key' : w.realm === 'music' ? 'o_quest_baton' : w.realm === 'ice' ? 'o_quest_scarf' : w.realm === 'volcano' ? 'o_quest_hammer' : w.realm === 'mirror' ? 'o_quest_lens' : w.realm === 'bubble' ? 'o_quest_blower' : w.realm === 'lantern' ? 'o_quest_paper_lantern' : 'o_quest_gear',
           pk.x,
           pk.y + bob
         );
@@ -1382,6 +1527,13 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       case 'bubble_fish':
         fr = e.state;
         break;
+      case 'moth':
+        // Aletea más rápido cuando persigue un farol o a ti
+        fr = flap(e.state === 0 ? 6 : 3);
+        break;
+      case 'shadeling':
+        fr = e.state === 1 ? 1 : 0;
+        break;
       case 'gull':
       case 'bat':
         fr = flap(8);
@@ -1409,7 +1561,8 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       e.kind === 'snowman' ||
       e.kind === 'salamander' ||
       e.kind === 'mimic' ||
-      e.kind === 'urchin'
+      e.kind === 'urchin' ||
+      e.kind === 'shadeling'
     ) {
       batch.foot(name, cx, e.y + e.h + 2);
     } else {
@@ -1640,6 +1793,27 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         arc(c, gx, g.y - 18, 12, '#a5f3fc', 3, Math.min(1, g.stun / 220) * 360);
       }
     }
+    if (g.kind === 'eclipse_owl') {
+      const gy = g.y + g.h / 2;
+      if (g.stun <= 0) {
+        // Halo de eclipse: un anillo oscuro con corona dorada
+        fill.setColor(col('#1e1b4b'));
+        fill.setAlphaf(0.35);
+        c.drawCircle(gx, gy, 44, fill);
+        fill.setAlphaf(1);
+        ring(c, gx, gy, 44 + Math.sin(t * 0.12) * 2, '#fbbf24', 1.5);
+        // Antes de la picada clava la mirada: aviso
+        if (g.state === 1 && t % 8 < 5) {
+          ring(c, gx, gy, 30 + (t % 8) * 2, '#fde68a', 3);
+        }
+      } else {
+        for (let i = 0; i < 3; i++) {
+          const ang = t * 0.12 + i * 2.1;
+          diamond(c, gx + Math.cos(ang) * 26, g.y - 2 + Math.sin(ang) * 6, 3, '#fde68a');
+        }
+        arc(c, gx, g.y - 18, 12, '#fbbf24', 3, Math.min(1, g.stun / 170) * 360);
+      }
+    }
     if (g.kind === 'foam_whale') {
       const gy = g.y + g.h / 2;
       // Espuma que gotea de la panza mientras nada en lo alto
@@ -1696,7 +1870,9 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
                         ? `b_glass_harlequin${g.stun > 0 ? 1 : 0}${left}`
                         : g.kind === 'foam_whale'
                           ? `b_foam_whale${g.state === 1 || g.state === 2 ? 1 : 0}${left}`
-                          : 'b_leviathan0';
+                          : g.kind === 'eclipse_owl'
+                            ? `b_eclipse_owl${g.stun > 0 ? 1 : g.state === 2 || g.state === 6 ? 2 : 0}${left}`
+                            : 'b_leviathan0';
       if (g.kind === 'magnet_leviathan') {
         c.save();
         c.translate(gx, g.y + g.h / 2);
@@ -1775,6 +1951,8 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
 
   // 8b. Pompas de R-10 (delante de los enemigos atrapados, detrás del jugador)
   if (w.realm === 'bubble') drawPompas(c, w, t);
+  // 8c. Faroles de R-11 y el destello
+  if (w.realm === 'lantern') drawFaroles(c, batch, w, t);
 
   // 9. Jugador
   {
@@ -2022,6 +2200,22 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       c.drawLine(pr.x - ux * 18, pr.y - uy * 18, pr.x, pr.y, stroke);
       circle(c, pr.x, pr.y, 4, '#ffffff');
       if (t % 4 < 2) diamond(c, pr.x - ux * 30, pr.y - uy * 30, 2, glowHex);
+    } else if (pr.kind === 'feather') {
+      // Pluma de sombra del Búho: cae meciéndose con un filo dorado
+      const ang = Math.sin(t * 0.15 + pr.x * 0.05) * 0.6;
+      c.save();
+      c.translate(pr.x, pr.y);
+      c.rotate((ang * 180) / Math.PI, 0, 0);
+      fill.setColor(col('#312e81'));
+      fill.setAntiAlias(true);
+      c.drawOval(Skia.XYWHRect(-4, -9, 8, 18), fill);
+      fill.setColor(col('#6366f1'));
+      c.drawOval(Skia.XYWHRect(-2, -8, 3, 14), fill);
+      fill.setAntiAlias(false);
+      stroke.setColor(col('#fbbf24'));
+      stroke.setStrokeWidth(1.2);
+      c.drawLine(0, -9, 0, 10, stroke);
+      c.restore();
     } else if (pr.kind === 'foam') {
       // Gota de espuma de la ballena: racimo de burbujas con estela
       fill.setColor(col('#e0f2fe'));
@@ -2535,6 +2729,10 @@ function drawAtmosphere(c: SkCanvas, w: RealmView, viewW: number, viewH: number)
     fill.setAlphaf(1);
     return;
   }
+  if (w.realm === 'lantern') {
+    drawLanternDark(c, w, viewW, viewH, px, py, below);
+    return;
+  }
   if (w.realm === 'bubble') {
     // Pompitas de espuma que suben delante de la cámara
     stroke.setStrokeWidth(1.2);
@@ -2719,6 +2917,22 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
     ring(c, tx + 26, 19, 6, '#22d3ee', 2);
     if (luna) circle(c, tx + 26, 19, 4, '#a5f3fc');
     text(c, font, 'ESPEJO', tx + 38, 24, sol && luna ? '#e9d5ff' : '#94a3b8', 0.36);
+  } else if (w.realm === 'lantern') {
+    // Faroles (X) que te quedan por lanzar y Destello (Y): listo = lleno;
+    // recargando = arco; gastado en el aire = apagado
+    for (let i = 0; i < 2; i++) {
+      const free = i < 2 - w.faroles.length;
+      rect(c, tx + 5 + i * 11, 13, 7, 11, free ? '#f59e0b' : '#334155');
+      rect(c, tx + 5 + i * 11, 13, 7, 2, free ? '#fde68a' : '#475569');
+      if (free) rect(c, tx + 7 + i * 11, 17, 3, 4, '#fff7c2');
+    }
+    const bx = tx + 40;
+    if (w.flashCool > 0) arc(c, bx, 19, 6, '#fde68a', 2.5, (1 - w.flashCool / 150) * 360);
+    else if (!w.flashSpent) {
+      circle(c, bx, 19, 6.5, '#fde68a');
+      circle(c, bx, 19, 3, '#ffffff');
+    } else ring(c, bx, 19, 6, '#475569', 1.6);
+    text(c, font, 'LUZ', tx + 50, 24, w.flashCool > 0 || w.flashSpent ? '#94a3b8' : '#fde68a', 0.36);
   } else if (w.realm === 'bubble') {
     // Pompas (X) disponibles y Burbuja (Y): lista = llena; en uso = arco; gastada = apagada
     let shots = 0;

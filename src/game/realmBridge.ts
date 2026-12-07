@@ -15,6 +15,7 @@ import {
   type GuardianView,
   type InputState,
   type MirrorPortalView,
+  type FarolView,
   type PompaView,
   type NpcKind,
   type PaintColor,
@@ -143,6 +144,14 @@ interface StepDelta {
   pops?: number;
   rides?: number;
   floats?: number;
+  faroles?: FarolView[];
+  flashTimer?: number;
+  flashCool?: number;
+  flashSpent?: boolean;
+  farolesThrown?: number;
+  flashes?: number;
+  shadesLit?: number;
+  farolesLost?: number;
   veinsBroken?: number;
   gemsBroken?: number;
   cold?: number;
@@ -308,6 +317,14 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
     pops: 0,
     rides: 0,
     floats: 0,
+    faroles: [],
+    flashTimer: 0,
+    flashCool: 0,
+    flashSpent: false,
+    farolesThrown: 0,
+    flashes: 0,
+    shadesLit: 0,
+    farolesLost: 0,
     veinsBroken: 0,
     gemsBroken: 0,
     cold: 0,
@@ -453,6 +470,14 @@ export function applyDelta(w: RealmView, d: StepDelta): void {
   w.pops = d.pops ?? 0;
   w.rides = d.rides ?? 0;
   w.floats = d.floats ?? 0;
+  w.faroles = d.faroles ?? [];
+  w.flashTimer = d.flashTimer ?? 0;
+  w.flashCool = d.flashCool ?? 0;
+  w.flashSpent = d.flashSpent ?? false;
+  w.farolesThrown = d.farolesThrown ?? 0;
+  w.flashes = d.flashes ?? 0;
+  w.shadesLit = d.shadesLit ?? 0;
+  w.farolesLost = d.farolesLost ?? 0;
   w.veinsBroken = d.veinsBroken ?? 0;
   w.gemsBroken = d.gemsBroken ?? 0;
   w.cold = d.cold ?? 0;
