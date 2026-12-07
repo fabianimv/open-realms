@@ -1029,6 +1029,9 @@ impl RealmWorld {
                             }
                         }
                     }
+                    // R-13: caminantes con su propia gravedad y orbitones
+                    EnemyKind::Selenite | EnemyKind::Meteorin => self.astro_walker(events, idx),
+                    EnemyKind::Orbiter => self.orbiter_step(idx, dx, dy),
                     EnemyKind::Shadeling => {
                         // Sombrío: a oscuras es intocable y te persigue; con
                         // luz se derrite, anda lento y se le puede pisar
@@ -1280,6 +1283,13 @@ impl RealmWorld {
                 return;
             }
             g.stun = (g.stun - 90).max(1);
+        } else if g.kind == GuardianKind::WanderingComet {
+            if g.stun <= 0 {
+                self.text(gx, gy - 14.0, "¡ARDE! LÁNZALE UNA ESTRELLA (Y)", fxc::ORANGE);
+                events.push(RealmEvent::Sfx("goal_locked"));
+                return;
+            }
+            g.stun = (g.stun - 60).max(1);
         }
         if end_freeze {
             self.time_freeze = self.time_freeze.min(24);
@@ -1904,6 +1914,9 @@ impl RealmWorld {
                         }
                     }
                 }
+                GuardianKind::WanderingComet => {
+                    // R-13: se mueve en update_observatory (cae hacia tu suelo)
+                }
                 GuardianKind::ArmoredBeetle => {
                     // Camina hacia ti, escarba y embiste de lado a lado; en la
                     // fase 2 también salta (temblor al caer). Sólo un gigante lo
@@ -2090,7 +2103,8 @@ impl RealmWorld {
                 || (g.kind == GuardianKind::MagmaColossus && g.stun > 0)
                 || (g.kind == GuardianKind::GlassHarlequin && g.stun > 0)
                 || (g.kind == GuardianKind::EclipseOwl && g.stun > 0)
-                || (g.kind == GuardianKind::ArmoredBeetle && g.stun > 0);
+                || (g.kind == GuardianKind::ArmoredBeetle && g.stun > 0)
+                || (g.kind == GuardianKind::WanderingComet && g.stun > 0);
             let whale = g.kind == GuardianKind::FoamWhale;
             let beetle = g.kind == GuardianKind::ArmoredBeetle;
             let charging = g.state == 2;
@@ -2228,6 +2242,7 @@ impl RealmWorld {
                         | ProjectileKind::Light
                         | ProjectileKind::Foam
                         | ProjectileKind::Feather
+                        | ProjectileKind::Shard
                 ) {
                     let c = (pr.x / TS).floor() as i32;
                     let r = (pr.y / TS).floor() as i32;

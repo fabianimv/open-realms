@@ -588,6 +588,30 @@ impl RealmWorld {
             j.kint("giantTimer", self.giant_timer as i64);
             j.kint("giantCool", self.giant_cool as i64);
         }
+        if self.realm == RealmId::Observatory {
+            j.kb("gravInv", self.grav_inv);
+            j.kb("gravReady", self.grav_ready);
+            j.kint("gravAir", self.grav_air as i64);
+            j.kint("astroCool", self.astro_cool as i64);
+            // [id, x, y, vx, vy] de las estrellas lanzadas
+            j.key("astroStars");
+            j.ch('[');
+            for st in self.astro_stars.iter() {
+                j.ch('[');
+                j.int(st.id as i64);
+                j.ch(',');
+                j.f1(st.x);
+                j.ch(',');
+                j.f1(st.y);
+                j.ch(',');
+                j.f1(st.vx);
+                j.ch(',');
+                j.f1(st.vy);
+                j.raw("],");
+            }
+            j.close(']');
+            j.ch(',');
+        }
         if self.realm == RealmId::Lantern {
             // [id, x, y, apoyo] de los faroles encendidos
             j.key("faroles");
@@ -657,6 +681,10 @@ impl RealmWorld {
         j.kint("grows", self.grows as i64);
         j.kint("cookiesBroken", self.cookies_broken as i64);
         j.kint("giantCrushes", self.giant_crushes as i64);
+        j.kint("gravFlips", self.grav_flips as i64);
+        j.kint("starsThrown", self.stars_thrown as i64);
+        j.kint("enemiesFlipped", self.enemies_flipped as i64);
+        j.kint("meteorsBroken", self.meteors_broken as i64);
         j.kint("veinsBroken", self.veins_broken as i64);
         j.kint("gemsBroken", self.gems_broken as i64);
         j.kint("starKills", self.star_kills as i64);

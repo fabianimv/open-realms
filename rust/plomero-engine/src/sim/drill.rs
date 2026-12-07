@@ -45,6 +45,7 @@ pub fn vein_fx(realm: RealmId) -> u8 {
         RealmId::Bubble => fxc::PINK,
         RealmId::Lantern => fxc::YELLOW,
         RealmId::Garden => fxc::GREEN,
+        RealmId::Observatory => fxc::CYAN,
     }
 }
 

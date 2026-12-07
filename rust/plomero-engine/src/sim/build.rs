@@ -28,7 +28,8 @@ impl RealmWorld {
             | RealmId::Mirror
             | RealmId::Bubble
             | RealmId::Lantern
-            | RealmId::Garden => tile::BUILT,
+            | RealmId::Garden
+            | RealmId::Observatory => tile::BUILT,
             RealmId::Magnet => {
                 if self.player.polarity == 1 {
                     tile::MAGNET_BLUE
@@ -119,7 +120,8 @@ impl RealmWorld {
             | RealmId::Mirror
             | RealmId::Bubble
             | RealmId::Lantern
-            | RealmId::Garden => fxc::ORANGE,
+            | RealmId::Garden
+            | RealmId::Observatory => fxc::ORANGE,
             RealmId::Magnet => {
                 if t == tile::MAGNET_RED {
                     fxc::RED
@@ -159,6 +161,9 @@ impl RealmWorld {
                 }
                 RealmId::Garden => {
                     "¡Caja de cartón! Un escalón para cualquier tamaño • B (Dash) la recupera"
+                }
+                RealmId::Observatory => {
+                    "¡Caja de instrumentos! Un apoyo para recargar la gravedad • B (Dash) la recupera"
                 }
             };
             self.show_hint(tip, 300);

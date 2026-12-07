@@ -176,6 +176,14 @@ impl RealmWorld {
                 self.shrinks, self.grows, self.cookies_broken, self.giant_crushes
             ),
         );
+        // R-13 (3.16): giros de gravedad, estrellas, enemigos volteados y meteoritos
+        kv(
+            "obs",
+            format!(
+                "{},{},{},{}",
+                self.grav_flips, self.stars_thrown, self.enemies_flipped, self.meteors_broken
+            ),
+        );
         kv(
             "vetas",
             format!(
@@ -413,6 +421,16 @@ impl RealmWorld {
                 self.grows = f[1].max(0);
                 self.cookies_broken = f[2].max(0);
                 self.giant_crushes = f[3].max(0);
+            }
+        }
+        // Observatorio (3.16): opcional, las partidas viejas no lo traen
+        if let Some(v) = map.get("obs") {
+            let f: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+            if f.len() == 4 {
+                self.grav_flips = f[0].max(0);
+                self.stars_thrown = f[1].max(0);
+                self.enemies_flipped = f[2].max(0);
+                self.meteors_broken = f[3].max(0);
             }
         }
         // Vetas (3.11): opcional, las partidas viejas no la tienen
