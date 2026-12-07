@@ -51,6 +51,9 @@ interface Snapshot {
   portalY: number;
   fragmentsNeeded: number;
   relicsTotal: number;
+  /** 3.16: gong de la revancha */
+  gongX?: number;
+  gongY?: number;
   guardianName: string;
   quest: QuestView | null;
   tiles: string;
@@ -153,6 +156,10 @@ interface StepDelta {
   flashes?: number;
   shadesLit?: number;
   farolesLost?: number;
+  fury?: boolean;
+  furyWins?: number;
+  furyTime?: number;
+  furyBest?: number;
   sizeState?: number;
   giantTimer?: number;
   giantCool?: number;
@@ -260,6 +267,12 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
     trials: snap.trials.map((t) => ({ ...t, done: false })),
     brawls: (snap.brawls ?? []).map((b) => ({ ...b, won: false })),
     brawlWins: 0,
+    gongX: snap.gongX ?? 0,
+    gongY: snap.gongY ?? 0,
+    fury: false,
+    furyWins: 0,
+    furyTime: 0,
+    furyBest: 0,
     secrets: snap.secrets.map(([x, y, w, h]) => ({ x, y, w, h, found: false })),
     decor: snap.decor.map(([kind, x, y]) => ({ kind, x, y })),
     portal: { x: snap.portalX, y: snap.portalY, open: false },
@@ -584,6 +597,10 @@ export function applyDelta(w: RealmView, d: StepDelta): void {
   applyFlags(d.trd, w.trials.length, (i, v) => (w.trials[i].done = v));
   if (d.brw) applyFlags(d.brw, w.brawls.length, (i, v) => (w.brawls[i].won = v));
   w.brawlWins = d.brawlWins ?? 0;
+  w.fury = d.fury ?? false;
+  w.furyWins = d.furyWins ?? 0;
+  w.furyTime = d.furyTime ?? 0;
+  w.furyBest = d.furyBest ?? 0;
   const br = d.brawl;
   w.activeBrawl = br ? { idx: br[0], wave: br[1], timer: br[2], left: br[3], pause: br[4] } : null;
   for (let i = 0; i < w.npcs.length; i++) {

@@ -1326,7 +1326,11 @@ impl RealmWorld {
             self.fx(fxk::BURST, gx, gy, fxc::GOLD, 40);
             self.fx(fxk::RING, gx, gy, fxc::YELLOW, 24);
             self.shake = 12.0;
-            self.show_hint("¡GUARDIÁN DERROTADO! Entra al portal del santuario", 400);
+            if self.fury {
+                self.win_fury(events, gx, gy);
+            } else {
+                self.show_hint("¡GUARDIÁN DERROTADO! Entra al portal del santuario", 400);
+            }
             events.extend([
                 RealmEvent::Sfx("boss_defeat"),
                 RealmEvent::Haptic("success"),
@@ -1988,12 +1992,17 @@ impl RealmWorld {
                                 let every = if g.phase == 2 { 100 } else { 140 };
                                 if g.state_timer >= every {
                                     g.state_timer = 0;
-                                    if g.phase == 2 && (px - gx).abs() < 150.0 {
+                                    // 3.16: de cerca alterna salto y embestida (`polarity`
+                                    // recuerda si el último fue un salto), así un gigante
+                                    // plantado siempre tiene su oportunidad
+                                    if g.phase == 2 && (px - gx).abs() < 150.0 && g.polarity > 0 {
                                         g.state = 5;
                                         g.vy = -11.0;
                                         g.vx = ((px - gx) / 45.0).clamp(-4.0, 4.0);
+                                        g.polarity = -1;
                                     } else {
                                         g.state = 1;
+                                        g.polarity = 1;
                                     }
                                 }
                             }
@@ -2069,10 +2078,22 @@ impl RealmWorld {
             }
         }
         if let Some((x, y)) = beetle_crash {
-            self.shake = self.shake.max(6.0);
-            self.fx(fxk::DUST, x, y - 8.0, fxc::BROWN, 14);
-            self.fx(fxk::DEBRIS, x, y - 20.0, fxc::GREEN, 8);
-            events.extend([RealmEvent::Sfx("slam"), RealmEvent::Haptic("medium")]);
+            // 3.16: si un gigante lo espera justo en el borde del claro, la
+            // embestida choca contra él (aunque el Escarabajo ya no avance)
+            let p = &self.player;
+            let giant_there = self.size_state > 0
+                && p.x - 12.0 < x
+                && p.x + p.w + 12.0 > x
+                && p.y + p.h > y - 40.0
+                && p.y < y;
+            if giant_there {
+                self.flip_beetle(events);
+            } else {
+                self.shake = self.shake.max(6.0);
+                self.fx(fxk::DUST, x, y - 8.0, fxc::BROWN, 14);
+                self.fx(fxk::DEBRIS, x, y - 20.0, fxc::GREEN, 8);
+                events.extend([RealmEvent::Sfx("slam"), RealmEvent::Haptic("medium")]);
+            }
         }
         if let Some((x, y)) = owl_gust {
             self.owl_gust(events, x, y);

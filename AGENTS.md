@@ -49,7 +49,7 @@ Cómo trabajar en este repositorio **sin una máquina local**: tú editas el có
 | `sim/tools.rs`, `sim/drill.rs` | Herramientas X/Y, taladro, pisotón y Super Taladro |
 | `sim/actors.rs` | Enemigos y guardianes |
 | `sim/interact.rs` | Cofres, aldeanos, tienda, santuarios y pistas en pantalla |
-| `sim/build.rs`, `power.rs`, `brawl.rs`, `fishing.rs` | Construcción, Estrella Prisma y dorados, Desafío de Combate, pesca |
+| `sim/build.rs`, `power.rs`, `brawl.rs`, `fishing.rs`, `rematch.rs` | Construcción, Estrella Prisma y dorados, Desafío de Combate, pesca, revancha de guardianes (gong y modo furia, 3.16) |
 | `sim/storm.rs`, `clock.rs`, `music.rs`, `ice.rs`, `volcano.rs`, `mirror.rs`, `bubble.rs`, `lantern.rs`, `garden.rs`, `observatory.rs` | Mecánicas propias de R-4 a R-13 (`mirror.rs`: espejos Sol y Luna, cruce y luz reflejada; `bubble.rs`: pompas, burbujeros y burbuja; `lantern.rs`: faroles, destello, bloques de luz y muros de sombra; `garden.rs`: encogerse y crecer, ratoneras, hojas, galletas, zarzas y el Escarabajo; `observatory.rs`: gravedad invertida, placas, meteoritos, cuarzo, estrellas fugaces y el Cometa) |
 | `json.rs` | Snapshot y cambios por frame en JSON hacia TypeScript (claves en camelCase) |
 | `save.rs` | Guardado compacto. Los campos nuevos deben ser opcionales al leer, para no romper partidas viejas |
@@ -82,7 +82,7 @@ Cómo trabajar en este repositorio **sin una máquina local**: tú editas el có
 
 ## Depuración
 
-- `pe_debug(handle, cmd, arg)` en `lib.rs`: 1 activa los santuarios, 2 fija el reloj día/noche, 3 despierta al guardián, 4 fija los orbes, 5 coloca al jugador (`col << 16 | fila del pie`), 6 da imán y mapa, 7 da el Taladro de Diamante, 8 da la Enredadera Relámpago, 9 fija las mejoras del taladro (bits: 1 Broca Ancha, 2 Detector de Vetas, 4 Turbotaladro). Útil en tests y en `verify-reinos.ts`.
+- `pe_debug(handle, cmd, arg)` en `lib.rs`: 1 activa los santuarios, 2 fija el reloj día/noche, 3 despierta al guardián, 4 fija los orbes, 5 coloca al jugador (`col << 16 | fila del pie`), 6 da imán y mapa, 7 da el Taladro de Diamante, 8 da la Enredadera Relámpago, 9 fija las mejoras del taladro (bits: 1 Broca Ancha, 2 Detector de Vetas, 4 Turbotaladro), 10 vence al guardián al instante (para probar el gong de la revancha). Útil en tests y en `verify-reinos.ts`.
 - Con una máquina: `cargo run -q --example dump -- <reino> c0 r0 c1 r1` imprime un trozo del mapa en ASCII.
 
 ## Si tienes una máquina

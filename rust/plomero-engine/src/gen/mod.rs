@@ -168,6 +168,14 @@ pub fn empty_world(realm: RealmId, cols: usize, rows: usize) -> RealmWorld {
         brawls: Vec::new(),
         active_brawl: None,
         brawl_wins: 0,
+        gong_x: 0.0,
+        gong_y: 0.0,
+        fury: false,
+        fury_wins: 0,
+        fury_time: 0,
+        fury_best: 0,
+        fury_cool: 0,
+        fury_base_hp: 0,
         secrets_found: 0,
         chests_opened: 0,
         talk_npc: -1,
@@ -1118,6 +1126,8 @@ pub fn build_realm_world(level_index: usize) -> RealmWorld {
     w.light_cells = (0..w.tiles.len())
         .filter(|&i| is_light_tile(w.tiles[i]))
         .collect();
+    // 3.16: gong de la revancha, junto a la arena del guardián
+    w.place_gong();
     w.music = crate::sim::music_for(&w);
     w.music_candidate = w.music;
     w.pristine_tiles = w.tiles.clone();

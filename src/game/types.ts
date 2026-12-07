@@ -125,6 +125,7 @@ export const ALL_SFX = [
   'gem',
   'glass',
   'goal_locked',
+  'gong',
   'gravity_flip',
   'grow',
   'gust',
@@ -879,6 +880,14 @@ export interface RealmView {
   flashes: number;
   shadesLit: number;
   farolesLost: number;
+  /** 3.16: gong de la revancha (centro y suelo; 0 si no hay), revancha en curso,
+   *  revanchas ganadas en este reino, tiempo de la actual y mejor tiempo (fotogramas) */
+  gongX: number;
+  gongY: number;
+  fury: boolean;
+  furyWins: number;
+  furyTime: number;
+  furyBest: number;
   /** R-12: tamaño (-1 diminuto, 0 normal, 1 gigante), tiempo de gigante y enfriamiento */
   sizeState: number;
   giantTimer: number;
@@ -1077,6 +1086,8 @@ export interface RealmRecord {
   bestSecrets: number;
   /** Mejor medalla del reino: 0 ninguna, 1 bronce, 2 plata, 3 oro */
   medal: number;
+  /** 3.16: trofeo de furia (ganaste la revancha del guardián) */
+  fury?: boolean;
 }
 
 export interface PlayerStats {
@@ -1114,7 +1125,7 @@ export interface PlayerStats {
   /** 3.15: galletas rotas y cosas aplastadas siendo gigante en R-12 */
   cookies: number;
   crushes: number;
-  /** 3.16: enemigos volteados y rocas de meteorito rotas en R-13 */
+  /** 3.17: enemigos volteados y rocas de meteorito rotas en R-13 */
   flipped: number;
   meteors: number;
 }

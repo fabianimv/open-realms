@@ -16,6 +16,7 @@ pub(crate) mod bubble;
 pub(crate) mod lantern;
 pub(crate) mod garden;
 pub(crate) mod observatory;
+pub(crate) mod rematch;
 mod fishing;
 mod interact;
 mod storm;
@@ -328,6 +329,9 @@ impl RealmWorld {
             self.player.vy = -8.0;
             self.deaths += 1;
             self.fail_trial();
+            if self.fury {
+                self.end_fury(events, "¡Caíste! La furia se calmó: toca el gong para la revancha");
+            }
             events.push(RealmEvent::Sfx("die"));
         } else {
             events.push(RealmEvent::Sfx("power_down"));
@@ -538,6 +542,7 @@ impl RealmWorld {
         self.update_brawls(&mut events, up_pressed);
         // R-13: pisotones hacia arriba con la gravedad invertida
         self.inverted_stomps(&mut events);
+        self.update_rematch(&mut events, up_pressed);
         self.step_enemies(&mut events);
         self.ward_shrines();
         self.step_guardian(&mut events);

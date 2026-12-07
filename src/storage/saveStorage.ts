@@ -70,6 +70,7 @@ export function sanitizeProgress(parsed: Partial<SaveProgress> = {}): SaveProgre
         bestRelics: typeof r.bestRelics === 'number' ? r.bestRelics : 0,
         bestSecrets: typeof r.bestSecrets === 'number' ? r.bestSecrets : 0,
         medal: typeof r.medal === 'number' ? Math.max(0, Math.min(3, Math.floor(r.medal))) : 0,
+        ...(r.fury === true ? { fury: true } : {}),
       };
     }
   }
@@ -115,6 +116,7 @@ export function recordRealmClear(
         bestRelics: Math.max(prev.bestRelics, relics),
         bestSecrets: Math.max(prev.bestSecrets ?? 0, secrets),
         medal: prev.medal ?? 0,
+        ...(prev.fury ? { fury: true } : {}),
       },
     },
   };
