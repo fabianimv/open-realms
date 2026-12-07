@@ -583,6 +583,11 @@ impl RealmWorld {
             j.kb("floatSpent", self.float_spent);
             j.kint("riding", self.riding.map(|id| id as i64).unwrap_or(-1));
         }
+        if self.realm == RealmId::Garden {
+            j.kint("sizeState", self.size_state as i64);
+            j.kint("giantTimer", self.giant_timer as i64);
+            j.kint("giantCool", self.giant_cool as i64);
+        }
         if self.realm == RealmId::Lantern {
             // [id, x, y, apoyo] de los faroles encendidos
             j.key("faroles");
@@ -648,6 +653,10 @@ impl RealmWorld {
         j.kint("flashes", self.flashes as i64);
         j.kint("shadesLit", self.shades_lit as i64);
         j.kint("farolesLost", self.faroles_lost as i64);
+        j.kint("shrinks", self.shrinks as i64);
+        j.kint("grows", self.grows as i64);
+        j.kint("cookiesBroken", self.cookies_broken as i64);
+        j.kint("giantCrushes", self.giant_crushes as i64);
         j.kint("veinsBroken", self.veins_broken as i64);
         j.kint("gemsBroken", self.gems_broken as i64);
         j.kint("starKills", self.star_kills as i64);
@@ -682,6 +691,8 @@ impl RealmWorld {
         j.kf("y", p.y);
         j.kf("vx", p.vx);
         j.kf("vy", p.vy);
+        j.kf("w", p.w);
+        j.kf("h", p.h);
         j.kint("facing", if p.facing < 0.0 { -1 } else { 1 });
         j.kb("onGround", p.on_ground);
         j.kint("hp", p.hp as i64);
@@ -759,6 +770,8 @@ impl RealmWorld {
             j.kint("neededColor", g.needed_color as i64);
             j.kb("onGround", g.on_ground);
             j.kint("stun", g.stun as i64);
+            // 3.15: hacia dónde se mueve (el Escarabajo mira hacia su embestida)
+            j.kf("vx", g.vx);
             j.close('}');
             j.ch(',');
         } else {

@@ -20,10 +20,11 @@ pub enum RealmId {
     Mirror = 8,
     Bubble = 9,
     Lantern = 10,
+    Garden = 11,
 }
 
-/// Cantidad de reinos (R-1 a R-11)
-pub const REALM_COUNT: usize = 11;
+/// Cantidad de reinos (R-1 a R-12)
+pub const REALM_COUNT: usize = 12;
 
 impl RealmId {
     pub fn from_index(idx: usize) -> Self {
@@ -38,7 +39,8 @@ impl RealmId {
             7 => RealmId::Volcano,
             8 => RealmId::Mirror,
             9 => RealmId::Bubble,
-            _ => RealmId::Lantern,
+            10 => RealmId::Lantern,
+            _ => RealmId::Garden,
         }
     }
 
@@ -55,6 +57,7 @@ impl RealmId {
             RealmId::Mirror => "mirror",
             RealmId::Bubble => "bubble",
             RealmId::Lantern => "lantern",
+            RealmId::Garden => "garden",
         }
     }
 }
@@ -154,7 +157,18 @@ pub mod tile {
     pub const UMBRA: u8 = 60;
     /// Bloque de sombra disuelto por la luz de un farol: se atraviesa
     pub const UMBRA_OFF: u8 = 61;
-    pub const COUNT: u8 = 62;
+    /// Ratonera (R-12): rejilla de madera con agujeritos. Sólida, salvo para
+    /// el jugador diminuto, que pasa por ella
+    pub const RATONERA: u8 = 62;
+    /// Hoja (R-12): sólo aguanta al jugador diminuto (se pisa desde arriba);
+    /// a los demás se les dobla y la atraviesan
+    pub const HOJA: u8 = 63;
+    /// Galleta gigante (R-12): sólida; el jugador gigante la hace migas
+    pub const GALLETA: u8 = 64;
+    /// Zarza (R-12): espinas que se atraviesan pero pinchan; el gigante las
+    /// pisotea y las aplasta
+    pub const ZARZA: u8 = 65;
+    pub const COUNT: u8 = 66;
 }
 
 pub fn is_solid(t: u8) -> bool {
@@ -179,6 +193,8 @@ pub fn is_solid(t: u8) -> bool {
             | tile::LUMEN
             | tile::LUMEN_OFF
             | tile::UMBRA_OFF
+            | tile::HOJA
+            | tile::ZARZA
     )
 }
 
@@ -406,6 +422,12 @@ pub enum EnemyKind {
     /// Sombrío (R-11): pura sombra; sólo se le puede pisar si un farol (o tu
     /// destello) lo alumbra
     Shadeling,
+    /// Hormiga Obrera (R-12): camina y acelera cuando te ve
+    Ant,
+    /// Mariquita (R-12): revolotea y se lanza en picada hacia ti
+    Ladybug,
+    /// Caracol (R-12): su concha aguanta todo, salvo el pisotón de un gigante
+    Snail,
 }
 
 impl EnemyKind {
@@ -424,6 +446,7 @@ impl EnemyKind {
                 | EnemyKind::Prism
                 | EnemyKind::BubbleFish
                 | EnemyKind::Moth
+                | EnemyKind::Ladybug
         )
     }
 
@@ -467,6 +490,9 @@ impl EnemyKind {
             EnemyKind::BubbleFish => "bubble_fish",
             EnemyKind::Moth => "moth",
             EnemyKind::Shadeling => "shadeling",
+            EnemyKind::Ant => "ant",
+            EnemyKind::Ladybug => "ladybug",
+            EnemyKind::Snail => "snail",
         }
     }
 
@@ -506,6 +532,9 @@ impl EnemyKind {
             EnemyKind::BubbleFish => (28.0, 22.0, 2),
             EnemyKind::Moth => (24.0, 20.0, 1),
             EnemyKind::Shadeling => (22.0, 28.0, 2),
+            EnemyKind::Ant => (24.0, 16.0, 1),
+            EnemyKind::Ladybug => (22.0, 18.0, 1),
+            EnemyKind::Snail => (28.0, 22.0, 3),
         }
     }
 
@@ -523,6 +552,8 @@ impl EnemyKind {
                 | EnemyKind::Mimic
                 | EnemyKind::Urchin
                 | EnemyKind::Shadeling
+                | EnemyKind::Ant
+                | EnemyKind::Snail
         )
     }
 }
@@ -577,6 +608,10 @@ pub enum GuardianKind {
     /// Búho Eclipse (R-11): vuela en la oscuridad y ninguna luz lo toca...
     /// salvo un farol o un destello cerca: queda encandilado, cae y se le pisa
     EclipseOwl,
+    /// Escarabajo Acorazado (R-12): embiste de lado a lado y su caparazón
+    /// aguanta los pisotones. Sólo un GIGANTE lo frena y lo da vuelta: panza
+    /// arriba se le pisa
+    ArmoredBeetle,
 }
 
 impl GuardianKind {
@@ -593,6 +628,7 @@ impl GuardianKind {
             GuardianKind::GlassHarlequin => "glass_harlequin",
             GuardianKind::FoamWhale => "foam_whale",
             GuardianKind::EclipseOwl => "eclipse_owl",
+            GuardianKind::ArmoredBeetle => "armored_beetle",
         }
     }
 }
@@ -969,6 +1005,10 @@ pub enum DecorKind {
     /// Arco de faroles de papel y tótem del búho del Bosque de Faroles (R-11)
     LanternArch,
     OwlTotem,
+    /// Regadera, maceta con flor y dedal del Jardín del Gigante (R-12)
+    WateringCan,
+    FlowerPot,
+    Thimble,
 }
 
 impl DecorKind {
@@ -1006,6 +1046,9 @@ impl DecorKind {
             DecorKind::Wand => "wand",
             DecorKind::LanternArch => "lantern_arch",
             DecorKind::OwlTotem => "owl_totem",
+            DecorKind::WateringCan => "watering_can",
+            DecorKind::FlowerPot => "flower_pot",
+            DecorKind::Thimble => "thimble",
         }
     }
 }
@@ -1524,6 +1567,21 @@ pub struct RealmWorld {
     pub light_sfx_cool: i32,
     /// R-11: fotogramas en los que el Búho no se deja encandilar de nuevo
     pub owl_cool: i32,
+    /// R-12: tamaño del jugador (-1 diminuto, 0 normal, 1 gigante), tiempo
+    /// que le queda de gigante y enfriamiento para volver a crecer
+    pub size_state: i8,
+    pub giant_timer: i32,
+    pub giant_cool: i32,
+    /// R-12: velocidad de caída del fotograma anterior (para el pisotón del
+    /// gigante sobre las galletas)
+    pub garden_fall: f32,
+    pub garden_hint_cool: i32,
+    /// R-12: veces que te encogiste y que creciste, galletas rotas y cosas
+    /// aplastadas siendo gigante (enemigos y zarzas)
+    pub shrinks: i32,
+    pub grows: i32,
+    pub cookies_broken: i32,
+    pub giant_crushes: i32,
     /// Enemigos arrollados con la Estrella Prisma
     pub star_kills: i32,
     /// Enemigos dorados derrotados

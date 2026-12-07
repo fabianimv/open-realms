@@ -141,6 +141,14 @@ impl RealmWorld {
                     self.lantern_flash(events);
                 }
             }
+            RealmId::Garden => {
+                // X: diminuto ↔ normal; Y: gigante
+                if fire_pressed {
+                    self.size_tool(events, false);
+                } else if spin_pressed {
+                    self.size_tool(events, true);
+                }
+            }
         }
     }
 
@@ -665,6 +673,10 @@ impl RealmWorld {
             RealmId::Lantern => {
                 self.fx(fxk::RING, cx, fy, fxc::YELLOW, 18);
                 self.fx(fxk::DUST, cx, fy, fxc::PURPLE, 12);
+            }
+            RealmId::Garden => {
+                self.fx(fxk::RING, cx, fy, fxc::GREEN, 18);
+                self.fx(fxk::DEBRIS, cx, fy, fxc::BROWN, 10);
             }
         }
 

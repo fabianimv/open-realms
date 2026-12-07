@@ -54,6 +54,13 @@ impl RealmWorld {
             self.fx(fxk::DUST, x, y, fxc::PURPLE, 4);
             return;
         }
+        if self.enemies[idx].kind == EnemyKind::Snail && amount < 99 {
+            // R-12: la concha del caracol sólo cede ante un gigante (o la Estrella)
+            let e = &self.enemies[idx];
+            let (x, y) = (e.x + e.w * 0.5, e.y + e.h * 0.5);
+            self.fx(fxk::SPARKLE, x, y, fxc::WHITE, 4);
+            return;
+        }
         let e = &mut self.enemies[idx];
         e.hp -= amount;
         e.hurt_timer = 14;
@@ -949,6 +956,79 @@ impl RealmWorld {
                             e.dir = if hx > 0.0 { 1.0 } else { -1.0 };
                         }
                     }
+                    EnemyKind::Ant => {
+                        // Hormiga Obrera: camina y acelera si te ve delante
+                        let ahead = (dx > 0.0) == (self.enemies[idx].dir > 0.0);
+                        let sees = ahead && dx.abs() < 170.0 && dy.abs() < 40.0;
+                        self.enemies[idx].state = sees as u8;
+                        self.walker_step(idx, if sees { 2.1 } else { 1.0 });
+                    }
+                    EnemyKind::Snail => {
+                        // Caracol: lento; si lo pisas se mete en su concha
+                        let e = &mut self.enemies[idx];
+                        let speed = if e.state == 1 {
+                            e.timer -= 1;
+                            if e.timer <= 0 {
+                                e.state = 0;
+                            }
+                            0.0
+                        } else {
+                            0.45
+                        };
+                        self.walker_step(idx, speed);
+                    }
+                    EnemyKind::Ladybug => {
+                        // Mariquita: revolotea sobre su casa y, si pasas por
+                        // debajo, se lanza en picada; luego vuelve
+                        let e = &mut self.enemies[idx];
+                        let t = e.tick as f32;
+                        match e.state {
+                            1 => {
+                                e.timer -= 1;
+                                if e.hurt_timer == 0 {
+                                    e.x += e.vx;
+                                    e.y += e.vy;
+                                }
+                                if e.timer <= 0 {
+                                    e.state = 2;
+                                }
+                            }
+                            2 => {
+                                let (hx, hy) = (e.home_x - e.x, e.home_y - e.y);
+                                let d = hx.hypot(hy).max(1.0);
+                                let step = 1.7_f32.min(d);
+                                e.x += hx / d * step;
+                                e.y += hy / d * step;
+                                if hx.abs() > 2.0 {
+                                    e.dir = if hx > 0.0 { 1.0 } else { -1.0 };
+                                }
+                                if d < 4.0 {
+                                    e.state = 0;
+                                    e.timer = 100;
+                                }
+                            }
+                            _ => {
+                                if e.timer > 0 {
+                                    e.timer -= 1;
+                                }
+                                let tx = e.home_x + (t * 0.03).sin() * 40.0;
+                                let ty = e.home_y + (t * 0.07).sin() * 8.0;
+                                if (tx - e.x).abs() > 1.0 {
+                                    e.dir = if tx > e.x { 1.0 } else { -1.0 };
+                                }
+                                e.x += (tx - e.x) * 0.05;
+                                e.y += (ty - e.y) * 0.05;
+                                if e.timer == 0 && dx.abs() < 150.0 && dy > 24.0 && dy < 220.0 {
+                                    let d = dx.hypot(dy).max(1.0);
+                                    e.vx = dx / d * 3.3;
+                                    e.vy = dy / d * 3.3;
+                                    e.dir = if dx > 0.0 { 1.0 } else { -1.0 };
+                                    e.state = 1;
+                                    e.timer = ((d / 3.3) as i32 + 12).min(70);
+                                }
+                            }
+                        }
+                    }
                     EnemyKind::Shadeling => {
                         // Sombrío: a oscuras es intocable y te persigue; con
                         // luz se derrite, anda lento y se le puede pisar
@@ -1039,6 +1119,11 @@ impl RealmWorld {
                     self.star_hit(events, idx);
                     continue;
                 }
+                // R-12: el gigante arrolla a cualquiera
+                if self.size_state > 0 {
+                    self.giant_crush(events, idx);
+                    continue;
+                }
                 let spiky = (e.kind == EnemyKind::Puffer && e.state == 1)
                     || (e.kind == EnemyKind::Eel && e.state == 2)
                     || e.kind == EnemyKind::Pendulum
@@ -1046,7 +1131,25 @@ impl RealmWorld {
                 let stomp = p.vy > 0.0 && p.y + p.h - p.vy <= e.y + e.h * 0.55 && !spiky;
                 let ex = e.x + e.w * 0.5;
                 let shade_dark = e.kind == EnemyKind::Shadeling && e.state == 0;
-                if stomp && shade_dark {
+                let shell = e.kind == EnemyKind::Snail;
+                let hidden = shell && e.state == 1;
+                if stomp && shell {
+                    // R-12: rebotas en la concha y el caracol se esconde
+                    self.player.vy = if self.prev_jump { -10.0 } else { -8.0 };
+                    self.player.jump_rising = self.prev_jump;
+                    let (x, y) = (ex, e.y);
+                    self.fx(fxk::SPARKLE, x, y, fxc::WHITE, 6);
+                    events.push(RealmEvent::Sfx("bump"));
+                    let e = &mut self.enemies[idx];
+                    e.state = 1;
+                    e.timer = 150;
+                    let golden = e.golden;
+                    if !golden && self.hint_timer == 0 {
+                        self.show_hint("¡Concha de caracol! Sólo un GIGANTE (Y) la aplasta", 220);
+                    }
+                } else if hidden {
+                    // Metido en su concha no muerde
+                } else if stomp && shade_dark {
                     // R-11: rebotas en la sombra sin hacerle nada
                     self.player.vy = if self.prev_jump { -9.5 } else { -7.5 };
                     self.player.jump_rising = self.prev_jump;
@@ -1170,6 +1273,13 @@ impl RealmWorld {
                 return;
             }
             g.stun = (g.stun - 70).max(1);
+        } else if g.kind == GuardianKind::ArmoredBeetle {
+            if g.stun <= 0 {
+                self.text(gx, gy - 14.0, "¡CAPARAZÓN! HAZTE GIGANTE (Y)", fxc::ORANGE);
+                events.push(RealmEvent::Sfx("goal_locked"));
+                return;
+            }
+            g.stun = (g.stun - 90).max(1);
         }
         if end_freeze {
             self.time_freeze = self.time_freeze.min(24);
@@ -1261,6 +1371,8 @@ impl RealmWorld {
         let mut quake = false;
         // R-11: el Búho despierta y apaga los faroles cercanos
         let mut owl_gust: Option<(f32, f32)> = None;
+        // R-12: el Escarabajo choca con el borde de su claro
+        let mut beetle_crash: Option<(f32, f32)> = None;
 
         // Física de suelo para el Topo Rey
         let (gx_floor, gfoot) = {
@@ -1792,6 +1904,89 @@ impl RealmWorld {
                         }
                     }
                 }
+                GuardianKind::ArmoredBeetle => {
+                    // Camina hacia ti, escarba y embiste de lado a lado; en la
+                    // fase 2 también salta (temblor al caer). Sólo un gigante lo
+                    // frena y lo voltea: panza arriba no se mueve y se le pisa.
+                    let lo = g.home_x - super::garden::BEETLE_SWAY;
+                    let hi = g.home_x + super::garden::BEETLE_SWAY;
+                    if g.stun > 0 {
+                        g.stun -= 1;
+                        g.state = 4;
+                        g.vx = 0.0;
+                        g.vy = (g.vy + 0.5).min(12.0);
+                        g.y = (g.y + g.vy).min(g.home_y);
+                        if g.stun == 0 {
+                            g.state = 0;
+                            g.state_timer = 1;
+                            g.vy = 0.0;
+                            g.y = g.home_y;
+                        }
+                    } else {
+                        match g.state {
+                            1 => {
+                                // Escarba: avisa antes de embestir
+                                g.y = g.home_y;
+                                let wind = if g.phase == 2 { 34 } else { 48 };
+                                if g.state_timer >= wind {
+                                    g.state = 2;
+                                    g.state_timer = 0;
+                                }
+                            }
+                            2 => {
+                                // Embestida
+                                let dir = if g.vx < 0.0 { -1.0 } else { 1.0 };
+                                g.x += dir * 6.2 * rage.min(1.2);
+                                g.y = g.home_y;
+                                if g.x <= lo || g.x >= hi || g.state_timer > 110 {
+                                    g.x = g.x.clamp(lo, hi);
+                                    g.state = 3;
+                                    g.state_timer = 0;
+                                    let side = if dir > 0.0 { g.x + g.w } else { g.x };
+                                    beetle_crash = Some((side, g.y + g.h));
+                                }
+                            }
+                            3 => {
+                                // Se sacude tras chocar
+                                g.y = g.home_y;
+                                if g.state_timer > 45 {
+                                    g.state = 0;
+                                    g.state_timer = 0;
+                                }
+                            }
+                            5 => {
+                                g.vy = (g.vy + 0.5).min(12.0);
+                                g.x = (g.x + g.vx).clamp(lo, hi);
+                                g.y += g.vy;
+                                if g.vy > 0.0 && g.y >= g.home_y {
+                                    g.y = g.home_y;
+                                    g.vy = 0.0;
+                                    g.state = 0;
+                                    g.state_timer = 1;
+                                    quake = true;
+                                }
+                            }
+                            _ => {
+                                g.state = 0;
+                                g.y = g.home_y;
+                                let dir = if px > gx { 1.0 } else { -1.0 };
+                                g.x = (g.x + dir * 1.1 * rage).clamp(lo, hi);
+                                g.vx = dir;
+                                let every = if g.phase == 2 { 100 } else { 140 };
+                                if g.state_timer >= every {
+                                    g.state_timer = 0;
+                                    if g.phase == 2 && (px - gx).abs() < 150.0 {
+                                        g.state = 5;
+                                        g.vy = -11.0;
+                                        g.vx = ((px - gx) / 45.0).clamp(-4.0, 4.0);
+                                    } else {
+                                        g.state = 1;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 GuardianKind::StormTitan => {
                     // Flota con escudo de trueno; sus rayos te siguen. Si caen en
                     // un pararrayos de la arena, queda aturdido y baja al suelo.
@@ -1860,6 +2055,12 @@ impl RealmWorld {
                 }
             }
         }
+        if let Some((x, y)) = beetle_crash {
+            self.shake = self.shake.max(6.0);
+            self.fx(fxk::DUST, x, y - 8.0, fxc::BROWN, 14);
+            self.fx(fxk::DEBRIS, x, y - 20.0, fxc::GREEN, 8);
+            events.extend([RealmEvent::Sfx("slam"), RealmEvent::Haptic("medium")]);
+        }
         if let Some((x, y)) = owl_gust {
             self.owl_gust(events, x, y);
         }
@@ -1888,9 +2089,33 @@ impl RealmWorld {
                 || (g.kind == GuardianKind::Yeti && g.stun > 0)
                 || (g.kind == GuardianKind::MagmaColossus && g.stun > 0)
                 || (g.kind == GuardianKind::GlassHarlequin && g.stun > 0)
-                || (g.kind == GuardianKind::EclipseOwl && g.stun > 0);
+                || (g.kind == GuardianKind::EclipseOwl && g.stun > 0)
+                || (g.kind == GuardianKind::ArmoredBeetle && g.stun > 0);
             let whale = g.kind == GuardianKind::FoamWhale;
-            if stomp || p.slamming {
+            let beetle = g.kind == GuardianKind::ArmoredBeetle;
+            let charging = g.state == 2;
+            let slamming = p.slamming;
+            if beetle && self.size_state > 0 && !dazed {
+                // R-12: sólo un gigante frena al Escarabajo y lo da vuelta
+                let away = if self.pcx() < gx { -1.0 } else { 1.0 };
+                if stomp || slamming || charging {
+                    self.flip_beetle(events);
+                    if !(stomp || slamming) {
+                        self.player.vx = away * 4.0;
+                        self.player.vy = self.player.vy.min(-3.0);
+                        return;
+                    }
+                    // Y sigue: el pisotón del gigante le hace daño
+                } else {
+                    // Empujón de gigante: nadie se hace daño
+                    self.player.vx = away * 3.0;
+                    if let Some(g) = self.guardian.as_mut() {
+                        g.x -= away * 6.0;
+                    }
+                    return;
+                }
+            }
+            if stomp || self.player.slamming {
                 self.player.vy = -10.5;
                 self.player.slamming = false;
                 if whale {
@@ -1907,12 +2132,12 @@ impl RealmWorld {
                     }
                 }
                 self.damage_guardian(events, 2, None);
-            } else if p.drill_up > 0 {
+            } else if self.player.drill_up > 0 {
                 // Super Taladro desde abajo: golpe fuerte y rebote
                 self.player.drill_up = 0;
                 self.player.vy = 4.0;
                 self.damage_guardian(events, 2, None);
-            } else if p.dash_timer > 0 {
+            } else if self.player.dash_timer > 0 {
                 self.player.vx = -self.player.facing * 6.0;
                 self.player.dash_timer = 0;
                 self.damage_guardian(events, 1, None);

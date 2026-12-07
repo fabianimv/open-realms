@@ -152,6 +152,13 @@ interface StepDelta {
   flashes?: number;
   shadesLit?: number;
   farolesLost?: number;
+  sizeState?: number;
+  giantTimer?: number;
+  giantCool?: number;
+  shrinks?: number;
+  grows?: number;
+  cookiesBroken?: number;
+  giantCrushes?: number;
   veinsBroken?: number;
   gemsBroken?: number;
   cold?: number;
@@ -163,7 +170,8 @@ interface StepDelta {
   rod?: string;
   rodGlow?: number[];
   strikes?: Array<[number, number, number, number, number, number]>;
-  player: Omit<PlayerView, 'w' | 'h'>;
+  /** w y h llegan desde 3.15 (R-12: el jugador cambia de tamaño) */
+  player: Omit<PlayerView, 'w' | 'h'> & { w?: number; h?: number };
   upgrades: UpgradesView;
   guardian: GuardianView | null;
   enemies: Array<[number, EnemyKind, number, number, number, number, number, number, number, number, number]>;
@@ -325,6 +333,13 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
     flashes: 0,
     shadesLit: 0,
     farolesLost: 0,
+    sizeState: 0,
+    giantTimer: 0,
+    giantCool: 0,
+    shrinks: 0,
+    grows: 0,
+    cookiesBroken: 0,
+    giantCrushes: 0,
     veinsBroken: 0,
     gemsBroken: 0,
     cold: 0,
@@ -478,6 +493,13 @@ export function applyDelta(w: RealmView, d: StepDelta): void {
   w.flashes = d.flashes ?? 0;
   w.shadesLit = d.shadesLit ?? 0;
   w.farolesLost = d.farolesLost ?? 0;
+  w.sizeState = d.sizeState ?? 0;
+  w.giantTimer = d.giantTimer ?? 0;
+  w.giantCool = d.giantCool ?? 0;
+  w.shrinks = d.shrinks ?? 0;
+  w.grows = d.grows ?? 0;
+  w.cookiesBroken = d.cookiesBroken ?? 0;
+  w.giantCrushes = d.giantCrushes ?? 0;
   w.veinsBroken = d.veinsBroken ?? 0;
   w.gemsBroken = d.gemsBroken ?? 0;
   w.cold = d.cold ?? 0;

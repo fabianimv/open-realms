@@ -473,6 +473,64 @@ export function buildBackgrounds(): BgLayer[] {
     out.push({ name: 'bg_lantern_far', pc: far });
     out.push({ name: 'bg_lantern_mist', pc: cloudStrip(W, 56, 97, hex('#c7d2fe', 90), hex('#a5b4fc', 90)) });
   }
+  // R-12: jardín visto desde abajo: hojas de pasto gigantes, tallos con flores
+  // enormes (margaritas, tulipanes y girasoles) y una cerca de madera al fondo
+  {
+    const far = new PixelCanvas(W, 120);
+    // Cerca de madera lejana
+    const fence = hex('#d9c2a0');
+    const fenceD = hex('#b89b74');
+    for (let x = 0; x < W; x++) {
+      const post = x % 24 < 6;
+      const top = post ? 34 - (x % 24 === 2 || x % 24 === 3 ? 2 : 0) : 40;
+      for (let y = top; y < 120; y++) far.set(x, y, post && x % 24 === 5 ? fenceD : fence);
+      if (!post) far.set(x, 52, fenceD);
+    }
+    // Tallos y flores gigantes
+    const flowers: Array<[number, number, string, string]> = [
+      [11, 18, '#fde047', '#f59e0b'],
+      [47, 30, '#ffffff', '#facc15'],
+      [83, 12, '#f472b6', '#be185d'],
+      [131, 24, '#fde047', '#92400e'],
+      [167, 34, '#c4b5fd', '#7c3aed'],
+      [203, 16, '#ffffff', '#facc15'],
+      [239, 28, '#fb7185', '#be123c'],
+    ];
+    for (const [fx, fy, petal, core] of flowers) {
+      const x = Math.floor((fx / 256) * W);
+      for (let y = fy + 6; y < 120; y++) {
+        far.set(x, y, hex('#4d9e4f'));
+        far.set(x + 1, y, hex('#3f8a44'));
+      }
+      // Hoja del tallo
+      for (let k = 0; k < 7; k++) far.set(x + 2 + k, fy + 40 - Math.round(k * 0.6), hex('#5cb860'));
+      const pc = hex(petal);
+      for (let a = 0; a < 10; a++) {
+        const px = Math.round(x + Math.cos((a * Math.PI) / 5) * 6);
+        const py = Math.round(fy + Math.sin((a * Math.PI) / 5) * 6);
+        far.disc(px, py, 2, pc);
+      }
+      far.disc(x, fy, 3, hex(core));
+      far.set(x - 1, fy - 1, mix(hex(core), hex('#ffffff'), 0.5));
+    }
+    // Hojas de pasto gigantes, con un borde más claro
+    for (let i = 0; i < 46; i++) {
+      const x0 = Math.floor((i / 46) * W + hash2(i, 1, 191) * 6);
+      const hgt = 30 + Math.floor(hash2(i, 2, 191) * 44);
+      const lean = (hash2(i, 3, 191) - 0.5) * 0.5;
+      const cc = i % 3 === 0 ? hex('#4ea84f') : hex('#62bd5e');
+      for (let k = 0; k < hgt; k++) {
+        const y = 119 - k;
+        const half = Math.max(0, Math.round(2.5 * (1 - k / hgt)));
+        const x = Math.round(x0 + lean * k);
+        for (let dx = -half; dx <= half; dx++) far.set(((x + dx) % W + W) % W, y, cc);
+        far.set(((x - half) % W + W) % W, y, hex('#8fd88a'));
+      }
+    }
+    far.rect(0, 112, W, 8, hex('#4ea84f'));
+    out.push({ name: 'bg_garden_far', pc: far });
+    out.push({ name: 'bg_garden_clouds', pc: cloudStrip(W, 56, 197, hex('#ffffff', 200), hex('#e0f2fe', 200)) });
+  }
   // Estrellas (para cielos nocturnos)
   {
     const stars = new PixelCanvas(W, 128);

@@ -14,6 +14,7 @@ pub(crate) mod volcano;
 pub(crate) mod mirror;
 pub(crate) mod bubble;
 pub(crate) mod lantern;
+pub(crate) mod garden;
 mod fishing;
 mod interact;
 mod storm;
@@ -126,6 +127,13 @@ pub fn music_for(w: &RealmWorld) -> &'static str {
                 "lantern"
             }
         }
+        RealmId::Garden => {
+            if pr > 82 {
+                "caves"
+            } else {
+                "garden"
+            }
+        }
     }
 }
 
@@ -231,6 +239,7 @@ impl RealmWorld {
         }
         let sx = self.shrines[idx].x;
         let sy = self.shrines[idx].y;
+        self.reset_size();
         self.player.x = sx - self.player.w * 0.5 + 26.0;
         self.player.y = sy - self.player.h;
         self.player.vx = 0.0;
@@ -255,6 +264,7 @@ impl RealmWorld {
     }
 
     fn respawn(&mut self) {
+        self.reset_size();
         let s = &self.shrines[self.respawn_shrine];
         self.player.x = s.x - self.player.w * 0.5 + 26.0;
         self.player.y = s.y - self.player.h;
@@ -520,6 +530,7 @@ impl RealmWorld {
         self.step_projectiles(&mut events);
         self.update_bubble(&mut events);
         self.update_lantern(&mut events);
+        self.update_garden(&mut events);
         self.update_storm(&mut events, view_w);
         self.update_clock(&mut events);
         self.update_symphony(&mut events);
@@ -815,7 +826,8 @@ impl RealmWorld {
             }
         }
 
-        // Coyote, buffer, salto y doble salto
+        // Coyote, buffer, salto y doble salto (R-12: el diminuto salta menos)
+        let jump_mul = garden::jump_mul(self.size_state);
         let p = &mut self.player;
         if p.on_ground {
             p.drill_air = false;
@@ -837,7 +849,7 @@ impl RealmWorld {
                     RUN_JUMP_V
                 } else {
                     JUMP_V
-                });
+                }) * jump_mul;
                 p.on_ground = false;
                 p.coyote = 0;
                 p.jump_buffer = 0;
@@ -848,7 +860,7 @@ impl RealmWorld {
                 events.extend([RealmEvent::Sfx("jump"), RealmEvent::Haptic("light")]);
             } else if p.air_jumps > 0 {
                 p.air_jumps -= 1;
-                p.vy = -DOUBLE_JUMP_V;
+                p.vy = -DOUBLE_JUMP_V * jump_mul;
                 p.jump_buffer = 0;
                 p.jump_rising = true;
                 p.slamming = false;
@@ -883,7 +895,7 @@ impl RealmWorld {
         if self.player.vx > 0.0 {
             let rc = ((self.player.x + self.player.w) / TS).floor() as i32;
             for r in t0..=b0 {
-                if self.solid_at(rc, r) {
+                if self.player_solid(rc, r) {
                     self.player.x = rc as f32 * TS - self.player.w;
                     self.player.vx = 0.0;
                     if self.paint_at(rc, r) == paint::GREEN
@@ -899,7 +911,7 @@ impl RealmWorld {
         } else if self.player.vx < 0.0 {
             let lc = (self.player.x / TS).floor() as i32;
             for r in t0..=b0 {
-                if self.solid_at(lc, r) {
+                if self.player_solid(lc, r) {
                     self.player.x = (lc + 1) as f32 * TS;
                     self.player.vx = 0.0;
                     if self.paint_at(lc, r) == paint::GREEN
@@ -931,10 +943,12 @@ impl RealmWorld {
             let bc = ((self.player.y + self.player.h) / TS).floor() as i32;
             for c in l0..=r0 {
                 let t = self.tile_at(c, bc);
-                let hit_one_way = is_one_way(t, self.is_night)
+                // R-12: las hojas sólo aguantan al jugador diminuto
+                let hit_one_way = (is_one_way(t, self.is_night)
+                    || (t == tile::HOJA && self.size_state < 0))
                     && !input.down
                     && prev_bottom <= bc as f32 * TS + 6.0;
-                if is_solid(t) || hit_one_way {
+                if self.player_blocks(t) || hit_one_way {
                     self.player.y = bc as f32 * TS - self.player.h;
                     if self.player.slamming {
                         self.player.vy = 0.0;
@@ -981,7 +995,7 @@ impl RealmWorld {
         } else {
             let tcr = (self.player.y / TS).floor() as i32;
             for c in l0..=r0 {
-                if self.solid_at(c, tcr) {
+                if self.player_solid(c, tcr) {
                     self.player.y = (tcr + 1) as f32 * TS;
                     self.player.vy = 0.0;
                     if self.player.drill_up > 0 {
