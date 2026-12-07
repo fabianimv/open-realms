@@ -581,8 +581,14 @@ impl RealmWorld {
         self.player.slamming = false;
         let chained = self.player.slam_chain;
         self.player.slam_chain = false;
+        // R-13: con la gravedad invertida tus pies (y lo que pisas) están arriba
+        let inv = self.grav_inv;
         let cx = self.pcx();
-        let fy = self.player.y + self.player.h;
+        let fy = if inv {
+            self.player.y
+        } else {
+            self.player.y + self.player.h
+        };
         let id = self.next_id;
         self.next_id += 1;
         let color = if self.realm == RealmId::Ink {
@@ -594,7 +600,7 @@ impl RealmWorld {
             id,
             kind: ProjectileKind::Shockwave,
             x: cx,
-            y: fy - 6.0,
+            y: if inv { fy + 6.0 } else { fy - 6.0 },
             vx: 0.0,
             vy: 0.0,
             color,
@@ -607,7 +613,11 @@ impl RealmWorld {
         events.extend([RealmEvent::Sfx("slam"), RealmEvent::Haptic("heavy")]);
 
         let foot_c = (cx / TS).floor() as i32;
-        let foot_r = ((fy + 3.0) / TS).floor() as i32;
+        let foot_r = if inv {
+            ((fy - 3.0) / TS).floor() as i32
+        } else {
+            ((fy + 3.0) / TS).floor() as i32
+        };
         let half = self.drill_half_width();
         let mut veins = 0;
         for dc in -half..=half {
@@ -626,7 +636,7 @@ impl RealmWorld {
             self.player.slamming = true;
             self.player.slam_chain = true;
             self.player.on_ground = false;
-            self.player.vy = 9.0;
+            self.player.vy = if inv { -9.0 } else { 9.0 };
         }
         match self.realm {
             RealmId::Roots => {
@@ -713,7 +723,7 @@ impl RealmWorld {
             let ey = self.enemies[idx].y + self.enemies[idx].h * 0.5;
             if (ex - cx).hypot(ey - fy) < 96.0 {
                 self.damage_enemy(events, idx, 2, if ex >= cx { 1.0 } else { -1.0 });
-                self.enemies[idx].vy = -6.0;
+                self.enemies[idx].vy = if inv { 6.0 } else { -6.0 };
             }
         }
         if let Some(ref g) = self.guardian {

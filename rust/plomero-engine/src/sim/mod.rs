@@ -499,19 +499,20 @@ impl RealmWorld {
             events.extend([RealmEvent::Sfx("cape_spin"), RealmEvent::Haptic("light")]);
         }
 
-        // Pisotón sísmico (▼ en el aire)
+        // Pisotón sísmico (▼ en el aire). R-13: con la gravedad invertida va
+        // hacia tus pies (el techo) y rompe lo que pisas allá arriba
+        let inv = self.grav_inv;
         if !self.player.on_ground
             && !self.player.swimming
             && !self.player.climbing
             && self.player.stuck == StuckState::None
             && input.down
             && !self.player.slamming
-            && !self.grav_inv
-            && self.player.vy > -4.0
+            && (if inv { self.player.vy < 4.0 } else { self.player.vy > -4.0 })
         {
             self.player.slamming = true;
             self.player.slam_chain = false;
-            self.player.vy = 13.5;
+            self.player.vy = if inv { -13.5 } else { 13.5 };
             self.player.vx *= 0.2;
             events.push(RealmEvent::Sfx("wrench_throw"));
         }
