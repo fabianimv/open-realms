@@ -34,7 +34,8 @@ impl RealmWorld {
             | RealmId::Dunes
             | RealmId::Dreams
             | RealmId::Fireworks
-            | RealmId::Railway => tile::BUILT,
+            | RealmId::Railway
+            | RealmId::Tides => tile::BUILT,
             RealmId::Magnet => {
                 if self.player.polarity == 1 {
                     tile::MAGNET_BLUE
@@ -131,7 +132,8 @@ impl RealmWorld {
             | RealmId::Dunes
             | RealmId::Dreams
             | RealmId::Fireworks
-            | RealmId::Railway => fxc::ORANGE,
+            | RealmId::Railway
+            | RealmId::Tides => fxc::ORANGE,
             RealmId::Magnet => {
                 if t == tile::MAGNET_RED {
                     fxc::RED
@@ -189,6 +191,9 @@ impl RealmWorld {
                 }
                 RealmId::Railway => {
                     "Cargo crate! It works as a buffer for the mine cart • B (Dash) takes it back"
+                }
+                RealmId::Tides => {
+                    "Driftwood crate! It doesn't float away with the tide • B (Dash) takes it back"
                 }
             };
             self.show_hint(tip, 300);

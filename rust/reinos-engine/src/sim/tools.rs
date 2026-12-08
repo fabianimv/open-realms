@@ -198,6 +198,14 @@ impl RealmWorld {
                     self.cart_tool(events);
                 }
             }
+            RealmId::Tides => {
+                // X: sube la marea; Y: la baja
+                if fire_pressed {
+                    self.tide_tool(events, true);
+                } else if spin_pressed {
+                    self.tide_tool(events, false);
+                }
+            }
         }
     }
 
@@ -760,6 +768,10 @@ impl RealmWorld {
             RealmId::Railway => {
                 self.fx(fxk::RING, cx, fy, fxc::STONE, 18);
                 self.fx(fxk::DUST, cx, fy, fxc::WHITE, 12);
+            }
+            RealmId::Tides => {
+                self.fx(fxk::RING, cx, fy, fxc::SKY, 18);
+                self.fx(fxk::SPLASH, cx, fy, fxc::WHITE, 12);
             }
         }
 

@@ -1124,6 +1124,10 @@ impl RealmWorld {
                     EnemyKind::RailRunner => self.rail_runner_step(idx),
                     EnemyKind::CoalImp => self.coal_imp_step(events, idx, dx, dy),
                     EnemyKind::SmokePuff => self.smoke_puff_step(idx, dx, dy),
+                    // R-19: el Puerto de Mareas
+                    EnemyKind::Mudskipper => self.mudskipper_step(events, idx, dx, dy),
+                    EnemyKind::Tidestar => self.tidestar_step(idx, dx, dy),
+                    EnemyKind::Sawfish => self.sawfish_step(events, idx, dx, dy),
                     EnemyKind::PaperFrog => {
                         // Rana de Papel: se agacha y salta hacia ti cada tanto
                         {
@@ -1251,7 +1255,8 @@ impl RealmWorld {
                     || (e.kind == EnemyKind::Eel && e.state == 2)
                     || e.kind == EnemyKind::Pendulum
                     || e.kind == EnemyKind::Urchin
-                    || (e.kind == EnemyKind::Pinwheel && e.state == 0);
+                    || (e.kind == EnemyKind::Pinwheel && e.state == 0)
+                    || (e.kind == EnemyKind::Tidestar && e.state == 1);
                 let stomp = p.vy > 0.0 && p.y + p.h - p.vy <= e.y + e.h * 0.55 && !spiky;
                 let ex = e.x + e.w * 0.5;
                 let shade_dark = e.kind == EnemyKind::Shadeling && e.state == 0;
@@ -1451,6 +1456,13 @@ impl RealmWorld {
         } else if g.kind == GuardianKind::IronExpress {
             if g.stun <= 0 {
                 self.text(gx, gy - 14.0, "SET THE SWITCH UPHILL (X)!", fxc::ORANGE);
+                events.push(RealmEvent::Sfx("goal_locked"));
+                return;
+            }
+            g.stun = (g.stun - 60).max(1);
+        } else if g.kind == GuardianKind::BellshellKing {
+            if g.stun <= 0 {
+                self.text(gx, gy - 14.0, "LOWER THE TIDE (Y) WHILE IT SWIMS!", fxc::SKY);
                 events.push(RealmEvent::Sfx("goal_locked"));
                 return;
             }
@@ -2101,6 +2113,9 @@ impl RealmWorld {
                 GuardianKind::IronExpress => {
                     // R-18: se mueve en update_railway (embiste por la cochera)
                 }
+                GuardianKind::BellshellKing => {
+                    // R-19: se mueve en update_tides (nada o queda varado)
+                }
                 GuardianKind::ArmoredBeetle => {
                     // Camina hacia ti, escarba y embiste de lado a lado; en la
                     // fase 2 también salta (temblor al caer). Sólo un gigante lo
@@ -2310,7 +2325,8 @@ impl RealmWorld {
                 || (g.kind == GuardianKind::HourglassScorpion && g.stun > 0)
                 || (g.kind == GuardianKind::Insomniac && g.stun > 0)
                 || (g.kind == GuardianKind::PowderPhoenix && g.stun > 0)
-                || (g.kind == GuardianKind::IronExpress && g.stun > 0);
+                || (g.kind == GuardianKind::IronExpress && g.stun > 0)
+                || (g.kind == GuardianKind::BellshellKing && g.stun > 0);
             let whale = g.kind == GuardianKind::FoamWhale;
             let beetle = g.kind == GuardianKind::ArmoredBeetle;
             let charging = g.state == 2;
@@ -2412,6 +2428,12 @@ impl RealmWorld {
                         self.fx(fxk::DUST, pr.x, pr.y, fxc::ORANGE, 1);
                     }
                 }
+                ProjectileKind::Pearl => {
+                    pr.vy = (pr.vy + 0.08).min(6.0);
+                    if pr.life % 5 == 0 {
+                        self.fx(fxk::SPARKLE, pr.x, pr.y, fxc::WHITE, 1);
+                    }
+                }
                 ProjectileKind::Coal => {
                     pr.vy = (pr.vy + 0.3).min(9.0);
                     if pr.life % 4 == 0 {
@@ -2470,6 +2492,7 @@ impl RealmWorld {
                         | ProjectileKind::NightmareOrb
                         | ProjectileKind::Ember
                         | ProjectileKind::Coal
+                        | ProjectileKind::Pearl
                 ) {
                     let c = (pr.x / TS).floor() as i32;
                     let r = (pr.y / TS).floor() as i32;

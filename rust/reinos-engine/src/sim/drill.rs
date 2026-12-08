@@ -51,6 +51,7 @@ pub fn vein_fx(realm: RealmId) -> u8 {
         RealmId::Dreams => fxc::PURPLE,
         RealmId::Fireworks => fxc::ORANGE,
         RealmId::Railway => fxc::STONE,
+        RealmId::Tides => fxc::SKY,
     }
 }
 

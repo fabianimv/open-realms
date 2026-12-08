@@ -146,6 +146,20 @@ impl RealmWorld {
                 *t = self.pristine_tiles.get(i).copied().unwrap_or(*t);
             }
         }
+        // R-19: el agua, las balsas y las almejas se guardan como al crear el
+        // mapa (marea media); al cargar se pone la marea guardada
+        for &i in &self.tide_cells {
+            let i = i as usize;
+            if i < tiles.len() {
+                tiles[i] = self.pristine_tiles.get(i).copied().unwrap_or(tiles[i]);
+            }
+        }
+        for &(c, r) in &self.clams {
+            let i = r as usize * self.cols + c as usize;
+            if i < tiles.len() {
+                tiles[i] = self.pristine_tiles.get(i).copied().unwrap_or(tiles[i]);
+            }
+        }
         for &(c, r, _) in &self.fuse_burnt {
             let i = r as usize * self.cols + c as usize;
             if i < tiles.len() && tiles[i] == tile::AIR {
@@ -266,6 +280,17 @@ impl RealmWorld {
                 self.cart_rides, self.rails_laid, self.switch_jumps, self.coal_smashed, self.cart_rams, self.express_derails
             ),
         );
+        // R-19 (3.26): marea, cambios de marea, filas en balsa, almejas cruzadas
+        // y veces que el Rey Campana quedó varado
+        if self.realm == RealmId::Tides {
+            kv(
+                "tid",
+                format!(
+                    "{},{},{},{},{}",
+                    self.tide_level, self.tide_shifts, self.raft_lifts, self.clam_swims, self.king_strands
+                ),
+            );
+        }
         kv(
             "vetas",
             format!(
@@ -579,6 +604,20 @@ impl RealmWorld {
                 self.cart_rams = f[4].max(0);
                 self.express_derails = f[5].max(0);
             }
+        }
+        // Puerto de Mareas (3.26): opcional, las partidas viejas no la traen
+        if let Some(v) = map.get("tid") {
+            let f: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+            if f.len() == 5 {
+                self.tide_level = f[0].clamp(0, 2);
+                self.tide_shifts = f[1].max(0);
+                self.raft_lifts = f[2].max(0);
+                self.clam_swims = f[3].max(0);
+                self.king_strands = f[4].max(0);
+            }
+        }
+        if self.realm == RealmId::Tides {
+            self.set_tide_now();
         }
         // Vetas (3.11): opcional, las partidas viejas no la tienen
         if let Some(v) = map.get("vetas") {

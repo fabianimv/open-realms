@@ -22,6 +22,7 @@ pub(crate) mod dunes;
 pub(crate) mod dreams;
 pub(crate) mod fireworks;
 pub(crate) mod railway;
+pub(crate) mod tides;
 mod fishing;
 mod interact;
 mod storm;
@@ -188,6 +189,7 @@ pub fn music_for(w: &RealmWorld) -> &'static str {
                 "railway"
             }
         }
+        RealmId::Tides => "tides",
     }
 }
 
@@ -603,6 +605,7 @@ impl RealmWorld {
         self.update_dreams(&mut events);
         self.update_fireworks(&mut events);
         self.update_railway(&mut events);
+        self.update_tides(&mut events);
         self.update_storm(&mut events, view_w);
         self.update_clock(&mut events);
         self.update_symphony(&mut events);

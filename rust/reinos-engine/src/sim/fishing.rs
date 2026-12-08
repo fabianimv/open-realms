@@ -104,6 +104,7 @@ impl RealmWorld {
             RealmId::Dreams => "A MOON-POND FISH!",
             RealmId::Fireworks => "A SPARKLER FISH!",
             RealmId::Railway => "AN ENGINEER FISH!",
+            RealmId::Tides => "A MOONFISH!",
         };
         let (label, orbs, color): (&'static str, i32, u8) = if roll < 52 {
             (common, 3, fxc::SKY)

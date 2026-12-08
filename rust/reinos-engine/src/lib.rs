@@ -32,9 +32,9 @@ fn worlds() -> &'static Mutex<HashMap<u32, RealmWorld>> {
     WORLDS.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-pub const VERSION: &str = "reinos-abiertos-rust 3.25.0";
+pub const VERSION: &str = "reinos-abiertos-rust 3.26.0";
 #[cfg(not(target_arch = "wasm32"))]
-static VERSION_CSTR: &[u8] = b"reinos-abiertos-rust 3.25.0\0";
+static VERSION_CSTR: &[u8] = b"reinos-abiertos-rust 3.26.0\0";
 
 fn create(level_index: u32) -> u32 {
     let id = NEXT_HANDLE.fetch_add(1, Ordering::Relaxed);
@@ -341,6 +341,13 @@ pub extern "C" fn pe_debug(handle: u32, cmd: u32, arg: u32) -> u32 {
                     }
                     w.fury = false;
                     w.portal_open = true;
+                }
+                13 => {
+                    // 3.26 (R-19): pone la marea al instante (0 baja, 1 media, 2 alta)
+                    if w.realm == types::RealmId::Tides {
+                        w.tide_level = (arg as i32).clamp(0, 2);
+                        w.set_tide_now();
+                    }
                 }
                 12 => {
                     // 3.20 (R-15): fija los puñados de arena que llevas (0 a 5)
