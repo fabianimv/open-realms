@@ -212,7 +212,16 @@ impl RealmWorld {
                 self.paper_carry, self.papers_cut, self.papers_pasted, self.origami_cut, self.monarch_crashes
             ),
         );
-        // R-17 (3.20): mechas encendidas, cajas de pólvora, vuelos en el
+        // R-15 (3.20): arena que llevas, cavada, vertida, enemigos enterrados
+        // y atascos del Escorpión del Reloj
+        kv(
+            "dun",
+            format!(
+                "{},{},{},{},{}",
+                self.sand_carry, self.sand_dug, self.sand_poured, self.sand_buried, self.scorpion_stucks
+            ),
+        );
+        // R-17 (3.21): mechas encendidas, cajas de pólvora, vuelos en el
         // mortero, cohetes y derribos del Fénix
         kv(
             "fer",
@@ -490,7 +499,18 @@ impl RealmWorld {
                 self.monarch_crashes = f[4].max(0);
             }
         }
-        // Feria de fuegos (3.20): opcional, las partidas viejas no la traen
+        // Dunas (3.20): opcional, las partidas viejas no lo traen
+        if let Some(v) = map.get("dun") {
+            let f: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+            if f.len() == 5 {
+                self.sand_carry = f[0].clamp(0, crate::sim::dunes::SAND_MAX);
+                self.sand_dug = f[1].max(0);
+                self.sand_poured = f[2].max(0);
+                self.sand_buried = f[3].max(0);
+                self.scorpion_stucks = f[4].max(0);
+            }
+        }
+        // Feria de fuegos (3.21): opcional, las partidas viejas no la traen
         if let Some(v) = map.get("fer") {
             let f: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
             if f.len() == 5 {

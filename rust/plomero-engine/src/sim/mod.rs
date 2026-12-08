@@ -18,6 +18,7 @@ pub(crate) mod garden;
 pub(crate) mod observatory;
 pub(crate) mod rematch;
 pub(crate) mod workshop;
+pub(crate) mod dunes;
 pub(crate) mod fireworks;
 mod fishing;
 mod interact;
@@ -150,6 +151,13 @@ pub fn music_for(w: &RealmWorld) -> &'static str {
                 "caves"
             } else {
                 "workshop"
+            }
+        }
+        RealmId::Dunes => {
+            if pr > 89 {
+                "caves"
+            } else {
+                "dunes"
             }
         }
         RealmId::Fireworks => {
@@ -570,6 +578,7 @@ impl RealmWorld {
         self.update_garden(&mut events);
         self.update_observatory(&mut events);
         self.update_workshop(&mut events);
+        self.update_dunes(&mut events, jump_pressed);
         self.update_fireworks(&mut events);
         self.update_storm(&mut events, view_w);
         self.update_clock(&mut events);
@@ -1043,6 +1052,8 @@ impl RealmWorld {
                             && t != tile::CRUMBLE
                             && !is_solid(self.tile_at(c, bc - 1))
                             && !is_water(self.tile_at(c, bc - 1))
+                            && self.tile_at(c, bc - 1) != tile::QUICKSAND
+                            && t != tile::DUNE
                         {
                             self.player.last_safe_x = self.player.x;
                             self.player.last_safe_y = self.player.y;

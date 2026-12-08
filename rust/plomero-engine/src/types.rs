@@ -23,11 +23,12 @@ pub enum RealmId {
     Garden = 11,
     Observatory = 12,
     Workshop = 13,
-    Fireworks = 14,
+    Dunes = 14,
+    Fireworks = 15,
 }
 
-/// Cantidad de reinos (R-1 a R-17)
-pub const REALM_COUNT: usize = 15;
+/// Cantidad de reinos (R-1 a R-15 y R-17)
+pub const REALM_COUNT: usize = 16;
 
 impl RealmId {
     pub fn from_index(idx: usize) -> Self {
@@ -46,6 +47,7 @@ impl RealmId {
             11 => RealmId::Garden,
             12 => RealmId::Observatory,
             13 => RealmId::Workshop,
+            14 => RealmId::Dunes,
             _ => RealmId::Fireworks,
         }
     }
@@ -66,6 +68,7 @@ impl RealmId {
             RealmId::Garden => "garden",
             RealmId::Observatory => "observatory",
             RealmId::Workshop => "workshop",
+            RealmId::Dunes => "dunes",
             RealmId::Fireworks => "fireworks",
         }
     }
@@ -196,7 +199,15 @@ pub mod tile {
     pub const FOLD: u8 = 72;
     /// Pliegue doblado (R-14): se atraviesa; al rato se vuelve a estirar
     pub const FOLD_BENT: u8 = 73;
-    // 74 a 81: reservadas para R-15 y R-16
+    /// Arena suelta (R-15): sólida, pero cae si no tiene nada debajo y se
+    /// desliza por los costados hasta formar montones. La pala (X) la cava
+    pub const DUNE: u8 = 74;
+    /// Arenas movedizas (R-15): se atraviesan, pero te hunden despacio. La
+    /// arena que cae encima las rellena
+    pub const QUICKSAND: u8 = 75;
+    /// Arenisca (R-15): sólida y quieta; la pala no la cava
+    pub const SANDSTONE: u8 = 76;
+    // 77 a 81: reservadas para R-16
     /// Mecha (R-17): cordón trenzado que se pisa desde arriba (plataforma).
     /// Una chispa (X) la enciende y el fuego corre por toda la mecha
     pub const FUSE: u8 = 82;
@@ -242,6 +253,7 @@ pub fn is_solid(t: u8) -> bool {
             | tile::ZARZA
             | tile::QUARTZ
             | tile::FOLD_BENT
+            | tile::QUICKSAND
             | tile::FUSE
             | tile::FUSE_LIT
             | tile::EMBER
@@ -278,6 +290,7 @@ pub fn is_stable_ground(t: u8) -> bool {
             | tile::SOAP
             | tile::VENT
             | tile::CARDBOARD
+            | tile::SANDSTONE
             | tile::TENT
     )
 }
@@ -321,7 +334,7 @@ pub fn magnet_polarity(t: u8) -> i8 {
 /// también la piedra, el ladrillo, la mena y el cristal.
 pub fn tile_hardness(t: u8, diamond: bool) -> i32 {
     match t {
-        tile::DIRT | tile::GRASS | tile::ROOT | tile::SAND | tile::LEAVES => {
+        tile::DIRT | tile::GRASS | tile::ROOT | tile::SAND | tile::LEAVES | tile::DUNE => {
             if diamond {
                 1
             } else {
@@ -344,7 +357,7 @@ pub fn tile_hardness(t: u8, diamond: bool) -> i32 {
                 4
             }
         }
-        tile::STONE | tile::BRICK => {
+        tile::STONE | tile::BRICK | tile::SANDSTONE => {
             if diamond {
                 1
             } else {
@@ -497,6 +510,13 @@ pub enum EnemyKind {
     PaperFrog,
     /// Avión de Papel (R-14): planea de lado a lado
     PaperPlane,
+    /// Pez de Arena (R-15): nada bajo la arena suelta (sólo asoma la aleta) y
+    /// salta fuera cuando pasas cerca
+    SandFish,
+    /// Escarabajo Rodador (R-15): camina y, si te ve, se hace bola y rueda
+    RollerBeetle,
+    /// Buitre de las Dunas (R-15): vuela en círculos y suelta terrones
+    Vulture,
     /// Petardito (R-17): camina y, si te ve, enciende su mecha y corre hacia
     /// ti hasta explotar. Písalo antes
     Firecracker,
@@ -527,13 +547,15 @@ impl EnemyKind {
                 | EnemyKind::Orbiter
                 | EnemyKind::PaperCrane
                 | EnemyKind::PaperPlane
+                | EnemyKind::Vulture
                 | EnemyKind::SparkSprite
         )
     }
 
     /// Puede aparecer en versión dorada (no los péndulos ni los carámbanos)
     pub fn can_be_golden(&self) -> bool {
-        !matches!(self, EnemyKind::Pendulum | EnemyKind::Icicle | EnemyKind::Turret)
+        // R-15: el pez de arena nada enterrado, así que no se lo puede arrollar
+        !matches!(self, EnemyKind::Pendulum | EnemyKind::Icicle | EnemyKind::Turret | EnemyKind::SandFish)
     }
 
     pub fn as_str(&self) -> &'static str {
@@ -580,6 +602,9 @@ impl EnemyKind {
             EnemyKind::PaperCrane => "paper_crane",
             EnemyKind::PaperFrog => "paper_frog",
             EnemyKind::PaperPlane => "paper_plane",
+            EnemyKind::SandFish => "sand_fish",
+            EnemyKind::RollerBeetle => "roller_beetle",
+            EnemyKind::Vulture => "vulture",
             EnemyKind::Firecracker => "firecracker",
             EnemyKind::SparkSprite => "spark_sprite",
             EnemyKind::Pinwheel => "pinwheel",
@@ -631,6 +656,9 @@ impl EnemyKind {
             EnemyKind::PaperCrane => (26.0, 20.0, 1),
             EnemyKind::PaperFrog => (22.0, 18.0, 2),
             EnemyKind::PaperPlane => (26.0, 12.0, 1),
+            EnemyKind::SandFish => (28.0, 16.0, 1),
+            EnemyKind::RollerBeetle => (24.0, 20.0, 2),
+            EnemyKind::Vulture => (32.0, 20.0, 1),
             EnemyKind::Firecracker => (20.0, 26.0, 2),
             EnemyKind::SparkSprite => (20.0, 20.0, 1),
             EnemyKind::Pinwheel => (26.0, 26.0, 2),
@@ -655,6 +683,7 @@ impl EnemyKind {
                 | EnemyKind::Snail
                 | EnemyKind::Meteorin
                 | EnemyKind::PaperFrog
+                | EnemyKind::RollerBeetle
                 | EnemyKind::Firecracker
                 | EnemyKind::Pinwheel
         )
@@ -723,6 +752,10 @@ pub enum GuardianKind {
     /// Si en su camino hay papel pegado (Y), choca, se arruga y cae: ahí se
     /// la pisa o se la recorta
     PaperMonarch,
+    /// Escorpión del Reloj (R-15): camina, se entierra y avanza bajo la arena
+    /// como un montículo para salir debajo de ti. Si le echas arena encima
+    /// (Y) se atasca y sale aturdido: ahí se le pisa o se le da con la pala
+    HourglassScorpion,
     /// Fénix de Pólvora (R-17): se posa sobre los morteros de su feria y
     /// ningún golpe lo toca. Si el fuego de una mecha llega al mortero donde
     /// está posado, el disparo lo derriba: aturdido en el suelo se le pisa
@@ -746,6 +779,7 @@ impl GuardianKind {
             GuardianKind::ArmoredBeetle => "armored_beetle",
             GuardianKind::WanderingComet => "wandering_comet",
             GuardianKind::PaperMonarch => "paper_monarch",
+            GuardianKind::HourglassScorpion => "hourglass_scorpion",
             GuardianKind::PowderPhoenix => "powder_phoenix",
         }
     }
@@ -1135,6 +1169,10 @@ pub enum DecorKind {
     GiantScissors,
     Pencils,
     PaperBoat,
+    /// Palmera, cactus y reloj de arena gigante de las Dunas (R-15)
+    Palm,
+    Cactus,
+    Hourglass,
     /// Carrusel, puesto de feria y estante de cohetes de la Feria de Fuegos (R-17)
     Carousel,
     FairStall,
@@ -1185,6 +1223,9 @@ impl DecorKind {
             DecorKind::GiantScissors => "giant_scissors",
             DecorKind::Pencils => "pencils",
             DecorKind::PaperBoat => "paper_boat",
+            DecorKind::Palm => "palm",
+            DecorKind::Cactus => "cactus",
+            DecorKind::Hourglass => "hourglass",
             DecorKind::Carousel => "carousel",
             DecorKind::FairStall => "fair_stall",
             DecorKind::RocketRack => "rocket_rack",
@@ -1234,6 +1275,10 @@ pub enum ProjectileKind {
     Shard,
     /// Dardo de papel que suelta la Grulla Monarca (R-14)
     PaperDart,
+    /// Terrón de arena que suelta el Buitre de las Dunas (R-15)
+    SandClump,
+    /// Aguijón que lanza el Escorpión del Reloj en su furia (R-15)
+    Stinger,
     /// Brasa que escupe el Fénix de Pólvora (R-17)
     Ember,
 }
@@ -1259,6 +1304,8 @@ impl ProjectileKind {
             ProjectileKind::Feather => "feather",
             ProjectileKind::Shard => "shard",
             ProjectileKind::PaperDart => "paper_dart",
+            ProjectileKind::SandClump => "sand_clump",
+            ProjectileKind::Stinger => "stinger",
             ProjectileKind::Ember => "ember",
         }
     }
@@ -1804,6 +1851,19 @@ pub struct RealmWorld {
     pub papers_pasted: i32,
     pub origami_cut: i32,
     pub monarch_crashes: i32,
+    /// R-15: puñados de arena que llevas (hasta 5), enfriamiento de la pala y
+    /// del vertido, fotogramas hundido en arenas movedizas y aviso
+    pub sand_carry: i32,
+    pub dig_cool: i32,
+    pub pour_cool: i32,
+    pub quick_sink: i32,
+    pub sand_hint_cool: i32,
+    /// R-15: arena cavada y vertida, enemigos enterrados y veces que el
+    /// Escorpión del Reloj se atascó bajo tu arena
+    pub sand_dug: i32,
+    pub sand_poured: i32,
+    pub sand_buried: i32,
+    pub scorpion_stucks: i32,
     /// R-17: chispas y cohetes en vuelo y su enfriamiento; casillas de mecha
     /// ardiendo [c, r, edad], consumidas [c, r, espera para reponerse], cajas
     /// de pólvora por estallar [c, r, espera], brasas [c, r, vida] y morteros

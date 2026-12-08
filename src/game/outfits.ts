@@ -135,9 +135,16 @@ export const OUTFITS: Outfit[] = [
     colors: { r: '#f8fafc', R: '#cbd5e1', w: '#ffffff', y: '#fb7185', Y: '#e11d48', b: '#d6b98c', B: '#a88a5c', u: '#64748b' },
   },
   {
+    id: 'nomada',
+    name: 'Nómada de las Dunas',
+    realm: 14,
+    how: 'Vence al Escorpión del Reloj (R-15)',
+    colors: { r: '#fef3c7', R: '#d6b26e', w: '#fffbeb', y: '#38bdf8', Y: '#0369a1', b: '#c2410c', B: '#7c2d12', u: '#78350f' },
+  },
+  {
     id: 'artificiero',
     name: 'Artificiero',
-    realm: 14,
+    realm: 15,
     how: 'Vence al Fénix de Pólvora (R-17)',
     colors: { r: '#1e1b4b', R: '#0f0a2e', w: '#fde047', y: '#fb923c', Y: '#c2410c', b: '#b91c1c', B: '#7f1d1d', u: '#292524' },
   },

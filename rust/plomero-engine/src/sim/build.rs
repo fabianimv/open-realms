@@ -31,6 +31,7 @@ impl RealmWorld {
             | RealmId::Garden
             | RealmId::Observatory
             | RealmId::Workshop
+            | RealmId::Dunes
             | RealmId::Fireworks => tile::BUILT,
             RealmId::Magnet => {
                 if self.player.polarity == 1 {
@@ -125,6 +126,7 @@ impl RealmWorld {
             | RealmId::Garden
             | RealmId::Observatory
             | RealmId::Workshop
+            | RealmId::Dunes
             | RealmId::Fireworks => fxc::ORANGE,
             RealmId::Magnet => {
                 if t == tile::MAGNET_RED {
@@ -171,6 +173,9 @@ impl RealmWorld {
                 }
                 RealmId::Workshop => {
                     "¡Caja de cartón! Las tijeras no la cortan • B (Dash) la recupera"
+                }
+                RealmId::Dunes => {
+                    "¡Caja de caravana! La arena se apila encima • B (Dash) la recupera"
                 }
                 RealmId::Fireworks => {
                     "¡Caja a prueba de fuego! Las explosiones no la rompen • B (Dash) la recupera"

@@ -58,6 +58,7 @@ fn realm_veins(realm: RealmId) -> RealmVeins {
         RealmId::Garden => ("MINERA PERLITA", "Soy Perlita, minera. Bajo el jardín hay vetas de terrones de azúcar."),
         RealmId::Observatory => ("MINERA SELENE", "Soy Selene, minera. Bajo el observatorio hay vetas de polvo de luna."),
         RealmId::Workshop => ("MINERA CARTULINA", "Soy Cartulina, minera. Bajo el taller hay vetas de tiza que se deshacen al tocarlas."),
+        RealmId::Dunes => ("MINERA AMBARINA", "Soy Ambarina, minera. Bajo las dunas hay vetas de ámbar con bichos de hace mil años."),
         RealmId::Fireworks => ("MINERA AZUFRE", "Soy Azufre, minera. Bajo la feria hay vetas de carbón suave: ¡ni se te ocurra acercarles una chispa!"),
     };
     RealmVeins {
@@ -276,6 +277,22 @@ impl Clearance {
                     let (x, y) = (c as f32 * TS, r as f32 * TS);
                     match w.tiles[r * w.cols + c] {
                         tile::PAPER | tile::FOLD | tile::FOLD_BENT => {
+                            rects.push((x - 2.0 * TS, y - 2.0 * TS, x + 3.0 * TS, y + 3.0 * TS))
+                        }
+                        tile::VINE => rects.push((x - 2.0 * TS, y - TS, x + 3.0 * TS, y + 2.0 * TS)),
+                        _ => {}
+                    }
+                }
+            }
+        }
+        // R-15: lejos de la arena suelta (cae y se desliza) y de las arenas
+        // movedizas, para no dejarla sin apoyo
+        if w.realm == RealmId::Dunes {
+            for r in 0..w.rows {
+                for c in 0..w.cols {
+                    let (x, y) = (c as f32 * TS, r as f32 * TS);
+                    match w.tiles[r * w.cols + c] {
+                        tile::DUNE | tile::QUICKSAND => {
                             rects.push((x - 2.0 * TS, y - 2.0 * TS, x + 3.0 * TS, y + 3.0 * TS))
                         }
                         tile::VINE => rects.push((x - 2.0 * TS, y - TS, x + 3.0 * TS, y + 2.0 * TS)),

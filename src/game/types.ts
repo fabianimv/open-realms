@@ -2,7 +2,7 @@
 // REINOS ABIERTOS 3.0 — Tipos compartidos (vista del mundo que simula Rust)
 // ============================================================================
 
-export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano' | 'mirror' | 'bubble' | 'lantern' | 'garden' | 'observatory' | 'workshop' | 'fireworks';
+export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano' | 'mirror' | 'bubble' | 'lantern' | 'garden' | 'observatory' | 'workshop' | 'dunes' | 'fireworks';
 
 export const LOGICAL_HEIGHT = 360;
 export const REALM_TILE = 32;
@@ -40,6 +40,7 @@ export type BgmTrackId =
   | 'garden'
   | 'observatory'
   | 'workshop'
+  | 'dunes'
   | 'fireworks'
   | 'power'
   | 'boss';
@@ -64,6 +65,7 @@ export const ALL_BGM: BgmTrackId[] = [
   'garden',
   'observatory',
   'workshop',
+  'dunes',
   'fireworks',
   'power',
   'boss',
@@ -130,6 +132,14 @@ export const ALL_SFX = [
   'paper_fold',
   'paper_paste',
   'paper_snip',
+  'beetle_roll',
+  'quicksand',
+  'sand_dig',
+  'sand_pour',
+  'sand_whoosh',
+  'scorpion_burst',
+  'scorpion_stuck',
+  'vulture_cry',
   'fw_spark',
   'fuse_hiss',
   'crate_boom',
@@ -333,6 +343,12 @@ export const T = {
   FOLD: 72,
   /** Pliegue doblado (R-14): se atraviesa; al rato se vuelve a estirar */
   FOLD_BENT: 73,
+  /** Arena suelta (R-15): sólida; cae, se desliza y la pala (X) la cava */
+  DUNE: 74,
+  /** Arenas movedizas (R-15): te hunden despacio; salta para salir */
+  QUICKSAND: 75,
+  /** Arenisca (R-15): sólida; la pala no la cava */
+  SANDSTONE: 76,
   // 74 a 81: reservadas para R-15 y R-16
   /** Mecha (R-17): se pisa desde arriba; una chispa (X) la enciende y el fuego corre por ella */
   FUSE: 82,
@@ -374,6 +390,7 @@ export function isSolidTile(t: number): boolean {
     t === T.ZARZA ||
     t === T.QUARTZ ||
     t === T.FOLD_BENT ||
+    t === T.QUICKSAND ||
     t === T.FUSE ||
     t === T.FUSE_LIT ||
     t === T.EMBER
@@ -451,12 +468,15 @@ export type EnemyKind =
   | 'paper_crane'
   | 'paper_frog'
   | 'paper_plane'
+  | 'sand_fish'
+  | 'roller_beetle'
+  | 'vulture'
   | 'firecracker'
   | 'spark_sprite'
   | 'pinwheel'
   | 'hawk';
 
-export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus' | 'glass_harlequin' | 'foam_whale' | 'eclipse_owl' | 'armored_beetle' | 'wandering_comet' | 'paper_monarch' | 'powder_phoenix';
+export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus' | 'glass_harlequin' | 'foam_whale' | 'eclipse_owl' | 'armored_beetle' | 'wandering_comet' | 'paper_monarch' | 'hourglass_scorpion' | 'powder_phoenix';
 
 export type PickupKind =
   | 'orb'
@@ -523,11 +543,14 @@ export type DecorKind =
   | 'giant_scissors'
   | 'pencils'
   | 'paper_boat'
+  | 'palm'
+  | 'cactus'
+  | 'hourglass'
   | 'carousel'
   | 'fair_stall'
   | 'rocket_rack';
 
-export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball' | 'magma' | 'light' | 'foam' | 'feather' | 'shard' | 'paper_dart' | 'ember';
+export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball' | 'magma' | 'light' | 'foam' | 'feather' | 'shard' | 'paper_dart' | 'sand_clump' | 'stinger' | 'ember';
 
 export interface PlayerView {
   x: number;
@@ -982,6 +1005,17 @@ export interface RealmView {
   papersPasted: number;
   origamiCut: number;
   monarchCrashes: number;
+  /** R-15: puñados de arena que llevas (0 a 5), enfriamiento de la pala y de verter, y
+   * fotogramas con la cabeza bajo las arenas movedizas */
+  sandCarry: number;
+  digCool: number;
+  pourCool: number;
+  quickSink: number;
+  /** R-15: arena cavada y vertida, bichos enterrados y atascos del Escorpión del Reloj */
+  sandDug: number;
+  sandPoured: number;
+  sandBuried: number;
+  scorpionStucks: number;
   /** R-17: enfriamiento de la chispa y del cohete, chispas y cohetes en vuelo,
    * brasas que ya se apagan ([col, fila, col, fila, ...]) y torre del Fénix */
   sparkCool: number;
@@ -1170,6 +1204,16 @@ export const REALM_METAS: RealmMeta[] = [
     accent: '#f472b6',
   },
   {
+    id: 'dunes',
+    code: 'R-15',
+    name: 'DUNAS DEL RELOJ DE ARENA',
+    tagline: 'Cava arena suelta con tu pala y viértela para hacer rampas, rellenar arenas movedizas y enterrar bichos',
+    guardianName: 'ESCORPIÓN DEL RELOJ',
+    toolX: 'PALA',
+    toolY: 'VERTER',
+    accent: '#f59e0b',
+  },
+  {
     id: 'fireworks',
     code: 'R-17',
     name: 'FERIA DE FUEGOS',
@@ -1237,6 +1281,9 @@ export interface PlayerStats {
   /** 3.18: hojas recortadas y origamis recortados en R-14 */
   papers: number;
   origami: number;
+  /** 3.20: arena cavada y bichos enterrados en R-15 */
+  sandDug: number;
+  buried: number;
   /** 3.20: cajas de pólvora reventadas y vuelos en mortero en R-17 */
   powder: number;
   launches: number;

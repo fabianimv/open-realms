@@ -350,6 +350,15 @@ function tileFrameName(w: RealmView, t: number, c: number, r: number, frame: num
       return `t_quartz_${(Math.floor(frame / 16) + c) % 2}`;
     case T.DOME:
       return 't_dome';
+    case T.DUNE: {
+      // R-15: la arena suelta de arriba muestra su cresta
+      const up = r > 0 ? w.tiles[(r - 1) * w.cols + c] : T.AIR;
+      return up === T.DUNE || isSolidTile(up) ? `t_dune_${(c * 5 + r * 3) % 2}` : 't_dune_top';
+    }
+    case T.QUICKSAND:
+      return `t_quicksand_${(Math.floor(frame / 20) + c) % 2}`;
+    case T.SANDSTONE:
+      return 't_sandstone';
     case T.PAPER:
       return `t_paper_${(c * 3 + r) % 2}`;
     case T.CARDBOARD:
@@ -598,6 +607,49 @@ function drawPompas(c: SkCanvas, w: RealmView, t: number): void {
     drawBubble(c, x, y, r, t, st, id);
     // La pompa en que vas montado lleva un aro bajo tus pies
     if (w.riding === id) ring(c, x, y - r * 0.8, 6 + (t % 12) * 0.4, '#fef9c3', 1.2);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// R-15: el montículo del Escorpión que avanza bajo la arena
+// ---------------------------------------------------------------------------
+function drawScorpionMound(c: SkCanvas, gx: number, groundY: number, t: number): void {
+  const wob = Math.sin(t * 0.4) * 1.5;
+  fill.setAntiAlias(true);
+  fill.setColor(col('#92400e'));
+  c.drawOval(Skia.XYWHRect(gx - 30, groundY - 13 + wob * 0.3, 60, 24), fill);
+  fill.setColor(col('#f7c552'));
+  c.drawOval(Skia.XYWHRect(gx - 28, groundY - 12 + wob * 0.3, 56, 22), fill);
+  fill.setColor(col('#fde68a'));
+  c.drawOval(Skia.XYWHRect(gx - 18, groundY - 10 + wob * 0.3, 26, 7), fill);
+  fill.setAntiAlias(false);
+  // Grietas que se abren en la arena
+  stroke.setColor(col('#b45309'));
+  stroke.setStrokeWidth(1.5);
+  for (let i = 0; i < 3; i++) {
+    const x = gx - 16 + i * 14 + Math.sin(t * 0.2 + i) * 2;
+    c.drawLine(x, groundY - 8, x + 4, groundY - 3, stroke);
+  }
+  // La punta de la cola (el reloj de arena) asoma y se mueve
+  const tx = gx + Math.sin(t * 0.18) * 10;
+  const ty = groundY - 18 + Math.abs(Math.sin(t * 0.25)) * 4;
+  for (const dy of [-4, 4]) {
+    const bulb = Skia.PathBuilder.Make();
+    bulb.moveTo(tx - 5, ty + dy * 1.4);
+    bulb.lineTo(tx + 5, ty + dy * 1.4);
+    bulb.lineTo(tx, ty);
+    bulb.close();
+    fill.setColor(col('#bae6fd'));
+    c.drawPath(bulb.build(), fill);
+  }
+  rect(c, tx - 6, ty - 7, 12, 2, '#78350f');
+  rect(c, tx - 6, ty + 5, 12, 2, '#78350f');
+  rect(c, tx - 1, ty - 1, 2, 4, '#fde047');
+  // Arena que salta del montículo
+  for (let i = 0; i < 6; i++) {
+    const k = ((t * 2 + i * 11) % 30) / 30;
+    const sx = gx + (i - 2.5) * 9 + Math.sin(i * 3 + t * 0.1) * 3;
+    circle(c, sx, groundY - 10 - Math.sin(k * Math.PI) * 14, 1.6, '#fde68a');
   }
 }
 
@@ -903,6 +955,34 @@ function drawBackground(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: numbe
     layer(c, a, 'bg_ice_clouds', w.cameraX + t * 4, 0.05, 40 + parY * 0.2, 112, viewW, SC, 0.6);
     layer(c, a, 'bg_ice_far', w.cameraX, 0.2, 150 + parY, 220, viewW);
     rect(c, 0, 368 + parY, viewW, viewH, '#c7dbf2');
+    return;
+  }
+  if (w.realm === 'dunes') {
+    const parY = Math.max(-220, Math.min(80, -(w.cameraY - 60 * TS) * 0.3));
+    skyBands(c, viewW, viewH, ['#3b82c4', '#5b9bd1', '#7fb3dc', '#a6c9e2', '#cfdbe0', '#f2dcc0', '#fbd3a0']);
+    // Sol enorme que tiembla con el calor
+    const sx = viewW * 0.22;
+    const sy = 70 + parY * 0.3;
+    fill.setColor(col('#fde68a'));
+    fill.setAlphaf(0.25 + Math.sin(t * 0.05) * 0.05);
+    c.drawCircle(sx, sy, 44, fill);
+    fill.setAlphaf(1);
+    circle(c, sx, sy, 30, '#fbbf24');
+    circle(c, sx, sy, 27, '#fde047');
+    circle(c, sx - 8, sy - 8, 9, '#fef9c3');
+    layer(c, a, 'bg_dunes_clouds', w.cameraX + t * 1.2, 0.04, 30 + parY * 0.2, 112, viewW, SC, 0.8);
+    // Pájaros lejanos que planean en círculos
+    for (let i = 0; i < 2; i++) {
+      const ang = t * 0.012 + i * 3;
+      const bx = viewW * (0.55 + i * 0.2) + Math.cos(ang) * 40 - (w.cameraX * 0.02) % 40;
+      const by = 60 + i * 18 + Math.sin(ang) * 10 + parY * 0.25;
+      stroke.setColor(col('#57534e'));
+      stroke.setStrokeWidth(1.5);
+      c.drawLine(bx - 6, by - 2, bx, by, stroke);
+      c.drawLine(bx, by, bx + 6, by - 2, stroke);
+    }
+    layer(c, a, 'bg_dunes_far', w.cameraX, 0.2, 150 + parY, 240, viewW);
+    rect(c, 0, 388 + parY, viewW, viewH, '#d98b3a');
     return;
   }
   if (w.realm === 'fireworks') {
@@ -1275,6 +1355,11 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       // Los braseros y campanas son objetos: detrás se ve la pared
       const bgSolid = isSolidTile(tt) && tt !== T.BRAZIER && tt !== T.BELL;
       if (bgSolid || tt === T.WATER || tt === T.KELP || tt === T.INK_SEA || tt === T.LAVA) continue;
+      if (wallMask[r * w.cols + cc] && w.realm === 'dunes') {
+        // R-15: tumbas, cuevas y el templo, de piedra
+        batch.add(fStone, cc * TS, r * TS);
+        continue;
+      }
       if (w.realm === 'fireworks' && r < 80 && fireworksInterior(cc, r)) {
         // R-17: dentro del Almacén, del Polvorín y de la Carpa Mayor, madera
         batch.add(fWood, cc * TS, r * TS);
@@ -1323,6 +1408,8 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       else if (w.realm === 'observatory' && r > 80) batch.add(fStone, cc * TS, r * TS);
       // R-14: el Sótano de Recortes y el fondo del barranco
       else if (w.realm === 'workshop' && r > 80) batch.add(fStone, cc * TS, r * TS);
+      // R-15: la Tumba de la Caravana, la cueva del cañón y el Templo del Reloj
+      else if (w.realm === 'dunes' && (r > 80 || sr < 72)) batch.add(fStone, cc * TS, r * TS);
       // R-17: el Túnel del Feriante y la Jaula de Pólvora
       else if (w.realm === 'fireworks' && r > 80) batch.add(fStone, cc * TS, r * TS);
       // R-10: bajo el suelo y dentro de la Torre de Espuma (su techo es la única superficie tan alta)
@@ -1639,7 +1726,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         break;
       case 'quest_item':
         batch.center(
-          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : w.realm === 'clock' ? 'o_quest_key' : w.realm === 'music' ? 'o_quest_baton' : w.realm === 'ice' ? 'o_quest_scarf' : w.realm === 'volcano' ? 'o_quest_hammer' : w.realm === 'mirror' ? 'o_quest_lens' : w.realm === 'bubble' ? 'o_quest_blower' : w.realm === 'lantern' ? 'o_quest_paper_lantern' : w.realm === 'garden' ? 'o_quest_watering_can' : w.realm === 'observatory' ? 'o_quest_star_chart' : w.realm === 'workshop' ? 'o_quest_crane_mold' : w.realm === 'fireworks' ? 'o_quest_sparkler' : 'o_quest_gear',
+          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : w.realm === 'clock' ? 'o_quest_key' : w.realm === 'music' ? 'o_quest_baton' : w.realm === 'ice' ? 'o_quest_scarf' : w.realm === 'volcano' ? 'o_quest_hammer' : w.realm === 'mirror' ? 'o_quest_lens' : w.realm === 'bubble' ? 'o_quest_blower' : w.realm === 'lantern' ? 'o_quest_paper_lantern' : w.realm === 'garden' ? 'o_quest_watering_can' : w.realm === 'observatory' ? 'o_quest_star_chart' : w.realm === 'workshop' ? 'o_quest_crane_mold' : w.realm === 'dunes' ? 'o_quest_sand_compass' : w.realm === 'fireworks' ? 'o_quest_sparkler' : 'o_quest_gear',
           pk.x,
           pk.y + bob
         );
@@ -1820,6 +1907,18 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         fr = e.state & 4 ? (inv ? 5 : 4) : (inv ? 2 : 0) + flap(7);
         break;
       }
+      case 'sand_fish':
+        // Bajo la arena sólo asoma la aleta; en el aire se arquea; en tierra coletea
+        fr = e.state === 0 ? 3 : e.state === 1 ? flap(6) : 2;
+        break;
+      case 'roller_beetle':
+        // Camina, rueda hecho bola o queda mareado panza arriba
+        fr = e.state === 1 ? 2 + flap(4) : e.state === 2 ? 4 : flap(10);
+        break;
+      case 'vulture':
+        // Aletea; con las garras abiertas cuando suelta un terrón
+        fr = e.state === 1 ? 2 : flap(8);
+        break;
       case 'paper_crane':
         // Aletea; en picada recoge las alas
         fr = e.state === 1 ? 2 : flap(7);
@@ -1860,7 +1959,15 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
     }
     const name = `e_${e.kind}${fr}${e.dir < 0 ? '_l' : ''}`;
     const cx = e.x + e.w / 2;
-    if (
+    if (e.kind === 'sand_fish' && e.state === 0) {
+      // R-15: la aleta asoma justo sobre la superficie de la arena
+      batch.foot(name, cx, e.y - 4);
+    } else if (
+      e.kind === 'roller_beetle' ||
+      (e.kind === 'sand_fish' && e.state === 2)
+    ) {
+      batch.foot(name, cx, e.y + e.h + 2);
+    } else if (
       e.kind === 'chomper' ||
       e.kind === 'turret' ||
       e.kind === 'mole' ||
@@ -1998,7 +2105,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       fill.setAlphaf(1);
     }
     // El Escarabajo (R-12) mira hacia donde camina o embiste; los demás, hacia ti
-    const left = (g.kind === 'armored_beetle' || g.kind === 'wandering_comet' || g.kind === 'paper_monarch' || g.kind === 'powder_phoenix') && g.vx !== undefined && g.stun <= 0 ? (g.vx < 0 ? '_l' : '') : w.player.x + 10 < gx ? '_l' : '';
+    const left = (g.kind === 'armored_beetle' || g.kind === 'wandering_comet' || g.kind === 'paper_monarch' || g.kind === 'hourglass_scorpion' || g.kind === 'powder_phoenix') && g.vx !== undefined && g.stun <= 0 ? (g.vx < 0 ? '_l' : '') : w.player.x + 10 < gx ? '_l' : '';
     if (g.kind === 'chroma_kraken') {
       const aura = g.neededColor === 1 ? '#3b82f6' : g.neededColor === 2 ? '#f97316' : '#22c55e';
       fill.setColor(col(aura));
@@ -2178,6 +2285,19 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         if (g.state === 2 && t % 8 < 5) text(c, font, '!', gx - 3, g.y - 10, '#ef4444', 0.9);
       }
     }
+    if (g.kind === 'hourglass_scorpion') {
+      if (g.stun > 0) {
+        // Atascado y aturdido: estrellitas, granitos de arena y su tiempo
+        for (let i = 0; i < 3; i++) {
+          const ang = t * 0.14 + i * 2.1;
+          diamond(c, gx + Math.cos(ang) * 30, g.y - 4 + Math.sin(ang) * 6, 3, '#fde047');
+        }
+        arc(c, gx, g.y - 20, 12, '#fbbf24', 3, Math.min(1, g.stun / 230) * 360);
+      } else if (g.state === 1 && t % 6 < 3) {
+        // Se está por enterrar: prepara la arena (Y)
+        text(c, font, '!', gx - 3, g.y - 12, '#ef4444', 0.9);
+      }
+    }
     if (g.kind === 'powder_phoenix') {
       if (g.stun > 0) {
         // Derribado en el suelo: estrellitas, humo y el tiempo que le queda
@@ -2337,7 +2457,9 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
                                 ? `b_wandering_comet${g.stun > 0 ? (g.polarity < 0 ? 3 : 2) : Math.floor(t / 5) % 2}${left}`
                                 : g.kind === 'paper_monarch'
                                   ? `b_paper_monarch${g.stun > 0 ? 3 : g.state === 2 ? 2 : Math.floor(t / 7) % 2}${left}`
-                                  : g.kind === 'powder_phoenix'
+                                  : g.kind === 'hourglass_scorpion'
+                                    ? `b_hourglass_scorpion${g.stun > 0 ? 3 : g.state === 3 ? 2 : Math.floor(t / 9) % 2}${left}`
+                                    : g.kind === 'powder_phoenix'
                                     ? `b_powder_phoenix${g.state >= 3 ? 3 : g.state === 1 || g.state === 2 ? 2 : Math.floor(t / 12) % 2}${left}`
                                     : 'b_leviathan0';
       if (g.kind === 'magnet_leviathan') {
@@ -2350,6 +2472,17 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         const polHex = g.polarity === 1 ? '#ef4444' : '#3b82f6';
         circle(c, gx, g.y + g.h / 2, 11, polHex);
         circle(c, gx - 3, g.y + g.h / 2 - 3, 4, '#ffffff');
+      } else if (g.kind === 'hourglass_scorpion' && g.state === 2) {
+        // R-15: bajo la arena sólo se ve el montículo que avanza
+        drawScorpionMound(c, gx, Math.floor((g.y - 4) / TS) * TS, t);
+      } else if (g.kind === 'hourglass_scorpion' && g.state === 1) {
+        // Se entierra: se recorta lo que ya quedó bajo la arena
+        const floorY = Math.floor((g.y + g.h - 1) / TS) * TS + (g.y + g.h >= 80 * TS ? 0 : TS);
+        c.save();
+        c.clipRect(Skia.XYWHRect(gx - 90, g.y - 90, 180, Math.max(0, Math.min(80 * TS, floorY) - (g.y - 90))), 1, true);
+        batch.foot(name, gx, g.y + g.h + 4);
+        batch.flush(c);
+        c.restore();
       } else {
         batch.foot(name, gx, g.y + g.h + 4);
       }
@@ -2536,6 +2669,29 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
           const label = 'X: PESCAR';
           text(c, font, label, pcx - textWidth(font, label, 0.42) / 2, p.y - 12 + Math.sin(t * 0.12) * 2, '#a5f3fc', 0.42);
         }
+      }
+    }
+    if (w.realm === 'dunes' && w.sandCarry > 0 && p.onGround) {
+      // R-15: dónde caería el puñado de arena con Y (delante de ti)
+      const fc = p.facing >= 0 ? Math.floor((p.x + p.w - 1) / TS) + 1 : Math.floor(p.x / TS) - 1;
+      let br = Math.floor((p.y + p.h - 1) / TS);
+      const at = (cc: number, rr: number) => (cc > 0 && cc < w.cols && rr > 0 && rr < w.rows ? w.tiles[rr * w.cols + cc] : T.BEDROCK);
+      while (br > 0 && at(fc, br) !== T.AIR && at(fc, br) !== T.QUICKSAND && br > Math.floor(p.y / TS) - 2) br--;
+      if (at(fc, br) === T.AIR || at(fc, br) === T.QUICKSAND) {
+        const x0 = fc * TS + 2;
+        const y0 = br * TS + 2;
+        const side = TS - 4;
+        stroke.setColor(col('#fbbf24'));
+        stroke.setStrokeWidth(1.5);
+        stroke.setAlphaf(0.5 + 0.25 * Math.sin(t * 0.15));
+        for (let k = 0; k < side; k += 6) {
+          const e = Math.min(side, k + 3);
+          c.drawLine(x0 + k, y0, x0 + e, y0, stroke);
+          c.drawLine(x0 + k, y0 + side, x0 + e, y0 + side, stroke);
+          c.drawLine(x0, y0 + k, x0, y0 + e, stroke);
+          c.drawLine(x0 + side, y0 + k, x0 + side, y0 + e, stroke);
+        }
+        stroke.setAlphaf(1);
       }
     }
     if (w.realm === 'workshop' && w.paperCarry > 0 && p.onGround) {
@@ -2752,6 +2908,30 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       diamond(c, pr.x, pr.y, 6, '#7c2d12');
       diamond(c, pr.x, pr.y, 4, t % 6 < 3 ? '#fde047' : '#fb923c');
       diamond(c, pr.x, pr.y, 1.5, '#ffffff');
+    } else if (pr.kind === 'sand_clump') {
+      // Terrón del buitre: una bola de arena que se desgrana al caer
+      circle(c, pr.x, pr.y, 7, '#92400e');
+      circle(c, pr.x, pr.y, 5.5, '#f7c552');
+      circle(c, pr.x - 2, pr.y - 2, 2, '#fde68a');
+      for (let i = 0; i < 3; i++) circle(c, pr.x + (i - 1) * 4, pr.y - 8 - ((t + i * 5) % 10), 1.2, '#fde68a');
+    } else if (pr.kind === 'stinger') {
+      // Aguijón del Escorpión: una gota de vidrio con arena que gira
+      const ang = t * 0.4;
+      const ux = Math.cos(ang);
+      const uy = Math.sin(ang);
+      const sting = Skia.PathBuilder.Make();
+      sting.moveTo(pr.x + ux * 8, pr.y + uy * 8);
+      sting.lineTo(pr.x - uy * 4, pr.y + ux * 4);
+      sting.lineTo(pr.x - ux * 5, pr.y - uy * 5);
+      sting.lineTo(pr.x + uy * 4, pr.y - ux * 4);
+      sting.close();
+      const stingPath = sting.build();
+      fill.setColor(col('#fbbf24'));
+      c.drawPath(stingPath, fill);
+      stroke.setColor(col('#78350f'));
+      stroke.setStrokeWidth(1.2);
+      c.drawPath(stingPath, stroke);
+      circle(c, pr.x, pr.y, 1.6, '#fff7d6');
     } else if (pr.kind === 'ember') {
       // Brasa del Fénix: una bola de fuego con su halo
       fill.setColor(col('#f97316'));
@@ -3376,6 +3556,26 @@ function drawAtmosphere(c: SkCanvas, w: RealmView, viewW: number, viewH: number)
     drawLanternDark(c, w, viewW, viewH, px, py, below);
     return;
   }
+  if (w.realm === 'dunes') {
+    if (below > 3) return;
+    // Granitos de arena que el viento arrastra y un brillo de calor
+    for (let i = 0; i < 22; i++) {
+      const x = ((i * 131 + t * (1.6 + (i % 5) * 0.35) - w.cameraX * (0.4 + (i % 3) * 0.2)) % (viewW + 40) + viewW + 40) % (viewW + 40) - 20;
+      const y = ((i * 71 + Math.sin(t * 0.05 + i) * 18 - w.cameraY * 0.2) % viewH + viewH) % viewH;
+      fill.setColor(col(i % 4 === 0 ? '#fff7d6' : '#fcd34d'));
+      fill.setAlphaf(0.5);
+      c.drawRect(Skia.XYWHRect(x, y, i % 3 === 0 ? 3 : 2, 1.5), fill);
+    }
+    fill.setAlphaf(1);
+    if (w.quickSink > 0) {
+      // Bajo las arenas movedizas: la pantalla se va tiñendo de arena
+      fill.setColor(col('#92400e'));
+      fill.setAlphaf(Math.min(0.45, w.quickSink / 110));
+      c.drawRect(Skia.XYWHRect(0, 0, viewW, viewH), fill);
+      fill.setAlphaf(1);
+    }
+    return;
+  }
   if (w.realm === 'fireworks') {
     if (below > 3) return;
     // Pavesas y confeti de la feria que flotan delante de la cámara
@@ -3666,6 +3866,33 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
       diamond(c, sx0, 19, 2.5, '#ffffff');
     }
     text(c, font, up ? 'TECHO' : 'SUELO', tx + 46, 24, up ? '#c4b5fd' : '#94a3b8', 0.36);
+  } else if (w.realm === 'dunes') {
+    // Puñados de arena que llevas (5 montoncitos) y la pala (X)
+    for (let i = 0; i < 5; i++) {
+      const x = tx + 4 + i * 8;
+      const full = i < w.sandCarry;
+      fill.setAntiAlias(true);
+      fill.setColor(col(full ? '#f7c552' : '#334155'));
+      const heap = Skia.PathBuilder.Make();
+      heap.moveTo(x, 24);
+      heap.quadTo(x + 3.5, 12, x + 7, 24);
+      heap.close();
+      c.drawPath(heap.build(), fill);
+      fill.setAntiAlias(false);
+      if (full) circle(c, x + 2.5, 19, 1, '#fff7d6');
+    }
+    const sx0 = tx + 52;
+    if (w.digCool > 0) {
+      arc(c, sx0, 19, 6, '#94a3b8', 2, (1 - w.digCool / 10) * 360);
+    } else {
+      // Pala: mango de madera y hoja de metal
+      stroke.setColor(col('#a16207'));
+      stroke.setStrokeWidth(2);
+      c.drawLine(sx0 + 4, 12, sx0 - 1, 20, stroke);
+      fill.setColor(col('#cbd5e1'));
+      c.drawCircle(sx0 - 3, 23, 3.5, fill);
+    }
+    text(c, font, w.sandCarry >= 5 ? 'LLENO' : 'ARENA', tx + 60, 24, w.sandCarry >= 5 ? '#fcd34d' : w.sandCarry > 0 ? '#fef3c7' : '#94a3b8', 0.36);
   } else if (w.realm === 'fireworks') {
     // Chispa (X) y cohete (Y): listos = llenos; recargando = arco
     const sx0 = tx + 10;

@@ -185,6 +185,14 @@ interface StepDelta {
   papersPasted?: number;
   origamiCut?: number;
   monarchCrashes?: number;
+  sandCarry?: number;
+  digCool?: number;
+  pourCool?: number;
+  quickSink?: number;
+  sandDug?: number;
+  sandPoured?: number;
+  sandBuried?: number;
+  scorpionStucks?: number;
   sparkCool?: number;
   rocketCool?: number;
   fwShots?: FwShotView[];
@@ -399,6 +407,14 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
     papersPasted: 0,
     origamiCut: 0,
     monarchCrashes: 0,
+    sandCarry: 0,
+    digCool: 0,
+    pourCool: 0,
+    quickSink: 0,
+    sandDug: 0,
+    sandPoured: 0,
+    sandBuried: 0,
+    scorpionStucks: 0,
     sparkCool: 0,
     rocketCool: 0,
     fwShots: [],
@@ -586,6 +602,14 @@ export function applyDelta(w: RealmView, d: StepDelta): void {
   w.papersPasted = d.papersPasted ?? 0;
   w.origamiCut = d.origamiCut ?? 0;
   w.monarchCrashes = d.monarchCrashes ?? 0;
+  w.sandCarry = d.sandCarry ?? 0;
+  w.digCool = d.digCool ?? 0;
+  w.pourCool = d.pourCool ?? 0;
+  w.quickSink = d.quickSink ?? 0;
+  w.sandDug = d.sandDug ?? 0;
+  w.sandPoured = d.sandPoured ?? 0;
+  w.sandBuried = d.sandBuried ?? 0;
+  w.scorpionStucks = d.scorpionStucks ?? 0;
   w.sparkCool = d.sparkCool ?? 0;
   w.rocketCool = d.rocketCool ?? 0;
   w.fwShots = d.fwShots ?? [];

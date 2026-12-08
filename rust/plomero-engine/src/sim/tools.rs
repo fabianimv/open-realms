@@ -23,7 +23,7 @@ pub(super) fn tile_fx(t: u8) -> u8 {
         tile::CRYSTAL => fxc::PURPLE,
         tile::ROOT => fxc::BROWN,
         tile::MUSHROOM => fxc::PINK,
-        tile::SAND => fxc::CREAM,
+        tile::SAND | tile::DUNE | tile::SANDSTONE => fxc::CREAM,
         _ => fxc::STONE,
     }
 }
@@ -164,6 +164,14 @@ impl RealmWorld {
                     self.snip_tool(events, input);
                 } else if spin_pressed {
                     self.paste_tool(events, input);
+                }
+            }
+            RealmId::Dunes => {
+                // X: pala (cava arena suelta); Y: vierte un puñado de arena
+                if fire_pressed {
+                    self.dig_tool(events, input);
+                } else if spin_pressed {
+                    self.pour_tool(events, input);
                 }
             }
             RealmId::Fireworks => {
@@ -720,6 +728,10 @@ impl RealmWorld {
             RealmId::Workshop => {
                 self.fx(fxk::RING, cx, fy, fxc::WHITE, 18);
                 self.fx(fxk::DEBRIS, cx, fy, fxc::CREAM, 12);
+            }
+            RealmId::Dunes => {
+                self.fx(fxk::RING, cx, fy, fxc::GOLD, 18);
+                self.fx(fxk::DUST, cx, fy, fxc::CREAM, 14);
             }
             RealmId::Fireworks => {
                 self.fx(fxk::RING, cx, fy, fxc::ORANGE, 18);

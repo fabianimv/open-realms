@@ -50,9 +50,9 @@ function input(p: Partial<InputState> = {}): InputState {
 const SFX = new Set<string>(ALL_SFX);
 const BGM = new Set<string>(ALL_BGM);
 
-console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.20 (${jsEngine.version()}) ===`);
+console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.21 (${jsEngine.version()}) ===`);
 
-check(REALM_COUNT === 15, '15 reinos');
+check(REALM_COUNT === 16, '16 reinos');
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
   const w = s.world;
@@ -1030,11 +1030,131 @@ for (let i = 0; i < REALM_COUNT; i++) {
   destroyRealmSession(s);
 }
 
-// R-17 Feria de Fuegos (3.20): chispas que encienden mechas, fuego que corre,
+// R-15 Dunas del Reloj de Arena (3.20): pala que cava arena suelta, arena que
+// se vierte, cae y se desliza, arenas movedizas y el Escorpión del Reloj
+{
+  const s = createRealmSession(14, jsEngine);
+  const w = s.world;
+  check(w.realm === 'dunes' && w.name === 'DUNAS DEL RELOJ DE ARENA' && w.code === 'R-15', 'R-15: Dunas del Reloj de Arena');
+  const count = (t: number) => w.tiles.filter((v) => v === t).length;
+  check(count(T.DUNE) >= 100, `R-15: arena suelta (${count(T.DUNE)})`);
+  check(count(T.QUICKSAND) >= 10, `R-15: arenas movedizas (${count(T.QUICKSAND)})`);
+  check(count(T.SANDSTONE) >= 40, `R-15: arenisca (${count(T.SANDSTONE)})`);
+  for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 12000, 4000);
+  check(w.guardian?.kind === 'hourglass_scorpion' && w.guardian.name === 'ESCORPIÓN DEL RELOJ', 'R-15: guardián Escorpión del Reloj');
+  check(w.enemies.filter((e) => e.kind === 'sand_fish').length >= 4, 'R-15: peces de arena');
+  check(w.enemies.filter((e) => e.kind === 'roller_beetle').length >= 4, 'R-15: escarabajos rodadores');
+  check(w.enemies.filter((e) => e.kind === 'vulture').length >= 4, 'R-15: buitres de las dunas');
+  check(w.music === 'dunes' && BGM.has('dunes'), `R-15: suena la caravana (${w.music})`);
+  const tileAt = (c: number, r: number) => w.tiles[r * w.cols + c];
+  const put = (c: number, r: number) => Engine.pe_debug(s.handle, 5, (c << 16) | r);
+  const idle = (n: number) => {
+    const evs: GameEvent[] = [];
+    for (let f = 0; f < n; f++) evs.push(...stepRealmSession(s, input(), 700, 360));
+    return evs;
+  };
+  // X (pala) o Y (verter): se pulsa, se suelta y se espera el enfriamiento
+  const tap = (pour: boolean, extra: Partial<InputState> = {}) => {
+    const evs = stepRealmSession(s, input(pour ? { spin: true, ...extra } : { fire: true, ...extra }), 700, 360);
+    evs.push(...idle(12));
+    return evs;
+  };
+  const face = (right: boolean) => {
+    stepRealmSession(s, input(right ? { right: true } : { left: true }), 700, 360);
+    idle(12);
+  };
+  const sfx = (evs: GameEvent[], id: string) => evs.some((e) => e.type === 'sfx' && e.id === id);
+  const tracker = new AchievementTracker();
+  tracker.begin(w);
+  const prog = {
+    highScore: 0,
+    totalOrbs: 0,
+    lastRealmIndex: 14,
+    realms: {},
+    achievements: [] as string[],
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0, traps: 0, rides: 0, faroles: 0, shades: 0, cookies: 0, crushes: 0, flipped: 0, meteors: 0, papers: 0, origami: 0, sandDug: 0, buried: 0 },
+  };
+  // Mar de Dunas: la pala cava la arena suelta de delante y te la llevas
+  put(54, 80);
+  face(true);
+  put(54, 80);
+  idle(4);
+  const before = tileAt(55, 79);
+  let evs = tap(false);
+  check(before === T.DUNE && sfx(evs, 'sand_dig') && w.sandCarry === 1 && w.sandDug === 1, 'R-15: X cava un puñado de arena suelta');
+  // La arena firme no se cava
+  evs = tap(false, { down: true });
+  check(tileAt(54, 80) === T.SAND && w.sandCarry === 1 && sfx(evs, 'bump'), 'R-15: la arena firme no se cava');
+  // Saco lleno (5 puñados) y verter delante
+  Engine.pe_debug(s.handle, 12, 5);
+  idle(2);
+  check(w.sandCarry === 5 && tracker.update(w, prog).unlocked.some((a) => a.id === 'saco_lleno'), 'R-15: logro "Saco lleno"');
+  put(48, 80);
+  face(true);
+  put(48, 80);
+  idle(4);
+  evs = tap(true);
+  check(sfx(evs, 'sand_pour') && tileAt(49, 79) === T.DUNE && w.sandCarry === 4 && w.sandPoured === 1, 'R-15: Y vierte un puñado delante');
+  evs = tap(true);
+  check(tileAt(49, 78) === T.DUNE || tileAt(50, 79) === T.DUNE, 'R-15: la arena se apila y se desliza');
+  // Arena que cae dentro de las arenas movedizas: las rellena
+  put(70, 80);
+  face(true);
+  put(70, 80);
+  idle(4);
+  evs = tap(true);
+  evs.push(...idle(30));
+  check(tileAt(71, 81) === T.DUNE && sfx(evs, 'quicksand'), 'R-15: la arena rellena las arenas movedizas');
+  // Las arenas movedizas te tragan si te quedas quieto
+  const hp0 = w.player.hp;
+  put(75, 82);
+  idle(110);
+  const pc = Math.floor((w.player.x + w.player.w / 2) / REALM_TILE);
+  check(w.player.hp < hp0 && (pc < 71 || pc > 78), `R-15: las arenas movedizas te tragan y vuelves a tierra firme (${w.player.hp}/${hp0}, col ${pc})`);
+  // El Escorpión del Reloj: échale arena al montículo y se atasca
+  Engine.pe_debug(s.handle, 3, 0);
+  const g0 = w.guardian!;
+  const gc = Math.floor((g0.x + g0.w / 2) / REALM_TILE);
+  put(gc - 8, 80);
+  idle(4);
+  let stuck = false;
+  let faced = false;
+  for (let f = 0; f < 2000 && !stuck; f++) {
+    const g = w.guardian!;
+    const right = g.x + g.w / 2 > w.player.x + w.player.w / 2;
+    w.player.invuln = 99;
+    if (w.sandCarry < 3) Engine.pe_debug(s.handle, 12, 5);
+    let inp = input();
+    if (g.state === 1 && !faced) {
+      // Se entierra: te pones de frente
+      inp = input(right ? { right: true } : { left: true });
+      faced = true;
+    } else if (g.state === 2 && f % 10 === 0) {
+      // Avanza bajo la arena: le viertes arena delante
+      inp = input({ spin: true });
+    } else if (g.state === 0) {
+      faced = false;
+    }
+    const e2 = stepRealmSession(s, inp, 700, 360);
+    stuck = sfx(e2, 'scorpion_stuck') || w.guardian!.stun > 0;
+  }
+  check(stuck && w.scorpionStucks >= 1, `R-15: el Escorpión se atasca bajo tu arena (${w.scorpionStucks})`);
+  for (let f = 0; f < 60 && w.guardian!.state !== 4; f++) stepRealmSession(s, input(), 700, 360);
+  idle(30);
+  const gd = w.guardian!;
+  check(gd.state === 4 && gd.stun > 0 && Math.abs((gd.y + gd.h) / REALM_TILE - 80) < 0.1, 'R-15: el Escorpión sale aturdido sobre la arena');
+  const ghp = gd.hp;
+  put(Math.floor((gd.x + gd.w / 2) / REALM_TILE), 77);
+  idle(20);
+  check(w.guardian!.hp < ghp, `R-15: pisas al Escorpión aturdido (${w.guardian!.hp}/${ghp})`);
+  destroyRealmSession(s);
+}
+
+// R-17 Feria de Fuegos (3.21): chispas que encienden mechas, fuego que corre,
 // pólvora que estalla en cadena, morteros que te lanzan, cohetes que dejan
 // brasas para subir y el Fénix de Pólvora
 {
-  const FIREWORKS = 14;
+  const FIREWORKS = 15;
   const s = createRealmSession(FIREWORKS, jsEngine);
   const w = s.world;
   check(w.realm === 'fireworks' && w.name === 'FERIA DE FUEGOS' && w.code === 'R-17', 'R-17: Feria de Fuegos');
@@ -1723,4 +1843,4 @@ if (failures > 0) {
   console.error(`\n✗ Fallaron ${failures} comprobaciones.`);
   process.exit(1);
 }
-console.log('\n✔ REINOS ABIERTOS 3.20: TODAS LAS PRUEBAS PASARON 🦀🌍');
+console.log('\n✔ REINOS ABIERTOS 3.21: TODAS LAS PRUEBAS PASARON 🦀🌍');

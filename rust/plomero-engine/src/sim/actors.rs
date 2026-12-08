@@ -137,7 +137,7 @@ impl RealmWorld {
         }
     }
 
-    fn walker_step(&mut self, idx: usize, speed: f32) {
+    pub(super) fn walker_step(&mut self, idx: usize, speed: f32) {
         let e = &mut self.enemies[idx];
         if e.hurt_timer == 0 {
             e.vx = e.dir * speed;
@@ -1037,6 +1037,10 @@ impl RealmWorld {
                     // R-14: origamis
                     EnemyKind::PaperCrane => self.crane_step(idx, dx, dy),
                     EnemyKind::PaperPlane => self.plane_step(idx, dx, dy),
+                    // R-15: criaturas de las dunas
+                    EnemyKind::SandFish => self.sandfish_step(events, idx, dx, dy),
+                    EnemyKind::RollerBeetle => self.roller_step(events, idx, dx, dy),
+                    EnemyKind::Vulture => self.vulture_step(events, idx, dx, dy),
                     // R-17: la feria de fuegos
                     EnemyKind::SparkSprite => self.sprite_step(events, idx, dx, dy),
                     EnemyKind::Firecracker => {
@@ -1401,6 +1405,13 @@ impl RealmWorld {
         } else if g.kind == GuardianKind::PaperMonarch {
             if g.stun <= 0 {
                 self.text(gx, gy - 14.0, "¡PEGA PAPEL EN SU CAMINO (Y)!", fxc::ORANGE);
+                events.push(RealmEvent::Sfx("goal_locked"));
+                return;
+            }
+            g.stun = (g.stun - 70).max(1);
+        } else if g.kind == GuardianKind::HourglassScorpion {
+            if g.stun <= 0 {
+                self.text(gx, gy - 14.0, "¡ÉCHALE ARENA AL MONTÍCULO (Y)!", fxc::ORANGE);
                 events.push(RealmEvent::Sfx("goal_locked"));
                 return;
             }
@@ -2046,6 +2057,9 @@ impl RealmWorld {
                 GuardianKind::PaperMonarch => {
                     // R-14: se mueve en update_workshop (vuelo rasante)
                 }
+                GuardianKind::HourglassScorpion => {
+                    // R-15: se mueve en update_dunes (bajo la arena)
+                }
                 GuardianKind::PowderPhoenix => {
                     // R-17: se mueve en update_fireworks (torres y morteros)
                 }
@@ -2255,6 +2269,7 @@ impl RealmWorld {
                 || (g.kind == GuardianKind::ArmoredBeetle && g.stun > 0)
                 || (g.kind == GuardianKind::WanderingComet && g.stun > 0)
                 || (g.kind == GuardianKind::PaperMonarch && g.stun > 0)
+                || (g.kind == GuardianKind::HourglassScorpion && g.stun > 0)
                 || (g.kind == GuardianKind::PowderPhoenix && g.stun > 0);
             let whale = g.kind == GuardianKind::FoamWhale;
             let beetle = g.kind == GuardianKind::ArmoredBeetle;
@@ -2349,6 +2364,8 @@ impl RealmWorld {
                 ProjectileKind::Bolt => pr.vy = (pr.vy + 0.18).min(9.0),
                 ProjectileKind::Foam => pr.vy = (pr.vy + 0.16).min(7.0),
                 ProjectileKind::PaperDart => pr.vy = (pr.vy + 0.05).min(5.0),
+                ProjectileKind::SandClump => pr.vy = (pr.vy + 0.22).min(8.0),
+                ProjectileKind::Stinger => pr.vy = (pr.vy + 0.2).min(8.0),
                 ProjectileKind::Ember => {
                     pr.vy = (pr.vy + 0.12).min(6.0);
                     if pr.life % 4 == 0 {
@@ -2402,6 +2419,8 @@ impl RealmWorld {
                         | ProjectileKind::Feather
                         | ProjectileKind::Shard
                         | ProjectileKind::PaperDart
+                        | ProjectileKind::SandClump
+                        | ProjectileKind::Stinger
                         | ProjectileKind::Ember
                 ) {
                     let c = (pr.x / TS).floor() as i32;
@@ -2422,6 +2441,10 @@ impl RealmWorld {
                         };
                         self.fx(fxk::DEBRIS, pr.x, pr.y, col, 8);
                         pr.life = 0;
+                        // R-15: el terrón del buitre se vuelve arena suelta
+                        if pr.kind == ProjectileKind::SandClump {
+                            self.clump_lands(c, r - 1);
+                        }
                     }
                 }
                 if pr.life > 0 {

@@ -839,7 +839,7 @@ mod tests {
     use super::*;
     use crate::gen::build_realm_world;
 
-    pub const FIREWORKS_LEVEL: usize = 14;
+    pub const FIREWORKS_LEVEL: usize = 15;
 
     fn idle(w: &mut RealmWorld, n: usize) {
         for _ in 0..n {

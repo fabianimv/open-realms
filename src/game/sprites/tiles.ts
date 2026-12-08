@@ -1100,6 +1100,65 @@ export function buildTileArt(): TileArt[] {
     }
     add('t_fold_bent', pc);
   }
+  // DUNE x2 + superficie (R-15): arena suelta dorada con ondas de viento;
+  // más brillante que la arena firme para que se note que se cava
+  for (let f = 0; f < 3; f++) {
+    const pc = canvas();
+    const base = hex('#f7c552');
+    const dark = hex('#d9962b');
+    const light = hex('#fde68a');
+    speckle(pc, 140 + f, base, dark, light, 0.08, 0.1);
+    // Ondas: arcos suaves que el viento dibuja en la arena
+    for (const [y0, ph] of [[5, f * 3], [11, f * 3 + 5]]) {
+      for (let x = 0; x < S; x++) {
+        const y = y0 + Math.round(Math.sin((x + ph) * 0.55) * 1.2);
+        if (y >= 0 && y < S) pc.set(x, y, dark);
+        if (y - 1 >= 0 && y - 1 < S) pc.set(x, y - 1, light);
+      }
+    }
+    if (f === 2) {
+      // Superficie: la cresta brilla y caen granitos por el borde
+      for (let x = 0; x < S; x++) {
+        pc.set(x, 0, hex('#fff7d6'));
+        pc.set(x, 1, light);
+      }
+      for (const x of [3, 9, 13]) pc.set(x, 2, hex('#fff7d6'));
+    }
+    add(f === 2 ? 't_dune_top' : `t_dune_${f}`, pc);
+  }
+  // QUICKSAND x2 (R-15): arena oscura y espesa con un remolino que gira
+  // (en el segundo cuadro, el remolino avanza) y burbujitas
+  for (let f = 0; f < 2; f++) {
+    const pc = canvas();
+    const base = hex('#a8743a');
+    const dark = hex('#7a4f22');
+    const light = hex('#c9935a');
+    speckle(pc, 160 + f, base, dark, light, 0.12, 0.06);
+    for (let k = 0; k < 18; k++) {
+      const ang = k * 0.55 + f * 0.9;
+      const rad = 1.2 + k * 0.32;
+      const x = Math.round(8 + Math.cos(ang) * rad);
+      const y = Math.round(8 + Math.sin(ang) * rad * 0.7);
+      if (x >= 0 && y >= 0 && x < S && y < S) pc.set(x, y, k % 3 === 0 ? light : dark);
+    }
+    pc.set(f ? 3 : 12, f ? 4 : 11, hex('#e0b57c'));
+    pc.set(f ? 12 : 4, f ? 12 : 3, hex('#e0b57c'));
+    add(`t_quicksand_${f}`, pc);
+  }
+  // SANDSTONE (R-15): arenisca rojiza en estratos, con grietas finas
+  {
+    const pc = canvas();
+    const bands = [hex('#d08a52'), hex('#c47a44'), hex('#dc9a62'), hex('#b86c3a')];
+    for (let y = 0; y < S; y++) {
+      const b = bands[Math.floor((y + (y > 8 ? 1 : 0)) / 4) % bands.length];
+      for (let x = 0; x < S; x++) pc.set(x, y, hash2(x, y, 177) < 0.08 ? mix(b, hex('#ffffff'), 0.25) : b);
+    }
+    for (const y of [3, 8, 12]) for (let x = 0; x < S; x++) if (hash2(x, y, 178) < 0.7) pc.set(x, y, hex('#9a5530'));
+    pc.line(5, 4, 6, 7, hex('#8a4a28'));
+    pc.line(11, 9, 12, 11, hex('#8a4a28'));
+    for (let x = 0; x < S; x++) pc.set(x, 0, hex('#f0b47c'));
+    add('t_sandstone', pc);
+  }
   // FUSE x2 (R-17): cordón de mecha trenzado sobre un listón (se pisa desde
   // arriba); la trenza alterna entre las dos variantes
   for (let f = 0; f < 2; f++) {
@@ -1582,6 +1641,7 @@ export function buildTileArt(): TileArt[] {
     ['garden', '#f1e9dc', '#b9a586', '#ffffff', '#f472b6'],
     ['observatory', '#8b8fb8', '#4c4f7a', '#d4d7f5', '#a78bfa'],
     ['workshop', '#e8d9c4', '#b8a48a', '#ffffff', '#f472b6'],
+    ['dunes', '#e9c48f', '#c99a5f', '#fff0c8', '#f59e0b'],
     ['fireworks', '#8b7a6a', '#4a3d33', '#c9b8a6', '#fb923c'],
   ];
   const gemAt = (pc: PixelCanvas, cx: number, cy: number, gem: RGBA) => {

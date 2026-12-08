@@ -18,6 +18,7 @@ mod lantern;
 mod garden;
 mod observatory;
 mod workshop;
+mod dunes;
 mod fireworks;
 
 use crate::types::*;
@@ -286,6 +287,15 @@ pub fn empty_world(realm: RealmId, cols: usize, rows: usize) -> RealmWorld {
         papers_pasted: 0,
         origami_cut: 0,
         monarch_crashes: 0,
+        sand_carry: 0,
+        dig_cool: 0,
+        pour_cool: 0,
+        quick_sink: 0,
+        sand_hint_cool: 0,
+        sand_dug: 0,
+        sand_poured: 0,
+        sand_buried: 0,
+        scorpion_stucks: 0,
         fw_shots: Vec::new(),
         spark_cool: 0,
         rocket_cool: 0,
@@ -1134,6 +1144,7 @@ pub fn build_realm_world(level_index: usize) -> RealmWorld {
         11 => garden::build(),
         12 => observatory::build(),
         13 => workshop::build(),
+        14 => dunes::build(),
         _ => fireworks::build(),
     };
     w.level_index = level_index;
