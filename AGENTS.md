@@ -9,7 +9,7 @@ Cómo trabajar en este repositorio **sin una máquina local**: tú editas el có
 1. Crea una rama desde el último `main` (por ejemplo, `gemini/super-salto`).
 2. Edita el código Rust y/o TypeScript siguiendo la [receta](#receta-agregar-algo-al-motor). **No toques `src/engine/generated/plomeroEngine.js`**: aunque cambies Rust, ese archivo lo regenera la nube.
 3. Si cambiaste algo en Rust, **sube la versión del motor** (paso 6 de la receta). Es obligatorio, mira la regla de oro 3.
-4. Abre un PR hacia `main`. El check **Motor Rust** corre solo: `cargo test`, compila el motor, revisa los tipos y juega los 15 reinos.
+4. Abre un PR hacia `main`. El check **Motor Rust** corre solo: `cargo test`, compila el motor, revisa los tipos y juega los 16 reinos.
 5. Si el check falla, lee el log del job en *Actions* (si tus herramientas no lo muestran, pídele al dueño que te copie el error), corrige en la misma rama y vuelve a subir.
 6. Con el check en verde, haz merge del PR si el dueño te lo pidió (o pídele que lo haga).
 7. Listo: al llegar a `main`, la nube recompila `plomeroEngine.js`, lo sube con un commit del bot y publica la actualización con **EAS Update**. No hay que hacer nada más.
@@ -33,7 +33,7 @@ Cómo trabajar en este repositorio **sin una máquina local**: tú editas el có
 
 ## Qué hace la nube
 
-- **Motor Rust** (`.github/workflows/engine.yml`), en cada PR y en cada push a `main`: `cargo test` → recompila `plomeroEngine.js` → `npm run typecheck` → `npm run verify` (juega los 15 reinos con el motor recién compilado). En `main`, si el JS cambió, lo sube en un commit automático de `github-actions[bot]`.
+- **Motor Rust** (`.github/workflows/engine.yml`), en cada PR y en cada push a `main`: `cargo test` → recompila `plomeroEngine.js` → `npm run typecheck` → `npm run verify` (juega los 16 reinos con el motor recién compilado). En `main`, si el JS cambió, lo sube en un commit automático de `github-actions[bot]`.
 - **EAS Update** (`.github/workflows/eas-update.yml`): cuando Motor Rust termina bien en `main`, publica la actualización OTA del juego. Si algo falla, no se publica nada.
 
 ## Mapa del código
@@ -44,13 +44,13 @@ Cómo trabajar en este repositorio **sin una máquina local**: tú editas el có
 |---|---|
 | `lib.rs` | API FFI `pe_*` (crear, avanzar un frame, snapshot, guardar/cargar, viajar, depurar) y `VERSION` |
 | `types.rs` | Mundo, jugador, enemigos, casillas (`tile::*`), dureza (`tile_hardness`), mejoras |
-| `gen/` | Un generador por reino: `roots.rs` R-1, `ink.rs` R-2, `magnet.rs` R-3, `storm.rs` R-4, `clock.rs` R-5, `music.rs` R-6, `ice.rs` R-7, `volcano.rs` R-8, `mirror.rs` R-9, `bubble.rs` R-10, `lantern.rs` R-11, `garden.rs` R-12, `observatory.rs` R-13, `workshop.rs` R-14, `dunes.rs` R-15. `veins.rs` agrega a todos las vetas, la Minera y la Cueva de Vetas (3.11). `mod.rs` inicializa el mundo |
+| `gen/` | Un generador por reino: `roots.rs` R-1, `ink.rs` R-2, `magnet.rs` R-3, `storm.rs` R-4, `clock.rs` R-5, `music.rs` R-6, `ice.rs` R-7, `volcano.rs` R-8, `mirror.rs` R-9, `bubble.rs` R-10, `lantern.rs` R-11, `garden.rs` R-12, `observatory.rs` R-13, `workshop.rs` R-14, `dunes.rs` R-15, `dreams.rs` R-16. `veins.rs` agrega a todos las vetas, la Minera y la Cueva de Vetas (3.11). `mod.rs` inicializa el mundo |
 | `sim/mod.rs` | Bucle de 60 Hz: entrada, física, colisiones |
 | `sim/tools.rs`, `sim/drill.rs` | Herramientas X/Y, taladro, pisotón y Super Taladro |
 | `sim/actors.rs` | Enemigos y guardianes |
 | `sim/interact.rs` | Cofres, aldeanos, tienda, santuarios y pistas en pantalla |
 | `sim/build.rs`, `power.rs`, `brawl.rs`, `fishing.rs`, `rematch.rs` | Construcción, Estrella Prisma y dorados, Desafío de Combate, pesca, revancha de guardianes (gong y modo furia, 3.16) |
-| `sim/storm.rs`, `clock.rs`, `music.rs`, `ice.rs`, `volcano.rs`, `mirror.rs`, `bubble.rs`, `lantern.rs`, `garden.rs`, `observatory.rs`, `workshop.rs`, `dunes.rs` | Mecánicas propias de R-4 a R-15 (`mirror.rs`: espejos Sol y Luna, cruce y luz reflejada; `bubble.rs`: pompas, burbujeros y burbuja; `lantern.rs`: faroles, destello, bloques de luz y muros de sombra; `garden.rs`: encogerse y crecer, ratoneras, hojas, galletas, zarzas y el Escarabajo; `observatory.rs`: gravedad invertida, placas, meteoritos, cuarzo, estrellas fugaces y el Cometa; `workshop.rs`: tijeras y pegamento de papel, pliegues que se doblan, resmas, origamis y la Grulla Monarca; `dunes.rs`: pala y verter, arena suelta que cae y se desliza, arenas movedizas, peces de arena, escarabajos rodadores, buitres y el Escorpión del Reloj) |
+| `sim/storm.rs`, `clock.rs`, `music.rs`, `ice.rs`, `volcano.rs`, `mirror.rs`, `bubble.rs`, `lantern.rs`, `garden.rs`, `observatory.rs`, `workshop.rs`, `dunes.rs`, `dreams.rs` | Mecánicas propias de R-4 a R-16 (`mirror.rs`: espejos Sol y Luna, cruce y luz reflejada; `bubble.rs`: pompas, burbujeros y burbuja; `lantern.rs`: faroles, destello, bloques de luz y muros de sombra; `garden.rs`: encogerse y crecer, ratoneras, hojas, galletas, zarzas y el Escarabajo; `observatory.rs`: gravedad invertida, placas, meteoritos, cuarzo, estrellas fugaces y el Cometa; `workshop.rs`: tijeras y pegamento de papel, pliegues que se doblan, resmas, origamis y la Grulla Monarca; `dunes.rs`: pala y verter, arena suelta que cae y se desliza, arenas movedizas, peces de arena, escarabajos rodadores, buitres y el Escorpión del Reloj; `dreams.rs`: canción de cuna y despertador, bichos dormidos que son nubes sólidas, despegue, espinas de pesadilla que florecen, almohadas que rebotan, despertadores andantes y El Insomne) |
 | `json.rs` | Snapshot y cambios por frame en JSON hacia TypeScript (claves en camelCase) |
 | `save.rs` | Guardado compacto. Los campos nuevos deben ser opcionales al leer, para no romper partidas viejas |
 | `tests.rs` | Tests de `cargo test` |

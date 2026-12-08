@@ -788,6 +788,42 @@ function dunesSong(): Song {
   };
 }
 
+/**
+ * R-16 Valle de los Sueños: "Canción de Cuna Estelar", fa mayor a 76 bpm. Una
+ * nana de caja de música: la melodía sube y baja despacio como una cuna que
+ * se mece, los acordes con séptima mayor le dan un brillo de sueño, el
+ * arpegio tintinea una octava arriba y el bajo apenas respira.
+ */
+function dreamsSong(): Song {
+  const ch = ['Fmaj7', 'Dm7', 'Bbmaj7', 'C', 'Fmaj7', 'Am', 'Bbmaj7', 'C7', 'Dm7', 'Am', 'Bbmaj7', 'Fmaj7', 'Gm7', 'C', 'C7', 'F'];
+  const lead = bars(
+    'A4 . . . C5 . . . F5 . . . E5 . D5 .',
+    'D5 . . . C5 . . . A4 . . . . . . .',
+    'Bb4 . . . D5 . . . F5 . . . G5 . F5 .',
+    'E5 . . . . . . . C5 . . . - . . .',
+    'A4 . . . C5 . . . F5 . . . A5 . G5 .',
+    'E5 . . . C5 . . . A4 . . . C5 . E5 .',
+    'D5 . . . F5 . . . Bb5 . . . A5 . G5 .',
+    'G5 . . . . . . . E5 . . . - . . .',
+    'F5 . . . A5 . . . D6 . . . C6 . A5 .',
+    'C6 . . . . . B5 . A5 . . . E5 . . .',
+    'D6 . . . . . C6 . Bb5 . . . F5 . . .',
+    'A5 . . . . . . . . . . . - . . .',
+    'G5 . . . Bb5 . . . D6 . . . C6 . Bb5 .',
+    'A5 . . . G5 . . . E5 . . . C5 . . .',
+    'G5 . . . F5 . E5 . D5 . . . E5 . . .',
+    'F5 . . . . . . . . . . . - . . .'
+  );
+  return {
+    bpm: 76,
+    stepsPerBeat: 4,
+    lead: { inst: { ...LEAD_SOFT, gain: 0.15, vibrato: 0.5, vibratoRate: 4, echo: 0.4 }, steps: lead },
+    harmony: { inst: { ...ARP_ECHO, gain: 0.06, echo: 0.55 }, steps: arp(ch, '0 . 1 . 2 . 3 . 0+ . 3 . 2 . 1 .', 5) },
+    bass: { inst: BASS_LONG, steps: bassLine(ch, 'R . . . . . . . 5 . . . . . . .') },
+    drums: { steps: drumLoop('K . . . . . . . H . . . . . . .', 16, 'K . . . . . . . H . . . H . H .'), gain: 0.03 },
+  };
+}
+
 // ---------------------------------------------------------------------------
 // ESTRELLA PRISMA — "Carrera Prisma" (la menor, 168 bpm: diez segundos a toda
 // velocidad; el arpegio sube como un arcoíris y el bajo salta de octava)
@@ -835,6 +871,7 @@ const BUILDERS: Record<BgmTrackId, () => Song> = {
   observatory: observatorySong,
   workshop: workshopSong,
   dunes: dunesSong,
+  dreams: dreamsSong,
   power: powerSong,
   boss: bossSong,
 };

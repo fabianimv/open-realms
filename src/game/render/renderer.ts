@@ -359,6 +359,17 @@ function tileFrameName(w: RealmView, t: number, c: number, r: number, frame: num
       return `t_quicksand_${(Math.floor(frame / 20) + c) % 2}`;
     case T.SANDSTONE:
       return 't_sandstone';
+    case T.PILLOW: {
+      // R-16: la almohada de arriba se infla
+      const up = r > 0 ? w.tiles[(r - 1) * w.cols + c] : T.AIR;
+      return up === T.PILLOW || isSolidTile(up) ? `t_pillow_${(c + r) % 2}` : 't_pillow_top';
+    }
+    case T.NIGHTMARE:
+      return `t_nightmare_${(Math.floor(frame / 24) + c + r) % 2}`;
+    case T.DREAM_FLOWER:
+      return 't_dream_flower';
+    case T.DOZE:
+      return 't_doze';
     case T.PAPER:
       return `t_paper_${(c * 3 + r) % 2}`;
     case T.CARDBOARD:
@@ -889,6 +900,34 @@ function drawBackground(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: numbe
     rect(c, 0, 368 + parY, viewW, viewH, '#c7dbf2');
     return;
   }
+  if (w.realm === 'dreams') {
+    const parY = Math.max(-220, Math.min(80, -(w.cameraY - 60 * TS) * 0.3));
+    skyBands(c, viewW, viewH, ['#0f0a2e', '#1e1b4b', '#2e2a6b', '#3f3a8a', '#5b4fa8', '#7c6bc0', '#9f8fd6']);
+    layer(c, a, 'bg_stars', w.cameraX, 0.02, 0, 256, viewW, SC, 0.8);
+    // Luna creciente enorme con un gorro de dormir
+    const mx = viewW * 0.78;
+    const my = 72 + parY * 0.3;
+    fill.setColor(col('#fef9c3'));
+    fill.setAlphaf(0.18 + Math.sin(t * 0.03) * 0.04);
+    c.drawCircle(mx, my, 50, fill);
+    fill.setAlphaf(1);
+    circle(c, mx, my, 32, '#fde68a');
+    circle(c, mx + 13, my - 8, 28, '#2e2a6b');
+    // Ovejitas que saltan una valla lejana (contarlas da sueño)
+    for (let i = 0; i < 3; i++) {
+      const k = ((t * 0.6 + i * 60) % 180) / 180;
+      const sx = viewW * 0.12 + k * 120;
+      const sy = 120 + parY * 0.25 - Math.sin(k * Math.PI) * 22;
+      circle(c, sx, sy, 5, '#ede9fe');
+      circle(c, sx + 5, sy - 1, 2.5, '#4c1d95');
+    }
+    rect(c, viewW * 0.12 + 56, 118 + parY * 0.25, 2, 10, '#c4b5fd');
+    rect(c, viewW * 0.12 + 50, 121 + parY * 0.25, 14, 2, '#c4b5fd');
+    layer(c, a, 'bg_dreams_clouds', w.cameraX + t * 0.6, 0.04, 40 + parY * 0.2, 112, viewW, SC, 0.7);
+    layer(c, a, 'bg_dreams_far', w.cameraX, 0.2, 150 + parY, 240, viewW);
+    rect(c, 0, 388 + parY, viewW, viewH, '#4c3f86');
+    return;
+  }
   if (w.realm === 'dunes') {
     const parY = Math.max(-220, Math.min(80, -(w.cameraY - 60 * TS) * 0.3));
     skyBands(c, viewW, viewH, ['#3b82c4', '#5b9bd1', '#7fb3dc', '#a6c9e2', '#cfdbe0', '#f2dcc0', '#fbd3a0']);
@@ -1244,6 +1283,11 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       // Los braseros y campanas son objetos: detrás se ve la pared
       const bgSolid = isSolidTile(tt) && tt !== T.BRAZIER && tt !== T.BELL;
       if (bgSolid || tt === T.WATER || tt === T.KELP || tt === T.INK_SEA || tt === T.LAVA) continue;
+      if (wallMask[r * w.cols + cc] && w.realm === 'dreams') {
+        // R-16: dentro del castillo y la alcoba, madera; grutas y madrigueras, piedra
+        batch.add(r <= 80 ? fWood : fStone, cc * TS, r * TS);
+        continue;
+      }
       if (wallMask[r * w.cols + cc] && w.realm === 'dunes') {
         // R-15: tumbas, cuevas y el templo, de piedra
         batch.add(fStone, cc * TS, r * TS);
@@ -1294,6 +1338,8 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       else if (w.realm === 'workshop' && r > 80) batch.add(fStone, cc * TS, r * TS);
       // R-15: la Tumba de la Caravana, la cueva del cañón y el Templo del Reloj
       else if (w.realm === 'dunes' && (r > 80 || sr < 72)) batch.add(fStone, cc * TS, r * TS);
+      // R-16: la Madriguera de la Oveja y la Gruta de las Pesadillas
+      else if (w.realm === 'dreams' && r > 80) batch.add(fStone, cc * TS, r * TS);
       // R-10: bajo el suelo y dentro de la Torre de Espuma (su techo es la única superficie tan alta)
       else if (w.realm === 'bubble' && (r > 80 || (sr < 50 && r < 80))) batch.add(fSoap, cc * TS, r * TS);
       else if (w.realm === 'magnet') batch.add(fMetal, cc * TS, r * TS);
@@ -1607,7 +1653,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         break;
       case 'quest_item':
         batch.center(
-          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : w.realm === 'clock' ? 'o_quest_key' : w.realm === 'music' ? 'o_quest_baton' : w.realm === 'ice' ? 'o_quest_scarf' : w.realm === 'volcano' ? 'o_quest_hammer' : w.realm === 'mirror' ? 'o_quest_lens' : w.realm === 'bubble' ? 'o_quest_blower' : w.realm === 'lantern' ? 'o_quest_paper_lantern' : w.realm === 'garden' ? 'o_quest_watering_can' : w.realm === 'observatory' ? 'o_quest_star_chart' : w.realm === 'workshop' ? 'o_quest_crane_mold' : w.realm === 'dunes' ? 'o_quest_sand_compass' : 'o_quest_gear',
+          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : w.realm === 'clock' ? 'o_quest_key' : w.realm === 'music' ? 'o_quest_baton' : w.realm === 'ice' ? 'o_quest_scarf' : w.realm === 'volcano' ? 'o_quest_hammer' : w.realm === 'mirror' ? 'o_quest_lens' : w.realm === 'bubble' ? 'o_quest_blower' : w.realm === 'lantern' ? 'o_quest_paper_lantern' : w.realm === 'garden' ? 'o_quest_watering_can' : w.realm === 'observatory' ? 'o_quest_star_chart' : w.realm === 'workshop' ? 'o_quest_crane_mold' : w.realm === 'dunes' ? 'o_quest_sand_compass' : w.realm === 'dreams' ? 'o_quest_teddy' : 'o_quest_gear',
           pk.x,
           pk.y + bob
         );
@@ -1713,6 +1759,8 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
     fill.setAlphaf(1);
     ring(c, e.x + e.w / 2, e.y + e.h / 2, r, '#fbbf24', 1.5);
   }
+  // R-16: bichos dormidos por la canción de cuna (índices)
+  const asleep = new Set(w.sleepers.map((s) => s[0]));
   for (const e of w.enemies) {
     if (e.hurt > 0 && Math.floor(t / 2) % 2 === 0) continue;
     // El tiburón sumergido sólo asoma la aleta (se dibuja sobre el mar)
@@ -1800,6 +1848,18 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         // Aletea; con las garras abiertas cuando suelta un terrón
         fr = e.state === 1 ? 2 : flap(8);
         break;
+      case 'dream_sheep':
+        // Parada, saltando o dormida sobre su nube
+        fr = asleep.has(e.idx) ? 2 : e.state === 1 ? 1 : 0;
+        break;
+      case 'nightmare':
+        // Aletea, se lanza en picada o duerme flotando
+        fr = asleep.has(e.idx) ? 3 : e.state === 1 ? 2 : flap(6);
+        break;
+      case 'alarm_clock':
+        // Camina, suena o duerme
+        fr = asleep.has(e.idx) ? 3 : e.state === 1 ? 2 : flap(9);
+        break;
       case 'paper_crane':
         // Aletea; en picada recoge las alas
         fr = e.state === 1 ? 2 : flap(7);
@@ -1834,6 +1894,8 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       batch.foot(name, cx, e.y - 4);
     } else if (
       e.kind === 'roller_beetle' ||
+      e.kind === 'dream_sheep' ||
+      e.kind === 'alarm_clock' ||
       (e.kind === 'sand_fish' && e.state === 2)
     ) {
       batch.foot(name, cx, e.y + e.h + 2);
@@ -1931,6 +1993,45 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       fill.setAlphaf(0.18 + (t % 6 < 3 ? 0.1 : 0));
       c.drawCircle(ex, ey, e.kind === 'storm_cloud' ? 26 : 18, fill);
       fill.setAlphaf(1);
+    }
+  }
+
+  if (w.realm === 'dreams') {
+    // R-16: Zzz sobre los dormidos y el sueño que les queda; los despertadores
+    // que suenan tiemblan con ondas
+    for (const s of w.sleepers) {
+      const e = w.enemies.find((en) => en.idx === s[0]);
+      if (!e) continue;
+      const ex = e.x + e.w / 2;
+      const k = ((t + s[0] * 9) % 60) / 60;
+      if (font) {
+        text(c, font, 'z', ex + 8 + k * 6, e.y - 2 - k * 14, '#e0e7ff', 0.3 + k * 0.1);
+        text(c, font, 'Z', ex + 14 + k * 4, e.y - 12 - k * 10, '#c7d2fe', 0.36);
+      }
+      if (s[3] < 120 && t % 10 < 5) arc(c, ex, e.y - 8, 5, '#fbbf24', 2, (s[3] / 120) * 360);
+    }
+    for (const e of w.enemies) {
+      if (e.kind === 'alarm_clock' && e.state === 1 && !asleep.has(e.idx)) {
+        const ex = e.x + e.w / 2;
+        const ey = e.y + e.h / 2;
+        ring(c, ex, ey, 14 + (t % 12) * 2, '#fde047', 1.5);
+        ring(c, ex, ey, 6 + (t % 12) * 3, '#fef08a', 1);
+      }
+    }
+    // Notas de la canción de cuna: corcheas rosadas que brillan
+    for (const n of w.lullabies) {
+      const [, nx, ny] = n;
+      fill.setColor(col('#f9a8d4'));
+      fill.setAlphaf(0.35);
+      c.drawCircle(nx, ny, 10, fill);
+      fill.setAlphaf(1);
+      fill.setAntiAlias(true);
+      fill.setColor(col('#f472b6'));
+      c.drawOval(Skia.XYWHRect(nx - 5, ny + 1, 7, 5), fill);
+      fill.setAntiAlias(false);
+      rect(c, nx + 1, ny - 9, 1.5, 12, '#f472b6');
+      rect(c, nx + 1, ny - 9, 5, 2, '#f472b6');
+      circle(c, nx - 3, ny + 2, 1, '#fff1f2');
     }
   }
 
@@ -2153,6 +2254,25 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         if (g.state === 2 && t % 8 < 5) text(c, font, '!', gx - 3, g.y - 10, '#ef4444', 0.9);
       }
     }
+    if (g.kind === 'insomniac') {
+      if (g.state === 4) {
+        // Dormido: Zzz, la burbuja que crece y el sueño que le queda
+        for (let i = 0; i < 3; i++) {
+          const k = ((t + i * 20) % 60) / 60;
+          text(c, font, 'Z', gx + 26 + k * 14, g.y - 4 - k * 26, '#e0e7ff', 0.4 + k * 0.25);
+        }
+        arc(c, gx, g.y - 18, 12, '#a5b4fc', 3, Math.min(1, g.stun / 260) * 360);
+      } else if (g.state === 2) {
+        // Bostezo: la boca abierta brilla (¡cántale ahora!)
+        fill.setColor(col('#f9a8d4'));
+        fill.setAlphaf(0.25 + (t % 10 < 5 ? 0.15 : 0));
+        c.drawCircle(gx, g.y + g.h * 0.78, 20, fill);
+        fill.setAlphaf(1);
+        if (t % 12 < 7) text(c, font, '♪', gx - 6, g.y - 14, '#f472b6', 0.8);
+      } else if (g.state === 1 && t % 6 < 3) {
+        text(c, font, '!', gx - 3, g.y - 12, '#c4b5fd', 0.9);
+      }
+    }
     if (g.kind === 'hourglass_scorpion') {
       if (g.stun > 0) {
         // Atascado y aturdido: estrellitas, granitos de arena y su tiempo
@@ -2287,6 +2407,8 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
                                 ? `b_wandering_comet${g.stun > 0 ? (g.polarity < 0 ? 3 : 2) : Math.floor(t / 5) % 2}${left}`
                                 : g.kind === 'paper_monarch'
                                   ? `b_paper_monarch${g.stun > 0 ? 3 : g.state === 2 ? 2 : Math.floor(t / 7) % 2}${left}`
+                                  : g.kind === 'insomniac'
+                                    ? `b_insomniac${g.state === 4 ? 3 : g.state === 2 ? 2 : Math.floor(t / 20) % 2}${left}`
                                   : g.kind === 'hourglass_scorpion'
                                     ? `b_hourglass_scorpion${g.stun > 0 ? 3 : g.state === 3 ? 2 : Math.floor(t / 9) % 2}${left}`
                                     : 'b_leviathan0';
@@ -2736,6 +2858,17 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       diamond(c, pr.x, pr.y, 6, '#7c2d12');
       diamond(c, pr.x, pr.y, 4, t % 6 < 3 ? '#fde047' : '#fb923c');
       diamond(c, pr.x, pr.y, 1.5, '#ffffff');
+    } else if (pr.kind === 'nightmare_orb') {
+      // Pesadilla del Insomne: una bola de humo violeta con ojos rojos
+      fill.setColor(col('#7c3aed'));
+      fill.setAlphaf(0.35);
+      c.drawCircle(pr.x, pr.y, 12 + Math.sin(t * 0.4) * 1.5, fill);
+      fill.setAlphaf(1);
+      circle(c, pr.x, pr.y, 8, '#3b0764');
+      circle(c, pr.x - 2, pr.y - 2, 3, '#6d28d9');
+      circle(c, pr.x - 3, pr.y + 1, 1.3, '#ef4444');
+      circle(c, pr.x + 3, pr.y + 1, 1.3, '#ef4444');
+      for (let i = 0; i < 3; i++) circle(c, pr.x - pr.vx * (i + 1) * 2.5 + Math.sin(t * 0.3 + i) * 2, pr.y - 3 + (i + 1) * 2 + Math.cos(t * 0.3 + i) * 2, 4 - i, '#4c1d95');
     } else if (pr.kind === 'sand_clump') {
       // Terrón del buitre: una bola de arena que se desgrana al caer
       circle(c, pr.x, pr.y, 7, '#92400e');
@@ -3336,6 +3469,21 @@ function drawAtmosphere(c: SkCanvas, w: RealmView, viewW: number, viewH: number)
     drawLanternDark(c, w, viewW, viewH, px, py, below);
     return;
   }
+  if (w.realm === 'dreams') {
+    if (below > 3) return;
+    // Burbujas de sueño que suben despacio y estrellitas que titilan
+    for (let i = 0; i < 16; i++) {
+      const x = ((i * 157 - w.cameraX * (0.3 + (i % 3) * 0.15) + Math.sin(t * 0.02 + i) * 20) % (viewW + 40) + viewW + 40) % (viewW + 40) - 20;
+      const y = ((i * 97 - t * (0.3 + (i % 4) * 0.12) - w.cameraY * 0.2) % (viewH + 40) + viewH + 40) % (viewH + 40) - 20;
+      fill.setColor(col(i % 3 === 0 ? '#f9a8d4' : '#c7d2fe'));
+      fill.setAlphaf(0.25);
+      c.drawCircle(x, y, 2 + (i % 4), fill);
+      fill.setAlphaf(0.5);
+      c.drawCircle(x - 1, y - 1, 0.8, fill);
+    }
+    fill.setAlphaf(1);
+    return;
+  }
   if (w.realm === 'dunes') {
     if (below > 3) return;
     // Granitos de arena que el viento arrastra y un brillo de calor
@@ -3632,6 +3780,31 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
       diamond(c, sx0, 19, 2.5, '#ffffff');
     }
     text(c, font, up ? 'TECHO' : 'SUELO', tx + 46, 24, up ? '#c4b5fd' : '#94a3b8', 0.36);
+  } else if (w.realm === 'dreams') {
+    // Canción de cuna (X) y despertador (Y), con su enfriamiento
+    const nx = tx + 10;
+    if (w.lullabyCool > 0) {
+      arc(c, nx, 19, 6, '#94a3b8', 2, (1 - w.lullabyCool / 22) * 360);
+    } else {
+      fill.setAntiAlias(true);
+      fill.setColor(col('#f472b6'));
+      c.drawOval(Skia.XYWHRect(nx - 6, 19, 7, 5), fill);
+      fill.setAntiAlias(false);
+      rect(c, nx, 10, 1.5, 12, '#f472b6');
+      rect(c, nx, 10, 5, 2, '#f472b6');
+    }
+    const ax = tx + 30;
+    if (w.alarmCool > 0) {
+      arc(c, ax, 19, 6, '#94a3b8', 2, (1 - w.alarmCool / 40) * 360);
+    } else {
+      circle(c, ax - 5, 12, 2.5, '#fbbf24');
+      circle(c, ax + 5, 12, 2.5, '#fbbf24');
+      circle(c, ax, 19, 6.5, '#dc2626');
+      circle(c, ax, 19, 4.5, '#fef9c3');
+      rect(c, ax - 0.5, 16, 1, 3.5, '#000000');
+    }
+    const n = w.sleepers.length;
+    text(c, font, n > 0 ? `Zzz ${n}` : 'SUEÑO', tx + 42, 24, n > 0 ? '#c7d2fe' : '#94a3b8', 0.36);
   } else if (w.realm === 'dunes') {
     // Puñados de arena que llevas (5 montoncitos) y la pala (X)
     for (let i = 0; i < 5; i++) {

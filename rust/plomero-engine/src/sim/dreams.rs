@@ -40,7 +40,7 @@ pub const ARENA_FLOOR: i32 = 80;
 pub const ARENA_L: i32 = 297;
 pub const ARENA_R: i32 = 347;
 /// Fila donde flota el Insomne
-pub const INSOMNIAC_ROW: i32 = 70;
+pub const INSOMNIAC_ROW: i32 = 72;
 pub const INSOMNIAC_SLEEP: i32 = 260;
 
 impl RealmWorld {

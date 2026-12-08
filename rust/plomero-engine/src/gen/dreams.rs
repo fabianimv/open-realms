@@ -107,8 +107,8 @@ pub fn build() -> RealmWorld {
     //    desde arriba cuando duerme
     // ------------------------------------------------------------------
     g.rect(296, 68, 1, 10, tile::PILLOW);
-    g.rect(306, 75, 4, 1, tile::DREAM_FLOWER);
-    g.rect(334, 75, 4, 1, tile::DREAM_FLOWER);
+    g.rect(306, 76, 4, 1, tile::DREAM_FLOWER);
+    g.rect(334, 76, 4, 1, tile::DREAM_FLOWER);
     g.rect(348, 56, 11, 24, tile::BRICK);
 
     g.compute_surface();
