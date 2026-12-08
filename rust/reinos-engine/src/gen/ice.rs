@@ -16,7 +16,7 @@ const GROUND: i32 = 80;
 pub fn build() -> RealmWorld {
     let mut g = Gen::new(RealmId::Ice, COLS, ROWS, 161_803);
     g.w.hint =
-        "Aldea Iglú • El agua está helada: X lanza HIELO que la congela • Y lanza FUEGO que derrite"
+        "Igloo Village • The water is freezing: X throws ICE that freezes it • Y throws FIRE that melts"
             .to_string();
 
     // Suelo: nieve arriba, roca debajo, roca madre en los bordes
@@ -136,24 +136,24 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // Santuarios, portal y guardián
     // ------------------------------------------------------------------
-    g.shrine(10, GROUND, "ALDEA IGLÚ", tile::SNOW);
-    g.shrine(336, GROUND, "CUEVA DEL YETI", tile::SNOW);
-    g.shrine(99, GROUND, "LAGO HELADO", tile::SNOW);
-    g.shrine(150, 96, "GRUTA DE CRISTAL", tile::SNOW);
-    g.shrine(231, 62, "CIMA DEL TOBOGÁN", tile::SNOW);
-    g.shrine(295, 57, "MIRADOR DE LA AURORA", tile::SNOW);
+    g.shrine(10, GROUND, "IGLOO VILLAGE", tile::SNOW);
+    g.shrine(336, GROUND, "YETI'S CAVE", tile::SNOW);
+    g.shrine(99, GROUND, "FROZEN LAKE", tile::SNOW);
+    g.shrine(150, 96, "CRYSTAL GROTTO", tile::SNOW);
+    g.shrine(231, 62, "SLIDE SUMMIT", tile::SNOW);
+    g.shrine(295, 57, "AURORA LOOKOUT", tile::SNOW);
     g.portal_at_shrine(1);
     // Desafío de Combate (3.7): tres oleadas de enemigos del reino
-    g.brawl("CAMPO DE BATALLA NEVADO", 180, 80, &[EnemyKind::Penguin, EnemyKind::Snowman, EnemyKind::Penguin]);
-    g.guardian(GuardianKind::Yeti, "YETI GLACIAL", 329, GROUND, 60.0, 12);
+    g.brawl("SNOWY BATTLEFIELD", 180, 80, &[EnemyKind::Penguin, EnemyKind::Snowman, EnemyKind::Penguin]);
+    g.guardian(GuardianKind::Yeti, "GLACIAL YETI", 329, GROUND, 60.0, 12);
 
     // Cristales de aurora (objetivos)
-    g.fragment(87, 75, "Sobre la tabla del Lago Helado");
-    g.fragment(125, 77, "En el último témpano del lago");
-    g.fragment(192, 93, "Tras el muro de hielo de la Gruta");
-    g.fragment(231, 58, "En lo alto de la Cima del Tobogán");
-    g.fragment(279, 62, "Congelado dentro de un bloque de hielo");
-    g.fragment(296, 54, "Sobre el Mirador de la Aurora");
+    g.fragment(87, 75, "On the Frozen Lake's plank");
+    g.fragment(125, 77, "On the lake's last ice floe");
+    g.fragment(192, 93, "Behind the Grotto's ice wall");
+    g.fragment(231, 58, "At the top of the Slide Summit");
+    g.fragment(279, 62, "Frozen inside a block of ice");
+    g.fragment(296, 54, "Above the Aurora Lookout");
     g.w.fragments_needed = 6;
 
     // ------------------------------------------------------------------
@@ -161,24 +161,24 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     g.npc(
         NpcKind::Sage,
-        "ABUELA NIEVE",
+        "GRANNY SNOW",
         19,
         GROUND,
         &[
-            "Bienvenido al Glaciar Aurora. Abrígate: aquí todo resbala.",
-            "El agua del glaciar está helada. Pulsa X para lanzar hielo y congelarla.",
-            "Pulsa Y para lanzar fuego: derrite los muros de hielo y enciende los braseros.",
-            "Cada brasero encendido te devuelve la vida. ¡Hay seis por el glaciar!",
-            "El Yeti tiene una armadura de escarcha. Enciende los tres braseros de su cueva a la vez.",
+            "Welcome to the Aurora Glacier. Bundle up: everything is slippery here.",
+            "The glacier water is freezing. Press X to throw ice and freeze it.",
+            "Press Y to throw fire: it melts ice walls and lights the braziers.",
+            "Every lit brazier restores your health. There are six across the glacier!",
+            "The Yeti wears frost armor. Light the three braziers in its cave at once.",
         ],
         &[],
     );
     g.npc(
         NpcKind::Merchant,
-        "BÚHO NIVAL",
+        "SNOWY OWL",
         29,
         GROUND,
-        &["¡Uuh, uuh! Ofertas calentitas. ▲ para comprar."],
+        &["Hoo, hoo! Toasty deals. ▲ to buy."],
         &[
             (ShopKind::TreasureMap, 25),
             (ShopKind::BlockPack, 20),
@@ -189,24 +189,24 @@ pub fn build() -> RealmWorld {
     );
     g.npc(
         NpcKind::Kid,
-        "COPITO",
+        "FLAKE",
         37,
         GROUND,
         &[
-            "¡En el hielo cuesta frenar! Suelta el botón antes de llegar al borde.",
-            "Lanza el hielo con ▲ para que llegue lejos, o con ▼ para que caiga cerca.",
-            "En la Gruta cuelgan carámbanos: ¡pasa corriendo por debajo!",
+            "It's hard to stop on ice! Let go of the button before you reach the edge.",
+            "Throw ice with ▲ so it goes far, or with ▼ so it lands close.",
+            "Icicles hang in the Grotto: run under them!",
         ],
         &[],
     );
     g.quest(
         2,
-        "LA BUFANDA PERDIDA",
+        "THE LOST SCARF",
         162,
         95,
-        "COPITO: ¡Se me voló la bufanda de la abuela! Cayó en la Gruta de Cristal, bajo el bosque.",
-        "COPITO: La bufanda está en la Gruta de Cristal. Baja por la enredadera del bosque.",
-        "COPITO: ¡La bufanda! Ya no tendré frío. ¡Gracias!",
+        "FLAKE: Granny's scarf blew away! It fell into the Crystal Grotto, under the woods.",
+        "FLAKE: The scarf is in the Crystal Grotto. Climb down the vine in the woods.",
+        "FLAKE: The scarf! I won't be cold anymore. Thank you!",
     );
     g.decor(DecorKind::Lamp, 14, GROUND);
     g.decor(DecorKind::Igloo, 33, GROUND);
@@ -223,14 +223,14 @@ pub fn build() -> RealmWorld {
     g.decor(DecorKind::Statue, 350, GROUND);
 
     g.trial(
-        "COPOS DE LA ALDEA",
+        "VILLAGE SNOWFLAKES",
         4,
         GROUND,
         &[(24, 77), (30, 75), (35, 73), (41, 75), (47, 77), (51, 76)],
         20,
     );
     g.trial(
-        "DESCENSO DEL TOBOGÁN",
+        "SLIDE DESCENT",
         203,
         GROUND,
         &[

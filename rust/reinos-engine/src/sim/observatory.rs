@@ -97,16 +97,16 @@ impl RealmWorld {
             return;
         }
         if self.player.swimming || self.player.climbing {
-            self.show_hint("En el agua o trepando no puedes invertir la gravedad", 120);
+            self.show_hint("You can't flip gravity in water or while climbing", 120);
             events.push(RealmEvent::Sfx("goal_locked"));
             return;
         }
         if !self.grav_ready {
             let (x, y) = (self.pcx(), self.player.y);
-            self.text(x, y - 10.0, "¡APÓYATE!", fxc::PURPLE);
+            self.text(x, y - 10.0, "FIND A FOOTHOLD!", fxc::PURPLE);
             if self.astro_hint_cool == 0 {
                 self.astro_hint_cool = 400;
-                self.show_hint("Un giro por apoyo: toca el suelo o el techo para recargar X", 180);
+                self.show_hint("One flip per foothold: touch the floor or ceiling to recharge X", 180);
             }
             events.push(RealmEvent::Sfx("goal_locked"));
             return;
@@ -219,7 +219,7 @@ impl RealmWorld {
             let (x, y) = (e.x + e.w * 0.5, e.y + e.h * 0.5);
             self.enemies_flipped += 1;
             self.fx(fxk::RING, x, y, fxc::PURPLE, 10);
-            self.text(x, y - 16.0, "¡VOLTEADO!", fxc::YELLOW);
+            self.text(x, y - 16.0, "FLIPPED!", fxc::YELLOW);
             events.push(RealmEvent::Sfx("star_flip"));
         } else {
             self.damage_enemy(events, idx, 1, if vx >= 0.0 { 1.0 } else { -1.0 });
@@ -478,9 +478,9 @@ impl RealmWorld {
         }
         let (x, y) = (g.x + g.w * 0.5, g.y + g.h * 0.5);
         if g.phase == 2 && star_vy < -0.1 {
-            self.text(x, y - 30.0, "¡SU COLA LO PROTEGE!", fxc::ORANGE);
+            self.text(x, y - 30.0, "ITS TAIL PROTECTS IT!", fxc::ORANGE);
             self.show_hint(
-                "Su cola lo cubre por abajo: invierte la gravedad (X) y lánzale la estrella desde el techo",
+                "Its tail covers it from below: flip gravity (X) and throw the star from the ceiling",
                 240,
             );
             events.push(RealmEvent::Sfx("goal_locked"));
@@ -494,8 +494,8 @@ impl RealmWorld {
         g.vx = 0.0;
         self.shake = self.shake.max(6.0);
         self.fx(fxk::BURST, x, y, fxc::YELLOW, 16);
-        self.text(x, y - 30.0, "¡ESTRELLADO!", fxc::YELLOW);
-        self.show_hint("¡El Cometa cayó aturdido! Písalo antes de que vuelva a volar", 200);
+        self.text(x, y - 30.0, "STARSTRUCK!", fxc::YELLOW);
+        self.show_hint("The Comet fell stunned! Stomp it before it flies again", 200);
         events.extend([RealmEvent::Sfx("comet_fall"), RealmEvent::Haptic("heavy")]);
     }
 
@@ -618,7 +618,7 @@ impl RealmWorld {
         }
         if self.frame % 600 == 1 && g.phase == 2 && !self.grav_inv && g.stun == 0 {
             self.show_hint(
-                "¡El Cometa se pega al techo! Invierte la gravedad (X) y lánzale una estrella desde arriba",
+                "The Comet sticks to the ceiling! Flip gravity (X) and throw a star at it from above",
                 220,
             );
         }
@@ -668,7 +668,7 @@ impl RealmWorld {
                 self.hurt_player(events, c as f32 * TS + 16.0);
                 if self.astro_hint_cool == 0 {
                     self.astro_hint_cool = 600;
-                    self.show_hint("¡Cuarzo estelar! Invierte la gravedad (X) y pasa por el techo", 240);
+                    self.show_hint("Star quartz! Flip gravity (X) and go across the ceiling", 240);
                 }
             }
         }
@@ -707,7 +707,7 @@ impl RealmWorld {
             if self.grav_air > GRAV_AIR_MAX {
                 self.set_gravity(events, false);
                 self.grav_ready = false;
-                self.show_hint("¡No hay nada que pisar arriba! La gravedad vuelve a la normalidad", 200);
+                self.show_hint("There's nothing to stand on up there! Gravity goes back to normal", 200);
             }
         }
         // Placas de gravedad: al pisarlas te invierten
@@ -803,10 +803,10 @@ mod tests {
         assert_eq!(w.realm, RealmId::Observatory);
         assert_eq!((w.cols, w.rows), (360, 100));
         let count = |t: u8| w.tiles.iter().filter(|&&x| x == t).count();
-        assert!(count(tile::GRAV_PAD) >= 8, "placas de gravedad");
-        assert!(count(tile::METEOR) >= 10, "rocas de meteorito");
-        assert!(count(tile::QUARTZ) >= 20, "cuarzo estelar");
-        assert!(count(tile::DOME) >= 40, "cúpulas de vidrio");
+        assert!(count(tile::GRAV_PAD) >= 8, "gravity plates");
+        assert!(count(tile::METEOR) >= 10, "meteor rocks");
+        assert!(count(tile::QUARTZ) >= 20, "star quartz");
+        assert!(count(tile::DOME) >= 40, "glass domes");
         for k in [EnemyKind::Selenite, EnemyKind::Orbiter, EnemyKind::Meteorin] {
             assert!(w.enemies.iter().filter(|e| e.kind == k).count() >= 4, "{:?}", k);
         }
@@ -814,7 +814,7 @@ mod tests {
         assert_eq!(g.kind, GuardianKind::WanderingComet);
         let floor = ARENA_FLOOR as f32 * TS;
         let top = (ARENA_CEIL + 1) as f32 * TS;
-        assert!(g.y > top && g.y + g.h < floor, "el Cometa vuela dentro de la cúpula");
+        assert!(g.y > top && g.y + g.h < floor, "the Comet flies inside the dome");
         // La cúpula del Cometa: techo de vidrio y suelo donde dicen las constantes
         let gc = ((g.home_x + g.w * 0.5) / TS) as i32;
         assert_eq!(w.tile_at(gc, ARENA_CEIL), tile::DOME);
@@ -829,19 +829,19 @@ mod tests {
         put(&mut w, 62.5, 80);
         assert!(w.player.on_ground && !w.grav_inv);
         tap(&mut w, false);
-        assert!(w.grav_inv, "X invierte la gravedad");
-        assert!(!w.grav_ready, "se gasta hasta el próximo apoyo");
+        assert!(w.grav_inv, "X flips gravity");
+        assert!(!w.grav_ready, "it's used up until the next foothold");
         // En el aire no se puede volver a usar
         tap(&mut w, false);
-        assert!(w.grav_inv, "sin apoyo, X no hace nada");
+        assert!(w.grav_inv, "without a foothold, X does nothing");
         idle(&mut w, 60);
-        assert!(w.player.on_ground, "cae hasta el techo");
-        assert!((head_row(&w) - 70.0).abs() < 0.01, "la cabeza contra el techo de la galería");
-        assert!(w.grav_ready, "tocar el techo recarga");
+        assert!(w.player.on_ground, "falls up to the ceiling");
+        assert!((head_row(&w) - 70.0).abs() < 0.01, "head against the gallery ceiling");
+        assert!(w.grav_ready, "touching the ceiling recharges");
         tap(&mut w, false);
         assert!(!w.grav_inv);
         idle(&mut w, 60);
-        assert!(w.player.on_ground && (feet_row(&w) - 80.0).abs() < 0.01, "vuelve al suelo");
+        assert!(w.player.on_ground && (feet_row(&w) - 80.0).abs() < 0.01, "back to the floor");
         assert_eq!(w.grav_flips, 2);
     }
 
@@ -853,9 +853,9 @@ mod tests {
         tap(&mut w, false);
         assert!(w.grav_inv);
         idle(&mut w, 60);
-        assert!(!w.grav_inv, "sin nada arriba la gravedad vuelve sola");
+        assert!(!w.grav_inv, "with nothing above, gravity returns on its own");
         idle(&mut w, 200);
-        assert!(w.player.on_ground && (feet_row(&w) - 80.0).abs() < 0.01, "y vuelves al suelo");
+        assert!(w.player.on_ground && (feet_row(&w) - 80.0).abs() < 0.01, "and you're back on the floor");
     }
 
     #[test]
@@ -867,9 +867,9 @@ mod tests {
         idle(&mut w, 60);
         let y0 = w.player.y;
         hold(&mut w, RealmInput { jump: true, ..Default::default() }, 8);
-        assert!(w.player.y > y0 + 20.0, "saltar desde el techo te lleva hacia abajo");
+        assert!(w.player.y > y0 + 20.0, "jumping from the ceiling takes you down");
         idle(&mut w, 80);
-        assert!(w.player.on_ground && (head_row(&w) - 70.0).abs() < 0.01, "y vuelves al techo");
+        assert!(w.player.on_ground && (head_row(&w) - 70.0).abs() < 0.01, "and you're back on the ceiling");
     }
 
     #[test]
@@ -877,8 +877,8 @@ mod tests {
         let mut w = observatory();
         no_enemies(&mut w);
         put(&mut w, 49.0, 80);
-        assert!(w.grav_inv, "la placa del suelo te da vuelta");
-        assert!(w.grav_ready, "y te deja X lista");
+        assert!(w.grav_inv, "the floor plate flips you");
+        assert!(w.grav_ready, "and leaves X ready");
         assert!(w.grav_flips >= 1);
         // Caminando por el techo hasta la placa del final de la galería
         let right = RealmInput { right: true, ..Default::default() };
@@ -891,9 +891,9 @@ mod tests {
                 break;
             }
         }
-        assert!(back, "la placa del techo te devuelve al suelo");
-        assert!(w.player.x > 86.0 * TS, "cruzó la galería por el techo");
-        assert_eq!(w.player.hp, w.player.max_hp, "sin cortarse con el cuarzo");
+        assert!(back, "the ceiling plate returns you to the floor");
+        assert!(w.player.x > 86.0 * TS, "crossed the gallery along the ceiling");
+        assert_eq!(w.player.hp, w.player.max_hp, "without getting cut by the quartz");
         idle(&mut w, 60);
         assert!(w.player.on_ground && (feet_row(&w) - 80.0).abs() < 0.01);
     }
@@ -906,7 +906,7 @@ mod tests {
         w.player.invuln = 0;
         let hp = w.player.hp;
         idle(&mut w, 3);
-        assert!(w.player.hp < hp, "el cuarzo estelar corta");
+        assert!(w.player.hp < hp, "star quartz cuts");
     }
 
     #[test]
@@ -921,16 +921,16 @@ mod tests {
         w.player.y = 70.0 * TS + 12.0;
         w.player.vy = 0.0;
         idle(&mut w, 20);
-        assert_eq!(w.tile_at(66, 69), tile::METEOR, "una caída corta no la rompe");
+        assert_eq!(w.tile_at(66, 69), tile::METEOR, "a short fall doesn't break it");
         // Desde el suelo de la galería, sí
         put(&mut w, 66.5, 80);
         tap(&mut w, false);
         idle(&mut w, 70);
-        assert_eq!(w.tile_at(66, 69), tile::AIR, "la roca se rompe");
-        assert_eq!(w.tile_at(66, 68), tile::AIR, "las dos capas");
+        assert_eq!(w.tile_at(66, 69), tile::AIR, "the rock breaks");
+        assert_eq!(w.tile_at(66, 68), tile::AIR, "both layers");
         assert!(w.meteors_broken >= 5);
-        assert!(w.player.on_ground && w.player.y < 68.0 * TS, "entras a la bóveda");
-        assert!((head_row(&w) - 65.0).abs() < 0.01, "y te paras en su techo");
+        assert!(w.player.on_ground && w.player.y < 68.0 * TS, "you enter the vault");
+        assert!((head_row(&w) - 65.0).abs() < 0.01, "and stand on its ceiling");
     }
 
     #[test]
@@ -945,12 +945,12 @@ mod tests {
         w.player.y = 70.0 * TS;
         w.player.vy = -1.0;
         idle(&mut w, 4);
-        assert!(w.player.on_ground && (head_row(&w) - 70.0).abs() < 0.01, "parado de cabeza bajo la roca");
+        assert!(w.player.on_ground && (head_row(&w) - 70.0).abs() < 0.01, "standing upside down under the rock");
         // Saltas (hacia abajo) y ▼ en el aire: pisotón hacia tus pies, el techo
         let jump = RealmInput { jump: true, ..Default::default() };
         hold(&mut w, jump, 1);
         idle(&mut w, 4);
-        assert!(!w.player.on_ground && w.player.y > 70.0 * TS + 8.0, "el salto te aleja del techo");
+        assert!(!w.player.on_ground && w.player.y > 70.0 * TS + 8.0, "the jump takes you away from the ceiling");
         let down = RealmInput { down: true, ..Default::default() };
         for _ in 0..30 {
             hold(&mut w, down, 1);
@@ -958,11 +958,11 @@ mod tests {
                 break;
             }
         }
-        assert!(w.player.slamming && w.player.vy < -11.0, "pisotón hacia arriba ({})", w.player.vy);
+        assert!(w.player.slamming && w.player.vy < -11.0, "upward slam ({})", w.player.vy);
         idle(&mut w, 40);
-        assert_eq!(w.tile_at(66, 69), tile::AIR, "el pisotón rompe la roca");
-        assert_eq!(w.tile_at(66, 68), tile::AIR, "las dos capas");
-        assert!(!w.player.slamming && w.player.on_ground, "y aterrizas en el techo de la bóveda");
+        assert_eq!(w.tile_at(66, 69), tile::AIR, "the slam breaks the rock");
+        assert_eq!(w.tile_at(66, 68), tile::AIR, "both layers");
+        assert!(!w.player.slamming && w.player.on_ground, "and you land on the vault's ceiling");
     }
 
     #[test]
@@ -983,9 +983,9 @@ mod tests {
         w.player.on_ground = false;
         let down = RealmInput { down: true, ..Default::default() };
         hold(&mut w, down, 1);
-        assert!(w.player.slamming, "▼ en el aire también funciona de cabeza");
+        assert!(w.player.slamming, "▼ in the air also works upside down");
         idle(&mut w, 20);
-        assert_ne!(w.tile_at(c, r), tile::CRACKED, "el pisotón rompe el bloque agrietado del techo");
+        assert_ne!(w.tile_at(c, r), tile::CRACKED, "the slam breaks the cracked ceiling block");
         assert!(!w.player.slamming);
     }
 
@@ -1000,19 +1000,19 @@ mod tests {
         put(&mut w, 112.5, foot);
         tap(&mut w, false);
         idle(&mut w, 90);
-        assert_eq!(w.tile_at(112, 50), tile::AIR, "la cúpula de la torre se abre");
-        assert!(w.player.y < 49.0 * TS, "y entras al cuarto del astrónomo");
+        assert_eq!(w.tile_at(112, 50), tile::AIR, "the tower dome opens");
+        assert!(w.player.y < 49.0 * TS, "and you enter the astronomer's room");
         // Cráter: X sube hasta el arco de roca y X otra vez baja con fuerza
         assert_eq!(w.tile_at(153, 88), tile::METEOR);
         put(&mut w, 153.5, 88);
         tap(&mut w, false);
         idle(&mut w, 60);
-        assert!(w.grav_inv && w.player.on_ground, "colgado bajo el arco");
-        assert_eq!(w.tile_at(153, 88), tile::METEOR, "subir no lo rompe");
+        assert!(w.grav_inv && w.player.on_ground, "hanging under the arch");
+        assert_eq!(w.tile_at(153, 88), tile::METEOR, "going up doesn't break it");
         tap(&mut w, false);
         idle(&mut w, 60);
-        assert_eq!(w.tile_at(153, 88), tile::AIR, "el piso del cráter se rompe");
-        assert!(w.player.y > 89.0 * TS, "y caes a la gruta");
+        assert_eq!(w.tile_at(153, 88), tile::AIR, "the crater floor breaks");
+        assert!(w.player.y > 89.0 * TS, "and you fall into the grotto");
     }
 
     fn first(w: &RealmWorld, k: EnemyKind) -> usize {
@@ -1045,7 +1045,7 @@ mod tests {
         let hp0 = w.enemies[m].hp;
         tap(&mut w, true);
         assert_eq!(w.stars_thrown, 1);
-        assert_eq!(w.astro_stars.len(), 1, "la estrella vuela");
+        assert_eq!(w.astro_stars.len(), 1, "the star flies");
         let mut flipped = false;
         for _ in 0..30 {
             idle(&mut w, 1);
@@ -1054,11 +1054,11 @@ mod tests {
                 break;
             }
         }
-        assert!(flipped, "la estrella lo voltea");
+        assert!(flipped, "the star flips it");
         assert_eq!(w.enemies_flipped, 1);
         idle(&mut w, 60);
         let e = &w.enemies[m];
-        assert!(!e.alive || e.hp < hp0, "se estrella contra el techo");
+        assert!(!e.alive || e.hp < hp0, "it crashes against the ceiling");
     }
 
     #[test]
@@ -1069,15 +1069,15 @@ mod tests {
         let s = first(&w, EnemyKind::Selenite);
         place_enemy(&mut w, s, 66.5, 70, true);
         idle(&mut w, 4);
-        assert!(w.enemies[s].on_ground, "la selenita camina por el techo");
+        assert!(w.enemies[s].on_ground, "the selenite walks on the ceiling");
         assert!((w.enemies[s].y / TS - 70.0).abs() < 0.01);
         let mut ev = Vec::new();
         w.astro_hit_enemy(&mut ev, s, 1.0);
-        assert!(!enemy_inv(&w.enemies[s]), "su gravedad se da vuelta");
+        assert!(!enemy_inv(&w.enemies[s]), "its gravity flips");
         let hp0 = w.enemies[s].hp;
         idle(&mut w, 60);
         let e = &w.enemies[s];
-        assert!(!e.alive || e.hp < hp0, "cae y se rompe contra el suelo");
+        assert!(!e.alive || e.hp < hp0, "falls and shatters on the floor");
     }
 
     #[test]
@@ -1099,10 +1099,10 @@ mod tests {
                 break;
             }
         }
-        assert!(warned && flipped, "avisa y se voltea");
+        assert!(warned && flipped, "warns and flips");
         idle(&mut w, 60);
-        assert!(w.enemies[m].alive, "caer al techo no le hace daño");
-        assert!(w.enemies[m].y < 71.0 * TS, "camina por el techo");
+        assert!(w.enemies[m].alive, "falling to the ceiling doesn't hurt it");
+        assert!(w.enemies[m].y < 71.0 * TS, "walks on the ceiling");
     }
 
     #[test]
@@ -1123,8 +1123,8 @@ mod tests {
         let php = w.player.hp;
         idle(&mut w, 2);
         let e = &w.enemies[m];
-        assert!(!e.alive || e.hp < hp0, "pisotón hacia arriba");
-        assert_eq!(w.player.hp, php, "sin daño");
+        assert!(!e.alive || e.hp < hp0, "upward slam");
+        assert_eq!(w.player.hp, php, "no damage");
     }
 
     #[test]
@@ -1142,11 +1142,11 @@ mod tests {
             far = far.max((e.x - hx).abs());
             assert!((e.y - hy).abs() <= 28.5);
         }
-        assert!(far > 30.0, "da vueltas");
+        assert!(far > 30.0, "spins around");
         let mut ev = Vec::new();
         let hp0 = w.enemies[o].hp;
         w.astro_hit_enemy(&mut ev, o, 1.0);
-        assert!(w.enemies[o].hp < hp0 || !w.enemies[o].alive, "la estrella lo daña");
+        assert!(w.enemies[o].hp < hp0 || !w.enemies[o].alive, "the star damages it");
     }
 
     fn wake_comet(w: &mut RealmWorld) {
@@ -1170,23 +1170,23 @@ mod tests {
         let hp0 = w.guardian.as_ref().unwrap().hp;
         let mut ev = Vec::new();
         w.damage_guardian(&mut ev, 2, None);
-        assert_eq!(w.guardian.as_ref().unwrap().hp, hp0, "encendido no se le puede pegar");
+        assert_eq!(w.guardian.as_ref().unwrap().hp, hp0, "while burning it can't be hit");
         w.comet_struck(&mut ev, 0.0);
-        assert!(w.guardian.as_ref().unwrap().stun > 0, "la estrella lo aturde");
+        assert!(w.guardian.as_ref().unwrap().stun > 0, "the star stuns it");
         idle(&mut w, 60);
         let g = w.guardian.clone().unwrap();
-        assert_eq!(g.state, 5, "cayó");
-        assert!(((g.y + g.h) / TS - ARENA_FLOOR as f32).abs() < 0.05, "queda en el suelo");
+        assert_eq!(g.state, 5, "it fell");
+        assert!(((g.y + g.h) / TS - ARENA_FLOOR as f32).abs() < 0.05, "stays on the ground");
         w.player.x = g.x + g.w * 0.5 - w.player.w * 0.5;
         w.player.y = g.y - w.player.h - 2.0;
         w.player.vy = 5.0;
         idle(&mut w, 3);
-        assert!(w.guardian.as_ref().unwrap().hp < hp0, "aturdido sí le duele");
+        assert!(w.guardian.as_ref().unwrap().hp < hp0, "stunned, it does hurt");
         // Se recupera y vuelve a volar
         idle(&mut w, COMET_STUN as usize + 80);
         let g = w.guardian.clone().unwrap();
         assert_eq!(g.stun, 0);
-        assert!(g.y + g.h < ARENA_FLOOR as f32 * TS - 8.0, "vuelve a volar");
+        assert!(g.y + g.h < ARENA_FLOOR as f32 * TS - 8.0, "flies again");
     }
 
     #[test]
@@ -1203,7 +1203,7 @@ mod tests {
             if g.state == 2 {
                 continue;
             }
-            assert!(g.y >= w.camera_y + 64.0, "fase 1, cuadro {}: el HUD lo tapa ({} vs {})", i, g.y, w.camera_y);
+            assert!(g.y >= w.camera_y + 64.0, "phase 1, frame {}: the HUD covers it ({} vs {})", i, g.y, w.camera_y);
             assert!(g.y + g.h <= w.camera_y + 360.0);
         }
         // Fase 2, colgado del techo: la cámara te sigue y el Cometa se ve
@@ -1246,7 +1246,7 @@ mod tests {
                 break;
             }
         }
-        assert!(hit, "una estrella lanzada lo derriba");
+        assert!(hit, "a thrown star knocks it down");
     }
 
     #[test]
@@ -1262,10 +1262,10 @@ mod tests {
         }
         idle(&mut w, 120);
         let g = w.guardian.clone().unwrap();
-        assert!(g.y < (ARENA_CEIL + 3) as f32 * TS, "en la fase 2 se pega al techo");
+        assert!(g.y < (ARENA_CEIL + 3) as f32 * TS, "in phase 2 it sticks to the ceiling");
         let mut ev = Vec::new();
         w.comet_struck(&mut ev, -3.0);
-        assert_eq!(w.guardian.as_ref().unwrap().stun, 0, "su cola lo protege desde abajo");
+        assert_eq!(w.guardian.as_ref().unwrap().stun, 0, "its tail protects it from below");
         // Desde el techo, con la gravedad invertida, sí: cae hacia el techo
         w.grav_inv = true;
         w.comet_struck(&mut ev, 3.0);
@@ -1273,13 +1273,13 @@ mod tests {
         idle(&mut w, 40);
         let g = w.guardian.clone().unwrap();
         assert_eq!(g.state, 5);
-        assert!((g.y / TS - (ARENA_CEIL + 1) as f32).abs() < 0.05, "queda pegado al vidrio");
+        assert!((g.y / TS - (ARENA_CEIL + 1) as f32).abs() < 0.05, "stays stuck to the glass");
         let hp0 = g.hp;
         w.player.x = g.x + g.w * 0.5 - w.player.w * 0.5;
         w.player.y = g.y + g.h + 6.0;
         w.player.vy = -6.0;
         idle(&mut w, 2);
-        assert!(w.guardian.as_ref().unwrap().hp < hp0, "pisotón hacia arriba");
+        assert!(w.guardian.as_ref().unwrap().hp < hp0, "upward slam");
     }
 
     #[test]
@@ -1303,7 +1303,7 @@ mod tests {
             w.damage_guardian(&mut ev, 2, None);
             idle(&mut w, 30);
         }
-        assert!(w.guardian.as_ref().unwrap().defeated, "el Cometa cae");
+        assert!(w.guardian.as_ref().unwrap().defeated, "the Comet falls");
         assert!(w.portal_open);
     }
 
@@ -1350,6 +1350,6 @@ mod tests {
         w.player.vy = 0.0;
         idle(&mut w, 3);
         assert!(w.player.swimming);
-        assert!(!w.grav_inv && w.grav_ready, "el agua devuelve la gravedad");
+        assert!(!w.grav_inv && w.grav_ready, "water restores gravity");
     }
 }

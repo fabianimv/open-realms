@@ -52,7 +52,7 @@ function input(p: Partial<InputState> = {}): InputState {
 const SFX = new Set<string>(ALL_SFX);
 const BGM = new Set<string>(ALL_BGM);
 
-console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.24 (${jsEngine.version()}) ===`);
+console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.25 (${jsEngine.version()}) ===`);
 
 check(jsEngine.version().startsWith('reinos-abiertos-rust '), `el motor se llama reinos-abiertos-rust (${jsEngine.version()})`);
 
@@ -158,7 +158,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
 {
   const s = createRealmSession(3, jsEngine);
   const w = s.world;
-  check(w.realm === 'storm' && w.name === 'CUMBRES DEL TRUENO', 'R-4: Cumbres del Trueno');
+  check(w.realm === 'storm' && w.name === 'THUNDER PEAKS', 'R-4: Cumbres del Trueno');
   check(w.rods.filter((r) => !r.arena).length === 6 && w.rods.some((r) => r.arena), 'R-4: 6 pararrayos + 2 de la arena');
   check(w.zones.some((z) => z.kind === 'storm'), 'R-4: zonas de tormenta');
   check(w.tiles.some((t) => t === 29) && w.tiles.some((t) => t === 32), 'R-4: anillos de gancho y nubes frágiles');
@@ -195,7 +195,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
 {
   const s = createRealmSession(4, jsEngine);
   const w = s.world;
-  check(w.realm === 'clock' && w.name === 'RELOJERÍA ETERNA', 'R-5: Relojería Eterna');
+  check(w.realm === 'clock' && w.name === 'ETERNAL CLOCKWORKS', 'R-5: Relojería Eterna');
   check(w.tiles.some((t) => t === 34) && w.tiles.some((t) => t === 35), 'R-5: placas de presión y compuertas');
   check(w.tiles.some((t) => t === 37) && w.tiles.some((t) => t === 38), 'R-5: cintas transportadoras');
   // Vista enorme para que el motor envíe todos los enemigos del reino
@@ -236,7 +236,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
 {
   const s = createRealmSession(5, jsEngine);
   const w = s.world;
-  check(w.realm === 'music' && w.name === 'SINFONÍA CELESTE', 'R-6: Sinfonía Celeste');
+  check(w.realm === 'music' && w.name === 'CELESTIAL SYMPHONY', 'R-6: Sinfonía Celeste');
   check(w.tiles.some((t) => t === 39) && w.tiles.some((t) => t === 42), 'R-6: bloques rojos y azules del compás');
   check(w.tiles.some((t) => t === 43) && w.tiles.some((t) => t === 45), 'R-6: tambores y teclado gigante');
   check(w.tiles.some((t) => t === 46) && (w.bellsTotal ?? 0) >= 4, `R-6: campanas del reino (${w.bellsTotal})`);
@@ -284,7 +284,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
 {
   const s = createRealmSession(6, jsEngine);
   const w = s.world;
-  check(w.realm === 'ice' && w.name === 'GLACIAR AURORA', 'R-7: Glaciar Aurora');
+  check(w.realm === 'ice' && w.name === 'AURORA GLACIER', 'R-7: Glaciar Aurora');
   check(w.tiles.some((t) => t === 47) && w.tiles.some((t) => t === 48), 'R-7: hielo y nieve');
   check(w.tiles.some((t) => t === 50) && w.tiles.some((t) => t === 51), 'R-7: muros de hielo y braseros');
   check((w.bellsTotal ?? 0) >= 6, `R-7: braseros del glaciar (${w.bellsTotal})`);
@@ -328,7 +328,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
 {
   const s = createRealmSession(7, jsEngine);
   const w = s.world;
-  check(w.realm === 'volcano' && w.name === 'FORJA DE MAGMA', 'R-8: Forja de Magma');
+  check(w.realm === 'volcano' && w.name === 'MAGMA FORGE', 'R-8: Forja de Magma');
   for (let f = 0; f < 20; f++) stepRealmSession(s, input(), 700, 360);
   const y0 = w.player.y;
   let evs = stepRealmSession(s, input({ spin: true }), 700, 360);
@@ -347,7 +347,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
   const lava = w.tiles.filter((t) => t === T.LAVA).length;
   check(lava >= 30, `R-8: ríos y pozos de lava (${lava} casillas)`);
   for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 12000, 4000);
-  check(w.guardian?.kind === 'magma_colossus' && w.guardian.name === 'COLOSO DE MAGMA', 'R-8: guardián Coloso de Magma');
+  check(w.guardian?.kind === 'magma_colossus' && w.guardian.name === 'MAGMA COLOSSUS', 'R-8: guardián Coloso de Magma');
   check(w.enemies.filter((e) => e.kind === 'salamander').length >= 4, 'R-8: salamandras');
   check(w.music === 'forge', `R-8: suena "Yunque de Magma" (${w.music})`);
   // La lava quema y te devuelve al suelo seguro
@@ -399,11 +399,11 @@ for (let i = 0; i < REALM_COUNT; i++) {
 {
   const s = createRealmSession(8, jsEngine);
   const w = s.world;
-  check(w.realm === 'mirror' && w.name === 'PALACIO DE LOS ESPEJOS', 'R-9: Palacio de los Espejos');
+  check(w.realm === 'mirror' && w.name === 'PALACE OF MIRRORS', 'R-9: Palacio de los Espejos');
   const panes = w.tiles.filter((t) => t === T.MIRROR).length;
   check(panes >= 60, `R-9: paneles de azogue (${panes} casillas)`);
   for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 12000, 4000);
-  check(w.guardian?.kind === 'glass_harlequin' && w.guardian.name === 'ARLEQUÍN DE CRISTAL', 'R-9: guardián Arlequín de Cristal');
+  check(w.guardian?.kind === 'glass_harlequin' && w.guardian.name === 'GLASS HARLEQUIN', 'R-9: guardián Arlequín de Cristal');
   check(w.enemies.filter((e) => e.kind === 'mimic').length >= 4, 'R-9: mímicos');
   check(w.enemies.filter((e) => e.kind === 'prism').length >= 4, 'R-9: prismas');
   check(w.music === 'mirror' && BGM.has('mirror'), `R-9: suena "Reflejos de Azogue" (${w.music})`);
@@ -466,13 +466,13 @@ for (let i = 0; i < REALM_COUNT; i++) {
 {
   const s = createRealmSession(9, jsEngine);
   const w = s.world;
-  check(w.realm === 'bubble' && w.name === 'LAGUNA DE POMPAS' && w.code === 'R-10', 'R-10: Laguna de Pompas');
+  check(w.realm === 'bubble' && w.name === 'BUBBLE LAGOON' && w.code === 'R-10', 'R-10: Laguna de Pompas');
   const soap = w.tiles.filter((t) => t === T.SOAP).length;
   const vents = w.tiles.filter((t) => t === T.VENT).length;
   check(soap >= 20, `R-10: pisos de jabón (${soap} casillas)`);
   check(vents >= 8, `R-10: burbujeros (${vents})`);
   for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 12000, 4000);
-  check(w.guardian?.kind === 'foam_whale' && w.guardian.name === 'BALLENA DE ESPUMA', 'R-10: guardiana Ballena de Espuma');
+  check(w.guardian?.kind === 'foam_whale' && w.guardian.name === 'FOAM WHALE', 'R-10: guardiana Ballena de Espuma');
   check(w.enemies.filter((e) => e.kind === 'urchin').length >= 4, 'R-10: erizos de espuma');
   check(w.enemies.filter((e) => e.kind === 'bubble_fish').length >= 4, 'R-10: peces pomperos');
   check(w.music === 'bubble' && BGM.has('bubble'), `R-10: suena "Pompas al Sol" (${w.music})`);
@@ -547,14 +547,14 @@ for (let i = 0; i < REALM_COUNT; i++) {
 {
   const s = createRealmSession(10, jsEngine);
   const w = s.world;
-  check(w.realm === 'lantern' && w.name === 'BOSQUE DE FAROLES' && w.code === 'R-11', 'R-11: Bosque de Faroles');
+  check(w.realm === 'lantern' && w.name === 'LANTERN WOODS' && w.code === 'R-11', 'R-11: Bosque de Faroles');
   const lumenOff = w.tiles.filter((t) => t === T.LUMEN_OFF).length;
   const umbra = w.tiles.filter((t) => t === T.UMBRA).length;
   check(lumenOff >= 40, `R-11: bloques de luz apagados (${lumenOff})`);
   check(umbra >= 20, `R-11: muros de sombra (${umbra})`);
   check(!w.tiles.some((t) => t === T.LUMEN || t === T.UMBRA_OFF), 'R-11: sin faroles el bosque empieza a oscuras');
   for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 12000, 4000);
-  check(w.guardian?.kind === 'eclipse_owl' && w.guardian.name === 'BÚHO ECLIPSE', 'R-11: guardián Búho Eclipse');
+  check(w.guardian?.kind === 'eclipse_owl' && w.guardian.name === 'ECLIPSE OWL', 'R-11: guardián Búho Eclipse');
   check(w.enemies.filter((e) => e.kind === 'moth').length >= 5, 'R-11: polillas');
   check(w.enemies.filter((e) => e.kind === 'shadeling').length >= 6, 'R-11: sombríos');
   check(w.music === 'lantern' && BGM.has('lantern'), `R-11: suena "Faroles en la Niebla" (${w.music})`);
@@ -655,14 +655,14 @@ for (let i = 0; i < REALM_COUNT; i++) {
 {
   const s = createRealmSession(11, jsEngine);
   const w = s.world;
-  check(w.realm === 'garden' && w.name === 'JARDÍN DEL GIGANTE' && w.code === 'R-12', 'R-12: Jardín del Gigante');
+  check(w.realm === 'garden' && w.name === "GIANT'S GARDEN" && w.code === 'R-12', 'R-12: Jardín del Gigante');
   const count = (t: number) => w.tiles.filter((v) => v === t).length;
   check(count(T.RATONERA) >= 6, `R-12: ratoneras (${count(T.RATONERA)})`);
   check(count(T.HOJA) >= 25, `R-12: hojas (${count(T.HOJA)})`);
   check(count(T.GALLETA) >= 60, `R-12: galletas gigantes (${count(T.GALLETA)})`);
   check(count(T.ZARZA) >= 50, `R-12: zarzas (${count(T.ZARZA)})`);
   for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 12000, 4000);
-  check(w.guardian?.kind === 'armored_beetle' && w.guardian.name === 'ESCARABAJO ACORAZADO', 'R-12: guardián Escarabajo Acorazado');
+  check(w.guardian?.kind === 'armored_beetle' && w.guardian.name === 'ARMORED BEETLE', 'R-12: guardián Escarabajo Acorazado');
   check(w.enemies.filter((e) => e.kind === 'ant').length >= 6, 'R-12: hormigas');
   check(w.enemies.filter((e) => e.kind === 'ladybug').length >= 4, 'R-12: mariquitas');
   check(w.enemies.filter((e) => e.kind === 'snail').length >= 3, 'R-12: caracoles');
@@ -776,14 +776,14 @@ for (let i = 0; i < REALM_COUNT; i++) {
 {
   const s = createRealmSession(12, jsEngine);
   const w = s.world;
-  check(w.realm === 'observatory' && w.name === 'OBSERVATORIO INVERTIDO' && w.code === 'R-13', 'R-13: Observatorio Invertido');
+  check(w.realm === 'observatory' && w.name === 'UPSIDE-DOWN OBSERVATORY' && w.code === 'R-13', 'R-13: Observatorio Invertido');
   const count = (t: number) => w.tiles.filter((v) => v === t).length;
   check(count(T.GRAV_PAD) >= 8, `R-13: placas de gravedad (${count(T.GRAV_PAD)})`);
   check(count(T.METEOR) >= 10, `R-13: rocas de meteorito (${count(T.METEOR)})`);
   check(count(T.QUARTZ) >= 20, `R-13: cuarzo estelar (${count(T.QUARTZ)})`);
   check(count(T.DOME) >= 40, `R-13: cúpulas de vidrio (${count(T.DOME)})`);
   for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 12000, 4000);
-  check(w.guardian?.kind === 'wandering_comet' && w.guardian.name === 'COMETA ERRANTE', 'R-13: guardián Cometa Errante');
+  check(w.guardian?.kind === 'wandering_comet' && w.guardian.name === 'WANDERING COMET', 'R-13: guardián Cometa Errante');
   check(w.enemies.filter((e) => e.kind === 'selenite').length >= 4, 'R-13: selenitas');
   check(w.enemies.filter((e) => e.kind === 'orbiter').length >= 4, 'R-13: orbitones');
   check(w.enemies.filter((e) => e.kind === 'meteorin').length >= 4, 'R-13: meteorines');
@@ -891,13 +891,13 @@ for (let i = 0; i < REALM_COUNT; i++) {
 {
   const s = createRealmSession(13, jsEngine);
   const w = s.world;
-  check(w.realm === 'workshop' && w.name === 'TALLER DE PAPEL' && w.code === 'R-14', 'R-14: Taller de Papel');
+  check(w.realm === 'workshop' && w.name === 'PAPER WORKSHOP' && w.code === 'R-14', 'R-14: Taller de Papel');
   const count = (t: number) => w.tiles.filter((v) => v === t).length;
   check(count(T.PAPER) >= 60, `R-14: hojas de papel (${count(T.PAPER)})`);
   check(count(T.CARDBOARD) >= 100, `R-14: cartón (${count(T.CARDBOARD)})`);
   check(count(T.FOLD) >= 12, `R-14: pliegues (${count(T.FOLD)})`);
   for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 12000, 4000);
-  check(w.guardian?.kind === 'paper_monarch' && w.guardian.name === 'GRULLA MONARCA', 'R-14: guardiana Grulla Monarca');
+  check(w.guardian?.kind === 'paper_monarch' && w.guardian.name === 'MONARCH CRANE', 'R-14: guardiana Grulla Monarca');
   check(w.enemies.filter((e) => e.kind === 'paper_crane').length >= 4, 'R-14: grullas de papel');
   check(w.enemies.filter((e) => e.kind === 'paper_frog').length >= 4, 'R-14: ranas de papel');
   check(w.enemies.filter((e) => e.kind === 'paper_plane').length >= 4, 'R-14: aviones de papel');
@@ -1040,13 +1040,13 @@ for (let i = 0; i < REALM_COUNT; i++) {
 {
   const s = createRealmSession(14, jsEngine);
   const w = s.world;
-  check(w.realm === 'dunes' && w.name === 'DUNAS DEL RELOJ DE ARENA' && w.code === 'R-15', 'R-15: Dunas del Reloj de Arena');
+  check(w.realm === 'dunes' && w.name === 'HOURGLASS DUNES' && w.code === 'R-15', 'R-15: Dunas del Reloj de Arena');
   const count = (t: number) => w.tiles.filter((v) => v === t).length;
   check(count(T.DUNE) >= 100, `R-15: arena suelta (${count(T.DUNE)})`);
   check(count(T.QUICKSAND) >= 10, `R-15: arenas movedizas (${count(T.QUICKSAND)})`);
   check(count(T.SANDSTONE) >= 40, `R-15: arenisca (${count(T.SANDSTONE)})`);
   for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 12000, 4000);
-  check(w.guardian?.kind === 'hourglass_scorpion' && w.guardian.name === 'ESCORPIÓN DEL RELOJ', 'R-15: guardián Escorpión del Reloj');
+  check(w.guardian?.kind === 'hourglass_scorpion' && w.guardian.name === 'HOURGLASS SCORPION', 'R-15: guardián Escorpión del Reloj');
   check(w.enemies.filter((e) => e.kind === 'sand_fish').length >= 4, 'R-15: peces de arena');
   check(w.enemies.filter((e) => e.kind === 'roller_beetle').length >= 4, 'R-15: escarabajos rodadores');
   check(w.enemies.filter((e) => e.kind === 'vulture').length >= 4, 'R-15: buitres de las dunas');
@@ -1161,13 +1161,13 @@ for (let i = 0; i < REALM_COUNT; i++) {
 {
   const s = createRealmSession(15, jsEngine);
   const w = s.world;
-  check(w.realm === 'dreams' && w.name === 'VALLE DE LOS SUEÑOS' && w.code === 'R-16', 'R-16: Valle de los Sueños');
+  check(w.realm === 'dreams' && w.name === 'VALLEY OF DREAMS' && w.code === 'R-16', 'R-16: Valle de los Sueños');
   const count = (t: number) => w.tiles.filter((v) => v === t).length;
   check(count(T.PILLOW) >= 40, `R-16: almohadas (${count(T.PILLOW)})`);
   check(count(T.NIGHTMARE) >= 30, `R-16: espinas de pesadilla (${count(T.NIGHTMARE)})`);
   check(count(T.DOZE) === 0, 'R-16: nadie duerme al empezar');
   for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 12000, 4000);
-  check(w.guardian?.kind === 'insomniac' && w.guardian.name === 'EL INSOMNE', 'R-16: guardián El Insomne');
+  check(w.guardian?.kind === 'insomniac' && w.guardian.name === 'THE INSOMNIAC', 'R-16: guardián El Insomne');
   check(w.enemies.filter((e) => e.kind === 'dream_sheep').length >= 4, 'R-16: ovejas soñadoras');
   check(w.enemies.filter((e) => e.kind === 'nightmare').length >= 4, 'R-16: pesadillos');
   check(w.enemies.filter((e) => e.kind === 'alarm_clock').length >= 4, 'R-16: despertadores andantes');
@@ -1273,14 +1273,14 @@ for (let i = 0; i < REALM_COUNT; i++) {
   const FIREWORKS = 16;
   const s = createRealmSession(FIREWORKS, jsEngine);
   const w = s.world;
-  check(w.realm === 'fireworks' && w.name === 'FERIA DE FUEGOS' && w.code === 'R-17', 'R-17: Feria de Fuegos');
+  check(w.realm === 'fireworks' && w.name === 'FIREWORKS FAIR' && w.code === 'R-17', 'R-17: Feria de Fuegos');
   const count = (t: number) => w.tiles.filter((v) => v === t).length;
   check(count(T.FUSE) >= 60, `R-17: mechas (${count(T.FUSE)})`);
   check(count(T.POWDER) >= 20, `R-17: cajas de pólvora (${count(T.POWDER)})`);
   check(count(T.MORTAR) >= 6, `R-17: morteros (${count(T.MORTAR)})`);
   check(count(T.TENT) >= 80, `R-17: lona de carpa (${count(T.TENT)})`);
   for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 12000, 4000);
-  check(w.guardian?.kind === 'powder_phoenix' && w.guardian.name === 'FÉNIX DE PÓLVORA', 'R-17: guardián Fénix de Pólvora');
+  check(w.guardian?.kind === 'powder_phoenix' && w.guardian.name === 'POWDER PHOENIX', 'R-17: guardián Fénix de Pólvora');
   check(w.enemies.filter((e) => e.kind === 'firecracker').length >= 4, 'R-17: petarditos');
   check(w.enemies.filter((e) => e.kind === 'spark_sprite').length >= 4, 'R-17: chispas bailarinas');
   check(w.enemies.filter((e) => e.kind === 'pinwheel').length >= 4, 'R-17: molinetes');
@@ -1383,7 +1383,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
   const RAILWAY = 17;
   const s = createRealmSession(RAILWAY, jsEngine);
   const w = s.world;
-  check(w.realm === 'railway' && w.name === 'RIELES DEL EXPRESO' && w.code === 'R-18', 'R-18: Rieles del Expreso');
+  check(w.realm === 'railway' && w.name === 'EXPRESS RAILS' && w.code === 'R-18', 'R-18: Rieles del Expreso');
   const count = (t: number) => w.tiles.filter((v) => v === t).length;
   check(count(T.RAIL) >= 200, `R-18: rieles (${count(T.RAIL)})`);
   check(count(T.SWITCH) + count(T.SWITCH_UP) >= 4, `R-18: agujas (${count(T.SWITCH) + count(T.SWITCH_UP)})`);
@@ -1391,7 +1391,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
   check(count(T.COAL) >= 10, `R-18: carbón (${count(T.COAL)})`);
   check(count(T.TRESTLE) >= 20, `R-18: caballetes (${count(T.TRESTLE)})`);
   for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 12000, 4000);
-  check(w.guardian?.kind === 'iron_express' && w.guardian.name === 'EXPRESO DE HIERRO', 'R-18: guardián Expreso de Hierro');
+  check(w.guardian?.kind === 'iron_express' && w.guardian.name === 'IRON EXPRESS', 'R-18: guardián Expreso de Hierro');
   check(w.enemies.filter((e) => e.kind === 'rail_runner').length >= 4, 'R-18: correvías');
   check(w.enemies.filter((e) => e.kind === 'coal_imp').length >= 4, 'R-18: carbonillas');
   check(w.enemies.filter((e) => e.kind === 'smoke_puff').length >= 4, 'R-18: humitos');
@@ -2158,4 +2158,4 @@ if (failures > 0) {
   console.error(`\n✗ Fallaron ${failures} comprobaciones.`);
   process.exit(1);
 }
-console.log('\n✔ REINOS ABIERTOS 3.24: TODAS LAS PRUEBAS PASARON 🦀🌍');
+console.log('\n✔ REINOS ABIERTOS 3.25: TODAS LAS PRUEBAS PASARON 🦀🌍');

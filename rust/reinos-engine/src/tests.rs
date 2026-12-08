@@ -47,7 +47,7 @@ fn ffi_lifecycle_and_valid_json_for_all_realms() {
         let p = reinos_realm_snapshot(h);
         let snap = unsafe { CStr::from_ptr(p).to_str().unwrap().to_string() };
         reinos_string_free(p);
-        let v: serde_json::Value = serde_json::from_str(&snap).expect("snapshot JSON válido");
+        let v: serde_json::Value = serde_json::from_str(&snap).expect("valid snapshot JSON");
         let cols = v["cols"].as_u64().unwrap() as usize;
         let rows = v["rows"].as_u64().unwrap() as usize;
         // chr(48 + casilla): desde la casilla 80 ya no es ASCII
@@ -62,7 +62,7 @@ fn ffi_lifecycle_and_valid_json_for_all_realms() {
             let p = reinos_realm_step(h, bits, 640.0, 360.0);
             last = unsafe { CStr::from_ptr(p).to_str().unwrap().to_string() };
             reinos_string_free(p);
-            let _: serde_json::Value = serde_json::from_str(&last).expect("step JSON válido");
+            let _: serde_json::Value = serde_json::from_str(&last).expect("valid step JSON");
         }
         let v: serde_json::Value = serde_json::from_str(&last).unwrap();
         assert_eq!(v["frame"].as_u64(), Some(120));
@@ -216,12 +216,12 @@ fn every_objective_and_treasure_is_reachable_and_not_buried() {
         };
         let realm = w.realm.as_str();
         for f in &w.fragments {
-            assert!(ok(f.x, f.y), "{realm}: fragmento '{}' inalcanzable", f.hint);
+            assert!(ok(f.x, f.y), "{realm}: fragment '{}' unreachable", f.hint);
         }
         for b in &w.beacons {
             assert!(
                 ok(b.x, b.y - 16.0),
-                "{realm}: faro inalcanzable en {},{}",
+                "{realm}: beacon unreachable at {},{}",
                 b.x / TS,
                 b.y / TS
             );
@@ -229,21 +229,21 @@ fn every_objective_and_treasure_is_reachable_and_not_buried() {
         for s in &w.shrines {
             assert!(
                 ok(s.x, s.y - 16.0),
-                "{realm}: santuario {} inalcanzable",
+                "{realm}: shrine {} unreachable",
                 s.name
             );
             let c = (s.x / TS) as i32;
             let r = (s.y / TS) as i32;
             assert!(
                 is_solid(w.tile_at(c, r)),
-                "{realm}: santuario {} sin suelo",
+                "{realm}: shrine {} without ground",
                 s.name
             );
         }
         for c in &w.chests {
             assert!(
                 ok(c.x, c.y - 16.0),
-                "{realm}: cofre inalcanzable en {},{}",
+                "{realm}: chest unreachable at {},{}",
                 c.x / TS,
                 c.y / TS
             );
@@ -259,7 +259,7 @@ fn every_objective_and_treasure_is_reachable_and_not_buried() {
             {
                 assert!(
                     ok(p.x, p.y),
-                    "{realm}: {} inalcanzable en {},{}",
+                    "{realm}: {} unreachable at {},{}",
                     p.kind.as_str(),
                     p.x / TS,
                     p.y / TS
@@ -269,22 +269,22 @@ fn every_objective_and_treasure_is_reachable_and_not_buried() {
         for t in &w.trials {
             assert!(
                 ok(t.x, t.y - 16.0),
-                "{realm}: tótem {} inalcanzable",
+                "{realm}: totem {} unreachable",
                 t.name
             );
             for (i, &(rx, ry)) in t.rings.iter().enumerate() {
                 assert!(
                     ok(rx, ry),
-                    "{realm}: anillo {} de {} inalcanzable",
+                    "{realm}: ring {} of {} unreachable",
                     i,
                     t.name
                 );
             }
         }
         for n in &w.npcs {
-            assert!(ok(n.x, n.y - 16.0), "{realm}: NPC {} enterrado", n.name);
+            assert!(ok(n.x, n.y - 16.0), "{realm}: NPC {} buried", n.name);
         }
-        assert!(w.relics_total >= 5, "{realm}: al menos 5 reliquias");
+        assert!(w.relics_total >= 5, "{realm}: at least 5 relics");
         assert_eq!(
             w.fragments.len() + w.beacons.len() + w.rods.iter().filter(|r| !r.arena).count(),
             w.fragments_needed as usize
@@ -292,33 +292,33 @@ fn every_objective_and_treasure_is_reachable_and_not_buried() {
         for r in &w.rods {
             assert!(
                 ok(r.x, r.y - 16.0),
-                "{realm}: pararrayos inalcanzable en {},{}",
+                "{realm}: lightning rod unreachable at {},{}",
                 r.x / TS,
                 r.y / TS
             );
             assert!(
                 is_solid(w.tile_at((r.x / TS) as i32, (r.y / TS) as i32)),
-                "{realm}: pararrayos sin base"
+                "{realm}: lightning rod without a base"
             );
         }
         for f in &w.fishing_spots {
             assert!(
                 ok(f.x, f.y - 16.0),
-                "{realm}: lugar de pesca inalcanzable en {}",
+                "{realm}: fishing spot unreachable at {}",
                 f.x / TS
             );
             let t = w.tile_at((f.bob_x / TS) as i32, (f.bob_y / TS) as i32);
             assert!(
                 is_water(t) || is_hazard_sea(t),
-                "{realm}: el corcho no cae al agua en {}",
+                "{realm}: the bobber doesn't fall into the water at {}",
                 f.bob_x / TS
             );
         }
         assert!(
             !w.fishing_spots.is_empty(),
-            "{realm}: al menos un lugar de pesca"
+            "{realm}: at least one fishing spot"
         );
-        assert!(w.secrets.len() >= 3, "{realm}: al menos 3 secretos");
+        assert!(w.secrets.len() >= 3, "{realm}: at least 3 secrets");
     }
 }
 
@@ -327,7 +327,7 @@ fn spawn_lands_on_ground_in_every_realm() {
     for lvl in 0..REALM_COUNT {
         let mut w = build_realm_world(lvl);
         run(&mut w, 0, 60);
-        assert!(w.player.on_ground, "{} no aterriza", w.realm.as_str());
+        assert!(w.player.on_ground, "{} doesn't land", w.realm.as_str());
         assert!(w.player.hp == w.player.max_hp);
     }
 }
@@ -343,20 +343,20 @@ fn roots_drill_seed_dash_slam_cracked_and_secret() {
     assert_eq!(
         w.tile_at(pc, pr),
         tile::AIR,
-        "el taladro excava hacia abajo"
+        "the drill digs downward"
     );
 
     let mut w = build_realm_world(0);
     run(&mut w, 0, 40);
     let seeds = w.player.seeds;
     run(&mut w, Y, 1);
-    assert_eq!(w.player.seeds, seeds - 1, "plantar gasta una semilla");
+    assert_eq!(w.player.seeds, seeds - 1, "planting uses a seed");
     assert!(w.player.climbing);
 
     let mut w = build_realm_world(0);
     run(&mut w, 0, 40);
     run(&mut w, R | B, 1);
-    assert!(w.player.dash_timer > 0, "dash con B");
+    assert!(w.player.dash_timer > 0, "dash with B");
 
     // Pisotón sobre el pozo agrietado de la aldea abre la sala secreta
     let mut w = build_realm_world(0);
@@ -369,13 +369,13 @@ fn roots_drill_seed_dash_slam_cracked_and_secret() {
     assert_eq!(
         w.tile_at(75, 47),
         tile::AIR,
-        "el pisotón rompe el suelo agrietado"
+        "the slam breaks cracked ground"
     );
     let evs2 = run(&mut w, 0, 60);
     assert!(has_sfx(&evs, "crumble"));
     assert!(
         w.secrets_found >= 1 || has_sfx(&evs2, "secret"),
-        "descubre la sala secreta"
+        "finds the secret room"
     );
 }
 
@@ -459,7 +459,7 @@ fn guardian_wakes_and_portal_clears_realm() {
     w.player.x = fx - 10.0;
     w.player.y = fy - 14.0;
     run(&mut w, 0, 1);
-    assert!(w.guardian.as_ref().unwrap().active, "el Topo Rey despierta");
+    assert!(w.guardian.as_ref().unwrap().active, "the King Mole wakes up");
     run(&mut w, 0, 2);
     assert_eq!(w.music, "boss");
 
@@ -474,7 +474,7 @@ fn guardian_wakes_and_portal_clears_realm() {
     run(&mut w, 0, 1);
     assert!(
         w.guardian.as_ref().unwrap().defeated,
-        "pisotón derrota al guardián"
+        "a slam defeats the guardian"
     );
     assert!(w.portal_open);
 
@@ -495,7 +495,7 @@ fn ink_paint_lights_beacon_and_bounces() {
     w.player.facing = 1.0;
     run(&mut w, X, 1);
     run(&mut w, 0, 30);
-    assert!(w.beacons[0].lit, "la tinta azul enciende el faro azul");
+    assert!(w.beacons[0].lit, "blue ink lights the blue beacon");
 
     // Pintura azul tutorial en la isla 2 hace rebotar
     let mut w = build_realm_world(1);
@@ -503,7 +503,7 @@ fn ink_paint_lights_beacon_and_bounces() {
     place_on(&mut w, 84.0 * TS + 16.0, 50.0 * TS);
     w.player.on_ground = false;
     let evs = run(&mut w, 0, 40);
-    assert!(has_sfx(&evs, "spring"), "rebote en tinta azul");
+    assert!(has_sfx(&evs, "spring"), "bounce on blue ink");
 }
 
 #[test]
@@ -524,7 +524,7 @@ fn magnet_polarity_flip_and_launch() {
     let evs = run(&mut w, Y, 1);
     assert!(
         has_sfx(&evs, "magnet_launch"),
-        "polaridad igual lanza al jugador"
+        "equal polarity launches the player"
     );
     assert!(w.player.vy < -10.0);
 }
@@ -578,18 +578,18 @@ fn build_under_feet_in_the_ocean_and_launch() {
     assert!(w.player.swimming);
     let blocks = w.player.blocks;
     let evs = run(&mut w, BUILD, 1);
-    assert!(has_sfx(&evs, "build"), "construye bajo los pies en el agua");
+    assert!(has_sfx(&evs, "build"), "builds under the feet in the water");
     assert_eq!(w.player.blocks, blocks - 1);
     let c = (w.pcx() / TS) as i32;
     let r = ((w.player.y + w.player.h + 2.0) / TS) as i32;
     assert!(
         magnet_polarity(w.tile_at(c, r)) != 0,
-        "en R-3 el bloque es un imán"
+        "in R-3 the block is a magnet"
     );
     assert_ne!(
         magnet_polarity(w.tile_at(c, r)),
         w.player.polarity,
-        "polaridad opuesta"
+        "opposite polarity"
     );
 }
 
@@ -608,7 +608,7 @@ fn ink_bridge_and_dash_recovers_block() {
     assert_eq!(
         w.tile_at(fc, 60),
         tile::BUILT,
-        "puente de caja delante, a nivel del piso"
+        "crate bridge ahead, at floor level"
     );
     // Caída salvada: construir en el aire
     let mut w2 = build_realm_world(1);
@@ -621,26 +621,26 @@ fn ink_bridge_and_dash_recovers_block() {
     run(&mut w2, 0, 10);
     assert!(
         w2.player.on_ground,
-        "aterriza sobre la caja recién construida"
+        "lands on the freshly built crate"
     );
     // Pulsar de nuevo alarga el puente una casilla más
     run(&mut w, 0, 2);
     run(&mut w, BUILD, 1);
-    assert_eq!(w.tile_at(fc + 1, 60), tile::BUILT, "el puente se alarga");
+    assert_eq!(w.tile_at(fc + 1, 60), tile::BUILT, "the bridge gets longer");
     // Con ▲ la caja va a la altura del cuerpo (escalón/muro)
     run(&mut w, 0, 2);
     run(&mut w, UP | BUILD, 1);
     assert_eq!(
         w.tile_at(fc, 59),
         tile::BUILT,
-        "muro de caja a la altura del cuerpo"
+        "crate wall at body height"
     );
     // El dash recupera el muro
     let blocks = w.player.blocks;
     run(&mut w, 0, 40);
     run(&mut w, R | B, 1);
     run(&mut w, 0, 6);
-    assert_eq!(w.tile_at(fc, 59), tile::AIR, "el dash recupera la caja");
+    assert_eq!(w.tile_at(fc, 59), tile::AIR, "the dash takes the crate back");
     assert_eq!(w.player.blocks, blocks + 1);
 }
 
@@ -653,7 +653,7 @@ fn roots_drilling_gives_blocks_and_builds_dirt() {
     let pr = ((w.player.y + w.player.h + 2.0) / TS) as i32;
     w.tiles[pr as usize * w.cols + pc as usize] = tile::DIRT;
     run(&mut w, DOWN | X, 30);
-    assert!(w.player.blocks >= 1, "taladrar tierra da bloques");
+    assert!(w.player.blocks >= 1, "drilling dirt gives blocks");
     run(&mut w, 0, 30);
     // Salta y construye bajo los pies
     run(&mut w, A, 10);
@@ -667,12 +667,12 @@ fn quest_accept_find_and_complete() {
     for lvl in 0..REALM_COUNT {
         let mut w = build_realm_world(lvl);
         run(&mut w, 0, 20);
-        let q = w.quest.clone().expect("cada reino tiene una misión");
+        let q = w.quest.clone().expect("every realm has a quest");
         let (nx, ny) = (w.npcs[q.npc].x, w.npcs[q.npc].y);
         place_on(&mut w, nx, ny);
         run(&mut w, 0, 2);
         run(&mut w, UP, 1);
-        assert_eq!(w.quest.as_ref().unwrap().state, 1, "acepta la misión");
+        assert_eq!(w.quest.as_ref().unwrap().state, 1, "accepts the quest");
         let item = w
             .pickups
             .iter()
@@ -683,7 +683,7 @@ fn quest_accept_find_and_complete() {
         w.player.y = iy - w.player.h * 0.5;
         w.player.vy = 0.0;
         w.step(input(0), 640.0, 360.0);
-        assert!(w.quest.as_ref().unwrap().found, "encuentra el objeto");
+        assert!(w.quest.as_ref().unwrap().found, "finds the item");
         let hp = w.player.max_hp;
         let orbs = w.orbs;
         place_on(&mut w, nx, ny);
@@ -712,7 +712,7 @@ fn bubble_elevator_lifts_fast() {
     run(&mut w, UP, 20);
     assert!(
         w.player.vy < -6.0,
-        "las burbujas suben rápido ({})",
+        "bubbles rise fast ({})",
         w.player.vy
     );
 }
@@ -745,12 +745,12 @@ fn save_and_load_round_trip() {
         let text = w.to_save_string();
         assert!(
             text.len() < 20_000,
-            "guardado compacto ({} bytes)",
+            "compact save ({} bytes)",
             text.len()
         );
 
         let mut w2 = build_realm_world(lvl);
-        assert!(w2.apply_save(&text), "carga el guardado");
+        assert!(w2.apply_save(&text), "loads the save");
         assert!(w2.chests[0].opened);
         assert_eq!(w2.fragments_collected(), w.fragments_collected());
         assert!(w2.upgrades.double_jump);
@@ -798,7 +798,7 @@ fn storm_hook_swings_and_releases_with_boost() {
     }
     w.tiles[r as usize * w.cols + c as usize] = tile::ANCHOR;
     let evs = run(&mut w, X, 1);
-    assert!(w.player.hooked, "X engancha el anillo");
+    assert!(w.player.hooked, "X hooks the ring");
     assert!(has_sfx(&evs, "hook"));
     assert_eq!(w.hooks_used, 1);
     // Columpiarse: la distancia al anillo nunca supera la cuerda
@@ -811,7 +811,7 @@ fn storm_hook_swings_and_releases_with_boost() {
         if w.player.hooked {
             assert!(
                 d <= w.player.rope + 14.0,
-                "la cuerda sostiene ({d} > {})",
+                "the rope holds ({d} > {})",
                 w.player.rope
             );
         }
@@ -820,10 +820,10 @@ fn storm_hook_swings_and_releases_with_boost() {
     w.player.on_ground = false;
     w.player.vy = 2.0;
     let evs = run(&mut w, A, 1);
-    assert!(!w.player.hooked, "A suelta el gancho");
+    assert!(!w.player.hooked, "A releases the hook");
     assert!(
         w.player.vy < -5.0,
-        "salto de impulso al soltar ({})",
+        "boost jump on release ({})",
         w.player.vy
     );
     assert!(has_sfx(&evs, "spin_jump"));
@@ -849,11 +849,11 @@ fn storm_gust_gives_air_jumps_and_hits_enemies() {
     assert_eq!(w.player.gusts, 1);
     let evs = run(&mut w, Y, 1);
     assert!(has_sfx(&evs, "gust"));
-    assert!(w.player.vy < -8.0, "la ráfaga impulsa hacia arriba");
+    assert!(w.player.vy < -8.0, "the gust pushes upward");
     assert_eq!(w.player.gusts, 0);
     run(&mut w, 0, 2);
     let evs = run(&mut w, Y, 1);
-    assert!(has_sfx(&evs, "bump"), "sin ráfagas restantes");
+    assert!(has_sfx(&evs, "bump"), "no gusts left");
     // Al aterrizar se recarga; con la mejora son dos
     w.upgrades.double_gust = true;
     run(&mut w, 0, 120);
@@ -873,7 +873,7 @@ fn storm_gust_gives_air_jumps_and_hits_enemies() {
     run(&mut w, Y, 1);
     assert!(
         w.enemies[0].hp < hp || !w.enemies[0].alive,
-        "la ráfaga daña"
+        "the gust deals damage"
     );
 }
 
@@ -886,7 +886,7 @@ fn storm_lightning_charges_rods_and_hurts_in_open() {
     let (rx, ry) = (w.rods[rod].x, w.rods[rod].y);
     w.spawn_strike(rx + 40.0, ry - 12.0 * TS, false);
     let evs = run(&mut w, 0, 80);
-    assert!(w.rods[rod].charged, "el rayo carga el pararrayos");
+    assert!(w.rods[rod].charged, "lightning charges the rod");
     assert!(has_sfx(&evs, "thunder") && has_sfx(&evs, "fragment"));
     assert_eq!(w.fragments_collected(), 1);
 
@@ -898,7 +898,7 @@ fn storm_lightning_charges_rods_and_hurts_in_open() {
     let (px, top) = (w.pcx(), w.player.y - 6.0 * TS);
     w.spawn_strike(px, top, false);
     run(&mut w, 0, 72);
-    assert!(w.player.hp < hp, "el rayo duele si no te mueves");
+    assert!(w.player.hp < hp, "lightning hurts if you don't move");
 
     // La tormenta lanza rayos sola dentro de su zona
     let mut w = build_realm_world(3);
@@ -925,7 +925,7 @@ fn storm_lightning_charges_rods_and_hurts_in_open() {
         }
         w.player.invuln = 60;
     }
-    assert!(warned, "la tormenta avisa y lanza rayos");
+    assert!(warned, "the storm warns and throws lightning");
 }
 
 #[test]
@@ -938,13 +938,13 @@ fn storm_crumble_clouds_fall_and_return() {
     w.player.on_ground = true;
     let evs = run(&mut w, 0, 40);
     assert!(has_sfx(&evs, "crumble"));
-    assert_eq!(w.tile_at(c, r), tile::AIR, "la nube frágil cae");
+    assert_eq!(w.tile_at(c, r), tile::AIR, "the fragile cloud falls");
     // El guardado la conserva intacta
     assert!(!w.to_save_string().contains(&format!("{idx}:0")));
     place_on(&mut w, 20.0 * TS, 60.0 * TS);
     w.player.x = 14.0 * TS;
     run(&mut w, 0, 320);
-    assert_eq!(w.tile_at(c, r), tile::CRUMBLE, "y reaparece");
+    assert_eq!(w.tile_at(c, r), tile::CRUMBLE, "and reappears");
 }
 
 #[test]
@@ -956,8 +956,8 @@ fn storm_titan_needs_stun_from_arena_rod() {
     }
     let mut evs = Vec::new();
     w.on_fragment_collected(&mut evs);
-    assert!(w.guardian.as_ref().unwrap().active, "el Titán despierta");
-    assert_eq!(w.shrines[1].name, "CIUDADELA");
+    assert!(w.guardian.as_ref().unwrap().active, "the Titan wakes up");
+    assert_eq!(w.shrines[1].name, "CITADEL");
     let s1 = w.shrines[1].clone();
     place_on(&mut w, s1.x, s1.y);
     run(&mut w, 0, 3);
@@ -974,7 +974,7 @@ fn storm_titan_needs_stun_from_arena_rod() {
     w.player.vy = 6.0;
     w.player.invuln = 60;
     run(&mut w, 0, 1);
-    assert_eq!(w.guardian.as_ref().unwrap().hp, hp0, "escudo de trueno");
+    assert_eq!(w.guardian.as_ref().unwrap().hp, hp0, "thunder shield");
 
     // Rayo del Titán junto a un pararrayos de la arena → aturdido
     let arena = w.rods.iter().find(|r| r.arena).unwrap().clone();
@@ -990,17 +990,17 @@ fn storm_titan_needs_stun_from_arena_rod() {
             break;
         }
     }
-    assert!(stunned, "el pararrayos aturde al Titán");
+    assert!(stunned, "the lightning rod stuns the Titan");
     run(&mut w, 0, 80);
     let g = w.guardian.as_ref().unwrap().clone();
-    assert!(g.y > g.home_y + 3.0 * TS, "aturdido baja al suelo");
+    assert!(g.y > g.home_y + 3.0 * TS, "stunned, it comes down to the ground");
     w.player.x = g.x + g.w * 0.5 - w.player.w * 0.5;
     w.player.y = g.y - w.player.h - 2.0;
     w.player.vy = 6.0;
     run(&mut w, 0, 1);
     assert!(
         w.guardian.as_ref().unwrap().hp < hp0,
-        "aturdido sí recibe daño"
+        "stunned, it does take damage"
     );
 }
 
@@ -1020,7 +1020,7 @@ fn fishing_cast_bite_and_catch_in_every_realm() {
         let evs = run(&mut w, X, 1);
         assert!(
             has_sfx(&evs, "cast"),
-            "{}: X lanza el sedal",
+            "{}: X casts the line",
             w.realm.as_str()
         );
         assert!(matches!(w.fishing, Some((_, 1, _))));
@@ -1032,14 +1032,14 @@ fn fishing_cast_bite_and_catch_in_every_realm() {
                 break;
             }
         }
-        assert!(bite, "{}: pica un pez", w.realm.as_str());
+        assert!(bite, "{}: a fish bites", w.realm.as_str());
         let y0 = w.player.y;
         let evs = run(&mut w, A, 1);
         assert!(has_sfx(&evs, "catch") || has_sfx(&evs, "treasure"));
         assert!(!w.last_catch.is_empty());
         assert!(
             (w.player.y - y0).abs() < 1.0,
-            "A recoge el sedal sin saltar"
+            "A reels in the line without jumping"
         );
         run(&mut w, 0, 100);
         assert!(w.fishing.is_none());
@@ -1053,7 +1053,7 @@ fn falling_stars_are_caught_for_orbs() {
     w.frame = 0;
     w.star_timer = 0;
     let evs = run(&mut w, 0, 40);
-    assert!(has_sfx(&evs, "star"), "aviso de lluvia de estrellas");
+    assert!(has_sfx(&evs, "star"), "star shower warning");
     assert!(w.projectiles.iter().any(|p| p.kind == ProjectileKind::Star));
     let orbs = w.orbs;
     let (px, py) = (w.pcx(), w.pcy());
@@ -1073,7 +1073,7 @@ fn falling_stars_are_caught_for_orbs() {
     let hp = w.player.hp;
     run(&mut w, 0, 4);
     assert!(w.stars_caught >= 1 && w.orbs >= orbs + 3);
-    assert_eq!(w.player.hp, hp, "las estrellas no hacen daño");
+    assert_eq!(w.player.hp, hp, "stars don't hurt");
 }
 
 #[test]
@@ -1095,7 +1095,7 @@ fn new_enemies_attack() {
             .enemies
             .iter()
             .position(|e| e.kind == kind)
-            .unwrap_or_else(|| panic!("{} tiene {}", w.realm.as_str(), kind.as_str()));
+            .unwrap_or_else(|| panic!("{} has {}", w.realm.as_str(), kind.as_str()));
         let e = w.enemies[i].clone();
         // Jugador cerca (y encima para el tiburón y los voladores)
         let (tx, ty) = match kind {
@@ -1123,9 +1123,9 @@ fn new_enemies_attack() {
                 }
             }
         }
-        assert!(moved, "{} reacciona al jugador", kind.as_str());
+        assert!(moved, "{} reacts to the player", kind.as_str());
         if shot.is_some() {
-            assert!(fired, "{} dispara", kind.as_str());
+            assert!(fired, "{} shoots", kind.as_str());
         }
     }
 }
@@ -1148,16 +1148,16 @@ fn vine_climb_assist_keeps_you_on_the_vine() {
     run(&mut w, 0, 2);
     let y0 = w.player.y;
     run(&mut w, UP, 40);
-    assert!(w.player.climbing, "▲ trepa");
-    assert!(y0 - w.player.y > 3.0 * TS, "sube por la enredadera");
+    assert!(w.player.climbing, "▲ climbs");
+    assert!(y0 - w.player.y > 3.0 * TS, "climbs the vine");
     assert!(
         (w.pcx() - vine_x).abs() < 4.0,
-        "se centra solo ({})",
+        "centers itself ({})",
         w.pcx() - vine_x
     );
     // El pulgar roza ▶ mientras sube: sigue en la enredadera
     run(&mut w, UP | R, 8);
-    assert!(w.player.climbing, "rozar ▶ no te tira de la enredadera");
+    assert!(w.player.climbing, "brushing ▶ doesn't knock you off the vine");
 }
 
 fn clock_world() -> RealmWorld {
@@ -1180,14 +1180,14 @@ fn clock_freeze_stops_pendulums_enemies_and_shots() {
     w.player.invuln = 999;
     run(&mut w, 0, 5);
     let evs = run(&mut w, X, 1);
-    assert!(w.time_freeze > 0, "X detiene el tiempo");
+    assert!(w.time_freeze > 0, "X stops time");
     assert!(has_sfx(&evs, "time_stop"));
     let frozen_at = (w.enemies[idx].x, w.enemies[idx].y);
     run(&mut w, 0, 60);
     assert_eq!(
         (w.enemies[idx].x, w.enemies[idx].y),
         frozen_at,
-        "el péndulo queda quieto"
+        "the pendulum stays still"
     );
     let _ = (ex, ey);
     // Un disparo enemigo queda suspendido
@@ -1207,17 +1207,17 @@ fn clock_freeze_stops_pendulums_enemies_and_shots() {
     let gx = w.pcx() + 200.0;
     run(&mut w, 0, 20);
     let gear = w.projectiles.iter().find(|p| p.id == 9999).unwrap();
-    assert_eq!(gear.x, gx, "el engranaje no avanza");
+    assert_eq!(gear.x, gx, "the gear doesn't move");
     // Al terminar: recarga, y X no vuelve a congelar hasta que se recargue
     run(&mut w, 0, 220);
     assert_eq!(w.time_freeze, 0);
     assert!(w.freeze_cool > 0);
     run(&mut w, X, 1);
-    assert_eq!(w.time_freeze, 0, "en recarga no congela");
+    assert_eq!(w.time_freeze, 0, "while recharging it doesn't freeze");
     assert_ne!(
         (w.enemies[idx].x, w.enemies[idx].y),
         frozen_at,
-        "el péndulo vuelve a moverse"
+        "the pendulum moves again"
     );
 }
 
@@ -1245,23 +1245,23 @@ fn clock_echo_returns_two_seconds_and_holds_a_far_gate() {
         }
     }
     run(&mut w, 0, 4);
-    assert!(w.time_gates[gi].open, "la placa abre la compuerta");
+    assert!(w.time_gates[gi].open, "the plate opens the gate");
     let evs = run(&mut w, Y, 1);
     assert!(has_sfx(&evs, "echo"));
-    assert!(w.echo.is_some(), "queda un eco en la placa");
+    assert!(w.echo.is_some(), "an echo stays on the plate");
     assert!(
         (w.pcx() - start_x).abs() < 40.0,
-        "vuelves junto a la compuerta ({} vs {})",
+        "you go back next to the gate ({} vs {})",
         w.pcx(),
         start_x
     );
     run(&mut w, 0, 60);
-    assert!(w.time_gates[gi].open, "el eco sostiene la compuerta");
+    assert!(w.time_gates[gi].open, "the echo holds the gate");
     assert_eq!(w.echo_opens, 1);
     assert_eq!(w.tile_at(131, 78), tile::GATE_OPEN);
     // Cruza
     run(&mut w, R, 40);
-    assert!(w.pcx() > 132.0 * TS, "pasa por la compuerta");
+    assert!(w.pcx() > 132.0 * TS, "goes through the gate");
     // Cuando el eco se desvanece, la compuerta se cierra
     run(&mut w, R, 260);
     assert!(w.echo.is_none());
@@ -1269,7 +1269,7 @@ fn clock_echo_returns_two_seconds_and_holds_a_far_gate() {
     // Sin moverse no hay eco
     run(&mut w, 0, 200);
     run(&mut w, Y, 1);
-    assert!(w.echo.is_none(), "quieto no se crea eco");
+    assert!(w.echo.is_none(), "standing still, no echo is made");
 }
 
 #[test]
@@ -1283,7 +1283,7 @@ fn clock_double_plate_needs_you_and_your_echo() {
     place_on(&mut w, a.0 as f32 * TS + 16.0, foot);
     w.player.invuln = 9999;
     run(&mut w, 0, 30);
-    assert!(!w.time_gates[gi].open, "una placa no basta");
+    assert!(!w.time_gates[gi].open, "one plate isn't enough");
     // En B un rato, camina a A, eco → tú en B y tu eco en A
     place_on(&mut w, b.0 as f32 * TS + 16.0, foot);
     run(&mut w, 0, 90);
@@ -1298,12 +1298,12 @@ fn clock_double_plate_needs_you_and_your_echo() {
     run(&mut w, 0, 5);
     assert!(
         w.time_gates[gi].open,
-        "tú y tu eco abren la compuerta doble"
+        "you and your echo open the double gate"
     );
     run(&mut w, R, 45);
     assert!(
         w.pcx() > (w.time_gates[gi].gates[0].0 as f32 + 1.0) * TS,
-        "llegas a cruzar"
+        "you make it across"
     );
 }
 
@@ -1317,11 +1317,11 @@ fn clock_belts_carry_you_unless_time_is_frozen() {
     run(&mut w, 0, 3);
     let x0 = w.player.x;
     run(&mut w, 0, 20);
-    assert!(w.player.x > x0 + 20.0, "la cinta arrastra a la derecha");
+    assert!(w.player.x > x0 + 20.0, "the belt drags to the right");
     run(&mut w, X, 1);
     let x1 = w.player.x;
     run(&mut w, 0, 20);
-    assert!((w.player.x - x1).abs() < 1.0, "congelada, la cinta se para");
+    assert!((w.player.x - x1).abs() < 1.0, "frozen, the belt stops");
 }
 
 #[test]
@@ -1333,7 +1333,7 @@ fn clock_master_falls_and_takes_damage_only_when_frozen() {
     let mut evs = Vec::new();
     w.on_fragment_collected(&mut evs);
     assert!(w.guardian.as_ref().unwrap().active);
-    assert_eq!(w.shrines[1].name, "CAMPANARIO");
+    assert_eq!(w.shrines[1].name, "BELL TOWER");
     let s1 = w.shrines[1].clone();
     place_on(&mut w, s1.x - 60.0, s1.y);
     w.player.invuln = 9999;
@@ -1342,12 +1342,12 @@ fn clock_master_falls_and_takes_damage_only_when_frozen() {
     // Sin congelar: protegido
     let hp0 = w.guardian.as_ref().unwrap().hp;
     w.damage_guardian(&mut evs, 2, None);
-    assert_eq!(w.guardian.as_ref().unwrap().hp, hp0, "el tiempo lo protege");
+    assert_eq!(w.guardian.as_ref().unwrap().hp, hp0, "time protects it");
     // Congelado: cae al suelo y se le puede pisar
     run(&mut w, X, 1);
     run(&mut w, 0, 60);
     let g = w.guardian.as_ref().unwrap().clone();
-    assert!(g.y + g.h > 78.0 * TS, "cae al suelo ({})", (g.y + g.h) / TS);
+    assert!(g.y + g.h > 78.0 * TS, "falls to the ground ({})", (g.y + g.h) / TS);
     w.player.x = g.x + g.w * 0.5 - w.player.w * 0.5;
     w.player.y = g.y - w.player.h - 2.0;
     w.player.vy = 6.0;
@@ -1355,9 +1355,9 @@ fn clock_master_falls_and_takes_damage_only_when_frozen() {
     run(&mut w, 0, 2);
     assert!(
         w.guardian.as_ref().unwrap().hp < hp0,
-        "pisotón al Relojero congelado"
+        "slam on the frozen Clockmaker"
     );
-    assert!(w.time_freeze <= 24, "el golpe lo libera");
+    assert!(w.time_freeze <= 24, "the hit sets it free");
 }
 
 #[test]
@@ -1383,7 +1383,7 @@ fn clock_enemies_attack() {
             assert!(w.projectiles.iter().any(|p| p.kind == ProjectileKind::Gear));
         }
     }
-    assert!(shot, "el cucú dispara engranajes");
+    assert!(shot, "the cuckoo shoots gears");
     let wi = w
         .enemies
         .iter()
@@ -1395,7 +1395,7 @@ fn clock_enemies_attack() {
     for _ in 0..60 {
         w.step(input(0), 640.0, 360.0);
     }
-    assert!((w.enemies[wi].x - x0).abs() > 10.0, "el soldadito marcha");
+    assert!((w.enemies[wi].x - x0).abs() > 10.0, "the little soldier marches");
 }
 
 // ---------------------------------------------------------------------------
@@ -1421,7 +1421,7 @@ fn music_beat_blocks_flip_each_bar_and_with_the_metronome() {
     assert_eq!(tile_of(&w, 93, 78), tile::BEAT_BLUE_OFF);
     let left = crate::sim::music::BAR - w.beat_timer;
     run(&mut w, 0, left as usize + 1);
-    assert_eq!(w.beat_phase, 1, "cambia al final del compás");
+    assert_eq!(w.beat_phase, 1, "switches at the end of the beat");
     assert_eq!(tile_of(&w, 89, 78), tile::BEAT_RED_OFF);
     assert_eq!(tile_of(&w, 93, 78), tile::BEAT_BLUE);
     // Y adelanta el cambio
@@ -1447,12 +1447,12 @@ fn music_beat_blocks_never_trap_you() {
     let mut evs = Vec::new();
     w.flip_beat(&mut evs, false);
     assert_eq!(w.beat_phase, 1);
-    assert_eq!(tile_of(&w, 93, 78), tile::BEAT_BLUE_OFF, "espera a que salgas");
+    assert_eq!(tile_of(&w, 93, 78), tile::BEAT_BLUE_OFF, "waits for you to get off");
     assert!(!w.beat_pending.is_empty());
     w.player.x = 80.0 * TS;
     w.player.y = 70.0 * TS;
     run(&mut w, 0, 1);
-    assert_eq!(tile_of(&w, 93, 78), tile::BEAT_BLUE, "se enciende al salir");
+    assert_eq!(tile_of(&w, 93, 78), tile::BEAT_BLUE, "turns on when you get off");
 }
 
 #[test]
@@ -1462,13 +1462,13 @@ fn music_drum_bounces_high_and_piano_plays_notes() {
     place_on(&mut w, 34.0 * TS + 32.0, 80.0 * TS);
     let y0 = w.player.y;
     let evs = run(&mut w, 0, 3);
-    assert!(has_sfx(&evs, "drum"), "el tambor suena");
+    assert!(has_sfx(&evs, "drum"), "the drum sounds");
     let mut top = w.player.y;
     for _ in 0..40 {
         run(&mut w, 0, 1);
         top = top.min(w.player.y);
     }
-    assert!(y0 - top > 5.5 * TS, "rebota muy alto ({})", (y0 - top) / TS);
+    assert!(y0 - top > 5.5 * TS, "bounces very high ({})", (y0 - top) / TS);
     // Teclado gigante: correr suena varias notas distintas
     place_on(&mut w, 64.0 * TS, 80.0 * TS);
     run(&mut w, 0, 4);
@@ -1478,7 +1478,7 @@ fn music_drum_bounces_high_and_piano_plays_notes() {
         .iter()
         .filter(|e| matches!(e, RealmEvent::Sfx(s) if s.starts_with("piano_")))
         .count();
-    assert!(notes >= 3, "toca notas al correr ({notes})");
+    assert!(notes >= 3, "plays notes while running ({notes})");
     assert!(w.piano_notes >= n0 + 3);
 }
 
@@ -1509,14 +1509,14 @@ fn music_notes_ring_bells_and_the_chord_stuns_the_maestro() {
     let mut evs = Vec::new();
     w.on_fragment_collected(&mut evs);
     assert!(w.guardian.as_ref().unwrap().active);
-    assert_eq!(w.shrines[1].name, "ESCENARIO");
+    assert_eq!(w.shrines[1].name, "STAGE");
     let s1 = w.shrines[1].clone();
     place_on(&mut w, s1.x - 60.0, s1.y);
     w.player.invuln = 9999;
     run(&mut w, 0, 3);
     let hp0 = w.guardian.as_ref().unwrap().hp;
     w.damage_guardian(&mut evs, 2, None);
-    assert_eq!(w.guardian.as_ref().unwrap().hp, hp0, "protegido sin el acorde");
+    assert_eq!(w.guardian.as_ref().unwrap().hp, hp0, "protected without the chord");
     let arena: Vec<(i32, i32)> = w
         .bells
         .iter()
@@ -1528,17 +1528,17 @@ fn music_notes_ring_bells_and_the_chord_stuns_the_maestro() {
     for (c, r) in arena {
         w.ring_bell(&mut evs, c, r);
     }
-    assert!(has_sfx(&evs, "chord"), "acorde perfecto");
+    assert!(has_sfx(&evs, "chord"), "perfect chord");
     assert!(w.guardian.as_ref().unwrap().stun > 0);
     run(&mut w, 0, 60);
     let g = w.guardian.as_ref().unwrap().clone();
-    assert!(g.y + g.h > 78.0 * TS, "baja al suelo ({})", (g.y + g.h) / TS);
+    assert!(g.y + g.h > 78.0 * TS, "comes down to the ground ({})", (g.y + g.h) / TS);
     w.player.x = g.x + g.w * 0.5 - w.player.w * 0.5;
     w.player.y = g.y - w.player.h - 2.0;
     w.player.vy = 6.0;
     w.player.on_ground = false;
     run(&mut w, 0, 2);
-    assert!(w.guardian.as_ref().unwrap().hp < hp0, "pisotón al Maestro aturdido");
+    assert!(w.guardian.as_ref().unwrap().hp < hp0, "slam on the stunned Maestro");
 }
 
 #[test]
@@ -1557,7 +1557,7 @@ fn music_enemies_hop_and_clash() {
         run(&mut w, 0, 1);
         airborne |= w.enemies[hi].state == 1;
     }
-    assert!(airborne, "la corchea brinca al compás");
+    assert!(airborne, "the note hops to the beat");
     let ci = w
         .enemies
         .iter()
@@ -1573,7 +1573,7 @@ fn music_enemies_hop_and_clash() {
         let evs = run(&mut w, 0, 1);
         clash |= has_sfx(&evs, "cymbal") && has_sfx(&evs, "power_down");
     }
-    assert!(clash, "los platillos chocan y duelen");
+    assert!(clash, "the cymbals crash and hurt");
 }
 
 #[test]
@@ -1616,9 +1616,9 @@ fn ice_shard_freezes_the_lake_into_a_bridge() {
         let evs = run(&mut w, 0, 1);
         froze |= has_sfx(&evs, "freeze");
     }
-    assert!(froze, "la esquirla congela el agua");
+    assert!(froze, "the shard freezes the water");
     let frozen: Vec<i32> = (74..88).filter(|&c| tile_of(&w, c, 80) == tile::FROZEN).collect();
-    assert!(frozen.len() >= 5, "puente de hielo ({frozen:?})");
+    assert!(frozen.len() >= 5, "ice bridge ({frozen:?})");
     assert!(w.frozen_made >= 5);
     // El agua debajo sigue líquida
     assert!(is_water(tile_of(&w, frozen[0], 81)));
@@ -1626,7 +1626,7 @@ fn ice_shard_freezes_the_lake_into_a_bridge() {
     let c = frozen[2];
     place_on(&mut w, c as f32 * TS + 4.0, 80.0 * TS);
     run(&mut w, 0, 20);
-    assert!(w.player.on_ground && !w.player.swimming, "camina sobre el agua congelada");
+    assert!(w.player.on_ground && !w.player.swimming, "walks on frozen water");
 }
 
 #[test]
@@ -1637,12 +1637,12 @@ fn ice_is_slippery() {
     run(&mut w, R, 30);
     let v_ice = w.player.vx;
     run(&mut w, 0, 10);
-    assert!(w.player.vx > v_ice * 0.5, "en el hielo cuesta frenar ({})", w.player.vx);
+    assert!(w.player.vx > v_ice * 0.5, "it's hard to stop on ice ({})", w.player.vx);
     // En la nieve frena enseguida
     place_on(&mut w, 30.0 * TS, 80.0 * TS);
     run(&mut w, R, 30);
     run(&mut w, 0, 10);
-    assert!(w.player.vx.abs() < 0.01, "en la nieve se frena ({})", w.player.vx);
+    assert!(w.player.vx.abs() < 0.01, "on snow you stop ({})", w.player.vx);
 }
 
 #[test]
@@ -1655,7 +1655,7 @@ fn ice_flame_melts_walls_and_lights_braziers() {
     w.player.facing = 1.0;
     let evs = run(&mut w, Y, 1);
     assert!(has_sfx(&evs, "flame"));
-    assert!(has_sfx(&evs, "melt"), "derrite el muro");
+    assert!(has_sfx(&evs, "melt"), "melts the wall");
     assert_eq!(tile_of(&w, 55, 79), tile::AIR);
     assert_eq!(tile_of(&w, 55, 78), tile::AIR);
     assert_eq!(w.flames_used, 1);
@@ -1692,7 +1692,7 @@ fn ice_cold_water_hurts() {
             info += &format!("[{} {} {} {}]", w.player.swimming, w.cold, w.player.y / TS, w.player.invuln);
         }
     }
-    assert!(w.player.hp < hp0, "el agua helada duele {info}");
+    assert!(w.player.hp < hp0, "freezing water hurts {info}");
 }
 
 #[test]
@@ -1705,21 +1705,21 @@ fn ice_braziers_melt_the_yetis_armor() {
     w.on_fragment_collected(&mut evs);
     assert!(w.guardian.as_ref().unwrap().active);
     assert_eq!(w.guardian.as_ref().unwrap().kind, GuardianKind::Yeti);
-    assert_eq!(w.shrines[1].name, "CUEVA DEL YETI");
+    assert_eq!(w.shrines[1].name, "YETI'S CAVE");
     let s1 = w.shrines[1].clone();
     place_on(&mut w, s1.x - 60.0, s1.y);
     w.player.invuln = 9999;
     run(&mut w, 0, 3);
     let hp0 = w.guardian.as_ref().unwrap().hp;
     w.damage_guardian(&mut evs, 2, None);
-    assert_eq!(w.guardian.as_ref().unwrap().hp, hp0, "la armadura lo protege");
+    assert_eq!(w.guardian.as_ref().unwrap().hp, hp0, "the armor protects it");
     let arena: Vec<(i32, i32)> = w.bells.iter().filter(|b| b.arena).map(|b| (b.c, b.r)).collect();
     assert_eq!(arena.len(), 3);
     let mut evs = Vec::new();
     for (c, r) in arena {
         w.light_brazier(&mut evs, c, r);
     }
-    assert!(w.guardian.as_ref().unwrap().stun > 0, "armadura derretida");
+    assert!(w.guardian.as_ref().unwrap().stun > 0, "armor melted");
     run(&mut w, 0, 40);
     let g = w.guardian.as_ref().unwrap().clone();
     assert_eq!(g.state, 2, "mareado");
@@ -1728,7 +1728,7 @@ fn ice_braziers_melt_the_yetis_armor() {
     w.player.vy = 6.0;
     w.player.on_ground = false;
     run(&mut w, 0, 2);
-    assert!(w.guardian.as_ref().unwrap().hp < hp0, "pisotón al Yeti sin armadura");
+    assert!(w.guardian.as_ref().unwrap().hp < hp0, "slam on the Yeti without armor");
 }
 
 #[test]
@@ -1745,7 +1745,7 @@ fn ice_enemies_slide_throw_and_fall() {
         run(&mut w, 0, 1);
         fell |= !w.enemies[ii].alive || w.enemies[ii].y > iy + 40.0;
     }
-    assert!(fell, "el carámbano cae");
+    assert!(fell, "the icicle falls");
     // Muñeco de nieve: lanza bolas de nieve
     let si = w.enemies.iter().position(|e| e.kind == EnemyKind::Snowman).unwrap();
     let sx = w.enemies[si].x;
@@ -1757,7 +1757,7 @@ fn ice_enemies_slide_throw_and_fall() {
         let evs = run(&mut w, 0, 1);
         threw |= has_sfx(&evs, "snow_throw");
     }
-    assert!(threw, "el muñeco lanza bolas de nieve");
+    assert!(threw, "the snowman throws snowballs");
     // Pingüino: se lanza deslizándose
     let pi = w.enemies.iter().position(|e| e.kind == EnemyKind::Penguin).unwrap();
     let px = w.enemies[pi].x;
@@ -1769,7 +1769,7 @@ fn ice_enemies_slide_throw_and_fall() {
         run(&mut w, 0, 1);
         slid |= w.enemies[pi].state == 1;
     }
-    assert!(slid, "el pingüino se desliza de panza");
+    assert!(slid, "the penguin belly-slides");
 }
 
 // ---------------------------------------------------------------------------
@@ -1785,14 +1785,14 @@ fn every_realm_has_prisma_stars_and_golden_enemies() {
             .iter()
             .filter(|p| p.kind == PickupKind::SuperStar)
             .collect();
-        assert_eq!(stars.len(), 2, "reino {} con dos estrellas", lvl);
+        assert_eq!(stars.len(), 2, "realm {} with two stars", lvl);
         for s in stars {
             let (c, r) = ((s.x / TS) as i32, (s.y / TS) as i32);
-            assert!(!w.solid_at(c, r), "estrella libre en reino {} ({},{})", lvl, c, r);
-            assert!(s.respawn > 0, "la estrella reaparece");
+            assert!(!w.solid_at(c, r), "free star in realm {} ({},{})", lvl, c, r);
+            assert!(s.respawn > 0, "the star reappears");
         }
         let golden = w.enemies.iter().filter(|e| e.golden).count();
-        assert!(golden >= 2, "reino {} con {} dorados", lvl, golden);
+        assert!(golden >= 2, "realm {} with {} golden ones", lvl, golden);
         assert!(w
             .enemies
             .iter()
@@ -1819,11 +1819,11 @@ fn prisma_star_makes_you_invincible_and_flattens_enemies() {
     w.player.y = sy - w.player.h * 0.5;
     w.player.vy = 0.0;
     let evs = run(&mut w, 0, 1);
-    assert!(has_sfx(&evs, "power_star"), "suena la estrella");
+    assert!(has_sfx(&evs, "power_star"), "the star sounds");
     assert!(w.pickups[si].taken);
-    assert!(w.player.star_timer > 500, "estrella activa");
+    assert!(w.player.star_timer > 500, "star active");
     run(&mut w, 0, 2);
-    assert_eq!(w.music, "power", "música de la estrella");
+    assert_eq!(w.music, "power", "star music");
 
     // Invencible: el daño no hace efecto
     let hp = w.player.hp;
@@ -1831,7 +1831,7 @@ fn prisma_star_makes_you_invincible_and_flattens_enemies() {
     let mut evs = Vec::new();
     let px = w.pcx();
     w.hurt_player(&mut evs, px + 10.0);
-    assert_eq!(w.player.hp, hp, "no recibe daño");
+    assert_eq!(w.player.hp, hp, "takes no damage");
 
     // Arrolla a un enemigo al tocarlo (aunque no lo pise)
     let ei = w
@@ -1849,7 +1849,7 @@ fn prisma_star_makes_you_invincible_and_flattens_enemies() {
             break;
         }
     }
-    assert!(!w.enemies[ei].alive, "el enemigo cae arrollado");
+    assert!(!w.enemies[ei].alive, "the enemy gets run over");
     assert_eq!(w.star_kills, 1);
     assert!(w.orbs > orbs);
     assert_eq!(w.player.hp, hp);
@@ -1861,7 +1861,7 @@ fn prisma_star_makes_you_invincible_and_flattens_enemies() {
     assert_ne!(w.music, "power");
     // La estrella reaparece al minuto
     run(&mut w, 0, 3000);
-    assert!(!w.pickups[si].taken, "la estrella vuelve a aparecer");
+    assert!(!w.pickups[si].taken, "the star appears again");
 }
 
 #[test]
@@ -1874,11 +1874,11 @@ fn golden_enemies_are_tougher_and_drop_ten_orbs() {
         let orbs = w.orbs;
         let mut evs = Vec::new();
         w.damage_enemy(&mut evs, gi, hp - 1, 1.0);
-        assert!(w.enemies[gi].alive, "aguanta un golpe más");
+        assert!(w.enemies[gi].alive, "withstands one more hit");
         w.enemies[gi].hurt_timer = 0;
         w.damage_enemy(&mut evs, gi, 1, 1.0);
         assert!(!w.enemies[gi].alive);
-        assert_eq!(w.orbs, orbs + 1 + 10, "suelta +10 orbes en el reino {}", lvl);
+        assert_eq!(w.orbs, orbs + 1 + 10, "drops +10 orbs in realm {}", lvl);
         assert_eq!(w.golden_kills, 1);
         assert!(has_sfx(&evs, "treasure"));
         // Al reaparecer sigue siendo dorado
@@ -1894,36 +1894,36 @@ fn golden_enemies_are_tougher_and_drop_ten_orbs() {
 fn every_realm_has_a_combat_arena() {
     for lvl in 0..REALM_COUNT {
         let w = build_realm_world(lvl);
-        assert_eq!(w.brawls.len(), 1, "reino {} con desafío de combate", lvl);
+        assert_eq!(w.brawls.len(), 1, "realm {} with a combat challenge", lvl);
         let b = &w.brawls[0];
         assert_eq!(b.enemies.len(), crate::gen::BRAWL_SLOTS);
         for &i in &b.enemies {
-            assert!(w.enemies[i].arena && !w.enemies[i].alive, "reservados y dormidos");
+            assert!(w.enemies[i].arena && !w.enemies[i].alive, "reserved and asleep");
         }
         for dc in -7..=7 {
             let c = b.c + dc;
             let ground = w.tile_at(c, b.foot_row);
-            assert!(is_stable_ground(ground), "suelo firme {} ({},{}) = {}", lvl, c, b.foot_row, ground);
+            assert!(is_stable_ground(ground), "solid ground {} ({},{}) = {}", lvl, c, b.foot_row, ground);
             for k in 1..=5 {
                 let t = w.tile_at(c, b.foot_row - k);
-                assert!(!is_solid(t) && !is_water(t), "aire sobre la arena {} ({},{})", lvl, c, b.foot_row - k);
+                assert!(!is_solid(t) && !is_water(t), "air above the arena {} ({},{})", lvl, c, b.foot_row - k);
             }
         }
         for n in &w.npcs {
             assert!(
                 (n.x - b.x).abs() > 6.0 * TS || (n.y - b.y).abs() > 4.0 * TS,
-                "el tótem no choca con un aldeano en {}",
+                "the totem doesn't overlap a villager in {}",
                 lvl
             );
         }
         for kind in &b.kinds {
-            assert!(kind.can_be_golden(), "enemigo derrotable en la arena");
+            assert!(kind.can_be_golden(), "enemy defeatable in the arena");
         }
         for e in w.enemies.iter().filter(|e| !e.arena) {
             let (ec, er) = (((e.home_x + e.w * 0.5) / TS) as i32, ((e.home_y + e.h - 1.0) / TS) as i32);
             assert!(
                 (ec - b.c).abs() > 2 || (er - b.foot_row).abs() > 3,
-                "{:?} encima del tótem en {}",
+                "{:?} on top of the totem in {}",
                 e.kind,
                 lvl
             );
@@ -1946,7 +1946,7 @@ fn combat_challenge_three_waves_and_reward() {
         let mut w = build_realm_world(lvl);
         run(&mut w, 0, 10);
         let evs = start_brawl_at_totem(&mut w);
-        assert!(has_sfx(&evs, "arena_wave"), "empieza la oleada en {}", lvl);
+        assert!(has_sfx(&evs, "arena_wave"), "the wave starts in {}", lvl);
         assert_eq!(w.active_brawl, Some(0));
         assert_eq!(crate::sim::music_for(&w), "boss");
         let orbs = w.orbs;
@@ -1975,17 +1975,17 @@ fn combat_challenge_three_waves_and_reward() {
                 break;
             }
         }
-        assert!(won, "supera las 3 oleadas en {}", lvl);
-        assert_eq!(waves_seen, vec![1, 2, 3], "tres oleadas en {}", lvl);
-        assert!(golden_seen, "la última oleada trae un dorado");
+        assert!(won, "beats the 3 waves in {}", lvl);
+        assert_eq!(waves_seen, vec![1, 2, 3], "three waves in {}", lvl);
+        assert!(golden_seen, "the last wave brings a golden one");
         assert_eq!(w.brawls[0].wins, 1);
         assert_eq!(w.brawl_wins, 1);
         assert!(w.active_brawl.is_none());
-        assert!(w.orbs >= orbs + 30, "premio de +30 orbes");
+        assert!(w.orbs >= orbs + 30, "+30 orbs reward");
         assert!(w.brawls[0].enemies.iter().all(|&i| !w.enemies[i].alive));
         // Recién superado: descanso antes de repetir
         let _ = start_brawl_at_totem(&mut w);
-        assert!(w.active_brawl.is_none(), "espera antes de repetir");
+        assert!(w.active_brawl.is_none(), "waits before repeating");
         // El progreso se guarda
         let text = w.to_save_string();
         let mut w2 = build_realm_world(lvl);
@@ -2009,8 +2009,8 @@ fn combat_challenge_fails_on_timeout_or_leaving() {
         let evs = run(&mut w, 0, 1);
         failed |= has_sfx(&evs, "goal_locked");
     }
-    assert!(failed && w.active_brawl.is_none(), "se pierde al acabarse el tiempo");
-    assert!(w.brawls[0].enemies.iter().all(|&i| !w.enemies[i].alive), "los enemigos se retiran");
+    assert!(failed && w.active_brawl.is_none(), "lost when time runs out");
+    assert!(w.brawls[0].enemies.iter().all(|&i| !w.enemies[i].alive), "the enemies retreat");
     assert_eq!(w.brawls[0].wins, 0);
     // Reintento tras el descanso, y salir de la arena lo cancela
     run(&mut w, 0, 130);
@@ -2021,7 +2021,7 @@ fn combat_challenge_fails_on_timeout_or_leaving() {
     place_on(&mut w, bx + 25.0 * TS, by);
     w.player.invuln = 9999;
     run(&mut w, 0, 2);
-    assert!(w.active_brawl.is_none(), "salir de la arena cancela el desafío");
+    assert!(w.active_brawl.is_none(), "leaving the arena cancels the challenge");
     // Los enemigos de la arena no reaparecen solos
     run(&mut w, 0, 2500);
     assert!(w.brawls[0].enemies.iter().all(|&i| !w.enemies[i].alive));
@@ -2038,13 +2038,13 @@ fn combat_challenge_enemies_stay_in_the_arena() {
             w.player.invuln = 9999;
             run(&mut w, 0, 1);
         }
-        assert_eq!(w.active_brawl, Some(0), "sigue el desafío en {}", lvl);
-        assert_eq!(w.brawl_left(0), 3, "la primera oleada sigue en pie en {}", lvl);
+        assert_eq!(w.active_brawl, Some(0), "the challenge continues in {}", lvl);
+        assert_eq!(w.brawl_left(0), 3, "the first wave is still standing in {}", lvl);
         for &i in &w.brawls[0].enemies[..3] {
             let e = &w.enemies[i];
             assert!(
                 (e.x + e.w * 0.5 - bx).abs() < 11.0 * TS && (e.y + e.h - by).abs() < 7.0 * TS,
-                "{:?} se queda en la arena de {} ({:.0},{:.0})",
+                "{:?} stays in the arena of {} ({:.0},{:.0})",
                 e.kind,
                 lvl,
                 (e.x - bx) / TS,
@@ -2094,7 +2094,7 @@ fn super_drill_up_breaks_the_ceiling_in_roots() {
     assert!(w.player.on_ground);
     let (y0, blocks0) = (w.player.y, w.player.blocks);
     let evs = run(&mut w, UP | B, 1);
-    assert!(w.player.drill_up > 0, "B + ▲ lanza el Super Taladro");
+    assert!(w.player.drill_up > 0, "B + ▲ launches the Super Drill");
     assert!(has_sfx(&evs, "drill"));
     let mut top = w.player.y;
     for _ in 0..20 {
@@ -2103,21 +2103,21 @@ fn super_drill_up_breaks_the_ceiling_in_roots() {
     }
     for dc in -1..=1 {
         for r in 37..40 {
-            assert_eq!(w.tile_at(32 + dc, r), tile::AIR, "perfora el techo en ({}, {})", 32 + dc, r);
+            assert_eq!(w.tile_at(32 + dc, r), tile::AIR, "drills the ceiling at ({}, {})", 32 + dc, r);
         }
     }
-    assert_eq!(w.tile_at(30, 38), tile::DIRT, "solo 3 casillas de ancho");
-    assert!(top < y0 - 4.0 * TS, "sube perforando ({:.1} casillas)", (y0 - top) / TS);
-    assert!(w.player.blocks > blocks0, "la tierra perforada da bloques");
-    assert!(w.drill_breaks >= 9, "3 de ancho x 3 de alto");
+    assert_eq!(w.tile_at(30, 38), tile::DIRT, "only 3 tiles wide");
+    assert!(top < y0 - 4.0 * TS, "rises drilling ({:.1} tiles)", (y0 - top) / TS);
+    assert!(w.player.blocks > blocks0, "drilled dirt gives blocks");
+    assert!(w.drill_breaks >= 9, "3 wide x 3 tall");
     // Una vez por salto: en el aire no se repite hasta tocar suelo
     run(&mut w, 0, 2);
     run(&mut w, UP | B, 1);
-    assert_eq!(w.player.drill_up, 0, "una vez por salto");
+    assert_eq!(w.player.drill_up, 0, "once per jump");
     run(&mut w, 0, 120);
     assert!(w.player.on_ground);
     run(&mut w, UP | B, 1);
-    assert!(w.player.drill_up > 0, "se recarga al tocar el suelo");
+    assert!(w.player.drill_up > 0, "recharges when touching the ground");
 }
 
 #[test]
@@ -2143,11 +2143,11 @@ fn super_drill_up_stops_at_hard_rock_and_hits_enemies() {
         e.arena = false;
     }
     let evs = run(&mut w, UP | B, 12);
-    assert_eq!(w.tile_at(32, 39), tile::STONE, "la roca no se rompe sin diamante");
-    assert!(has_sfx(&evs, "slam"), "choca contra el techo de roca");
-    assert_eq!(w.player.drill_up, 0, "el choque termina el taladro");
-    assert!(!w.enemies[idx].alive, "el taladro derrota al enemigo de arriba");
-    assert!(w.player.hp == w.player.max_hp, "sin daño mientras perforas");
+    assert_eq!(w.tile_at(32, 39), tile::STONE, "rock doesn't break without diamond");
+    assert!(has_sfx(&evs, "slam"), "crashes into the rock ceiling");
+    assert_eq!(w.player.drill_up, 0, "the crash ends the drill");
+    assert!(!w.enemies[idx].alive, "the drill defeats the enemy above");
+    assert!(w.player.hp == w.player.max_hp, "no damage while drilling");
 }
 
 #[test]
@@ -2168,19 +2168,19 @@ fn super_drill_dash_tunnels_sideways() {
     run(&mut w, R, 14);
     assert!(has_sfx(&evs, "cape_spin"));
     for c in 32..35 {
-        assert_eq!(w.tile_at(c, 41), tile::AIR, "túnel a la altura del cuerpo en {}", c);
-        assert_eq!(w.tile_at(c, 40), tile::AIR, "túnel de 2 de alto en {}", c);
+        assert_eq!(w.tile_at(c, 41), tile::AIR, "body-height tunnel in {}", c);
+        assert_eq!(w.tile_at(c, 40), tile::AIR, "2-tall tunnel in {}", c);
     }
-    assert_eq!(w.tile_at(32, 39), tile::DIRT, "no rompe más arriba");
-    assert_eq!(w.tile_at(32, 42), tile::BEDROCK, "ni el suelo");
-    assert!(w.pcx() > x0 + 3.0 * TS, "atraviesa la tierra");
-    assert!(w.orbs > orbs0, "con diamante rompe la mena y da orbes");
+    assert_eq!(w.tile_at(32, 39), tile::DIRT, "doesn't break higher up");
+    assert_eq!(w.tile_at(32, 42), tile::BEDROCK, "nor the floor");
+    assert!(w.pcx() > x0 + 3.0 * TS, "goes through the dirt");
+    assert!(w.orbs > orbs0, "with diamond it breaks the ore and gives orbs");
     // Otro dash: el lecho de roca resiste y te detiene
     run(&mut w, 0, 40);
     run(&mut w, R | B, 1);
     run(&mut w, R, 20);
-    assert_eq!(w.tile_at(36, 41), tile::BEDROCK, "el lecho de roca resiste");
-    assert!(w.player.x + w.player.w <= 36.0 * TS + 0.1, "se detiene ante la roca");
+    assert_eq!(w.tile_at(36, 41), tile::BEDROCK, "the bedrock resists");
+    assert!(w.player.x + w.player.w <= 36.0 * TS + 0.1, "stops at the rock");
 }
 
 #[test]
@@ -2198,13 +2198,13 @@ fn super_drill_outside_roots_only_breaks_cracks_and_your_blocks() {
         run(&mut w, 0, 4);
         let blocks = w.player.blocks;
         run(&mut w, UP | B, 1);
-        assert!(w.player.drill_up > 0, "Super Taladro en {}", w.realm.as_str());
+        assert!(w.player.drill_up > 0, "Super Drill in {}", w.realm.as_str());
         run(&mut w, 0, 14);
-        assert_eq!(w.tile_at(32, 39), tile::AIR, "rompe la grieta en {}", w.realm.as_str());
+        assert_eq!(w.tile_at(32, 39), tile::AIR, "breaks the crack in {}", w.realm.as_str());
         assert_eq!(w.tile_at(32, 38), tile::AIR);
-        assert_eq!(w.tile_at(31, 39), tile::AIR, "recupera tu bloque en {}", w.realm.as_str());
+        assert_eq!(w.tile_at(31, 39), tile::AIR, "gets your block back in {}", w.realm.as_str());
         assert!(w.player.blocks >= blocks + 1);
-        assert_eq!(w.tile_at(33, 39), tile::DIRT, "la tierra de otros reinos no se rompe");
+        assert_eq!(w.tile_at(33, 39), tile::DIRT, "dirt from other realms doesn't break");
         assert_eq!(w.tile_at(32, 37), tile::BEDROCK);
     }
 }
@@ -2222,10 +2222,10 @@ fn super_drill_never_breaks_mushrooms_or_mechanisms() {
         tile::WATER,
         tile::AIR,
     ] {
-        assert!(!w.super_breakable(t), "no rompe la casilla {}", t);
+        assert!(!w.super_breakable(t), "doesn't break tile {}", t);
     }
     for t in [tile::DIRT, tile::GRASS, tile::ROOT, tile::SAND, tile::CRACKED, tile::BUILT] {
-        assert!(w.super_breakable(t), "rompe la casilla {}", t);
+        assert!(w.super_breakable(t), "breaks tile {}", t);
     }
 }
 
@@ -2247,10 +2247,10 @@ fn diamond_drill_breaks_stone_in_one_hit() {
         run(&mut w, X, 2);
         let t = w.tile_at(32, 41);
         if diamond {
-            assert_eq!(t, tile::AIR, "con diamante la piedra cae de un golpe");
+            assert_eq!(t, tile::AIR, "with diamond the stone falls in one hit");
         } else {
             run(&mut w, X, 60);
-            assert_eq!(w.tile_at(32, 41), tile::STONE, "sin diamante la piedra resiste");
+            assert_eq!(w.tile_at(32, 41), tile::STONE, "without diamond the stone resists");
         }
     }
     assert_eq!(tile_hardness(tile::STONE, true), 1);
@@ -2274,7 +2274,7 @@ fn diamond_super_drill_tunnels_through_stone() {
     run(&mut w, 0, 16);
     for dc in -1..=1 {
         for r in 37..40 {
-            assert_eq!(w.tile_at(32 + dc, r), tile::AIR, "perfora piedra en ({}, {})", 32 + dc, r);
+            assert_eq!(w.tile_at(32 + dc, r), tile::AIR, "drills stone at ({}, {})", 32 + dc, r);
         }
     }
     // A los lados: el dash abre túnel en la pared de piedra
@@ -2283,10 +2283,10 @@ fn diamond_super_drill_tunnels_through_stone() {
     let x0 = w.pcx();
     run(&mut w, R | B, 1);
     run(&mut w, R, 14);
-    assert_eq!(w.tile_at(35, 41), tile::AIR, "el dash perfora la piedra");
+    assert_eq!(w.tile_at(35, 41), tile::AIR, "the dash drills the stone");
     assert_eq!(w.tile_at(35, 40), tile::AIR);
-    assert!(w.pcx() > x0 + 2.0 * TS, "atraviesa la pared de piedra");
-    assert_eq!(w.tile_at(35, 42), tile::BEDROCK, "el lecho de roca resiste");
+    assert!(w.pcx() > x0 + 2.0 * TS, "goes through the stone wall");
+    assert_eq!(w.tile_at(35, 42), tile::BEDROCK, "the bedrock resists");
 }
 
 #[test]
@@ -2297,15 +2297,15 @@ fn shrine_floors_are_never_drilled() {
     let s = &w.shrines[0];
     let (sc, sr) = ((s.x / TS).floor() as i32, (s.y / TS).round() as i32);
     let before: Vec<u8> = (-2..=2).map(|dc| w.tile_at(sc + dc, sr)).collect();
-    assert!(before.iter().all(|&t| is_solid(t)), "el santuario tiene suelo");
+    assert!(before.iter().all(|&t| is_solid(t)), "the shrine has ground");
     // Pisotón sobre el santuario, con diamante
     place_on(&mut w, sc as f32 * TS + 16.0, sr as f32 * TS - 3.0 * TS);
     w.player.on_ground = false;
     w.player.vy = 1.0;
     let evs = run(&mut w, DOWN, 30);
-    assert!(has_sfx(&evs, "slam"), "el pisotón golpea el suelo");
+    assert!(has_sfx(&evs, "slam"), "the slam hits the ground");
     let after: Vec<u8> = (-2..=2).map(|dc| w.tile_at(sc + dc, sr)).collect();
-    assert_eq!(before, after, "el pisotón no rompe el suelo del santuario");
+    assert_eq!(before, after, "the slam doesn't break the shrine's ground");
     assert!(!w.super_breakable(tile::BEDROCK));
 }
 
@@ -2335,7 +2335,7 @@ fn seed_without_vine_burst_plants_a_single_vine() {
     let mut w = vine_room(false);
     run(&mut w, Y, 1);
     run(&mut w, 0, 2);
-    assert!(vine_cols(&w, 35, 30, 41) >= 10, "la enredadera crece en tu columna");
+    assert!(vine_cols(&w, 35, 30, 41) >= 10, "the vine grows in your column");
     assert_eq!(vine_cols(&w, 33, 30, 41), 0);
     assert_eq!(vine_cols(&w, 37, 30, 41), 0);
     assert_eq!(w.player.seeds, 2);
@@ -2347,10 +2347,10 @@ fn vine_burst_plants_three_vines_for_one_seed() {
     let evs = run(&mut w, Y, 1);
     run(&mut w, 0, 2);
     for c in [33, 35, 37] {
-        assert!(vine_cols(&w, c, 30, 41) >= 10, "brote en la columna {c}");
+        assert!(vine_cols(&w, c, 30, 41) >= 10, "sprout in column {c}");
     }
-    assert_eq!(vine_cols(&w, 34, 30, 41), 0, "los brotes quedan separados");
-    assert_eq!(w.player.seeds, 2, "el abanico cuesta una sola semilla");
+    assert_eq!(vine_cols(&w, 34, 30, 41), 0, "the sprouts stay apart");
+    assert_eq!(w.player.seeds, 2, "the fan costs a single seed");
     assert!(has_sfx(&evs, "grow"));
 }
 
@@ -2361,7 +2361,7 @@ fn vine_burst_sprouts_launch_and_hurt_enemies() {
         .enemies
         .iter()
         .position(|e| !e.night_only && e.kind == EnemyKind::Beetle)
-        .expect("hay escarabajos en R-1");
+        .expect("there are beetles in R-1");
     {
         let e = &mut w.enemies[idx];
         e.alive = true;
@@ -2376,8 +2376,8 @@ fn vine_burst_sprouts_launch_and_hurt_enemies() {
     }
     run(&mut w, Y, 1);
     let e = &w.enemies[idx];
-    assert_eq!(e.hp, 2, "el brote golpea al enemigo");
-    assert!(e.vy < -4.0, "y lo lanza por los aires (vy = {})", e.vy);
+    assert_eq!(e.hp, 2, "the sprout hits the enemy");
+    assert!(e.vy < -4.0, "and launches it into the air (vy = {})", e.vy);
 }
 
 #[test]
@@ -2387,13 +2387,13 @@ fn vine_burst_pickup_is_in_the_giant_tree_and_keeps_old_save_indices() {
         .pickups
         .iter()
         .position(|p| p.kind == PickupKind::UpVineBurst)
-        .expect("la Enredadera Relámpago está en R-1");
+        .expect("the Lightning Vine is in R-1");
     // Va después de todos los objetos que se guardan, para que las partidas
     // viejas sigan marcando bien lo que ya recogiste.
     for (i, p) in w.pickups.iter().enumerate() {
         // El Turbotaladro (3.11) también va al final, por la misma razón
         if p.respawn == 0 && p.kind != PickupKind::UpVineBurst && p.kind != PickupKind::UpTurboDrill {
-            assert!(i < idx, "{} quedó después de la mejora", p.kind.as_str());
+            assert!(i < idx, "{} was left after the upgrade", p.kind.as_str());
         }
     }
     let (x, y) = (w.pickups[idx].x, w.pickups[idx].y);
@@ -2405,7 +2405,7 @@ fn vine_burst_pickup_is_in_the_giant_tree_and_keeps_old_save_indices() {
     }
     place_on(&mut w, x, 12.0 * TS);
     run(&mut w, 0, 6);
-    assert!(w.upgrades.vine_burst, "al recogerla se activa la mejora");
+    assert!(w.upgrades.vine_burst, "picking it up activates the upgrade");
 }
 
 #[test]
@@ -2449,17 +2449,17 @@ fn volcano_lava_burns_and_returns_to_safe_ground() {
     assert_eq!(w.tile_at(76, 83), tile::LAVA);
     assert_eq!(w.tile_at(46, 80), tile::LAVA);
     assert_eq!(w.tile_at(246, 80), tile::LAVA);
-    assert_eq!(w.tile_at(70, 84), tile::ROCK, "las columnas de basalto salen de la lava");
+    assert_eq!(w.tile_at(70, 84), tile::ROCK, "basalt columns rise out of the lava");
     let hp0 = w.player.hp;
     let (sx, sy) = (w.player.last_safe_x, w.player.last_safe_y);
     place_on(&mut w, 77.0 * TS, 84.0 * TS);
     w.player.on_ground = false;
     w.player.invuln = 0;
     run(&mut w, 0, 1);
-    assert!(w.player.hp < hp0, "la lava quema");
+    assert!(w.player.hp < hp0, "lava burns");
     assert!(
         (w.player.x - sx).abs() < 1.0 && (w.player.y - sy).abs() < 1.0,
-        "vuelve al último suelo seguro"
+        "goes back to the last safe ground"
     );
 }
 
@@ -2470,7 +2470,7 @@ fn volcano_lava_can_be_bridged_with_blocks_and_fished() {
         w.fishing_spots
             .iter()
             .all(|f| w.tile_at((f.bob_x / TS) as i32, (f.bob_y / TS) as i32) == tile::LAVA),
-        "en la Forja se pesca en la lava"
+        "in the Forge you fish in lava"
     );
     let mut w = volcano_world();
     // Al borde del pozo de lava de la aldea, una caja tiende un puente
@@ -2481,10 +2481,10 @@ fn volcano_lava_can_be_bridged_with_blocks_and_fished() {
     let blocks0 = w.player.blocks;
     let evs = run(&mut w, BUILD, 1);
     assert!(has_sfx(&evs, "build"));
-    assert!(w.player.blocks < blocks0, "se gastó una caja");
+    assert!(w.player.blocks < blocks0, "a crate was used");
     assert!(
         (44..48).any(|c| w.tile_at(c, 80) == tile::BUILT),
-        "la caja queda sobre la lava"
+        "the crate stays on the lava"
     );
 }
 
@@ -2512,7 +2512,7 @@ fn volcano_salamander_spits_magma() {
             break;
         }
     }
-    assert!(spat, "la salamandra escupe una bola de magma");
+    assert!(spat, "the salamander spits a magma ball");
     // La Lanza de Magma (X) la derrota
     let hp0 = w.enemies[si].hp;
     let e = w.enemies[si].clone();
@@ -2522,7 +2522,7 @@ fn volcano_salamander_spits_magma() {
     run(&mut w, X, 1);
     assert!(
         !w.enemies[si].alive || w.enemies[si].hp < hp0,
-        "el magma daña a la salamandra"
+        "magma damages the salamander"
     );
 }
 
@@ -2537,10 +2537,10 @@ fn volcano_colossus_only_hurts_after_eruption_knockdown() {
     let g = w.guardian.as_ref().unwrap().clone();
     assert!(g.active);
     assert_eq!(g.kind, GuardianKind::MagmaColossus);
-    assert_eq!(g.name, "COLOSO DE MAGMA");
+    assert_eq!(g.name, "MAGMA COLOSSUS");
     let hp0 = g.hp;
     w.damage_guardian(&mut evs, 2, None);
-    assert_eq!(w.guardian.as_ref().unwrap().hp, hp0, "la coraza lo protege");
+    assert_eq!(w.guardian.as_ref().unwrap().hp, hp0, "the shell protects it");
 
     // Espera a que salte y lánzale una Erupción (Y) desde abajo
     place_on(&mut w, g.x + g.w * 0.5 - 60.0, g.home_y + g.h);
@@ -2561,19 +2561,19 @@ fn volcano_colossus_only_hurts_after_eruption_knockdown() {
             run(&mut w, 0, 1);
         }
     }
-    assert!(knocked, "la Erupción derriba al Coloso en el aire");
+    assert!(knocked, "the Eruption topples the Colossus in the air");
     assert_eq!(w.knockdowns, 1);
     assert!(w.eruptions >= 1);
     run(&mut w, 0, 40);
     let g = w.guardian.as_ref().unwrap().clone();
-    assert_eq!(g.state, 2, "queda aturdido en el suelo");
+    assert_eq!(g.state, 2, "stays stunned on the ground");
     assert!((g.y - g.home_y).abs() < 1.0);
     w.player.x = g.x + g.w * 0.5 - w.player.w * 0.5;
     w.player.y = g.y - w.player.h - 2.0;
     w.player.vy = 6.0;
     w.player.on_ground = false;
     run(&mut w, 0, 2);
-    assert!(w.guardian.as_ref().unwrap().hp < hp0, "pisotón al Coloso derribado");
+    assert!(w.guardian.as_ref().unwrap().hp < hp0, "slam on the toppled Colossus");
 
     // Guardar y cargar conserva los contadores de la Forja
     let save = w.to_save_string();
@@ -2592,7 +2592,7 @@ fn turbo_pickup(w: &RealmWorld) -> Pickup {
         .iter()
         .find(|p| p.kind == PickupKind::UpTurboDrill)
         .cloned()
-        .expect("Turbotaladro en la Cueva de Vetas")
+        .expect("Turbo Drill in the Vein Cave")
 }
 
 /// Cueva de Vetas: (columna central, fila de arriba del tapón, fila del piso)
@@ -2625,34 +2625,34 @@ fn every_realm_has_veins_a_miner_and_a_vein_cave() {
         let realm = w.realm.as_str();
         let veins = w.tiles.iter().filter(|&&t| t == tile::VEIN).count();
         let gems = w.tiles.iter().filter(|&&t| t == tile::GEM_VEIN).count();
-        assert!(veins >= 8, "{realm}: vetas ({veins})");
+        assert!(veins >= 8, "{realm}: veins ({veins})");
         // R-3 casi no tiene roca seca: allí hay menos
-        assert!(gems >= 6, "{realm}: vetas de gemas ({gems})");
+        assert!(gems >= 6, "{realm}: gem veins ({gems})");
         let miners: Vec<&Npc> = w.npcs.iter().filter(|n| n.kind == NpcKind::Miner).collect();
-        assert_eq!(miners.len(), 1, "{realm}: una Minera");
+        assert_eq!(miners.len(), 1, "{realm}: a Miner");
         let kinds: Vec<ShopKind> = miners[0].shop.iter().map(|s| s.kind).collect();
         assert_eq!(kinds, vec![ShopKind::VeinSense, ShopKind::WideDrill], "{realm}");
         assert_eq!(
             w.pickups.iter().filter(|p| p.kind == PickupKind::UpTurboDrill).count(),
             1,
-            "{realm}: un Turbotaladro"
+            "{realm}: a Turbo Drill"
         );
         let (c, top, floor) = vein_cave(&w);
         for dc in -1..=1 {
-            assert_eq!(w.tile_at(c + dc, top), tile::VEIN, "{realm}: tapón de vetas");
-            assert!(!is_solid(w.tile_at(c + dc, top - 1)), "{realm}: aire sobre el tapón");
+            assert_eq!(w.tile_at(c + dc, top), tile::VEIN, "{realm}: vein plug");
+            assert!(!is_solid(w.tile_at(c + dc, top - 1)), "{realm}: air above the plug");
         }
-        assert!(is_solid(w.tile_at(c, floor)), "{realm}: piso de la cueva");
+        assert!(is_solid(w.tile_at(c, floor)), "{realm}: cave floor");
         let p = turbo_pickup(&w);
         assert!(
             w.secrets
                 .iter()
                 .any(|s| p.x >= s.x && p.x <= s.x + s.w && p.y >= s.y && p.y <= s.y + s.h),
-            "{realm}: la cueva cuenta como sala secreta"
+            "{realm}: the cave counts as a secret room"
         );
         // La Minera está cerca del inicio
         let m = miners[0];
-        assert!((m.x - w.pcx()).abs() < 50.0 * TS, "{realm}: Minera cerca del inicio");
+        assert!((m.x - w.pcx()).abs() < 50.0 * TS, "{realm}: Miner near the start");
     }
 }
 
@@ -2676,7 +2676,7 @@ fn veins_never_open_new_paths() {
             .iter()
             .find(|s| p.x >= s.x && p.x <= s.x + s.w && p.y >= s.y && p.y <= s.y + s.h)
             .cloned()
-            .expect("sala de la cueva");
+            .expect("cave room");
         let mut newly = 0;
         for i in 0..w.tiles.len() {
             if after[i] && !before[i] {
@@ -2687,12 +2687,12 @@ fn veins_never_open_new_paths() {
                 let in_cave = x >= cave.x && x <= cave.x + cave.w && y >= cave.y && y <= cave.y + cave.h;
                 assert!(
                     vein || in_cave,
-                    "{realm}: romper vetas abre paso a ({c}, {r}), casilla {}",
+                    "{realm}: breaking veins opens the way to ({c}, {r}), tile {}",
                     w.tiles[i]
                 );
             }
         }
-        assert!(newly > 0, "{realm}: las vetas se pueden abrir");
+        assert!(newly > 0, "{realm}: veins can be opened");
     }
 }
 
@@ -2709,7 +2709,7 @@ fn stomp_opens_the_vein_cave_and_turbo_drill_works() {
         place_on(&mut w, c as f32 * TS + 16.0, (top - 2) as f32 * TS);
         run(&mut w, 0, 1);
         run(&mut w, DOWN, 1);
-        assert!(w.player.slamming, "{realm}: pisotón");
+        assert!(w.player.slamming, "{realm}: slam");
         // Hasta tocar algo firme (en R-2 la tinta azul del pisotón luego rebota)
         for _ in 0..60 {
             run(&mut w, 0, 1);
@@ -2718,21 +2718,21 @@ fn stomp_opens_the_vein_cave_and_turbo_drill_works() {
             }
         }
         for dc in -1..=1 {
-            assert!(!is_solid(w.tile_at(c + dc, top)), "{realm}: rompe el tapón");
-            assert!(!is_solid(w.tile_at(c + dc, top + 1)), "{realm}: atraviesa las dos filas del tapón");
+            assert!(!is_solid(w.tile_at(c + dc, top)), "{realm}: breaks the plug");
+            assert!(!is_solid(w.tile_at(c + dc, top + 1)), "{realm}: goes through both rows of the plug");
         }
         let feet = ((w.player.y + w.player.h) / TS).round() as i32;
         // En R-1 el pisotón además hunde la tierra del piso una casilla
         let deepest = if lvl == 0 { floor + 1 } else { floor };
-        assert!(feet == floor || feet == deepest, "{realm}: cae hasta el piso de la cueva ({feet} / {floor})");
-        assert!(w.veins_broken >= 6, "{realm}: cuenta las vetas ({})", w.veins_broken);
-        assert_eq!(w.secrets_found, secrets + 1, "{realm}: la cueva es un secreto");
+        assert!(feet == floor || feet == deepest, "{realm}: falls to the cave floor ({feet} / {floor})");
+        assert!(w.veins_broken >= 6, "{realm}: counts the veins ({})", w.veins_broken);
+        assert_eq!(w.secrets_found, secrets + 1, "{realm}: the cave is a secret");
 
         // El Turbotaladro
         let p = turbo_pickup(&w);
         place_on(&mut w, p.x, floor as f32 * TS);
         let evs = run(&mut w, 0, 3);
-        assert!(w.upgrades.turbo_drill, "{realm}: recoge el Turbotaladro");
+        assert!(w.upgrades.turbo_drill, "{realm}: picks up the Turbo Drill");
         assert!(has_sfx(&evs, "powerup"));
 
         // En R-1 todo se perfora: no hay forma de quedar atrapado en la cueva
@@ -2747,7 +2747,7 @@ fn stomp_opens_the_vein_cave_and_turbo_drill_works() {
         // Salida 1: trepar la enredadera hasta la superficie
         {
             for r in (top - 1)..top + 2 {
-                assert_eq!(w.tile_at(c, r), tile::VINE, "{realm}: la enredadera crece por el hueco");
+                assert_eq!(w.tile_at(c, r), tile::VINE, "{realm}: the vine grows through the gap");
             }
             place_on(&mut w, c as f32 * TS + 16.0, floor as f32 * TS);
             run(&mut w, 0, 2);
@@ -2756,7 +2756,7 @@ fn stomp_opens_the_vein_cave_and_turbo_drill_works() {
             run(&mut w, A | R, 16);
             run(&mut w, R, 40);
             let feet = (w.player.y + w.player.h) / TS;
-            assert!(out(&w), "{realm}: sale trepando (pies en {feet:.2}, tapón en {top})");
+            assert!(out(&w), "{realm}: climbs out (feet at {feet:.2}, plug at {top})");
         }
         // Salida 2: Super Taladro hacia arriba por el hueco
         place_on(&mut w, (c - 1) as f32 * TS + 16.0, floor as f32 * TS);
@@ -2765,7 +2765,7 @@ fn stomp_opens_the_vein_cave_and_turbo_drill_works() {
         run(&mut w, 0, 14);
         run(&mut w, L, 30);
         let feet = (w.player.y + w.player.h) / TS;
-        assert!(out(&w), "{realm}: sale con el Super Taladro (pies en {feet:.2}, tapón en {top})");
+        assert!(out(&w), "{realm}: gets out with the Super Drill (feet at {feet:.2}, plug at {top})");
     }
 }
 
@@ -2782,17 +2782,17 @@ fn turbo_drill_gives_a_second_super_drill_per_jump() {
         assert!(w.player.drill_up > 0);
         run(&mut w, 0, 15);
         let evs = run(&mut w, UP | B, 1);
-        assert_eq!(w.player.drill_up > 0, turbo, "segundo Super Taladro solo con el Turbotaladro");
+        assert_eq!(w.player.drill_up > 0, turbo, "second Super Drill only with the Turbo Drill");
         if turbo {
             assert!(has_sfx(&evs, "drill"));
             run(&mut w, 0, 15);
             run(&mut w, UP | B, 1);
-            assert_eq!(w.player.drill_up, 0, "no hay tercera carga");
+            assert_eq!(w.player.drill_up, 0, "no third charge");
         }
         run(&mut w, 0, 160);
         assert!(w.player.on_ground);
         run(&mut w, UP | B, 1);
-        assert!(w.player.drill_up > 0, "se recarga al tocar el suelo");
+        assert!(w.player.drill_up > 0, "recharges when touching the ground");
     }
 }
 
@@ -2812,14 +2812,14 @@ fn veins_break_with_the_super_drill_and_wide_drill_opens_five() {
         run(&mut w, UP | B, 1);
         run(&mut w, 0, 14);
         for c in 31..=33 {
-            assert_eq!(w.tile_at(c, 39), tile::AIR, "rompe la veta en {c}");
+            assert_eq!(w.tile_at(c, 39), tile::AIR, "breaks the vein at {c}");
         }
         let edge = if wide { tile::AIR } else { tile::VEIN };
-        assert_eq!(w.tile_at(30, 39), edge, "Broca Ancha: 5 de ancho");
+        assert_eq!(w.tile_at(30, 39), edge, "Wide Bit: 5 wide");
         assert_eq!(w.tile_at(34, 39), edge);
-        assert_eq!(w.tile_at(32, 38), tile::STONE, "la piedra de R-7 sigue sin romperse");
+        assert_eq!(w.tile_at(32, 38), tile::STONE, "R-7 stone still doesn't break");
         assert_eq!(w.veins_broken, if wide { 5 } else { 3 });
-        assert!(w.player.blocks > blocks, "las vetas dan bloques");
+        assert!(w.player.blocks > blocks, "veins give blocks");
     }
 }
 
@@ -2879,19 +2879,19 @@ fn miner_sells_vein_sense_and_wide_drill_in_every_realm() {
         place_on(&mut w, mx + 10.0, my);
         w.orbs = 200;
         run(&mut w, 0, 2);
-        assert_eq!(w.talk_npc, mi as i32, "{realm}: habla con la Minera");
+        assert_eq!(w.talk_npc, mi as i32, "{realm}: talks to the Miner");
         let evs = run(&mut w, UP, 1);
         assert!(has_sfx(&evs, "buy"));
-        assert!(w.upgrades.vein_sense, "{realm}: Detector de Vetas");
+        assert!(w.upgrades.vein_sense, "{realm}: Vein Sense");
         run(&mut w, 0, 1);
         run(&mut w, UP, 1);
-        assert!(w.upgrades.wide_drill, "{realm}: Broca Ancha");
+        assert!(w.upgrades.wide_drill, "{realm}: Wide Bit");
         assert_eq!(w.orbs, 200 - 30 - 60);
         // Ya sin nada que vender, vuelve a dar sus consejos
         let line = w.npcs[mi].line;
         run(&mut w, 0, 1);
         let evs = run(&mut w, UP, 1);
-        assert!(has_sfx(&evs, "talk") && !has_sfx(&evs, "goal_locked"), "{realm}: consejo");
+        assert!(has_sfx(&evs, "talk") && !has_sfx(&evs, "goal_locked"), "{realm}: tip");
         assert_eq!(w.npcs[mi].line, (line + 1) % w.npcs[mi].lines.len());
         assert_eq!(w.orbs, 200 - 30 - 60);
     }
@@ -2913,7 +2913,7 @@ fn veins_and_drill_upgrades_are_saved_and_old_saves_load() {
     assert!(w2.apply_save(&text));
     assert!(w2.upgrades.wide_drill && w2.upgrades.vein_sense && w2.upgrades.turbo_drill);
     assert_eq!((w2.veins_broken, w2.gems_broken), (7, 3));
-    assert_eq!(w2.tile_at(c, top), tile::AIR, "la veta rota sigue rota");
+    assert_eq!(w2.tile_at(c, top), tile::AIR, "the broken vein stays broken");
 
     // Una partida de la 3.10 trae 14 bits de mejoras y no tiene «vetas»
     let old: String = text
@@ -2947,7 +2947,7 @@ fn every_realm_has_a_bedrock_frame() {
         let realm = w.realm.as_str();
         let (cols, rows) = (w.cols as i32, w.rows as i32);
         for c in 0..cols {
-            assert_eq!(w.tile_at(c, rows - 1), tile::BEDROCK, "{realm}: fondo en la columna {c}");
+            assert_eq!(w.tile_at(c, rows - 1), tile::BEDROCK, "{realm}: bottom in column {c}");
         }
         // Los bordes son roca madre (en R-2 y R-4 el mar de tinta o de nubes
         // llega al borde: te devuelve a tierra firme, no te deja caer)
@@ -2956,7 +2956,7 @@ fn every_realm_has_a_bedrock_frame() {
                 let t = w.tile_at(c, r);
                 assert!(
                     t == tile::BEDROCK || t == tile::INK_SEA || t == tile::CLOUD_SEA,
-                    "{realm}: borde ({c},{r}) = {t}"
+                    "{realm}: edge ({c},{r}) = {t}"
                 );
             }
         }
@@ -2972,8 +2972,8 @@ fn walking_to_the_edge_does_not_drop_you_out_of_the_map() {
         calm(&mut w);
         run(&mut w, L, 400);
         let feet = (w.player.y + w.player.h) / TS;
-        assert!(feet < w.rows as f32 - 1.0, "{realm}: no cae fuera del mapa ({feet})");
-        assert!(w.player.x >= TS - 1.0, "{realm}: el borde lo detiene ({})", w.player.x);
+        assert!(feet < w.rows as f32 - 1.0, "{realm}: doesn't fall off the map ({feet})");
+        assert!(w.player.x >= TS - 1.0, "{realm}: the edge stops it ({})", w.player.x);
     }
 }
 
@@ -2986,7 +2986,7 @@ fn no_two_pickups_share_a_tile() {
             for b in w.pickups.iter().skip(i + 1) {
                 assert!(
                     (a.x - b.x).abs() >= 12.0 || (a.y - b.y).abs() >= 12.0,
-                    "{realm}: {:?} y {:?} encimados en ({}, {})",
+                    "{realm}: {:?} and {:?} overlapping at ({}, {})",
                     a.kind,
                     b.kind,
                     a.x / TS,
@@ -3007,11 +3007,11 @@ fn shrines_are_safe_after_travelling() {
             s.active = true;
         }
         for idx in 0..w.shrines.len() {
-            assert!(w.teleport_to_shrine(idx), "{realm}: viaja al santuario {idx}");
-            assert!(w.player.invuln > 0, "{realm}: llega con un respiro");
+            assert!(w.teleport_to_shrine(idx), "{realm}: travels to shrine {idx}");
+            assert!(w.player.invuln > 0, "{realm}: arrives with a breather");
             let hp = w.player.hp;
             run(&mut w, 0, 150);
-            assert_eq!(w.player.hp, hp, "{realm}: nadie te golpea en el santuario {idx}");
+            assert_eq!(w.player.hp, hp, "{realm}: nobody hits you at shrine {idx}");
         }
     }
 }
@@ -3039,7 +3039,7 @@ fn enemies_turn_around_at_shrines() {
         let en = &w.enemies[e];
         assert!(
             en.x + en.w <= zx - 3.5 * TS + 1.0 || (en.y - s.y).abs() > 4.0 * TS,
-            "el enemigo no entra al santuario"
+            "the enemy doesn't enter the shrine"
         );
     }
 }
@@ -3061,16 +3061,16 @@ fn stomping_into_the_ink_vein_cave_does_not_paint_the_floor() {
         }
     }
     for cc in (c - 2)..=(c + 2) {
-        assert_eq!(w.paint[floor as usize * w.cols + cc as usize], paint::NONE, "sin tinta en el piso ({cc})");
+        assert_eq!(w.paint[floor as usize * w.cols + cc as usize], paint::NONE, "no ink on the floor ({cc})");
     }
     run(&mut w, 0, 60);
     let feet = ((w.player.y + w.player.h) / TS).round() as i32;
-    assert_eq!(feet, floor, "se queda dentro de la cueva");
+    assert_eq!(feet, floor, "stays inside the cave");
 }
 
 #[test]
-fn quest_message_matches_the_item_gender() {
-    // R-4: «LA COMETA» → «Llévasela»
+fn quest_message_names_the_item_and_its_owner() {
+    // R-4: THE KITE belongs to BREEZY
     let mut w = build_realm_world(3);
     run(&mut w, 0, 5);
     calm(&mut w);
@@ -3081,7 +3081,7 @@ fn quest_message_matches_the_item_gender() {
     }
     place_on(&mut w, x, y + 16.0);
     run(&mut w, 0, 3);
-    assert!(w.hint.contains("Llévasela"), "{}", w.hint);
+    assert!(w.hint.contains("You found THE KITE! Take it to BREEZY"), "{}", w.hint);
 }
 
 #[test]
@@ -3090,11 +3090,11 @@ fn the_miner_has_room_around_her() {
         let w = build_realm_world(lvl);
         let realm = w.realm.as_str();
         let m = w.npcs.iter().find(|n| n.kind == NpcKind::Miner).unwrap();
-        assert!(m.name.starts_with("MINERA "), "{realm}: {}", m.name);
+        assert!(m.name.starts_with("MINER "), "{realm}: {}", m.name);
         for n in w.npcs.iter().filter(|n| n.kind != NpcKind::Miner) {
             assert!(
                 (n.x - m.x).abs() >= 3.0 * TS || (n.y - m.y).abs() >= 4.0 * TS,
-                "{realm}: {} muy cerca de {}",
+                "{realm}: {} too close to {}",
                 n.name,
                 m.name
             );
@@ -3102,7 +3102,7 @@ fn the_miner_has_room_around_her() {
         for d in &w.decor {
             assert!(
                 (d.x - m.x).abs() >= 2.0 * TS || (d.y - m.y).abs() >= 4.0 * TS,
-                "{realm}: decoración {:?} encima de la Minera",
+                "{realm}: decoration {:?} on top of the Miner",
                 d.kind
             );
         }
@@ -3130,11 +3130,11 @@ fn vein_pockets_are_not_always_in_the_same_spot() {
             offsets.push(c - edge);
         }
     }
-    assert!(offsets.len() >= 5, "R-2: bolsas de vetas ({offsets:?})");
+    assert!(offsets.len() >= 5, "R-2: vein pockets ({offsets:?})");
     let mut distinct = offsets.clone();
     distinct.sort_unstable();
     distinct.dedup();
-    assert!(distinct.len() >= 3, "R-2: las bolsas no quedan siempre a la misma distancia del borde ({offsets:?})");
+    assert!(distinct.len() >= 3, "R-2: the pockets aren't always at the same distance from the edge ({offsets:?})");
 }
 
 #[test]
@@ -3152,9 +3152,9 @@ fn magnet_vein_cave_floor_is_a_beam_between_the_pillars() {
         let slab_edge = !is_solid(w.tile_at(cc, floor - 1));
         assert!(
             end == tile::PIPE || slab_edge,
-            "R-3: la viga llega a un pilar o al borde de la losa (col {cc}, casilla {end})"
+            "R-3: the beam reaches a pillar or the edge of the slab (col {cc}, tile {end})"
         );
-        assert!((cc - c).abs() > crate::gen::veins::CAVE_HALF + 2, "R-3: la viga es más ancha que la cueva");
+        assert!((cc - c).abs() > crate::gen::veins::CAVE_HALF + 2, "R-3: the beam is wider than the cave");
     }
 }
 
@@ -3170,7 +3170,7 @@ fn defeating_an_enemy_reports_its_kind_for_the_bestiary() {
         let golden = w.enemies[idx].golden;
         let mut evs = Vec::new();
         w.damage_enemy(&mut evs, idx, 99, 1.0);
-        assert!(!w.enemies[idx].alive, "nivel {level}: {:?} cae", kind);
+        assert!(!w.enemies[idx].alive, "level {level}: {:?} falls", kind);
         let got: Vec<_> = evs
             .iter()
             .filter_map(|e| match e {
@@ -3178,7 +3178,7 @@ fn defeating_an_enemy_reports_its_kind_for_the_bestiary() {
                 _ => None,
             })
             .collect();
-        assert_eq!(got, vec![(kind.as_str(), golden)], "nivel {level}: evento de derrota");
+        assert_eq!(got, vec![(kind.as_str(), golden)], "level {level}: defeat event");
         // Un golpe a un enemigo que ya cayó no cuenta dos veces
         let mut again = Vec::new();
         w.damage_enemy(&mut again, idx, 99, 1.0);

@@ -41,7 +41,7 @@ function toImage(width: number, height: number, pixels: Uint8Array): SkImage {
     data,
     width * 4
   );
-  if (!img) throw new Error('No se pudo crear la imagen del atlas');
+  if (!img) throw new Error('Could not create the atlas image');
   return img;
 }
 

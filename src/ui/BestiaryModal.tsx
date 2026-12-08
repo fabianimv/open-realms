@@ -68,10 +68,10 @@ export const BestiaryModal: React.FC<Props> = ({ visible, progress, onClose }) =
         <View style={styles.header}>
           <View style={{ flex: 1 }}>
             <Text style={styles.title}>
-              📖 BESTIARIO {seen}/{BEASTS.length}
+              📖 BESTIARY {seen}/{BEASTS.length}
             </Text>
             <Text style={styles.sub}>
-              Especies descubiertas al verlas en pantalla • {kills.toLocaleString()} enemigos derrotados • Guardianes {bossesDown}/
+              Species are discovered when you see them on screen • {kills.toLocaleString()} enemies defeated • Guardians {bossesDown}/
               {GUARDIANS.length}
             </Text>
           </View>
@@ -92,7 +92,7 @@ export const BestiaryModal: React.FC<Props> = ({ visible, progress, onClose }) =
           })}
           <Pressable onPress={() => setTab(GUARDIAN_TAB)} style={[styles.tab, styles.tabBoss, tab === GUARDIAN_TAB && styles.tabBossOn]}>
             <Text style={[styles.tabTxt, tab === GUARDIAN_TAB && styles.tabTxtOn]}>
-              👑 GUARDIANES {bossesDown}/{GUARDIANS.length}
+              👑 GUARDIANS {bossesDown}/{GUARDIANS.length}
             </Text>
           </Pressable>
         </ScrollView>
@@ -109,10 +109,10 @@ export const BestiaryModal: React.FC<Props> = ({ visible, progress, onClose }) =
                       <Text style={styles.realmTag}>
                         {REALM_METAS[g.realm]?.code} {REALM_METAS[g.realm]?.name}
                       </Text>
-                      <Text style={styles.itemDesc}>{down ? g.tip : 'Vence al guardián de este reino para conocerlo.'}</Text>
+                      <Text style={styles.itemDesc}>{down ? g.tip : 'Beat this realm\'s guardian to meet it.'}</Text>
                       {down && (
                         <Text style={styles.count}>
-                          👑 Vencido{rec?.fury ? '  🔥 Revancha ganada' : ''}
+                          👑 Beaten{rec?.fury ? '🔥 Rematch won' : ''}
                         </Text>
                       )}
                     </View>
@@ -128,14 +128,14 @@ export const BestiaryModal: React.FC<Props> = ({ visible, progress, onClose }) =
                     <Thumb sprite={beastSprite(b.kind)} size={48} hidden={!known} />
                     <View style={{ flex: 1 }}>
                       <Text style={[styles.itemTitle, !known && styles.dim]}>{known ? b.name : '???'}</Text>
-                      <Text style={styles.itemDesc}>{known ? b.tip : 'Todavía no la has visto. Explora este reino.'}</Text>
+                      <Text style={styles.itemDesc}>{known ? b.tip : 'You haven\'t seen it yet. Explore this realm.'}</Text>
                       {known && (
                         <Text style={styles.count}>
-                          {b.invincible ? '🛡 INVENCIBLE' : `⚔ ${e.kills.toLocaleString()} derrotados`}
-                          {e.golden > 0 ? `  👑 ${e.golden} dorados` : ''}
+                          {b.invincible ? '🛡 INVINCIBLE' : `⚔ ${e.kills.toLocaleString()} defeated`}
+                          {e.golden > 0 ? `  👑 ${e.golden} golden` : ''}
                         </Text>
                       )}
-                      {also.length > 0 && <Text style={styles.realmTag}>También en {also.join(', ')}</Text>}
+                      {also.length > 0 && <Text style={styles.realmTag}>Also in {also.join(', ')}</Text>}
                     </View>
                   </View>
                 );

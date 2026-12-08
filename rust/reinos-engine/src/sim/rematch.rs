@@ -88,9 +88,9 @@ impl RealmWorld {
             self.fury_time += 1;
             let far = (self.pcx() - self.gong_x).abs() > LEAVE_X || (self.pcy() - self.gong_y).abs() > LEAVE_Y;
             if self.player.death_timer > 0 {
-                self.end_fury(events, "¡Caíste! La furia se calmó: toca el gong para la revancha");
+                self.end_fury(events, "You fell! The fury calmed down: ring the gong for a rematch");
             } else if far {
-                self.end_fury(events, "Te alejaste de la arena: la furia se calmó");
+                self.end_fury(events, "You left the arena: the fury calmed down");
             }
             return;
         }
@@ -140,9 +140,9 @@ impl RealmWorld {
         self.shake = self.shake.max(9.0);
         self.fx(fxk::RING, x, y, fxc::RED, 26);
         self.fx(fxk::BURST, x, y, fxc::ORANGE, 20);
-        self.text(x, y - 30.0, "¡REVANCHA!", fxc::RED);
+        self.text(x, y - 30.0, "REMATCH!", fxc::RED);
         self.show_hint(
-            &format!("¡{} vuelve FURIOSO! Más vida y sus peores ataques desde el inicio", name),
+            &format!("{} returns FURIOUS! More health and its worst attacks from the start", name),
             260,
         );
         events.extend([
@@ -183,20 +183,20 @@ impl RealmWorld {
             self.orbs += 50;
             self.score += 10000;
             self.player.hp = self.player.max_hp;
-            self.text(x, y - 30.0, "¡FURIA DOMADA! +50", fxc::GOLD);
+            self.text(x, y - 30.0, "FURY TAMED! +50", fxc::GOLD);
             self.show_hint(
-                &format!("¡Domaste la furia de {} en {}! Trofeo de furia, +50 orbes y vida llena", name, time),
+                &format!("You tamed {}'s fury in {}! Fury trophy, +50 orbs and full health", name, time),
                 360,
             );
         } else {
             self.orbs += 15;
             self.score += 3000;
             let msg = if best {
-                format!("¡Furia domada otra vez en {}: nuevo récord! +15 orbes", time)
+                format!("Fury tamed again in {}: new record! +15 orbs", time)
             } else {
-                format!("¡Furia domada otra vez en {}! +15 orbes", time)
+                format!("Fury tamed again in {}! +15 orbs", time)
             };
-            self.text(x, y - 30.0, "¡OTRA VEZ! +15", fxc::YELLOW);
+            self.text(x, y - 30.0, "AGAIN! +15", fxc::YELLOW);
             self.show_hint(&msg, 260);
         }
         self.fx(fxk::RING, x, y, fxc::RED, 30);
@@ -242,14 +242,14 @@ mod tests {
         for i in 0..REALM_COUNT {
             let w = build_realm_world(i);
             let g = w.guardian.as_ref().unwrap();
-            assert!(w.gong_x > 0.0, "{:?}: sin gong", w.realm);
+            assert!(w.gong_x > 0.0, "{:?}: no gong", w.realm);
             let (c, r) = ((w.gong_x / TS).floor() as i32, (w.gong_y / TS).round() as i32);
-            assert!(is_stable_ground(w.tile_at(c, r)), "{:?}: el gong no está sobre suelo firme", w.realm);
+            assert!(is_stable_ground(w.tile_at(c, r)), "{:?}: the gong isn't on solid ground", w.realm);
             for d in 1..=3 {
-                assert!(!is_solid(w.tile_at(c, r - d)), "{:?}: el gong está enterrado", w.realm);
+                assert!(!is_solid(w.tile_at(c, r - d)), "{:?}: the gong is buried", w.realm);
             }
             let dc = ((g.home_x + g.w * 0.5) / TS - w.gong_x / TS).abs();
-            assert!((4.0..=14.0).contains(&dc), "{:?}: gong a {} casillas del guardián", w.realm, dc);
+            assert!((4.0..=14.0).contains(&dc), "{:?}: gong {} tiles from the guardian", w.realm, dc);
         }
     }
 
@@ -259,16 +259,16 @@ mod tests {
         idle(&mut w, 5);
         to_gong(&mut w);
         ring(&mut w);
-        assert!(!w.fury, "sin vencer al guardián, el gong no suena");
+        assert!(!w.fury, "without beating the guardian, the gong doesn't ring");
         defeat(&mut w);
         to_gong(&mut w);
         ring(&mut w);
-        assert!(w.fury, "vencido, el gong trae la revancha");
+        assert!(w.fury, "once beaten, the gong brings the rematch");
         let g = w.guardian.as_ref().unwrap();
         assert!(g.active && !g.defeated && g.phase == 2);
         assert_eq!(g.max_hp, w.fury_base_hp * 3 / 2);
         assert_eq!(g.hp, g.max_hp);
-        assert!(!w.portal_open, "el portal se cierra durante la revancha");
+        assert!(!w.portal_open, "the portal closes during the rematch");
         assert_eq!(crate::sim::music_for(&w), "boss");
     }
 
@@ -303,12 +303,12 @@ mod tests {
                 break;
             }
         }
-        assert!(!w.fury && w.guardian.as_ref().unwrap().defeated, "cae el guardián furioso");
+        assert!(!w.fury && w.guardian.as_ref().unwrap().defeated, "the furious guardian falls");
         assert_eq!(w.fury_wins, 2);
         assert_eq!(w.orbs, orbs + 65);
         assert!(w.fury_best <= 3000);
         assert!(w.portal_open);
-        assert!(w.gong_ready(), "el gong queda listo para otra revancha");
+        assert!(w.gong_ready(), "the gong is ready for another rematch");
     }
 
     #[test]
@@ -323,9 +323,9 @@ mod tests {
         w.player.hp = 1;
         w.hurt_player(&mut Vec::new(), w.pcx() + 10.0);
         idle(&mut w, 2);
-        assert!(!w.fury, "al caer se calma");
+        assert!(!w.fury, "falling calms it down");
         let g = w.guardian.as_ref().unwrap();
-        assert!(g.defeated && !g.active, "el guardián sigue vencido");
+        assert!(g.defeated && !g.active, "the guardian stays beaten");
         assert!(w.portal_open);
         // Alejarse también la calma
         idle(&mut w, 200);
@@ -335,7 +335,7 @@ mod tests {
         assert!(w.fury);
         w.player.x = w.gong_x + 45.0 * TS;
         idle(&mut w, 2);
-        assert!(!w.fury, "lejos de la arena se calma");
+        assert!(!w.fury, "far from the arena it calms down");
     }
 
     #[test]
@@ -367,7 +367,7 @@ mod tests {
                 break;
             }
         }
-        assert!(flipped, "el gigante también voltea al Escarabajo furioso");
+        assert!(flipped, "the giant also flips the furious Beetle");
     }
 
     #[test]
@@ -386,7 +386,7 @@ mod tests {
         assert_eq!((w2.fury_wins, w2.fury_best), (3, 2345));
         assert!(!w2.fury);
         let g = w2.guardian.as_ref().unwrap();
-        assert!(g.defeated && !g.active, "se carga con el guardián vencido");
+        assert!(g.defeated && !g.active, "it charges with the guardian beaten");
         assert!(w2.portal_open && w2.gong_ready());
     }
 }

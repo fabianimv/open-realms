@@ -34,7 +34,7 @@ fn fuse_v(g: &mut Gen, c: i32, r0: i32, r1: i32) {
 pub fn build() -> RealmWorld {
     let mut g = Gen::new(RealmId::Fireworks, COLS, ROWS, 1_717_171);
     g.w.hint =
-        "Aldea de la Feria • X lanza una CHISPA que enciende mechas • Y lanza un COHETE que deja brasas para subir"
+        "Fair Village • X throws a SPARK that lights fuses • Y launches a ROCKET that leaves embers to climb"
             .to_string();
 
     // Pasto, tierra, piedra y marco de roca madre
@@ -160,17 +160,17 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // Santuarios, portal, Desafío de Combate y guardián
     // ------------------------------------------------------------------
-    g.shrine(7, GROUND, "ALDEA DE LA FERIA", tile::GRASS);
-    g.shrine(291, GROUND, "ARENA DEL FÉNIX", tile::GRASS);
-    g.shrine(48, GROUND, "CALLEJÓN DE LAS MECHAS", tile::GRASS);
-    g.shrine(95, GROUND, "ALMACÉN DE PÓLVORA", tile::GRASS);
-    g.shrine(141, GROUND, "LA NORIA", tile::GRASS);
-    g.shrine(186, GROUND, "CARPA MAYOR", tile::GRASS);
-    g.shrine(236, GROUND, "LAGO DE LAS LUCES", tile::GRASS);
+    g.shrine(7, GROUND, "FAIR VILLAGE", tile::GRASS);
+    g.shrine(291, GROUND, "PHOENIX ARENA", tile::GRASS);
+    g.shrine(48, GROUND, "FUSE ALLEY", tile::GRASS);
+    g.shrine(95, GROUND, "POWDER STOREHOUSE", tile::GRASS);
+    g.shrine(141, GROUND, "THE FERRIS WHEEL", tile::GRASS);
+    g.shrine(186, GROUND, "BIG TOP", tile::GRASS);
+    g.shrine(236, GROUND, "LAKE OF LIGHTS", tile::GRASS);
     g.portal_at_shrine(1);
     // Desafío de Combate: suelo firme en 267..=281 con aire libre encima
     g.brawl(
-        "PISTA DE LOS PETARDOS",
+        "FIRECRACKER TRACK",
         274,
         GROUND,
         &[EnemyKind::Firecracker, EnemyKind::SparkSprite, EnemyKind::Pinwheel, EnemyKind::Bat],
@@ -178,18 +178,18 @@ pub fn build() -> RealmWorld {
     // Duerme en el suelo, entre la primera y la segunda torre (el gong queda
     // a su izquierda, lejos de las mechas); al despertar vuela a posarse sobre
     // el mortero más cercano
-    g.guardian(GuardianKind::PowderPhoenix, "FÉNIX DE PÓLVORA", PERCH_COLS[0] + 10, GROUND, 48.0, 8);
+    g.guardian(GuardianKind::PowderPhoenix, "POWDER PHOENIX", PERCH_COLS[0] + 10, GROUND, 48.0, 8);
     g.w.phoenix_perch = 1;
 
     // ------------------------------------------------------------------
     // 6 Estrellas de Feria (objetivos)
     // ------------------------------------------------------------------
-    g.fragment(62, 82, "En la Jaula de Pólvora, bajo el Puente de Mecha");
-    g.fragment(88, 69, "En el Mirador, sobre el Cañón Humano");
-    g.fragment(131, 68, "En el Polvorín Secreto, sobre el Almacén de Pólvora");
-    g.fragment(ax, ay - 13, "En la góndola más alta de La Noria");
-    g.fragment(170, 83, "En el Túnel del Feriante, bajo el suelo");
-    g.fragment(209, 61, "En el trapecio alto de la Carpa Mayor");
+    g.fragment(62, 82, "In the Powder Cage, under the Fuse Bridge");
+    g.fragment(88, 69, "At the Lookout, above the Human Cannon");
+    g.fragment(131, 68, "In the Secret Powder Room, above the Powder Storehouse");
+    g.fragment(ax, ay - 13, "In the highest gondola of the Ferris Wheel");
+    g.fragment(170, 83, "In the Showman's Tunnel, under the ground");
+    g.fragment(209, 61, "On the high trapeze of the Big Top");
     g.w.fragments_needed = 6;
 
     // ------------------------------------------------------------------
@@ -197,25 +197,25 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     g.npc(
         NpcKind::Elder,
-        "PIROTÉCNICA CENTELLA",
+        "PYROTECHNICIAN FLARE",
         20,
         GROUND,
         &[
-            "¡Bienvenido a la Feria de Fuegos, viajero! Esta noche todo arde... con cuidado.",
-            "X lanza una chispa. Con ▲ la lanzas alto y con ▼ hacia el suelo. Enciende las mechas y revienta la pólvora.",
-            "El fuego corre por la mecha. ¡Corre más que él si estás encima! Las mechas se reponen solas.",
-            "Si el fuego llega a un mortero, dispara. Párate encima y vuela como una bala de cañón.",
-            "Y lanza un cohete: su palmera deja brasas que puedes pisar un momento. Con ▲ + Y vuela mucho más alto.",
-            "El Fénix de Pólvora se posa sobre los morteros de su arena. Ningún golpe lo toca... salvo un disparo de mortero.",
+            "Welcome to the Fireworks Fair, traveler! Tonight everything burns... carefully.",
+            "X throws a spark. With ▲ you throw it high and with ▼ at the ground. It lights fuses and blows up powder.",
+            "Fire runs along the fuse. Outrun it if you're on top! Fuses refill on their own.",
+            "If the fire reaches a mortar, it fires. Stand on it and fly like a cannonball.",
+            "Y launches a rocket: its burst leaves embers you can stand on for a moment. With ▲ + Y it flies much higher.",
+            "The Powder Phoenix perches on the mortars in its arena. No hit can touch it... except a mortar shot.",
         ],
         &[],
     );
     g.npc(
         NpcKind::Merchant,
-        "FERIANTE CONFETI",
+        "SHOWMAN CONFETTI",
         26,
         GROUND,
-        &["¡Pasen y vean! Todo lo que necesita un artificiero. ▲ para comprar."],
+        &["Step right up! Everything a pyrotechnician needs. ▲ to buy."],
         &[
             (ShopKind::TreasureMap, 25),
             (ShopKind::BlockPack, 20),
@@ -226,25 +226,25 @@ pub fn build() -> RealmWorld {
     );
     g.npc(
         NpcKind::Kid,
-        "CHISPITA",
+        "SPARKLET",
         32,
         GROUND,
         &[
-            "¡Las cajas de pólvora explotan en cadena! Una chispa en una y revientan todas las vecinas.",
-            "Bajo el Puente de Mecha hay una jaula de pólvora. Si el puente se quemara... ¡bum!",
-            "Entre La Noria y la Carpa hay un tapón de pólvora en el suelo. Lánzale una chispa hacia abajo (▼ + X).",
-            "Las Chispas Bailarinas encienden las mechas que tocan. ¡Ojo cuando cruces un puente!",
+            "Powder crates blow up in a chain! One spark on one and all the neighbors burst.",
+            "There's a powder cage under the Fuse Bridge. If the bridge burned... boom!",
+            "Between the Ferris Wheel and the Big Top there's a powder plug in the ground. Throw a spark down at it (▼ + X).",
+            "Dancing Sparks light the fuses they touch. Careful when you cross a bridge!",
         ],
         &[],
     );
     g.quest(
         2,
-        "LA BENGALA DORADA",
+        "THE GOLDEN SPARKLER",
         ax + 8,
         ay + 7,
-        "CHISPITA: ¡Mi bengala dorada se quedó en una góndola de La Noria! ¿Me la traes?",
-        "CHISPITA: Está en una góndola de La Noria. Sube con las brasas de tus cohetes (Y).",
-        "CHISPITA: ¡Mi bengala! Esta noche la enciendo en la Carpa Mayor. ¡Gracias!",
+        "SPARKLET: My golden sparkler got left in a Ferris Wheel gondola! Can you bring it to me?",
+        "SPARKLET: It's in a Ferris Wheel gondola. Climb up with your rockets' embers (Y).",
+        "SPARKLET: My sparkler! Tonight I'll light it in the Big Top. Thank you!",
     );
 
     // Decoración del mundo (>= 12)
@@ -266,14 +266,14 @@ pub fn build() -> RealmWorld {
 
     // 2 Desafíos de anillos
     g.trial(
-        "CARRERA DE LA FERIA",
+        "FAIR RACE",
         3,
         GROUND,
         &[(8, 76), (14, 75), (20, 76), (26, 74), (32, 75), (40, 76)],
         20,
     );
     g.trial(
-        "VUELO SOBRE EL LAGO",
+        "FLIGHT OVER THE LAKE",
         262,
         GROUND,
         &[(259, 76), (255, 77), (251, 76), (247, 77), (243, 76), (239, 75)],

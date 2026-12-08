@@ -60,11 +60,11 @@ impl RealmWorld {
         let out = (self.pcx() - bx).abs() > 18.0 * TS || (self.pcy() - by).abs() > 12.0 * TS;
         if self.player.death_timer > 0 || out || b.timer <= 0 {
             let msg = if b.timer <= 0 {
-                "¡Se acabó el tiempo! Vuelve al tótem y pulsa ▲ para reintentar"
+                "Time's up! Go back to the totem and press ▲ to try again"
             } else if out {
-                "Saliste de la arena: el desafío se canceló"
+                "You left the arena: the challenge was canceled"
             } else {
-                "¡Caíste en combate! Vuelve al tótem para la revancha"
+                "You fell in combat! Go back to the totem for a rematch"
             };
             self.end_brawl(bi, FAIL_COOLDOWN);
             self.show_hint(msg, 220);
@@ -93,7 +93,7 @@ impl RealmWorld {
         if b.wave < BRAWL_WAVES {
             b.wave += 1;
             b.pause = WAVE_PAUSE;
-            let msg = format!("OLEADA {}/{}", b.wave, BRAWL_WAVES);
+            let msg = format!("WAVE {}/{}", b.wave, BRAWL_WAVES);
             let (x, y) = (b.x, b.y - 72.0);
             self.text(x, y, &msg, fxc::ORANGE);
             events.push(RealmEvent::Sfx("combo"));
@@ -121,7 +121,7 @@ impl RealmWorld {
         self.active_brawl = Some(bi);
         self.show_hint(
             &format!(
-                "¡{}! Vence {} oleadas en {} s sin salir de la arena",
+                "{}! Beat {} waves in {} s without leaving the arena",
                 name,
                 BRAWL_WAVES,
                 BRAWL_TIME / 60
@@ -207,17 +207,17 @@ impl RealmWorld {
             self.orbs += 30;
             self.score += 5000;
             self.player.hp = self.player.max_hp;
-            self.text(x, y, "¡CAMPEÓN! +30", fxc::GOLD);
+            self.text(x, y, "CHAMPION! +30", fxc::GOLD);
             self.show_hint(
-                &format!("¡Superaste {} con {} s de sobra! +30 orbes y vida llena", name, secs),
+                &format!("You beat {} with {} s to spare! +30 orbs and full health", name, secs),
                 300,
             );
             events.extend([RealmEvent::Sfx("boss_defeat"), RealmEvent::Haptic("success")]);
         } else {
             self.orbs += 10;
             self.score += 1500;
-            self.text(x, y, "¡OTRA VEZ! +10", fxc::YELLOW);
-            self.show_hint(&format!("¡Desafío superado otra vez ({} s de sobra)! +10 orbes", secs), 220);
+            self.text(x, y, "AGAIN! +10", fxc::YELLOW);
+            self.show_hint(&format!("Challenge beaten again ({} s to spare)! +10 orbs", secs), 220);
             events.extend([RealmEvent::Sfx("quest"), RealmEvent::Haptic("success")]);
         }
         self.fx(fxk::SPARKLE, x, y, fxc::GOLD, 30);

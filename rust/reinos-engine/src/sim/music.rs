@@ -85,7 +85,7 @@ impl RealmWorld {
         events.push(RealmEvent::Haptic("light"));
         if self.metro_used == 1 {
             self.show_hint(
-                "¡METRÓNOMO! Cambiaste el compás: rojos y azules se intercambian cuando tú quieras",
+                "METRONOME! You switched the beat: reds and blues swap whenever you want",
                 260,
             );
         }
@@ -135,11 +135,11 @@ impl RealmWorld {
             if !arena {
                 self.orbs += 5;
                 self.score += 500;
-                self.text(x, y - 18.0, "¡DING! +5", fxc::GOLD);
+                self.text(x, y - 18.0, "DING! +5", fxc::GOLD);
                 let rung = self.bells.iter().filter(|b| !b.arena && b.rung).count();
                 let total = self.bells.iter().filter(|b| !b.arena).count();
                 if rung == total {
-                    self.show_hint("¡Hiciste sonar todas las campanas del reino!", 220);
+                    self.show_hint("You rang every bell in the realm!", 220);
                     events.push(RealmEvent::Sfx("chord"));
                 }
             }
@@ -166,7 +166,7 @@ impl RealmWorld {
                 .as_ref()
                 .map(|g| (g.x + g.w * 0.5, g.y))
                 .unwrap_or((x, y));
-            self.text(gx, gy - 14.0, "¡ACORDE PERFECTO!", fxc::GOLD);
+            self.text(gx, gy - 14.0, "PERFECT CHORD!", fxc::GOLD);
             self.fx(fxk::SPARKLE, gx, gy + 20.0, fxc::GOLD, 24);
             events.extend([RealmEvent::Sfx("chord"), RealmEvent::Haptic("heavy")]);
         } else if ready {

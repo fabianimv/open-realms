@@ -19,10 +19,10 @@ export const AchievementsModal: React.FC<Props> = ({ visible, progress, onClose 
         <View style={styles.header}>
           <View style={{ flex: 1 }}>
             <Text style={styles.title}>
-              🏆 LOGROS {have.size}/{ACHIEVEMENTS.length}
+              🏆 ACHIEVEMENTS {have.size}/{ACHIEVEMENTS.length}
             </Text>
             <Text style={styles.sub}>
-              Cofres {s.chests} • Bloques {s.blocks} • Compras {s.buys} • Misiones {s.quests} • Guardianes {s.bosses} • Desafíos{' '}
+              Chests {s.chests} • Blocks {s.blocks} • Purchases {s.buys} • Quests {s.quests} • Guardians {s.bosses} • Challenges{' '}
               {s.rings}
             </Text>
           </View>

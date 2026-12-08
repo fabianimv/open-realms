@@ -25,7 +25,7 @@ fn resma(g: &mut Gen, c: i32, r: i32) {
 pub fn build() -> RealmWorld {
     let mut g = Gen::new(RealmId::Workshop, COLS, ROWS, 1_414_141);
     g.w.hint =
-        "Aldea de Papel • X recorta papel con las TIJERAS, Y lo PEGA donde apuntas • ¡Llevas hasta 3 hojas!"
+        "Paper Village • X cuts paper with the SCISSORS, Y GLUES it where you aim • You can carry up to 3 sheets!"
             .to_string();
 
     // Pasto, tierra, piedra y marco de roca madre
@@ -156,21 +156,21 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // Santuarios, portal, Desafío de Combate y guardián
     // ------------------------------------------------------------------
-    g.shrine(10, GROUND, "ALDEA DE PAPEL", tile::GRASS);
-    g.shrine(341, GROUND, "NIDO DE LA MONARCA", tile::GRASS);
-    g.shrine(88, GROUND, "TORRE DE CARTÓN", tile::GRASS);
-    g.shrine(132, GROUND, "BOSQUE DE GRULLAS", tile::GRASS);
-    g.shrine(178, GROUND, "ESTANQUE DE ORIGAMI", tile::GRASS);
-    g.shrine(208, GROUND, "BIBLIOTECA DE PAPEL", tile::GRASS);
+    g.shrine(10, GROUND, "PAPER VILLAGE", tile::GRASS);
+    g.shrine(341, GROUND, "MONARCH'S NEST", tile::GRASS);
+    g.shrine(88, GROUND, "CARDBOARD TOWER", tile::GRASS);
+    g.shrine(132, GROUND, "CRANE WOODS", tile::GRASS);
+    g.shrine(178, GROUND, "ORIGAMI POND", tile::GRASS);
+    g.shrine(208, GROUND, "PAPER LIBRARY", tile::GRASS);
     g.portal_at_shrine(1);
     // Desafío de Combate: suelo firme en 271..=285 con aire libre encima
     g.brawl(
-        "RUEDO DE RECORTES",
+        "SCRAP RING",
         278,
         GROUND,
         &[EnemyKind::PaperFrog, EnemyKind::PaperCrane, EnemyKind::PaperPlane, EnemyKind::Bat],
     );
-    g.guardian(GuardianKind::PaperMonarch, "GRULLA MONARCA", 322, 76, 56.0, 8);
+    g.guardian(GuardianKind::PaperMonarch, "MONARCH CRANE", 322, 76, 56.0, 8);
     if let Some(b) = g.w.guardian.as_mut() {
         b.h = 36.0;
         b.y = MONARCH_ROW * TS - b.h * 0.5;
@@ -180,12 +180,12 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // 6 Sellos de Lacre (objetivos)
     // ------------------------------------------------------------------
-    g.fragment(55, 75, "En un hueco dentro del Muro de Papel");
-    g.fragment(94, 87, "En el Sótano de Recortes, bajo el barranco");
-    g.fragment(105, 67, "En el último piso de la Torre de Cartón");
-    g.fragment(155, 64, "En la columna más alta del Bosque de Grullas");
-    g.fragment(192, 73, "En la repisa sobre el islote del Estanque de Origami");
-    g.fragment(258, 70, "En el piso de arriba de la Biblioteca de Papel");
+    g.fragment(55, 75, "In a gap inside the Paper Wall");
+    g.fragment(94, 87, "In the Scrap Basement, under the ravine");
+    g.fragment(105, 67, "On the top floor of the Cardboard Tower");
+    g.fragment(155, 64, "On the tallest column of the Crane Woods");
+    g.fragment(192, 73, "On the shelf above the Origami Pond islet");
+    g.fragment(258, 70, "On the upper floor of the Paper Library");
     g.w.fragments_needed = 6;
 
     // ------------------------------------------------------------------
@@ -193,25 +193,25 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     g.npc(
         NpcKind::Elder,
-        "MAESTRA PLIEGUE",
+        "MASTER FOLD",
         20,
         GROUND,
         &[
-            "¡Bienvenido al Taller de Papel, viajero! Aquí todo se recorta y se pega.",
-            "X son tus tijeras: recortan la hoja de papel que tengas delante y te la llevas. Puedes cargar 3.",
-            "Y es el pegamento: pega una hoja delante de ti, con ▼ en el hueco del suelo o bajo tus pies si saltas.",
-            "Con ▲ las tijeras cortan hacia arriba. Así se abren los techos de papel.",
-            "El cartón es demasiado grueso: ni lo intentes. Y no te quedes parado sobre un pliegue.",
-            "La Grulla Monarca barre su nido a ras del suelo. Pega una hoja en su camino y verás.",
+            "Welcome to the Paper Workshop, traveler! Here everything gets cut and glued.",
+            "X is your scissors: they cut the sheet of paper in front of you and you take it along. You can carry 3.",
+            "Y is the glue: it sticks a sheet in front of you, with ▼ into the gap in the floor, or under your feet if you jump.",
+            "With ▲ the scissors cut upward. That's how paper ceilings open up.",
+            "Cardboard is too thick: don't even try. And don't stand still on a fold.",
+            "The Monarch Crane sweeps its nest close to the ground. Glue a sheet in its path and see what happens.",
         ],
         &[],
     );
     g.npc(
         NpcKind::Merchant,
-        "PAPELERO RECORTE",
+        "PAPERMAKER SNIP",
         26,
         GROUND,
-        &["¡Papel, cartón y pegamento del bueno! Bueno, sólo vendo equipo. ▲ para comprar."],
+        &["Paper, cardboard and the good glue! Well, I only sell gear. ▲ to buy."],
         &[
             (ShopKind::TreasureMap, 25),
             (ShopKind::BlockPack, 20),
@@ -222,25 +222,25 @@ pub fn build() -> RealmWorld {
     );
     g.npc(
         NpcKind::Kid,
-        "TIJERITA",
+        "SNIPPY",
         32,
         GROUND,
         &[
-            "¿Viste el muro de papel? Recorta la fila de abajo y pasas agachado... bueno, sin agacharte.",
-            "Dicen que en el Muro de Papel hay un hueco con algo brillante adentro.",
-            "En la torre, recorta el techo y pega la hoja bajo tus pies. ¡Así se sube!",
-            "Las resmas del bosque se reponen solas. ¡Papel infinito!",
+            "Did you see the paper wall? Cut the bottom row and walk right through.",
+            "They say there's a gap in the Paper Wall with something shiny inside.",
+            "In the tower, cut the ceiling and glue the sheet under your feet. That's how you climb!",
+            "The paper reams in the woods refill on their own. Endless paper!",
         ],
         &[],
     );
     g.quest(
         2,
-        "EL MOLDE DE GRULLA",
+        "THE CRANE MOLD",
         150,
         68,
-        "TIJERITA: ¡Se me voló el molde para doblar grullas! Quedó sobre una columna del Bosque de Grullas. ¿Me lo traes?",
-        "TIJERITA: Está sobre una columna de cartón del bosque. Pega escalones con las hojas de la resma.",
-        "TIJERITA: ¡Mi molde! Ahora te doblo una grulla de las buenas. ¡Gracias!",
+        "SNIPPY: My crane-folding mold blew away! It landed on a column in the Crane Woods. Can you bring it to me?",
+        "SNIPPY: It's on a cardboard column in the woods. Glue steps with sheets from the ream.",
+        "SNIPPY: My mold! Now I'll fold you a really good crane. Thank you!",
     );
 
     // Decoración del mundo (>= 12)
@@ -260,14 +260,14 @@ pub fn build() -> RealmWorld {
 
     // 2 Desafíos de anillos
     g.trial(
-        "CARRERA DE PAPEL",
+        "PAPER RACE",
         3,
         GROUND,
         &[(8, 76), (14, 75), (20, 76), (26, 74), (32, 75), (38, 76)],
         20,
     );
     g.trial(
-        "VUELO DE GRULLAS",
+        "CRANE FLIGHT",
         158,
         GROUND,
         &[(162, 76), (166, 74), (170, 75), (174, 72), (177, 75), (180, 73)],

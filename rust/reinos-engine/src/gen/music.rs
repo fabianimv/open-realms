@@ -16,7 +16,7 @@ const GROUND: i32 = 80;
 pub fn build() -> RealmWorld {
     let mut g = Gen::new(RealmId::Music, COLS, ROWS, 271_828);
     g.w.hint =
-        "Plaza del Teatro • Los bloques cambian con el compás • X lanza una NOTA • Y cambia el compás"
+        "Theater Square • Blocks change with the beat • X throws a NOTE • Y switches the beat"
             .to_string();
 
     // Suelo: mármol arriba, ladrillo debajo, roca madre en los bordes
@@ -157,24 +157,24 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // Santuarios, portal y guardián
     // ------------------------------------------------------------------
-    g.shrine(10, GROUND, "PLAZA DEL TEATRO", tile::MARBLE);
-    g.shrine(329, GROUND, "ESCENARIO", tile::MARBLE);
-    g.shrine(66, GROUND, "TECLADO GIGANTE", tile::MARBLE);
-    g.shrine(140, GROUND, "TORRE DE TAMBORES", tile::MARBLE);
-    g.shrine(209, GROUND, "PUENTE DEL COMPÁS", tile::MARBLE);
-    g.shrine(258, 96, "ÓRGANO SUBTERRÁNEO", tile::MARBLE);
+    g.shrine(10, GROUND, "THEATER SQUARE", tile::MARBLE);
+    g.shrine(329, GROUND, "STAGE", tile::MARBLE);
+    g.shrine(66, GROUND, "GIANT KEYBOARD", tile::MARBLE);
+    g.shrine(140, GROUND, "DRUM TOWER", tile::MARBLE);
+    g.shrine(209, GROUND, "BEAT BRIDGE", tile::MARBLE);
+    g.shrine(258, 96, "UNDERGROUND ORGAN", tile::MARBLE);
     g.portal_at_shrine(1);
     // Desafío de Combate (3.7): tres oleadas de enemigos del reino
-    g.brawl("ESCENARIO DEL DUELO", 263, 80, &[EnemyKind::NoteHopper, EnemyKind::Cymbal]);
-    g.guardian(GuardianKind::Maestro, "MAESTRO SINFÓNICO", 329, 74, 56.0, 10);
+    g.brawl("DUEL STAGE", 263, 80, &[EnemyKind::NoteHopper, EnemyKind::Cymbal]);
+    g.guardian(GuardianKind::Maestro, "SYMPHONIC MAESTRO", 329, 74, 56.0, 10);
 
     // Partituras perdidas (objetivos)
-    g.fragment(94, 75, "Sobre el puente del Teclado");
-    g.fragment(121, 38, "En la cima de la Torre de Tambores");
-    g.fragment(156, 45, "En el balcón de la Torre");
-    g.fragment(195, 73, "Sobre los Puentes del Ritmo");
-    g.fragment(225, 69, "En lo alto, tras el tambor del puente");
-    g.fragment(283, 94, "Tras la esclusa del Órgano");
+    g.fragment(94, 75, "On the Keyboard bridge");
+    g.fragment(121, 38, "At the top of the Drum Tower");
+    g.fragment(156, 45, "On the Tower balcony");
+    g.fragment(195, 73, "On the Rhythm Bridges");
+    g.fragment(225, 69, "Up high, behind the bridge drum");
+    g.fragment(283, 94, "Behind the Organ lock");
     g.w.fragments_needed = 6;
 
     // ------------------------------------------------------------------
@@ -182,24 +182,24 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     g.npc(
         NpcKind::Sage,
-        "DIRECTORA ANCIANA",
+        "OLD CONDUCTOR",
         19,
         GROUND,
         &[
-            "Bienvenido a la Sinfonía Celeste. Aquí todo sigue el compás.",
-            "Los bloques rojos y azules se turnan con cada compás. ¡Salta justo a tiempo!",
-            "Pulsa Y para cambiar el compás tú mismo. Pulsa X para lanzar una nota.",
-            "Los tambores te lanzan muy alto y cada tecla del piano gigante suena distinta.",
-            "El Maestro Sinfónico sólo baja si haces sonar las tres campanas del escenario a la vez.",
+            "Welcome to the Celestial Symphony. Here everything follows the beat.",
+            "Red and blue blocks take turns with every beat. Jump right on time!",
+            "Press Y to switch the beat yourself. Press X to throw a note.",
+            "Drums launch you very high and each key of the giant piano sounds different.",
+            "The Symphonic Maestro only comes down if you ring the three stage bells at once.",
         ],
         &[],
     );
     g.npc(
         NpcKind::Merchant,
-        "RUISEÑOR",
+        "NIGHTINGALE",
         27,
         GROUND,
-        &["¡Tralalá! ▲ para comprar."],
+        &["Tra-la-la! ▲ to buy."],
         &[
             (ShopKind::TreasureMap, 25),
             (ShopKind::BlockPack, 20),
@@ -214,20 +214,20 @@ pub fn build() -> RealmWorld {
         37,
         GROUND,
         &[
-            "¡Si estás en un bloque rojo y se apaga, te caes! Mira cómo parpadean antes.",
-            "Las campanas suenan cuando les das con una nota. ¡Encuentra las seis!",
-            "Prueba a correr sobre el teclado gigante: ¡toca una melodía!",
+            "If you're on a red block and it turns off, you fall! Watch how they blink first.",
+            "Bells ring when you hit them with a note. Find all six!",
+            "Try running across the giant keyboard: play a melody!",
         ],
         &[],
     );
     g.quest(
         2,
-        "LA BATUTA PERDIDA",
+        "THE LOST BATON",
         136,
         41,
-        "SOLFA: ¡Perdí la batuta de la Directora! Se me cayó en la Torre de Tambores, cerca de la cima.",
-        "SOLFA: La batuta está en lo alto de la Torre de Tambores. ¡Rebota de tambor en tambor!",
-        "SOLFA: ¡La batuta! Ahora la orquesta puede volver a tocar. ¡Gracias!",
+        "SOLFA: I lost the Conductor's baton! I dropped it in the Drum Tower, near the top.",
+        "SOLFA: The baton is high up in the Drum Tower. Bounce from drum to drum!",
+        "SOLFA: The baton! Now the orchestra can play again. Thank you!",
     );
     g.decor(DecorKind::Lamp, 14, GROUND);
     g.decor(DecorKind::Organ, 31, GROUND);
@@ -248,14 +248,14 @@ pub fn build() -> RealmWorld {
     g.decor(DecorKind::Pillar, 354, GROUND);
 
     g.trial(
-        "ARPEGIO DE LA PLAZA",
+        "SQUARE ARPEGGIO",
         4,
         GROUND,
         &[(24, 77), (30, 75), (35, 73), (41, 75), (47, 76), (53, 75)],
         20,
     );
     g.trial(
-        "ESCALA DE TAMBORES",
+        "DRUM SCALE",
         166,
         GROUND,
         &[

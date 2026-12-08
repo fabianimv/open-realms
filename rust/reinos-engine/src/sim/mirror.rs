@@ -183,11 +183,11 @@ impl RealmWorld {
         let free = (c + nx as i32, r + ny as i32);
         if self.tile_at(c, r) != tile::MIRROR || self.solid_at(free.0, free.1) {
             self.fx(fxk::DEBRIS, hx, hy, fxc::STONE, 6);
-            self.text(hx, hy - 12.0, "SIN ESPEJO", fxc::WHITE);
+            self.text(hx, hy - 12.0, "NO MIRROR", fxc::WHITE);
             if !self.mirror_hinted {
                 self.mirror_hinted = true;
                 self.show_hint(
-                    "Los espejos sólo se abren sobre AZOGUE: los paneles plateados que brillan",
+                    "Mirrors only open on QUICKSILVER: the shiny silver panels",
                     260,
                 );
             }
@@ -203,7 +203,7 @@ impl RealmWorld {
         let portal = MirrorPortal { c, r, nx, ny };
         if self.mirrors[1 - which] == Some(portal) {
             // Mismo lugar que el otro: no se encima
-            self.text(hx, hy - 12.0, "YA HAY UN ESPEJO", fxc::WHITE);
+            self.text(hx, hy - 12.0, "THERE'S ALREADY A MIRROR", fxc::WHITE);
             events.push(RealmEvent::Sfx("bump"));
             return;
         }
@@ -216,7 +216,7 @@ impl RealmWorld {
         self.fx(fxk::RING, fx_x, fx_y, col, 14);
         self.fx(fxk::SPARKLE, fx_x, fx_y, fxc::WHITE, 8);
         if self.mirrors[0].is_some() && self.mirrors[1].is_some() && self.warps == 0 {
-            self.show_hint("¡Dos espejos abiertos! Entra en uno y saldrás por el otro", 240);
+            self.show_hint("Two mirrors open! Go into one and you'll come out of the other", 240);
         }
         events.extend([RealmEvent::Sfx("mirror"), RealmEvent::Haptic("light")]);
     }
@@ -406,7 +406,7 @@ impl RealmWorld {
         if reflected > 0 {
             self.reflects += reflected;
             if self.reflects == reflected {
-                self.show_hint("¡Luz reflejada! Ahora ese rayo es tuyo y busca al Arlequín", 220);
+                self.show_hint("Light reflected! Now that beam is yours and it seeks the Harlequin", 220);
             }
             events.push(RealmEvent::Sfx("mirror"));
         }
@@ -433,8 +433,8 @@ impl RealmWorld {
         self.shake = self.shake.max(8.0);
         self.fx(fxk::BURST, gx, gy, fxc::CYAN, 24);
         self.fx(fxk::RING, gx, gy, fxc::WHITE, 22);
-        self.text(gx, gy - 34.0, "¡CRISTAL TRIZADO!", fxc::CYAN);
-        self.show_hint("¡Está aturdido en el suelo! Pisotéalo mientras brilla", 240);
+        self.text(gx, gy - 34.0, "SHATTERED GLASS!", fxc::CYAN);
+        self.show_hint("It's stunned on the ground! Stomp it while it shines", 240);
         events.extend([RealmEvent::Sfx("glass"), RealmEvent::Haptic("heavy")]);
     }
 
@@ -538,11 +538,11 @@ mod tests {
         let mut w = build_realm_world(MIRROR_LEVEL);
         assert_eq!(w.realm, RealmId::Mirror);
         idle(&mut w, 60);
-        assert!(w.player.on_ground, "R-9 aterriza en suelo firme");
-        assert_eq!(w.brawls.len(), 1, "R-9 tiene Desafío de Combate");
-        assert_eq!(w.fragments.len(), 6, "R-9 tiene 6 lágrimas de azogue");
-        assert!(w.secrets.len() >= 3, "R-9 tiene al menos 3 salas secretas");
-        assert!(w.relics_total >= 5, "R-9 tiene al menos 5 reliquias");
+        assert!(w.player.on_ground, "R-9 lands on solid ground");
+        assert_eq!(w.brawls.len(), 1, "R-9 has a Combat Challenge");
+        assert_eq!(w.fragments.len(), 6, "R-9 has 6 quicksilver tears");
+        assert!(w.secrets.len() >= 3, "R-9 has at least 3 secret rooms");
+        assert!(w.relics_total >= 5, "R-9 has at least 5 relics");
         assert_eq!(w.music, "mirror");
     }
 
@@ -553,11 +553,11 @@ mod tests {
         // Hacia la izquierda desde la plaza: sólo roca madre, no se abre
         put(&mut w, 30.5, 80);
         shoot(&mut w, true, -1.0, false, false, false);
-        assert!(w.mirrors[0].is_none(), "sin azogue no hay espejo");
+        assert!(w.mirrors[0].is_none(), "no quicksilver, no mirror");
         // En diagonal a la columna de la torre: baja hasta el último panel libre
         put(&mut w, 43.5, 80);
         shoot(&mut w, true, 1.0, true, false, true);
-        let m = w.mirrors[0].expect("el espejo Sol se abre en la columna");
+        let m = w.mirrors[0].expect("the Sun mirror opens on the column");
         assert_eq!((m.c, m.r, m.nx, m.ny), (55, 74, -1, 0));
     }
 
@@ -569,14 +569,14 @@ mod tests {
         shoot(&mut w, true, 1.0, true, false, true);
         put(&mut w, 42.5, 80);
         shoot(&mut w, false, -1.0, false, false, false);
-        let luna = w.mirrors[1].expect("espejo Luna en la plaza");
+        let luna = w.mirrors[1].expect("Moon mirror in the square");
         assert_eq!((luna.c, luna.r, luna.nx), (39, 79, 1));
         walk(&mut w, false, 40);
-        assert!(w.warps >= 1, "cruzó el espejo");
+        assert!(w.warps >= 1, "went through the mirror");
         idle(&mut w, 40);
-        assert!(w.player.on_ground, "aterriza");
-        assert!(w.player.y + w.player.h <= 75.0 * TS + 1.0, "quedó sobre la torre");
-        assert!(w.pcx() > 50.0 * TS, "sin caerse por el borde");
+        assert!(w.player.on_ground, "lands");
+        assert!(w.player.y + w.player.h <= 75.0 * TS + 1.0, "ended up on the tower");
+        assert!(w.pcx() > 50.0 * TS, "without falling off the edge");
     }
 
     #[test]
@@ -592,7 +592,7 @@ mod tests {
             ..Default::default()
         };
         w.step(input, 640.0, 360.0);
-        let m = w.mirrors[1].expect("Luna en el espejo de la plaza");
+        let m = w.mirrors[1].expect("Moon on the square's mirror");
         assert_eq!((m.c, m.r, m.nx), (39, 79, 1));
     }
 
@@ -607,7 +607,7 @@ mod tests {
         shoot(&mut w, true, 1.0, false, true, false);
         idle(&mut w, 40);
         assert!(w.warps >= 1);
-        assert!(w.player.on_ground && (w.player.y + w.player.h - 74.0 * TS).abs() < 2.0, "en la repisa 1");
+        assert!(w.player.on_ground && (w.player.y + w.player.h - 74.0 * TS).abs() < 2.0, "on ledge 1");
         // Repisa 1: Sol al panel oeste de la repisa 2 y se entra por Luna
         let foot = 74;
         put(&mut w, 183.3, foot);
@@ -616,7 +616,7 @@ mod tests {
         walk(&mut w, true, 30);
         idle(&mut w, 30);
         assert!(w.warps >= 2);
-        assert!(w.player.on_ground && (w.player.y + w.player.h - 68.0 * TS).abs() < 2.0, "en la repisa 2");
+        assert!(w.player.on_ground && (w.player.y + w.player.h - 68.0 * TS).abs() < 2.0, "on ledge 2");
     }
 
     #[test]
@@ -630,7 +630,7 @@ mod tests {
         assert_eq!(w.mirrors[0].map(|m| (m.c, m.nx)), Some((149, -1)));
         walk(&mut w, false, 30);
         idle(&mut w, 30);
-        assert!(w.pcx() > 146.0 * TS && w.pcx() < 149.0 * TS, "al otro lado del abismo");
+        assert!(w.pcx() > 146.0 * TS && w.pcx() < 149.0 * TS, "across the abyss");
         assert!(w.player.on_ground);
     }
 
@@ -641,7 +641,7 @@ mod tests {
         put(&mut w, 206.5, 80);
         shoot(&mut w, true, -1.0, false, true, true);
         shoot(&mut w, false, 1.0, false, true, true);
-        let sol = w.mirrors[0].expect("espejo en el fondo del pozo");
+        let sol = w.mirrors[0].expect("mirror at the bottom of the well");
         assert_eq!((sol.r, sol.ny), (83, -1));
         assert!((200..=205).contains(&sol.c));
         assert_eq!(w.mirrors[1].map(|m| (m.c, m.r, m.ny)), Some((207, 80, -1)));
@@ -656,8 +656,8 @@ mod tests {
             w.step(input, 640.0, 360.0);
             launched |= w.warps > 0;
         }
-        assert!(launched, "cayó en el espejo del pozo");
-        assert!(w.player.on_ground && w.player.y + w.player.h <= 76.0 * TS + 1.0, "sobre el acantilado");
+        assert!(launched, "fell into the well's mirror");
+        assert!(w.player.on_ground && w.player.y + w.player.h <= 76.0 * TS + 1.0, "on top of the cliff");
     }
 
     #[test]
@@ -671,7 +671,7 @@ mod tests {
         assert_eq!(w.mirrors[1].map(|m| (m.c, m.r, m.nx)), Some((263, 94, 1)));
         walk(&mut w, false, 90);
         idle(&mut w, 20);
-        assert!(w.pcx() > 280.0 * TS && w.pcx() < 284.0 * TS, "dentro de la bóveda");
+        assert!(w.pcx() > 280.0 * TS && w.pcx() < 284.0 * TS, "inside the vault");
     }
 
     #[test]
@@ -685,7 +685,7 @@ mod tests {
         let hp0 = w.guardian.as_ref().unwrap().hp;
         // Un pisotón sin aturdirlo no le hace nada
         w.damage_guardian(&mut Vec::new(), 2, None);
-        assert_eq!(w.guardian.as_ref().unwrap().hp, hp0, "el cristal lo protege");
+        assert_eq!(w.guardian.as_ref().unwrap().hp, hp0, "the glass protects it");
         // Espejos: Sol en la pared oeste y Luna en la pared este
         shoot(&mut w, true, -1.0, false, false, false);
         put(&mut w, 340.5, 80);
@@ -717,11 +717,11 @@ mod tests {
                 break;
             }
         }
-        assert!(w.reflects >= 1, "el rayo cruzó el espejo");
-        assert!(stunned, "su propia luz lo aturde");
+        assert!(w.reflects >= 1, "the beam went through the mirror");
+        assert!(stunned, "its own light stuns it");
         w.guardian.as_mut().unwrap().hurt_timer = 0;
         w.damage_guardian(&mut Vec::new(), 2, None);
-        assert_eq!(w.guardian.as_ref().unwrap().hp, hp0 - 2, "aturdido sí recibe daño");
+        assert_eq!(w.guardian.as_ref().unwrap().hp, hp0 - 2, "stunned, it does take damage");
     }
 
     #[test]
@@ -763,8 +763,8 @@ mod tests {
                 break;
             }
         }
-        assert!(w.reflects >= 1, "un rayo cruzó tus espejos");
-        assert!(stunned, "el Arlequín cae con su propia luz");
+        assert!(w.reflects >= 1, "a beam went through your mirrors");
+        assert!(stunned, "the Harlequin falls to its own light");
     }
 
     #[test]
@@ -776,7 +776,7 @@ mod tests {
         put(&mut w, (ex / TS) - 6.0, (ey / TS).round() as i32);
         let x0 = w.enemies[idx].x;
         walk(&mut w, true, 20);
-        assert!(w.enemies[idx].x < x0 - 10.0, "corres a la derecha y el reflejo va a la izquierda");
+        assert!(w.enemies[idx].x < x0 - 10.0, "you run right and the reflection goes left");
     }
 
     #[test]

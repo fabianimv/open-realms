@@ -150,8 +150,8 @@ impl RealmWorld {
             return true;
         }
         let (px, py) = (self.pcx(), self.player.y);
-        self.text(px, py - 10.0, "¡NO CABES!", fxc::RED);
-        self.show_hint("¡No hay espacio para crecer aquí! Sal a un lugar más amplio", 160);
+        self.text(px, py - 10.0, "YOU DON'T FIT!", fxc::RED);
+        self.show_hint("There's no room to grow here! Step out to a wider place", 160);
         events.push(RealmEvent::Sfx("bump"));
         false
     }
@@ -167,7 +167,7 @@ impl RealmWorld {
                 0
             } else if self.giant_cool > 0 {
                 let secs = (self.giant_cool + 59) / 60;
-                self.show_hint(&format!("Aún te estás recuperando... GIGANTE en {} s", secs), 90);
+                self.show_hint(&format!("You're still recovering... GIANT in {} s", secs), 90);
                 events.push(RealmEvent::Sfx("goal_locked"));
                 return;
             } else {
@@ -265,9 +265,9 @@ impl RealmWorld {
         self.shake = self.shake.max(8.0);
         self.fx(fxk::BURST, x, y, fxc::ORANGE, 16);
         self.fx(fxk::RING, x, y, fxc::YELLOW, 14);
-        self.text(x, y - 30.0, "¡VOLTEADO!", fxc::YELLOW);
+        self.text(x, y - 30.0, "FLIPPED!", fxc::YELLOW);
         events.extend([RealmEvent::Sfx("beetle_flip"), RealmEvent::Haptic("heavy")]);
-        self.show_hint("¡Panza arriba! Písalo ahora, con el tamaño que sea", 200);
+        self.show_hint("Belly up! Stomp it now, at any size", 200);
     }
 
     /// Las zarzas pinchan al que no es gigante
@@ -294,7 +294,7 @@ impl RealmWorld {
                 if self.garden_hint_cool == 0 {
                     self.garden_hint_cool = 600;
                     self.show_hint(
-                        "¡Zarzas! Crúzalas por las hojas siendo DIMINUTO (X) o aplástalas siendo GIGANTE (Y)",
+                        "Brambles! Cross them over the leaves while TINY (X) or crush them while GIANT (Y)",
                         260,
                     );
                 }
@@ -315,10 +315,10 @@ impl RealmWorld {
         let near = |t: u8| (t0..=b0).any(|r| self.tile_at(lc, r) == t || self.tile_at(rc, r) == t);
         if self.size_state >= 0 && near(tile::RATONERA) {
             self.garden_hint_cool = 900;
-            self.show_hint("Una ratonera: sólo pasa alguien DIMINUTO • X para encogerte", 240);
+            self.show_hint("A mouse hole: only someone TINY gets through • X to shrink", 240);
         } else if self.size_state <= 0 && near(tile::GALLETA) {
             self.garden_hint_cool = 900;
-            self.show_hint("¡Una galleta gigante! Hazte GIGANTE (Y) y hazla migas", 240);
+            self.show_hint("A giant cookie! Grow GIANT (Y) and smash it to crumbs", 240);
         }
     }
 
@@ -405,13 +405,13 @@ mod tests {
         let mut w = garden();
         put(&mut w, 40.5, 80);
         tap(&mut w, false);
-        assert_eq!(w.size_state, -1, "X te encoge");
+        assert_eq!(w.size_state, -1, "X shrinks you");
         assert_eq!((w.player.w, w.player.h), TINY);
-        assert!((feet_row(&w) - 80.0).abs() < 0.01, "los pies no se mueven");
+        assert!((feet_row(&w) - 80.0).abs() < 0.01, "the feet don't move");
         tap(&mut w, false);
-        assert_eq!(w.size_state, 0, "X otra vez te devuelve a tu tamaño");
+        assert_eq!(w.size_state, 0, "X again brings you back to your size");
         tap(&mut w, true);
-        assert_eq!(w.size_state, 1, "Y te hace gigante");
+        assert_eq!(w.size_state, 1, "Y makes you giant");
         assert_eq!((w.player.w, w.player.h), GIANT);
         assert!((feet_row(&w) - 80.0).abs() < 0.01);
         assert_eq!(w.grows, 1);
@@ -425,13 +425,13 @@ mod tests {
         tap(&mut w, true);
         assert_eq!(w.size_state, 1);
         idle(&mut w, GIANT_FRAMES as usize);
-        assert_eq!(w.size_state, 0, "se acaba el gigante");
+        assert_eq!(w.size_state, 0, "the giant wears off");
         assert!(w.giant_cool > 0);
         tap(&mut w, true);
-        assert_eq!(w.size_state, 0, "hay que esperar para volver a crecer");
+        assert_eq!(w.size_state, 0, "you have to wait to grow again");
         idle(&mut w, GIANT_COOL as usize);
         tap(&mut w, true);
-        assert_eq!(w.size_state, 1, "después de esperar, vuelve a crecer");
+        assert_eq!(w.size_state, 1, "after waiting, you grow again");
         // Volver a tu tamaño antes de tiempo también enfría
         tap(&mut w, true);
         assert_eq!(w.size_state, 0);
@@ -447,10 +447,10 @@ mod tests {
         }
         idle(&mut w, 2);
         tap(&mut w, true);
-        assert_eq!(w.size_state, 0, "bajo un techo bajo no creces");
+        assert_eq!(w.size_state, 0, "under a low ceiling you don't grow");
         assert_eq!(w.player.h, NORMAL.1);
         tap(&mut w, false);
-        assert_eq!(w.size_state, -1, "encogerse siempre se puede");
+        assert_eq!(w.size_state, -1, "you can always shrink");
     }
 
     #[test]
@@ -459,10 +459,10 @@ mod tests {
         let mut w = garden();
         put(&mut w, 16.0, 80);
         idle(&mut w, 20);
-        assert!(w.player.on_ground && (feet_row(&w) - 80.0).abs() < 0.01, "normal, la rejilla aguanta");
+        assert!(w.player.on_ground && (feet_row(&w) - 80.0).abs() < 0.01, "normal size, the grate holds");
         tap(&mut w, false);
         idle(&mut w, 40);
-        assert!(feet_row(&w) > 82.5, "diminuto, cae al sótano ({})", feet_row(&w));
+        assert!(feet_row(&w) > 82.5, "tiny, you fall into the basement ({})", feet_row(&w));
         // Y sale trepando la enredadera y saltando a un lado
         put(&mut w, 16.5, 83);
         let up = RealmInput { up: true, ..Default::default() };
@@ -470,7 +470,7 @@ mod tests {
         let out = RealmInput { jump: true, left: true, ..Default::default() };
         hold(&mut w, out, 30);
         idle(&mut w, 30);
-        assert!(feet_row(&w) <= 80.01 && w.player.on_ground, "sale del sótano ({})", feet_row(&w));
+        assert!(feet_row(&w) <= 80.01 && w.player.on_ground, "gets out of the basement ({})", feet_row(&w));
     }
 
     #[test]
@@ -479,11 +479,11 @@ mod tests {
         let mut w = garden();
         put(&mut w, 48.0, 78);
         idle(&mut w, 20);
-        assert!((feet_row(&w) - 80.0).abs() < 0.01, "normal, la hoja se dobla");
+        assert!((feet_row(&w) - 80.0).abs() < 0.01, "normal size, the leaf bends");
         tap(&mut w, false);
         put(&mut w, 48.0, 78);
         idle(&mut w, 20);
-        assert!((feet_row(&w) - 78.0).abs() < 0.01, "diminuto, te paras en la hoja");
+        assert!((feet_row(&w) - 78.0).abs() < 0.01, "tiny, you stand on the leaf");
     }
 
     #[test]
@@ -493,14 +493,14 @@ mod tests {
         w.player.invuln = 0;
         let hp = w.player.hp;
         idle(&mut w, 2);
-        assert!(w.player.hp < hp, "las zarzas pinchan");
+        assert!(w.player.hp < hp, "brambles prick");
         // Gigante: las aplasta
         let mut w = garden();
         put(&mut w, 46.0, 80);
         tap(&mut w, true);
         let right = RealmInput { right: true, ..Default::default() };
         hold(&mut w, right, 90);
-        assert_eq!(w.tile_at(52, 79), tile::AIR, "zarza aplastada");
+        assert_eq!(w.tile_at(52, 79), tile::AIR, "bramble crushed");
         assert!(w.giant_crushes > 0);
     }
 
@@ -510,10 +510,10 @@ mod tests {
         put(&mut w, 90.5, 80);
         let right = RealmInput { right: true, ..Default::default() };
         hold(&mut w, right, 60);
-        assert!(w.player.x + w.player.w <= 94.0 * TS + 0.5, "normal, el muro te frena");
+        assert!(w.player.x + w.player.w <= 94.0 * TS + 0.5, "normal size, the wall stops you");
         tap(&mut w, true);
         hold(&mut w, right, 150);
-        assert!(w.pcx() > 99.0 * TS, "gigante, lo atraviesas");
+        assert!(w.pcx() > 99.0 * TS, "giant, you go through it");
         assert!(w.cookies_broken >= 5);
         assert_eq!(w.tile_at(96, 79), tile::AIR);
     }
@@ -527,9 +527,9 @@ mod tests {
         let jump = RealmInput { jump: true, ..Default::default() };
         hold(&mut w, jump, 20);
         idle(&mut w, 40);
-        assert_eq!(w.tile_at(105, 80), tile::AIR, "el pisotón rompe la galleta");
-        assert!(feet_row(&w) > 82.0, "caes a la despensa");
-        let fi = w.fragments.iter().position(|f| f.hint.contains("Despensa")).unwrap();
+        assert_eq!(w.tile_at(105, 80), tile::AIR, "the stomp breaks the cookie");
+        assert!(feet_row(&w) > 82.0, "you fall into the pantry");
+        let fi = w.fragments.iter().position(|f| f.hint.contains("Pantry")).unwrap();
         idle(&mut w, 10);
         assert!(w.fragments[fi].taken || {
             let f = &w.fragments[fi];
@@ -550,15 +550,15 @@ mod tests {
             idle(w, 3);
         };
         stomp(&mut w);
-        assert!(w.enemies[si].alive, "la concha aguanta el pisotón");
-        assert_eq!(w.enemies[si].state, 1, "se mete en su concha");
+        assert!(w.enemies[si].alive, "the shell withstands the stomp");
+        assert_eq!(w.enemies[si].state, 1, "it hides in its shell");
         idle(&mut w, 40);
         w.player.dash_timer = 8;
         let e = w.enemies[si].clone();
         w.player.x = e.x - 4.0;
         w.player.y = e.y + e.h - w.player.h;
         idle(&mut w, 2);
-        assert!(w.enemies[si].alive, "ni el dash la rompe");
+        assert!(w.enemies[si].alive, "not even the dash breaks it");
         // Gigante: lo aplasta con sólo tocarlo
         let e = w.enemies[si].clone();
         put(&mut w, (e.x + e.w * 0.5) / TS - 3.0, 80);
@@ -567,7 +567,7 @@ mod tests {
         w.player.x = e.x + e.w * 0.5 - w.player.w * 0.5;
         w.player.y = e.y + e.h - w.player.h;
         idle(&mut w, 2);
-        assert!(!w.enemies[si].alive, "el gigante lo aplasta");
+        assert!(!w.enemies[si].alive, "the giant crushes it");
     }
 
     fn wake_beetle(w: &mut RealmWorld) {
@@ -596,7 +596,7 @@ mod tests {
             w.player.vy = 5.0;
         }
         idle(&mut w, 3);
-        assert_eq!(w.guardian.as_ref().unwrap().hp, hp0, "el caparazón aguanta");
+        assert_eq!(w.guardian.as_ref().unwrap().hp, hp0, "the shell holds");
         // Gigante plantado: la embestida lo choca y queda panza arriba
         put(&mut w, gc as f32 - 5.5, 80);
         tap(&mut w, true);
@@ -612,15 +612,15 @@ mod tests {
                 tap(&mut w, true);
             }
         }
-        assert!(flipped, "el gigante frena la embestida y lo voltea");
+        assert!(flipped, "the giant stops the charge and flips it");
         idle(&mut w, 40);
         let g = w.guardian.clone().unwrap();
-        assert!(((g.y + g.h) / TS - 80.0).abs() < 0.1, "queda en el suelo");
+        assert!(((g.y + g.h) / TS - 80.0).abs() < 0.1, "stays on the ground");
         w.player.x = g.x + g.w * 0.5 - w.player.w * 0.5;
         w.player.y = g.y - w.player.h - 2.0;
         w.player.vy = 5.0;
         idle(&mut w, 3);
-        assert_eq!(w.guardian.as_ref().unwrap().hp, hp0 - 2, "panza arriba sí le duele");
+        assert_eq!(w.guardian.as_ref().unwrap().hp, hp0 - 2, "belly up, it does hurt");
     }
 
     #[test]
@@ -639,7 +639,7 @@ mod tests {
                 break;
             }
         }
-        assert!(hurt, "la embestida duele");
+        assert!(hurt, "the charge hurts");
     }
 
     #[test]

@@ -121,7 +121,7 @@ export const GameView: React.FC = () => {
     const msg = `${where}: ${e instanceof Error ? e.message : String(e)}`;
     if (crashRef.current === msg) return;
     crashRef.current = msg;
-    console.warn('[Reinos]', msg, e instanceof Error ? e.stack : '');
+    console.warn('[Realms]', msg, e instanceof Error ? e.stack : '');
     setCrash(`${msg} • ${REALM_METAS[realmIndexRef.current]?.code ?? '?'}`);
   }, []);
   // Vestuario: trajes ya ganados (para avisar sólo de los nuevos)
@@ -132,7 +132,7 @@ export const GameView: React.FC = () => {
     for (const o of OUTFITS) {
       if (known.has(o.id) || !outfitUnlocked(o, prog)) continue;
       known.add(o.id);
-      toastQueue.current.push({ tag: 'VESTUARIO: ', title: o.name, desc: 'Traje nuevo. Póntelo en el Vestuario de la portada', t: 200, outfit: o.id });
+      toastQueue.current.push({ tag: 'WARDROBE: ', title: o.name, desc: 'New outfit. Put it on in the Wardrobe on the title screen', t: 200, outfit: o.id });
       soundManager.playSfx('wardrobe');
     }
   }, []);
@@ -247,14 +247,14 @@ export const GameView: React.FC = () => {
         next = createRealmSession(safe, engine, saveData);
       } catch (e) {
         if (!saveData) {
-          reportCrash(`No se pudo abrir ${REALM_METAS[safe].code}`, e);
+          reportCrash(`Couldn't open ${REALM_METAS[safe].code}`, e);
           return;
         }
         // Partida guardada dañada: empieza el reino de cero
         try {
           next = createRealmSession(safe, engine, null);
         } catch (e2) {
-          reportCrash(`No se pudo abrir ${REALM_METAS[safe].code}`, e2);
+          reportCrash(`Couldn't open ${REALM_METAS[safe].code}`, e2);
           return;
         }
       }
@@ -287,7 +287,7 @@ export const GameView: React.FC = () => {
         const data = fresh ? null : await loadRealmSave(idx);
         launchRealm(idx, data);
       } catch (e) {
-        reportCrash('Al entrar al reino', e);
+        reportCrash('Entering the realm', e);
       }
     },
     [launchRealm, markSave, reportCrash]
@@ -336,7 +336,7 @@ export const GameView: React.FC = () => {
                 }
                 // 3.19: especie nueva en el Bestiario
                 for (const b of discovered) {
-                  toastQueue.current.push({ tag: 'BESTIARIO: ', title: b.name, desc: 'Especie nueva. Mira su ficha en la portada', t: 180, sprite: beastSprite(b.kind) });
+                  toastQueue.current.push({ tag: 'BESTIARY: ', title: b.name, desc: 'New species. See its page on the title screen', t: 180, sprite: beastSprite(b.kind) });
                 }
                 if (discovered.length > 0 && unlocked.length === 0 && !medal) {
                   soundManager.playSfx('bestiary');
@@ -344,8 +344,8 @@ export const GameView: React.FC = () => {
                 }
                 if (medal) {
                   toastQueue.current.push({
-                    title: `${MEDAL_ICON[medal]} ¡MEDALLA DE ${MEDAL_NAME[medal]}!`,
-                    desc: medal < 3 ? `${sess.world.name}: mira en PAUSA qué falta para la siguiente` : `${sess.world.name} completado al 100%`,
+                    title: `${MEDAL_ICON[medal]} ${MEDAL_NAME[medal]} MEDAL!`,
+                    desc: medal < 3 ? `${sess.world.name}: check PAUSE to see what's missing for the next one` : `${sess.world.name} 100% complete`,
                     t: 200,
                   });
                 }
@@ -367,7 +367,7 @@ export const GameView: React.FC = () => {
           if (acc > FIXED_DT * 3) acc = 0;
         } catch (e) {
           acc = 0;
-          reportCrash('Juego', e);
+          reportCrash('Game', e);
         }
       }
 
@@ -386,7 +386,7 @@ export const GameView: React.FC = () => {
             });
             if (toast && !inTitleRef.current) drawToast(canvas, pixelFont, viewW, toast);
           } catch (e) {
-            reportCrash('Dibujo', e);
+            reportCrash('Drawing', e);
           }
           canvas.restore();
         },
@@ -478,7 +478,7 @@ export const GameView: React.FC = () => {
         inputRef={inputRef}
         controlScale={settings.controlScale}
         visible={!inTitle && modalMode === 'none' && !mapOpen}
-        labels={{ a: 'SALTAR', b: 'DASH', x: meta.toolX, y: meta.toolY, build: 'BLOQUE' }}
+        labels={{ a: 'JUMP', b: 'DASH', x: meta.toolX, y: meta.toolY, build: 'BLOCK' }}
       />
 
       {/* Encima de los controles táctiles: si no, la capa de controles se
@@ -490,20 +490,20 @@ export const GameView: React.FC = () => {
             onPress={openPause}
             hitSlop={{ top: 10, left: 10, right: 6, bottom: 4 }}
             accessibilityRole="button"
-            accessibilityLabel="Pausa"
+            accessibilityLabel="Pause"
           >
             <Text style={styles.pauseTxt}>II</Text>
-            <Text style={styles.iconTxt}>PAUSA</Text>
+            <Text style={styles.iconTxt}>PAUSE</Text>
           </Pressable>
           <Pressable
             style={({ pressed }) => [styles.mapBtn, pressed && styles.cornerBtnPressed]}
             onPress={openMap}
             hitSlop={{ top: 4, left: 10, right: 6, bottom: 10 }}
             accessibilityRole="button"
-            accessibilityLabel="Mapa"
+            accessibilityLabel="Map"
           >
             <Text style={styles.mapIcon}>🗺</Text>
-            <Text style={styles.iconTxt}>MAPA</Text>
+            <Text style={styles.iconTxt}>MAP</Text>
           </Pressable>
         </>
       )}
@@ -591,11 +591,11 @@ export const GameView: React.FC = () => {
 
       {crash && (
         <Pressable style={styles.crashBox} onPress={() => setCrash(null)}>
-          <Text style={styles.crashTitle}>⚠️ Algo falló, pero el juego sigue</Text>
+          <Text style={styles.crashTitle}>⚠️ Something went wrong, but the game keeps going</Text>
           <Text style={styles.crashMsg} numberOfLines={3}>
             {crash}
           </Text>
-          <Text style={styles.crashHint}>Saca una captura para arreglarlo • toca para cerrar</Text>
+          <Text style={styles.crashHint}>Take a screenshot so it can be fixed • tap to close</Text>
         </Pressable>
       )}
     </View>

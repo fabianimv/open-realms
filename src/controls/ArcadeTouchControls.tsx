@@ -361,7 +361,7 @@ export const ArcadeTouchControls: React.FC<Props> = ({
         ]}
       >
         <Text style={styles.auxBtnText}>🧱</Text>
-        <Text style={styles.btnSubLabel}>{labels.build ?? 'BLOQUE'}</Text>
+        <Text style={styles.btnSubLabel}>{labels.build ?? 'BLOCK'}</Text>
       </View>
 
       <View

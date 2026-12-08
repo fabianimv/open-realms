@@ -62,7 +62,7 @@ impl RealmWorld {
             self.player.hp = self.player.max_hp;
             self.show_hint(
                 &format!(
-                    "¡MISIÓN CUMPLIDA! {} • +{} ● y corazón extra",
+                    "QUEST COMPLETE! {} • +{} ● and an extra heart",
                     thanks, reward
                 ),
                 320,
@@ -88,7 +88,7 @@ impl RealmWorld {
             self.text(
                 self.npcs[idx].x,
                 self.npcs[idx].y - 60.0,
-                "¡AGOTADO!",
+                "SOLD OUT!",
                 fxc::STONE,
             );
             events.push(RealmEvent::Sfx("goal_locked"));
@@ -98,7 +98,7 @@ impl RealmWorld {
         let (nx, ny) = (self.npcs[idx].x, self.npcs[idx].y);
         if self.orbs < item.price {
             let missing = item.price - self.orbs;
-            self.text(nx, ny - 60.0, &format!("FALTAN {} ●", missing), fxc::RED);
+            self.text(nx, ny - 60.0, &format!("NEED {} ●", missing), fxc::RED);
             events.extend([
                 RealmEvent::Sfx("goal_locked"),
                 RealmEvent::Haptic("warning"),
@@ -111,51 +111,51 @@ impl RealmWorld {
             ShopKind::HeartContainer => {
                 self.player.max_hp = (self.player.max_hp + 1).min(MAX_HP_CAP);
                 self.player.hp = self.player.max_hp;
-                "¡CORAZÓN EXTRA! Tu vida máxima aumentó"
+                "EXTRA HEART! Your max health went up"
             }
             ShopKind::TreasureMap => {
                 self.upgrades.treasure_map = true;
-                "¡MAPA DEL TESORO! Cofres y reliquias aparecen en el mapa"
+                "TREASURE MAP! Chests and relics show up on the map"
             }
             ShopKind::OrbMagnet => {
                 self.upgrades.orb_magnet = true;
-                "¡IMÁN DE ORBES! Atraes orbes desde lejos"
+                "ORB MAGNET! You pull orbs in from far away"
             }
             ShopKind::DashTurbo => {
                 self.upgrades.dash_turbo = true;
-                "¡DASH TURBO! Recarga casi instantánea"
+                "TURBO DASH! Almost instant recharge"
             }
             ShopKind::SeedPouch => {
                 self.player.max_seeds = 15;
                 self.player.seeds = 15;
-                "¡BOLSA DE SEMILLAS! Llevas hasta 15 semillas"
+                "SEED BAG! You can carry up to 15 seeds"
             }
             ShopKind::RapidInk => {
                 self.upgrades.rapid_ink = true;
-                "¡TINTA RÁPIDA! Disparas más seguido"
+                "QUICK INK! You shoot more often"
             }
             ShopKind::PulseAmp => {
                 self.upgrades.pulse_amp = true;
-                "¡PULSO AMPLIFICADO! Más radio y recarga"
+                "AMPLIFIED PULSE! More range and faster recharge"
             }
             ShopKind::BlockPack => {
                 self.player.max_blocks = 60;
                 self.player.blocks = (self.player.blocks + 20).min(60);
-                "¡CAJA DE BLOQUES! +20 bloques y llevas hasta 60"
+                "BOX OF BLOCKS! +20 blocks and you can carry up to 60"
             }
             ShopKind::WideDrill => {
                 self.upgrades.wide_drill = true;
-                "¡BROCA ANCHA! El Super Taladro y el pisotón abren 5 de ancho y el dash 3 de alto"
+                "WIDE BIT! The Super Drill and the slam open 5 wide, and the dash 3 tall"
             }
             ShopKind::VeinSense => {
                 self.upgrades.vein_sense = true;
-                "¡DETECTOR DE VETAS! Las vetas brillan en el mapa y las de gemas dan el doble"
+                "VEIN SENSE! Veins glow on the map and gem veins give double"
             }
         };
         self.score += 500;
         self.show_hint(msg, 260);
         self.fx(fxk::SPARKLE, self.pcx(), self.pcy(), fxc::GOLD, 20);
-        self.text(nx, ny - 60.0, "¡GRACIAS!", fxc::GOLD);
+        self.text(nx, ny - 60.0, "THANKS!", fxc::GOLD);
         events.extend([RealmEvent::Sfx("buy"), RealmEvent::Haptic("success")]);
     }
 
@@ -220,7 +220,7 @@ impl RealmWorld {
                 PickupKind::SuperStar => self.collect_star(events, x, y),
                 PickupKind::BlockCrate => {
                     self.player.blocks = (self.player.blocks + 6).min(self.player.max_blocks);
-                    self.text(x, y - 10.0, "+6 BLOQUES", fxc::ORANGE);
+                    self.text(x, y - 10.0, "+6 BLOCKS", fxc::ORANGE);
                     events.push(RealmEvent::Sfx("powerup_collect"));
                 }
                 PickupKind::QuestItem => {
@@ -228,10 +228,8 @@ impl RealmWorld {
                     if let Some(q) = self.quest.as_mut() {
                         q.found = true;
                         q.state = q.state.max(2);
-                        let who = self.npcs.get(q.npc).map(|n| n.name).unwrap_or("su dueño");
-                        // «Llévasela» con LA..., «Llévaselo» con EL...
-                        let pron = if q.item.starts_with("LA ") { "la" } else { "lo" };
-                        msg = Some(format!("¡Encontraste {}! Llévase{} a {}", q.item, pron, who));
+                        let who = self.npcs.get(q.npc).map(|n| n.name).unwrap_or("its owner");
+                        msg = Some(format!("You found {}! Take it to {}", q.item, who));
                     }
                     if let Some(m) = msg {
                         self.show_hint(&m, 300);
@@ -241,13 +239,13 @@ impl RealmWorld {
                 }
                 PickupKind::Seed => {
                     self.player.seeds = (self.player.seeds + 2).min(self.player.max_seeds);
-                    self.text(x, y - 10.0, "+2 SEMILLAS", fxc::MINT);
+                    self.text(x, y - 10.0, "+2 SEEDS", fxc::MINT);
                     events.push(RealmEvent::Sfx("powerup_collect"));
                 }
                 PickupKind::Relic => {
                     self.relics_collected += 1;
                     self.score += 1500;
-                    let msg = format!("RELIQUIA {}/{}", self.relics_collected, self.relics_total);
+                    let msg = format!("RELIC {}/{}", self.relics_collected, self.relics_total);
                     self.text(x, y - 14.0, &msg, fxc::GOLD);
                     self.fx(fxk::SPARKLE, x, y, fxc::GOLD, 24);
                     events.extend([RealmEvent::Sfx("treasure"), RealmEvent::Haptic("success")]);
@@ -255,59 +253,59 @@ impl RealmWorld {
                 PickupKind::HeartContainer => {
                     self.player.max_hp = (self.player.max_hp + 1).min(MAX_HP_CAP);
                     self.player.hp = self.player.max_hp;
-                    self.text(x, y - 14.0, "¡CORAZÓN EXTRA!", fxc::RED);
+                    self.text(x, y - 14.0, "EXTRA HEART!", fxc::RED);
                     events.extend([RealmEvent::Sfx("one_up"), RealmEvent::Haptic("success")]);
                 }
                 _ => {
                     let hint = match kind {
                         PickupKind::UpDoubleJump => {
                             self.upgrades.double_jump = true;
-                            "¡BOTAS DE DOBLE SALTO! Pulsa A otra vez en el aire"
+                            "DOUBLE-JUMP BOOTS! Press A again in the air"
                         }
                         PickupKind::UpDiamondDrill => {
                             self.upgrades.diamond_drill = true;
-                            "¡TALADRO DE DIAMANTE! Ya perforas piedra y ladrillo de un golpe"
+                            "DIAMOND DRILL! Now you drill through stone and brick in one hit"
                         }
                         PickupKind::UpVineBurst => {
                             self.upgrades.vine_burst = true;
-                            "¡ENREDADERA RELÁMPAGO! Y hace brotar 3 enredaderas por una semilla y lanza a los enemigos"
+                            "LIGHTNING VINE! Y sprouts 3 vines from one seed and launches enemies"
                         }
                         PickupKind::UpPaintOrange => {
                             self.upgrades.paint_orange = true;
                             self.player.paint_color = paint::ORANGE;
-                            "¡TINTA NARANJA! Y cambia de color • corres al doble sobre ella"
+                            "ORANGE INK! Y switches color • you run twice as fast on it"
                         }
                         PickupKind::UpPaintGreen => {
                             self.upgrades.paint_green = true;
                             self.player.paint_color = paint::GREEN;
-                            "¡TINTA VERDE! Te pegas a paredes y techos pintados"
+                            "GREEN INK! You stick to painted walls and ceilings"
                         }
                         PickupKind::UpOxygen => {
                             self.upgrades.oxygen_tank = true;
                             self.player.max_oxygen = 2400;
                             self.player.oxygen = 2400;
-                            "¡TANQUE DE OXÍGENO! Buceas el doble de tiempo"
+                            "OXYGEN TANK! You can dive twice as long"
                         }
                         PickupKind::UpMagnetBoots => {
                             self.upgrades.magnet_boots = true;
-                            "¡BOTAS IMÁN! Más alcance y más impulso magnético"
+                            "MAGNET BOOTS! More reach and more magnetic boost"
                         }
                         PickupKind::UpLongHook => {
                             self.upgrades.long_hook = true;
-                            "¡GANCHO LARGO! Alcanzas anillos mucho más lejanos"
+                            "LONG HOOK! You reach rings much farther away"
                         }
                         PickupKind::UpDoubleGust => {
                             self.upgrades.double_gust = true;
                             self.player.gusts = 2;
-                            "¡RÁFAGA DOBLE! Dos impulsos de viento (Y) en el aire"
+                            "DOUBLE GUST! Two wind boosts (Y) in the air"
                         }
                         PickupKind::UpTurboDrill => {
                             self.upgrades.turbo_drill = true;
                             self.player.drill_air = false;
                             self.player.drill_extra = false;
-                            "¡TURBOTALADRO! Usa el Super Taladro (B+▲) dos veces en el mismo salto"
+                            "TURBO DRILL! Use the Super Drill (B+▲) twice in the same jump"
                         }
-                        _ => "¡MEJORA CONSEGUIDA!",
+                        _ => "UPGRADE FOUND!",
                     };
                     self.player.max_hp = (self.player.max_hp + 1).min(MAX_HP_CAP);
                     self.player.hp = self.player.max_hp;
@@ -355,10 +353,10 @@ impl RealmWorld {
                     g.x = g.home_x;
                     g.y = g.home_y;
                 }
-                let name = self.guardian.as_ref().map(|g| g.name).unwrap_or("GUARDIÁN");
+                let name = self.guardian.as_ref().map(|g| g.name).unwrap_or("GUARDIAN");
                 let shrine = self.shrines.get(1).map(|s| s.name).unwrap_or("ALTAR");
                 self.show_hint(
-                    &format!("¡OBJETIVOS COMPLETOS! {} despertó en {}", name, shrine),
+                    &format!("ALL GOALS COMPLETE! {} woke up at {}", name, shrine),
                     420,
                 );
                 if let Some(s) = self.shrines.get_mut(1) {
@@ -368,14 +366,14 @@ impl RealmWorld {
                 events.extend([RealmEvent::Sfx("boss_roar"), RealmEvent::Haptic("warning")]);
             } else {
                 self.portal_open = true;
-                self.show_hint("¡PORTAL ABIERTO!", 300);
+                self.show_hint("PORTAL OPEN!", 300);
                 events.push(RealmEvent::Sfx("vault_open"));
             }
         } else {
             let left = self.fragments_needed - got;
             self.show_hint(
                 &format!(
-                    "Objetivo {}/{} • faltan {}",
+                    "Goal {}/{} • {} left",
                     got, self.fragments_needed, left
                 ),
                 220,
@@ -406,12 +404,12 @@ impl RealmWorld {
                 ChestLoot::HeartContainer => {
                     self.player.max_hp = (self.player.max_hp + 1).min(MAX_HP_CAP);
                     self.player.hp = self.player.max_hp;
-                    self.text(x, y - 34.0, "¡CORAZÓN EXTRA!", fxc::RED);
-                    self.show_hint("¡CORAZÓN EXTRA! Tu vida máxima aumentó", 220);
+                    self.text(x, y - 34.0, "EXTRA HEART!", fxc::RED);
+                    self.show_hint("EXTRA HEART! Your max health went up", 220);
                 }
                 ChestLoot::Seeds(n) => {
                     self.player.seeds = (self.player.seeds + n).min(self.player.max_seeds);
-                    self.text(x, y - 34.0, &format!("+{} SEMILLAS", n), fxc::MINT);
+                    self.text(x, y - 34.0, &format!("+{} SEEDS", n), fxc::MINT);
                 }
             }
             events.extend([RealmEvent::Sfx("chest"), RealmEvent::Haptic("success")]);
@@ -431,7 +429,7 @@ impl RealmWorld {
                 if t == tile::VEIN || t == tile::GEM_VEIN {
                     self.vein_hinted = true;
                     self.show_hint(
-                        "¡VETA! Rómpela con el Super Taladro (B+▲ o el dash) o con un pisotón (▼ en el aire)",
+                        "VEIN! Break it with the Super Drill (B+▲ or the dash) or with a slam (▼ in the air)",
                         260,
                     );
                     return;
@@ -452,7 +450,7 @@ impl RealmWorld {
             self.score += 1000;
             let total = self.secrets.len();
             self.show_hint(
-                &format!("¡SECRETO DESCUBIERTO! ({}/{})", self.secrets_found, total),
+                &format!("SECRET FOUND! ({}/{})", self.secrets_found, total),
                 240,
             );
             self.fx(fxk::SPARKLE, cx, cy, fxc::CYAN, 20);
@@ -495,7 +493,7 @@ impl RealmWorld {
                         let name = t.name;
                         self.active_trial = Some(idx);
                         self.show_hint(
-                            &format!("¡{}! Cruza {} anillos en {} s", name, n, secs),
+                            &format!("{}! Go through {} rings in {} s", name, n, secs),
                             240,
                         );
                         events
@@ -532,7 +530,7 @@ impl RealmWorld {
                         let left = self.trials[idx].timer / 60;
                         self.show_hint(
                             &format!(
-                                "¡DESAFÍO SUPERADO con {} s de sobra! +1 Reliquia ({}/{})",
+                                "CHALLENGE BEATEN with {} s to spare! +1 Relic ({}/{})",
                                 left, self.relics_collected, self.relics_total
                             ),
                             300,
@@ -541,7 +539,7 @@ impl RealmWorld {
                         events.extend([RealmEvent::Sfx("treasure"), RealmEvent::Haptic("success")]);
                     } else if timeout {
                         self.fail_trial();
-                        self.show_hint("¡Se acabó el tiempo! Vuelve al tótem para reintentar", 220);
+                        self.show_hint("Time's up! Go back to the totem to try again", 220);
                         events
                             .extend([RealmEvent::Sfx("goal_locked"), RealmEvent::Haptic("error")]);
                     } else if tick {

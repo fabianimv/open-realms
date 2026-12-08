@@ -103,7 +103,7 @@ function pixelSafe(s: string): string {
   return s
     .replace(/[ÁÉÍÓÚÜÑ¡¿áéíóúñ]/g, (ch) => ACCENT_MAP[ch] ?? ch)
     .replace(/[●♥▲▼★]/g, (ch) => (ch === '●' ? 'o' : ch === '♥' ? '<3' : ch === '▲' ? '^' : ch === '▼' ? 'v' : '*'))
-    .replace(/🧱/gu, 'BLOQUES');
+    .replace(/🧱/gu, 'BLOCKS');
 }
 
 function text(c: SkCanvas, font: SkFont | null | undefined, s: string, x: number, y: number, hex: string, scale = 0.5, shadow = true): void {
@@ -2895,7 +2895,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         if (state === 2) {
           const k = (t % 20) / 20;
           ring(c, bx, by + 3, 6 + k * 14, '#ffffff', 2 * (1 - k) + 0.5);
-          const label = '¡PICA! (A)';
+          const label = 'BITE! (A)';
           if (t % 10 < 7) text(c, font, label, pcx - textWidth(font, label, 0.5) / 2, p.y - 18, '#fde047', 0.5);
         }
       }
@@ -2903,22 +2903,22 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       if (!w.activeBrawl) {
         for (const b of w.brawls) {
           if (Math.abs(b.x - pcx) < 34 && Math.abs(b.y - foot) < 24) {
-            const label = b.won ? '▲: REVANCHA' : '▲: DESAFÍO DE COMBATE';
+            const label = b.won ? '▲: REMATCH' : '▲: COMBAT CHALLENGE';
             text(c, font, label, pcx - textWidth(font, label, 0.42) / 2, p.y - 12 + Math.sin(t * 0.12) * 2, '#fca5a5', 0.42);
           }
         }
       }
       if (w.gongX > 0 && !w.fury && w.guardian?.defeated && Math.abs(w.gongX - pcx) < 34 && Math.abs(w.gongY - foot) < 30) {
-        const label = '▲: GONG DE LA REVANCHA';
+        const label = '▲: REMATCH GONG';
         text(c, font, label, pcx - textWidth(font, label, 0.42) / 2, p.y - 12 + Math.sin(t * 0.12) * 2, '#fb923c', 0.42);
         if (w.furyBest > 0) {
-          const rec = `RÉCORD ${formatFury(w.furyBest)}`;
+          const rec = `BEST ${formatFury(w.furyBest)}`;
           text(c, font, rec, pcx - textWidth(font, rec, 0.36) / 2, p.y - 26 + Math.sin(t * 0.12) * 2, '#fde68a', 0.36);
         }
       }
       for (const f of w.fishingSpots) {
         if (Math.abs(f.x - pcx) < 30 && Math.abs(f.y - foot) < 20) {
-          const label = 'X: PESCAR';
+          const label = 'X: FISH';
           text(c, font, label, pcx - textWidth(font, label, 0.42) / 2, p.y - 12 + Math.sin(t * 0.12) * 2, '#a5f3fc', 0.42);
         }
       }
@@ -3539,7 +3539,7 @@ export function drawToast(c: SkCanvas, font: SkFont | null | undefined, viewW: n
   const slide = Math.min(1, (180 - toast.t) / 12, toast.t / 12);
   const s1 = 0.48;
   const s2 = 0.38;
-  const tag = toast.tag ?? '¡LOGRO! ';
+  const tag = toast.tag ?? 'ACHIEVEMENT!';
   const w = Math.max(textWidth(font, tag + toast.title, s1), textWidth(font, toast.desc, s2)) + 62;
   const x = (viewW - w) / 2;
   const y = -48 + slide * 104;
@@ -3618,35 +3618,35 @@ function drawNpcBubble(c: SkCanvas, w: RealmView, font: SkFont | null | undefine
   if (n.kind === 'merchant' && n.shop.length > 0) {
     const idx = n.shop.findIndex((_, i) => (n.soldMask & (1 << i)) === 0);
     if (idx < 0) {
-      lines = ['¡Ya me compraste todo! Gracias.'];
+      lines = ['You\'ve bought everything! Thanks.'];
     } else {
       const it = n.shop[idx];
       const ok = w.orbs >= it.price;
-      lines = [`${it.label} — ${it.price} orbes`, ok ? '▲ para comprar' : `Te faltan ${it.price - w.orbs} orbes`];
+      lines = [`${it.label} — ${it.price} orbs`, ok ? '▲ to buy' : `You need ${it.price - w.orbs} more orbs`];
       accent = ok ? '#86efac' : '#fca5a5';
     }
-    header = `${n.name} • TIENDA`;
+    header = `${n.name} • SHOP`;
   } else if (n.kind === 'miner' && n.shop.some((_, i) => (n.soldMask & (1 << i)) === 0)) {
     // La Minera (3.11): un consejo que va rotando y la mejora del taladro que vende
     const idx = n.shop.findIndex((_, i) => (n.soldMask & (1 << i)) === 0);
     const it = n.shop[idx];
     const ok = w.orbs >= it.price;
     const tip = n.lines.length ? n.lines[Math.floor(w.frame / 300) % n.lines.length] : '';
-    lines = [...wrap(font, tip, 230, s), `${it.label} — ${it.price} orbes`, ok ? '▲ para comprar' : `Te faltan ${it.price - w.orbs} orbes`];
+    lines = [...wrap(font, tip, 230, s), `${it.label} — ${it.price} orbs`, ok ? '▲ to buy' : `You need ${it.price - w.orbs} more orbs`];
     accent = ok ? '#86efac' : '#fca5a5';
-    header = `${n.name} • VETAS`;
+    header = `${n.name} • VEINS`;
   } else if (w.quest && w.quest.npc === w.talk && w.questState < 3) {
     const strip = (x: string) => x.replace(/^[^:]+:\s*/, '');
-    header = `${n.name} • MISIÓN`;
+    header = `${n.name} • QUEST`;
     accent = '#fb923c';
     if (w.questState === 2) {
-      lines = wrap(font, `¡Encontraste ${w.quest.item.toLowerCase()}!`, 230, s);
-      lines.push('▲ entregar');
+      lines = wrap(font, `You found ${w.quest.item.toLowerCase()}!`, 230, s);
+      lines.push('▲ hand it over');
     } else if (w.questState === 1) {
       lines = wrap(font, strip(w.quest.waiting), 230, s);
     } else {
       lines = wrap(font, strip(w.quest.offer), 230, s);
-      lines.push('▲ aceptar misión');
+      lines.push('▲ accept quest');
     }
   } else {
     lines = wrap(font, n.lines[n.line % n.lines.length] ?? '', 230, s);
@@ -3670,7 +3670,7 @@ function drawNpcBubble(c: SkCanvas, w: RealmView, font: SkFont | null | undefine
   fill.setColor(col('#0f172a'));
   c.drawPath(tail.build(), fill);
   text(c, font, header, bx + 10, by + 14, accent, s);
-  const shopBubble = n.kind === 'merchant' || (n.kind === 'miner' && header.endsWith('VETAS'));
+  const shopBubble = n.kind === 'merchant' || (n.kind === 'miner' && header.endsWith('VEINS'));
   lines.forEach((l, i) => text(c, font, l, bx + 10, by + 28 + i * 12, i === lines.length - 1 && !shopBubble ? '#94a3b8' : '#f8fafc', s));
 }
 
@@ -4087,19 +4087,19 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
     text(c, font, `${p.seeds}/${p.maxSeeds}`, tx + 22, 24, '#bbf7d0', s);
     if (w.upgrades.diamondDrill) text(c, font, 'DIAM', tx + 70, 24, '#a5f3fc', 0.4);
   } else if (w.realm === 'ink') {
-    const names = { 1: 'AZUL', 2: 'NARANJA', 3: 'VERDE' } as const;
+    const names = { 1: 'BLUE', 2: 'ORANGE', 3: 'GREEN' } as const;
     icon(c, a, `h_drop_${p.paintColor}`, tx + 8, 12);
     text(c, font, names[p.paintColor], tx + 22, 24, p.paintColor === 1 ? '#93c5fd' : p.paintColor === 2 ? '#fdba74' : '#86efac', s);
   } else if (w.realm === 'storm') {
     // Ráfagas disponibles + gancho
     const max = w.upgrades.doubleGust ? 2 : 1;
-    text(c, font, 'RÁF', tx + 8, 24, '#c7d2fe', 0.42);
+    text(c, font, 'GUST', tx + 8, 24, '#c7d2fe', 0.42);
     for (let i = 0; i < max; i++) {
       const on = i < p.gusts;
       circle(c, tx + 44 + i * 12, 19, 4.5, on ? '#a5f3fc' : '#334155');
       if (on) circle(c, tx + 43 + i * 12, 18, 1.5, '#ffffff');
     }
-    if (w.upgrades.longHook) text(c, font, 'LARGO', tx + 68, 24, '#fde68a', 0.36);
+    if (w.upgrades.longHook) text(c, font, 'LONG', tx + 68, 24, '#fde68a', 0.36);
   } else if (w.realm === 'clock') {
     // PAUSA (X) y ECO (Y): llenos = listos; si no, la aguja marca la recarga
     const meter = (x: number, label: string, ready: number, active: boolean, hexOn: string) => {
@@ -4115,8 +4115,8 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
       }
       text(c, font, label, x + 10, 24, active || ready >= 1 ? hexOn : '#94a3b8', 0.38);
     };
-    meter(tx + 12, 'PAUSA', w.freezeCool > 0 ? 1 - w.freezeCool / 240 : 1, w.timeFreeze > 0, '#7dd3fc');
-    meter(tx + 62, 'ECO', w.echoCool > 0 ? 1 - w.echoCool / 150 : 1, w.echo !== null, '#c4b5fd');
+    meter(tx + 12, 'PAUSE', w.freezeCool > 0 ? 1 - w.freezeCool / 240 : 1, w.timeFreeze > 0, '#7dd3fc');
+    meter(tx + 62, 'ECHO', w.echoCool > 0 ? 1 - w.echoCool / 150 : 1, w.echo !== null, '#c4b5fd');
   } else if (w.realm === 'music') {
     // Compás: 4 tiempos (el actual brilla) en el color que está sólido ahora
     const on = w.beatPhase === 0 ? '#f87171' : '#60a5fa';
@@ -4149,7 +4149,7 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
     if (sol) circle(c, tx + 10, 19, 4, '#fde68a');
     ring(c, tx + 26, 19, 6, '#22d3ee', 2);
     if (luna) circle(c, tx + 26, 19, 4, '#a5f3fc');
-    text(c, font, 'ESPEJO', tx + 38, 24, sol && luna ? '#e9d5ff' : '#94a3b8', 0.36);
+    text(c, font, 'MIRROR', tx + 38, 24, sol && luna ? '#e9d5ff' : '#94a3b8', 0.36);
   } else if (w.realm === 'observatory') {
     // Gravedad (X): flecha hacia el suelo o hacia el techo; gris si ya la usaste
     // en el aire. Estrella (Y): lista = llena; recargando = arco
@@ -4177,7 +4177,7 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
       diamond(c, sx0, 19, 6, '#facc15');
       diamond(c, sx0, 19, 2.5, '#ffffff');
     }
-    text(c, font, up ? 'TECHO' : 'SUELO', tx + 46, 24, up ? '#c4b5fd' : '#94a3b8', 0.36);
+    text(c, font, up ? 'ROOF' : 'FLOOR', tx + 46, 24, up ? '#c4b5fd' : '#94a3b8', 0.36);
   } else if (w.realm === 'dreams') {
     // Canción de cuna (X) y despertador (Y), con su enfriamiento
     const nx = tx + 10;
@@ -4202,7 +4202,7 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
       rect(c, ax - 0.5, 16, 1, 3.5, '#000000');
     }
     const n = w.sleepers.length;
-    text(c, font, n > 0 ? `Zzz ${n}` : 'SUEÑO', tx + 42, 24, n > 0 ? '#c7d2fe' : '#94a3b8', 0.36);
+    text(c, font, n > 0 ? `Zzz ${n}` : 'SLEEP', tx + 42, 24, n > 0 ? '#c7d2fe' : '#94a3b8', 0.36);
   } else if (w.realm === 'dunes') {
     // Puñados de arena que llevas (5 montoncitos) y la pala (X)
     for (let i = 0; i < 5; i++) {
@@ -4229,7 +4229,7 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
       fill.setColor(col('#cbd5e1'));
       c.drawCircle(sx0 - 3, 23, 3.5, fill);
     }
-    text(c, font, w.sandCarry >= 5 ? 'LLENO' : 'ARENA', tx + 60, 24, w.sandCarry >= 5 ? '#fcd34d' : w.sandCarry > 0 ? '#fef3c7' : '#94a3b8', 0.36);
+    text(c, font, w.sandCarry >= 5 ? 'FULL' : 'SAND', tx + 60, 24, w.sandCarry >= 5 ? '#fcd34d' : w.sandCarry > 0 ? '#fef3c7' : '#94a3b8', 0.36);
   } else if (w.realm === 'railway') {
     // Riel (X): enfriamiento y tramos tendidos (de 12); vagoneta (Y): encendida si vas arriba
     const sx0 = tx + 10;
@@ -4248,7 +4248,7 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
     circle(c, cx0 - 4, 22, 2.2, on ? '#e2e8f0' : '#64748b');
     circle(c, cx0 + 4, 22, 2.2, on ? '#e2e8f0' : '#64748b');
     for (let i = 0; i < 12; i++) rect(c, tx + 44 + (i % 6) * 4, 13 + Math.floor(i / 6) * 4, 3, 3, i < 12 - w.railsOut ? '#cbd5e1' : '#334155');
-    text(c, font, on ? 'VÍA' : 'RIEL', tx + 72, 24, on ? '#fbbf24' : '#cbd5e1', 0.36);
+    text(c, font, on ? 'TRACK' : 'RAIL', tx + 72, 24, on ? '#fbbf24' : '#cbd5e1', 0.36);
   } else if (w.realm === 'fireworks') {
     // Chispa (X) y cohete (Y): listos = llenos; recargando = arco
     const sx0 = tx + 10;
@@ -4276,7 +4276,7 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
       c.drawPath(nose.build(), fill);
       rect(c, rx0 - 1, 23, 2, 3, w.frame % 6 < 3 ? '#facc15' : '#fb923c');
     }
-    text(c, font, 'FUEGO', tx + 42, 24, w.sparkCool === 0 && w.rocketCool === 0 ? '#fdba74' : '#94a3b8', 0.36);
+    text(c, font, 'FIRE', tx + 42, 24, w.sparkCool === 0 && w.rocketCool === 0 ? '#fdba74' : '#94a3b8', 0.36);
   } else if (w.realm === 'workshop') {
     // Hojas que llevas (3 casillas: llenas = papel), tijeras (X) y pegamento (Y)
     for (let i = 0; i < 3; i++) {
@@ -4301,7 +4301,7 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
       c.drawLine(sx0 - 2, 21, sx0 + 4, 13, stroke);
       c.drawLine(sx0 + 2, 21, sx0 - 4, 13, stroke);
     }
-    text(c, font, w.paperCarry >= 3 ? 'LLENO' : 'HOJAS', tx + 54, 24, w.paperCarry >= 3 ? '#f9a8d4' : w.paperCarry > 0 ? '#fdf2f8' : '#94a3b8', 0.36);
+    text(c, font, w.paperCarry >= 3 ? 'FULL' : 'PAPER', tx + 54, 24, w.paperCarry >= 3 ? '#f9a8d4' : w.paperCarry > 0 ? '#fdf2f8' : '#94a3b8', 0.36);
   } else if (w.realm === 'garden') {
     // Tamaño: diminuto / normal / gigante; gigante con su tiempo y su recarga
     const sizes: Array<[number, number]> = [[-1, 3], [0, 5], [1, 7.5]];
@@ -4320,7 +4320,7 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
       circle(c, gx, 19, 6, '#fde68a');
       circle(c, gx, 19, 2.5, '#ffffff');
     }
-    text(c, font, w.sizeState < 0 ? 'MINI' : w.sizeState > 0 ? 'GIGA' : 'TALLA', tx + 64, 24, w.sizeState > 0 ? '#fde68a' : w.sizeState < 0 ? '#bbf7d0' : '#94a3b8', 0.36);
+    text(c, font, w.sizeState < 0 ? 'MINI' : w.sizeState > 0 ? 'GIGA' : 'SIZE', tx + 64, 24, w.sizeState > 0 ? '#fde68a' : w.sizeState < 0 ? '#bbf7d0' : '#94a3b8', 0.36);
   } else if (w.realm === 'lantern') {
     // Faroles (X) que te quedan por lanzar y Destello (Y): listo = lleno;
     // recargando = arco; gastado en el aire = apagado
@@ -4336,7 +4336,7 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
       circle(c, bx, 19, 6.5, '#fde68a');
       circle(c, bx, 19, 3, '#ffffff');
     } else ring(c, bx, 19, 6, '#475569', 1.6);
-    text(c, font, 'LUZ', tx + 50, 24, w.flashCool > 0 || w.flashSpent ? '#94a3b8' : '#fde68a', 0.36);
+    text(c, font, 'LIGHT', tx + 50, 24, w.flashCool > 0 || w.flashSpent ? '#94a3b8' : '#fde68a', 0.36);
   } else if (w.realm === 'bubble') {
     // Pompas (X) disponibles y Burbuja (Y): lista = llena; en uso = arco; gastada = apagada
     let shots = 0;
@@ -4352,7 +4352,7 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
       circle(c, bx, 19, 6.5, '#fbcfe8');
       circle(c, bx - 2, 17, 1.8, '#ffffff');
     } else ring(c, bx, 19, 6, '#475569', 1.6);
-    text(c, font, 'POMPA', tx + 60, 24, w.floatSpent ? '#94a3b8' : '#fbcfe8', 0.36);
+    text(c, font, 'FLOAT', tx + 60, 24, w.floatSpent ? '#94a3b8' : '#fbcfe8', 0.36);
   } else if (w.realm === 'volcano') {
     // Erupción (Y): lista = llena; recargando = arco; gastada en el aire = apagada
     const ready = p.gusts > 0 && w.metroCool <= 0;
@@ -4373,8 +4373,8 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
   text(c, font, `${w.score}`.padStart(7, '0'), tx + 6, 46, '#e2e8f0', 0.42);
   // Mejoras del taladro (3.11), junto al puntaje
   const badges: Array<[string, string]> = [];
-  if (w.upgrades.wideDrill) badges.push(['ANCHA', '#fdba74']);
-  if (w.upgrades.veinSense) badges.push(['DETEC', '#5eead4']);
+  if (w.upgrades.wideDrill) badges.push(['WIDE', '#fdba74']);
+  if (w.upgrades.veinSense) badges.push(['SENSE', '#5eead4']);
   if (w.upgrades.turboDrill) badges.push(['TURBO', '#67e8f9']);
   badges.forEach(([label, hex], i) => text(c, font, label, tx + 62 + i * 30, 45, hex, 0.3));
 
@@ -4392,7 +4392,7 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
     } else if (w.guardian?.active && !w.guardian.defeated) {
       tx2 = w.guardian.x + w.guardian.w / 2;
       ty2 = w.guardian.y + w.guardian.h / 2;
-      label = 'JEFE';
+      label = 'BOSS';
     } else {
       let best = Infinity;
       for (const f of w.fragments) {
@@ -4412,7 +4412,7 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
           best = d;
           tx2 = b.x;
           ty2 = b.y;
-          label = 'FARO';
+          label = 'BEACON';
         }
       }
       for (const r of w.rods) {
@@ -4422,7 +4422,7 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
           best = d;
           tx2 = r.x;
           ty2 = r.y;
-          label = 'RAYO';
+          label = 'ROD';
         }
       }
     }
@@ -4468,7 +4468,7 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
   stroke.setColor(col('rgba(255,255,255,0.4)'));
   stroke.setStrokeWidth(1);
   c.drawRect(Skia.XYWHRect(mx + w.cameraX * sx, my + w.cameraY * sy, viewW * sx, viewH * sy), stroke);
-  text(c, font, w.engineBackend === 'native' ? 'RUST NATIVO' : 'RUST JS', mx, my + mh + 14, w.engineBackend === 'native' ? '#fb923c' : '#fdba74', 0.36);
+  text(c, font, w.engineBackend === 'native' ? 'NATIVE RUST' : 'RUST JS', mx, my + mh + 14, w.engineBackend === 'native' ? '#fb923c' : '#fdba74', 0.36);
 
   // Barra del guardián
   const g = w.guardian;
@@ -4482,10 +4482,10 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
       icon(c, a, 'h_fury', bx - 38, by - 5);
       const clock = formatFury(w.furyTime);
       const clockRight = bx + bw - (g.kind === 'chroma_kraken' ? 96 : 0);
-      text(c, font, `${g.name}  REVANCHA`, bx, by + 6, '#fca5a5', 0.42);
+      text(c, font, `${g.name}  REMATCH`, bx, by + 6, '#fca5a5', 0.42);
       text(c, font, clock, clockRight - textWidth(font, clock, 0.42), by + 6, '#fde68a', 0.42);
     } else {
-      text(c, font, g.name + (g.phase === 2 ? '  ¡FURIA!' : ''), bx, by + 6, g.phase === 2 ? '#fca5a5' : '#fde047', 0.42);
+      text(c, font, g.name + (g.phase === 2 ? 'FURY!' : ''), bx, by + 6, g.phase === 2 ? '#fca5a5' : '#fde047', 0.42);
     }
     rect(c, bx, by + 12, bw, 8, '#1e293b');
     const ratio = Math.max(0, Math.min(1, g.hp / g.maxHp));
@@ -4516,13 +4516,13 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
     const ab = w.activeBrawl;
     const br = w.brawls[ab.idx];
     const secs = Math.max(0, ab.timer / 60);
-    const label = `${br?.name ?? ''}  OLEADA ${ab.wave}/3  ${secs.toFixed(1)}s  QUEDAN ${ab.left}`;
+    const label = `${br?.name ?? ''}  WAVE ${ab.wave}/3  ${secs.toFixed(1)}s  LEFT ${ab.left}`;
     const lw = textWidth(font, label, 0.44) + 24;
     const lx = (viewW - lw) / 2;
     rrect(c, lx, 58, lw, 24, 8, secs < 10 ? 'rgba(127, 29, 29, 0.9)' : 'rgba(40, 12, 12, 0.88)');
     text(c, font, label, lx + 12, 75, secs < 10 ? '#fecaca' : '#fdba74', 0.44);
     if (ab.pause > 0) {
-      const big = `¡OLEADA ${ab.wave}!`;
+      const big = `WAVE ${ab.wave}!`;
       const k = 1 + Math.max(0, ab.pause - 50) / 40;
       text(c, font, big, viewW / 2 - textWidth(font, big, 0.9 * k) / 2, viewH * 0.36, ab.pause % 10 < 6 ? '#fb923c' : '#fde68a', 0.9 * k);
     }
@@ -4555,12 +4555,12 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
     fill.setAlphaf(0.55 * k);
     c.drawRect(Skia.XYWHRect(0, 0, viewW, viewH), fill);
     fill.setAlphaf(1);
-    const title = '¡REINO COMPLETADO!';
+    const title = 'REALM COMPLETE!';
     text(c, font, title, viewW / 2 - textWidth(font, title, 0.9) / 2, viewH / 2 - 40, '#fde047', 0.9);
     const stats = [
-      `PUNTOS ${w.score}`,
-      `RELIQUIAS ${w.relics}/${w.relicsTotal}   SECRETOS ${w.secretsFound}/${w.secrets.length}`,
-      `COFRES ${w.chestsOpened}/${w.chests.length}   ORBES ${w.orbs}`,
+      `SCORE ${w.score}`,
+      `RELICS ${w.relics}/${w.relicsTotal}   SECRETS ${w.secretsFound}/${w.secrets.length}`,
+      `CHESTS ${w.chestsOpened}/${w.chests.length}   ORBS ${w.orbs}`,
     ];
     stats.forEach((l, i) => text(c, font, l, viewW / 2 - textWidth(font, l, 0.5) / 2, viewH / 2 + i * 18, '#f8fafc', 0.5));
   }

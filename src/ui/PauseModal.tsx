@@ -6,8 +6,8 @@ import { REALM_METAS, type GameSettings, type RealmView } from '../game/types';
 
 const CONTROL_SCALES: Array<[number, string]> = [
   [1.0, 'NORMAL'],
-  [1.15, 'GRANDES'],
-  [1.3, 'ENORMES'],
+  [1.15, 'LARGE'],
+  [1.3, 'HUGE'],
 ];
 
 function closestScale(v: number): number {
@@ -71,7 +71,7 @@ export const PauseModal: React.FC<Props> = ({
   const rightW = wide ? inner * 0.55 : inner;
   const btnInner = (leftW - 8) / 2 - 18;
   const btnFont = Math.max(9.5, Math.min(12, btnInner / 13));
-  const mapLabel = btnInner < 128 ? '🗺 MAPA' : '🗺 MAPA Y SANTUARIOS';
+  const mapLabel = btnInner < 128 ? '🗺 MAP' : '🗺 MAP & SHRINES';
   const chipsPerRow = wide || rightW < 420 ? 4 : REALM_METAS.length;
   const realmFont = Math.max(7, Math.min(9.5, ((rightW - 6 * (chipsPerRow - 1)) / chipsPerRow - 11) / 8.6));
 
@@ -79,7 +79,7 @@ export const PauseModal: React.FC<Props> = ({
     <View style={styles.btnGrid}>
       <Pressable style={[styles.btn, styles.btnPrimary]} onPress={onResume}>
         <Text style={[styles.btnTxt, { fontSize: btnFont }]} numberOfLines={1} adjustsFontSizeToFit>
-          ▶ CONTINUAR
+          ▶ CONTINUE
         </Text>
       </Pressable>
       <Pressable style={[styles.btn, styles.btnMap]} onPress={onOpenMap}>
@@ -90,19 +90,19 @@ export const PauseModal: React.FC<Props> = ({
       <Pressable
         style={styles.btn}
         onPress={() =>
-          Alert.alert('Reiniciar reino', 'Empiezas este reino desde cero y se borra su partida guardada.', [
-            { text: 'Cancelar', style: 'cancel' },
-            { text: 'Reiniciar', style: 'destructive', onPress: onRestart },
+          Alert.alert('Restart realm', 'You start this realm from scratch and its saved game is deleted.', [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Restart', style: 'destructive', onPress: onRestart },
           ])
         }
       >
         <Text style={[styles.btnTxt, { fontSize: btnFont }]} numberOfLines={1} adjustsFontSizeToFit>
-          ↺ REINICIAR REINO
+          ↺ RESTART REALM
         </Text>
       </Pressable>
       <Pressable style={styles.btn} onPress={onQuitToTitle}>
         <Text style={[styles.btnTxt, { fontSize: btnFont }]} numberOfLines={1} adjustsFontSizeToFit>
-          🏠 GUARDAR Y SALIR
+          🏠 SAVE & QUIT
         </Text>
       </Pressable>
     </View>
@@ -111,7 +111,7 @@ export const PauseModal: React.FC<Props> = ({
   const medals = world ? (
     <View style={styles.medalBox}>
       <Text style={styles.medalTitle}>
-        {MEDAL_ICON[realmMedal(world)]} MEDALLA DEL REINO: {MEDAL_NAME[realmMedal(world)]}
+        {MEDAL_ICON[realmMedal(world)]} REALM MEDAL: {MEDAL_NAME[realmMedal(world)]}
       </Text>
       <View style={styles.medalRow}>
         {medalChecks(world).map((c) => (
@@ -125,15 +125,13 @@ export const PauseModal: React.FC<Props> = ({
 
   const help = (
     <Text style={styles.help}>
-      A saltar/nadar/planear • B dash (Super Taladro a los lados) • B + ▲ Super Taladro hacia arriba • X herramienta • Y
-      secundaria (mantén: volver al santuario) • ▲ hablar y comprar • ▼ en el aire: pisotón sísmico (rompe grietas) • 🧱
-      construir: bajo tus pies en el aire o en el agua, delante en el suelo (puentes y escalones)
+      A jump/swim/glide • B dash (Super Drill sideways) • B + ▲ Super Drill upward • X tool • Y secondary (hold: back to the shrine) • ▲ talk and buy • ▼ in the air: seismic slam (breaks cracks) • 🧱 build: under your feet in the air or water, in front of you on the ground (bridges and steps)
     </Text>
   );
 
   const realms = (
     <>
-      <Text style={styles.sectionLabel}>CAMBIAR DE REINO AL INSTANTE</Text>
+      <Text style={styles.sectionLabel}>SWITCH REALMS INSTANTLY</Text>
       <View style={styles.realmGrid}>
         {REALM_METAS.map((m, idx) => (
           <Pressable
@@ -157,7 +155,7 @@ export const PauseModal: React.FC<Props> = ({
 
   const prefs = (
     <>
-      <Text style={styles.sectionLabel}>PREFERENCIAS</Text>
+      <Text style={styles.sectionLabel}>SETTINGS</Text>
       <View style={styles.settingsGrid}>
         <Pressable
           style={[styles.toggle, settings.soundEnabled && styles.toggleOn]}
@@ -172,7 +170,7 @@ export const PauseModal: React.FC<Props> = ({
           onPress={() => onUpdateSettings({ musicEnabled: !settings.musicEnabled })}
         >
           <Text style={styles.toggleTxt} numberOfLines={1} adjustsFontSizeToFit>
-            🎵 Música: {settings.musicEnabled ? 'ON' : 'OFF'}
+            🎵 Music: {settings.musicEnabled ? 'ON' : 'OFF'}
           </Text>
         </Pressable>
         <Pressable
@@ -180,7 +178,7 @@ export const PauseModal: React.FC<Props> = ({
           onPress={() => onUpdateSettings({ hapticsEnabled: !settings.hapticsEnabled })}
         >
           <Text style={styles.toggleTxt} numberOfLines={1} adjustsFontSizeToFit>
-            📳 Vibración: {settings.hapticsEnabled ? 'ON' : 'OFF'}
+            📳 Vibration: {settings.hapticsEnabled ? 'ON' : 'OFF'}
           </Text>
         </Pressable>
         <Pressable
@@ -188,7 +186,7 @@ export const PauseModal: React.FC<Props> = ({
           onPress={() => onUpdateSettings({ showCompass: !settings.showCompass })}
         >
           <Text style={styles.toggleTxt} numberOfLines={1} adjustsFontSizeToFit>
-            🧭 Brújula: {settings.showCompass ? 'ON' : 'OFF'}
+            🧭 Compass: {settings.showCompass ? 'ON' : 'OFF'}
           </Text>
         </Pressable>
         <Pressable
@@ -196,7 +194,7 @@ export const PauseModal: React.FC<Props> = ({
           onPress={() => onUpdateSettings({ controlScale: nextControlScale(settings.controlScale) })}
         >
           <Text style={styles.toggleTxt} numberOfLines={1} adjustsFontSizeToFit>
-            🎮 Controles: {controlScaleLabel(settings.controlScale)}
+            🎮 Controls: {controlScaleLabel(settings.controlScale)}
           </Text>
         </Pressable>
       </View>
@@ -212,7 +210,7 @@ export const PauseModal: React.FC<Props> = ({
           showsVerticalScrollIndicator
           bounces={false}
         >
-          <Text style={styles.title}>{mode === 'pause' ? 'PAUSA' : 'AJUSTES'}</Text>
+          <Text style={styles.title}>{mode === 'pause' ? 'PAUSE' : 'SETTINGS'}</Text>
 
           {mode === 'pause' && wide ? (
             <View style={styles.columns}>
@@ -242,7 +240,7 @@ export const PauseModal: React.FC<Props> = ({
 
           {mode === 'settings' ? (
             <Pressable style={[styles.btn, styles.btnPrimary, styles.btnSolo]} onPress={onResume}>
-              <Text style={styles.btnTxt}>✓ LISTO</Text>
+              <Text style={styles.btnTxt}>✓ DONE</Text>
             </Pressable>
           ) : null}
         </ScrollView>

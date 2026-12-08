@@ -110,7 +110,7 @@ impl RealmWorld {
         if !self.pompa_hinted {
             self.pompa_hinted = true;
             self.show_hint(
-                "¡Encierra a un enemigo en una pompa y súbete encima! ▼ en el aire la revienta",
+                "Trap an enemy in a bubble and ride on top! ▼ in the air pops it",
                 280,
             );
         }
@@ -129,7 +129,7 @@ impl RealmWorld {
             return;
         }
         if self.float_spent {
-            self.show_hint("La burbuja (Y) se recarga al tocar el suelo o subir a una pompa", 150);
+            self.show_hint("The float bubble (Y) recharges when you touch the ground or ride a bubble", 150);
             events.push(RealmEvent::Sfx("goal_locked"));
             return;
         }
@@ -305,7 +305,7 @@ impl RealmWorld {
             let dir = self.player.facing;
             self.damage_enemy(events, ei, hp, dir);
             self.pops += 1;
-            self.text(pm.x, pm.y - pm.r - 8.0, "¡PLOP!", fxc::PINK);
+            self.text(pm.x, pm.y - pm.r - 8.0, "PLOP!", fxc::PINK);
         } else {
             let e = &mut self.enemies[ei];
             e.vx = 0.0;
@@ -333,7 +333,7 @@ impl RealmWorld {
         p.dash_timer = 0;
         p.hooked = false;
         events.extend([RealmEvent::Sfx("bubble_trap"), RealmEvent::Haptic("medium")]);
-        self.show_hint("¡Te encerró una pompa! Pulsa A para reventarla", 160);
+        self.show_hint("A bubble trapped you! Press A to pop it", 160);
     }
 
     /// Actualización por frame de R-10: burbuja, burbujeros y pompas.
@@ -561,7 +561,7 @@ impl RealmWorld {
                         q.top = ey - TRAP_HEIGHT;
                         self.traps += 1;
                         self.fx(fxk::SPARKLE, ex, ey, fxc::PINK, 10);
-                        self.text(ex, ey - 26.0, "¡ATRAPADO!", fxc::SKY);
+                        self.text(ex, ey - 26.0, "TRAPPED!", fxc::SKY);
                         events.extend([RealmEvent::Sfx("bubble_trap"), RealmEvent::Haptic("light")]);
                         continue;
                     }
@@ -587,7 +587,7 @@ impl RealmWorld {
                         self.burst_pompa(events, i, false);
                         if self.whale_hint == 0 {
                             self.whale_hint = 150;
-                            self.text(gx, gy - 14.0, "¡PISA SU LOMO!", fxc::SKY);
+                            self.text(gx, gy - 14.0, "STOMP ITS BACK!", fxc::SKY);
                             events.push(RealmEvent::Sfx("goal_locked"));
                         }
                         continue;
@@ -666,7 +666,7 @@ mod tests {
         assert_eq!(w.realm, RealmId::Bubble);
         idle(&mut w, 60);
         assert!(w.player.on_ground);
-        assert!(w.vents.len() >= 8, "burbujeros: {}", w.vents.len());
+        assert!(w.vents.len() >= 8, "bubble vents: {}", w.vents.len());
         assert_eq!(w.fragments.len(), 6);
         assert!(w.tiles.iter().any(|&t| t == tile::SOAP));
         let g = w.guardian.as_ref().unwrap();
@@ -688,8 +688,8 @@ mod tests {
             rode |= w.riding.is_some();
             best = best.min(feet_row(&w));
         }
-        assert!(rode, "nunca se montó en la pompa");
-        assert!(start - best > 6.0, "subió {} casillas", start - best);
+        assert!(rode, "never rode the bubble");
+        assert!(start - best > 6.0, "rose {} tiles", start - best);
         assert!(w.rides >= 1);
     }
 
@@ -714,7 +714,7 @@ mod tests {
         press(&mut w, RealmInput { fire: true, ..Default::default() });
         idle(&mut w, 30);
         let trap = w.pompas.iter().find(|p| p.kind == pompa::TRAP).cloned();
-        let trap = trap.expect("la pompa debe atrapar al cangrejo");
+        let trap = trap.expect("the bubble must trap the crab");
         assert_eq!(trap.enemy, ei as i32);
         assert_eq!(w.traps, 1);
         // Atrapado: no te daña aunque lo toques
@@ -729,16 +729,16 @@ mod tests {
         w.player.vy = 0.0;
         w.player.on_ground = false;
         idle(&mut w, 20);
-        assert!(w.riding.is_some(), "debe ir montado");
+        assert!(w.riding.is_some(), "must be riding");
         let y0 = w.player.y;
         idle(&mut w, 60);
-        assert!(w.player.y < y0 - 40.0, "la pompa lo sube: {} -> {}", y0, w.player.y);
+        assert!(w.player.y < y0 - 40.0, "the bubble lifts it: {} -> {}", y0, w.player.y);
         // Al final la pompa revienta sola y el cangrejo cae libre (te bajas
         // antes: si no, caerías sobre él)
         put(&mut w, 226.5, 80);
         idle(&mut w, TRAP_LIFE as usize);
         assert!(w.pompas.iter().all(|p| p.kind != pompa::TRAP));
-        assert!(w.enemies[ei].alive, "al soltarse sigue vivo");
+        assert!(w.enemies[ei].alive, "when released it's still alive");
     }
 
     #[test]
@@ -765,7 +765,7 @@ mod tests {
         w.player.on_ground = false;
         hold(&mut w, RealmInput { down: true, ..Default::default() }, 2);
         idle(&mut w, 12);
-        assert!(!w.enemies[ei].alive, "el erizo cae con el pisotón sobre su pompa");
+        assert!(!w.enemies[ei].alive, "the urchin falls when you stomp its bubble");
         assert_eq!(w.pops, 1);
         assert!(w.player.vy < 0.0 || w.player.on_ground);
     }
@@ -788,7 +788,7 @@ mod tests {
         w.player.invuln = 0;
         let hp = w.player.hp;
         idle(&mut w, 20);
-        assert!(w.player.hp < hp, "las púas pinchan");
+        assert!(w.player.hp < hp, "the spikes prick");
         assert!(w.enemies[ei].alive);
     }
 
@@ -805,7 +805,7 @@ mod tests {
         press(&mut w, RealmInput { spin: true, ..Default::default() });
         assert!(w.float_timer > 0);
         hold(&mut w, RealmInput::default(), 60);
-        assert!(w.player.y < y0 - 30.0, "sube con la burbuja: {}", y0 - w.player.y);
+        assert!(w.player.y < y0 - 30.0, "rises with the float bubble: {}", y0 - w.player.y);
         // A la revienta con un saltito
         press(&mut w, RealmInput { jump: true, ..Default::default() });
         assert_eq!(w.float_timer, 0);
@@ -813,11 +813,11 @@ mod tests {
         // Sin tocar suelo no se puede volver a usar
         idle(&mut w, 4);
         press(&mut w, RealmInput { spin: true, ..Default::default() });
-        assert_eq!(w.float_timer, 0, "una burbuja por salto");
+        assert_eq!(w.float_timer, 0, "one float bubble per jump");
         idle(&mut w, 120);
         assert!(w.player.on_ground);
         press(&mut w, RealmInput { spin: true, ..Default::default() });
-        assert!(w.float_timer > 0, "se recarga en el suelo");
+        assert!(w.float_timer > 0, "recharges on the ground");
         assert_eq!(w.floats, 2);
     }
 
@@ -839,8 +839,8 @@ mod tests {
         }
         let hp = w.player.hp;
         idle(&mut w, 2);
-        assert_eq!(w.player.hp, hp, "la burbuja te protege");
-        assert_eq!(w.float_timer, 0, "y revienta");
+        assert_eq!(w.player.hp, hp, "the float bubble protects you");
+        assert_eq!(w.float_timer, 0, "and pops");
     }
 
     #[test]
@@ -852,12 +852,12 @@ mod tests {
         let (x, y) = (w.pcx() + 40.0, w.pcy());
         w.spawn_hostile_pompa(x, y, -1.0);
         idle(&mut w, 30);
-        assert!(w.float_forced && w.float_timer > 0, "te encierra");
+        assert!(w.float_forced && w.float_timer > 0, "traps you");
         let y0 = w.player.y;
         idle(&mut w, 20);
-        assert!(w.player.y < y0, "te eleva");
+        assert!(w.player.y < y0, "lifts you");
         press(&mut w, RealmInput { jump: true, ..Default::default() });
-        assert_eq!(w.float_timer, 0, "A la revienta tras un momento");
+        assert_eq!(w.float_timer, 0, "A pops it after a moment");
     }
 
     #[test]
@@ -879,7 +879,7 @@ mod tests {
             idle(&mut w, 1);
             bounced |= w.player.vy < -7.0;
         }
-        assert!(bounced, "rebota en la pompa");
+        assert!(bounced, "bounces on the bubble");
         assert!(w.pompas.iter().all(|p| p.kind != pompa::SHOT));
     }
 
@@ -900,11 +900,11 @@ mod tests {
             }
             last = w.player.y;
         }
-        assert!(rode, "nunca subió a la pompa del burbujero ({c},{r})");
+        assert!(rode, "never rode the bubble vent's bubble ({c},{r})");
         let input = RealmInput { right, left: !right, ..Default::default() };
         hold(w, input, 22);
         idle(w, 40);
-        assert!(w.player.on_ground && w.riding.is_none(), "quedó en el aire tras ({c},{r})");
+        assert!(w.player.on_ground && w.riding.is_none(), "was left in the air after ({c},{r})");
         (w.pcx() / TS, feet_row(w))
     }
 
@@ -927,7 +927,7 @@ mod tests {
                 e.respawn_timer = 99_999;
             }
             let (_, feet) = ride_vent(&mut w, c, r, right);
-            assert!((feet - ledge).abs() < 0.05, "burbujero ({c},{r}): pies en {feet}, repisa {ledge}");
+            assert!((feet - ledge).abs() < 0.05, "bubble vent ({c},{r}): feet at {feet}, ledge {ledge}");
         }
     }
 
@@ -939,7 +939,7 @@ mod tests {
             e.alive = false;
             e.respawn_timer = 99_999;
         }
-        let fi = w.fragments.iter().position(|f| f.hint.contains("Cañón")).unwrap();
+        let fi = w.fragments.iter().position(|f| f.hint.contains("Canyon")).unwrap();
         put(&mut w, 140.5, 92);
         let mut rode = false;
         for _ in 0..600 {
@@ -950,11 +950,11 @@ mod tests {
                 break;
             }
         }
-        assert!(rode && feet_row(&w) < 80.5, "la pompa del cañón llega al borde: {}", feet_row(&w));
+        assert!(rode && feet_row(&w) < 80.5, "the canyon bubble reaches the edge: {}", feet_row(&w));
         press(&mut w, RealmInput { jump: true, ..Default::default() });
         hold(&mut w, RealmInput { jump: true, ..Default::default() }, 20);
         idle(&mut w, 20);
-        assert!(w.fragments[fi].taken, "salta desde la pompa hasta la perla");
+        assert!(w.fragments[fi].taken, "jumps from the bubble to the pearl");
     }
 
     #[test]
@@ -981,27 +981,27 @@ mod tests {
         w.player.tool_cooldown = 0;
         press(&mut w, RealmInput { fire: true, ..Default::default() });
         idle(&mut w, 15);
-        let pm = w.pompas.iter().find(|p| p.kind == pompa::TRAP).expect("atrapa al erizo").clone();
+        let pm = w.pompas.iter().find(|p| p.kind == pompa::TRAP).expect("traps the urchin").clone();
         // Salta sobre la pompa
         w.player.x = pm.x - w.player.w * 0.5;
         w.player.y = pompa_top(&pm) - w.player.h - 24.0;
         w.player.vy = 0.0;
         w.player.on_ground = false;
         idle(&mut w, 12);
-        assert!(w.riding.is_some(), "va montado en la pompa del erizo");
+        assert!(w.riding.is_some(), "rides the urchin's bubble");
         idle(&mut w, 300);
-        assert!(feet_row(&w) < 69.5, "la pompa sube 10 casillas: {}", feet_row(&w));
+        assert!(feet_row(&w) < 69.5, "the bubble rises 10 tiles: {}", feet_row(&w));
         // Desde lo alto de la pompa, salta hacia el Peñón
         let input = RealmInput { right: true, jump: true, ..Default::default() };
         hold(&mut w, input, 50);
         idle(&mut w, 20);
-        assert!((feet_row(&w) - 70.0).abs() < 0.05, "arriba del Peñón: {}", feet_row(&w));
-        let fi = w.fragments.iter().position(|f| f.hint.contains("Peñón")).unwrap();
+        assert!((feet_row(&w) - 70.0).abs() < 0.05, "on top of the Rock: {}", feet_row(&w));
+        let fi = w.fragments.iter().position(|f| f.hint.contains("Rock")).unwrap();
         w.player.x = 208.5 * TS - w.player.w * 0.5;
         idle(&mut w, 4);
         hold(&mut w, RealmInput { jump: true, ..Default::default() }, 20);
         idle(&mut w, 20);
-        assert!(w.fragments[fi].taken, "toma la perla del Peñón");
+        assert!(w.fragments[fi].taken, "takes the Rock's pearl");
     }
 
     fn wake_whale(w: &mut RealmWorld) {
@@ -1032,8 +1032,8 @@ mod tests {
             foam |= w.projectiles.iter().any(|p| p.kind == ProjectileKind::Foam);
             low = low.min(80.0 - w.guardian.as_ref().unwrap().y / TS);
         }
-        assert!(foam, "suelta gotas de espuma");
-        assert!(low < 3.6 && low > 3.0, "en la picada su lomo baja a {low} casillas");
+        assert!(foam, "drops foam droplets");
+        assert!(low < 3.6 && low > 3.0, "on the dive its back goes down to {low} tiles");
     }
 
     #[test]
@@ -1055,7 +1055,7 @@ mod tests {
         w.player.tool_cooldown = 0;
         press(&mut w, RealmInput { fire: true, ..Default::default() });
         idle(&mut w, 10);
-        assert_eq!(w.guardian.as_ref().unwrap().hp, 8, "la pompa rebota");
+        assert_eq!(w.guardian.as_ref().unwrap().hp, 8, "the bubble bounces");
         let _ = gw;
         let mut hits = 0;
         for _ in 0..40 {
@@ -1080,7 +1080,7 @@ mod tests {
             idle(&mut w, 30);
         }
         let g = w.guardian.as_ref().unwrap();
-        assert!(g.defeated, "cae tras {hits} pisotones");
+        assert!(g.defeated, "falls after {hits} stomps");
         assert_eq!(hits, 4);
         assert!(w.portal_open);
     }

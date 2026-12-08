@@ -19,7 +19,7 @@ const GROUND: i32 = 80;
 pub fn build() -> RealmWorld {
     let mut g = Gen::new(RealmId::Volcano, COLS, ROWS, 808_083);
     g.w.hint =
-        "Aldea de la Forja • X dispara MAGMA, Y lanza una ERUPCIÓN hacia arriba • ¡Domina el calor!"
+        "Forge Village • X shoots MAGMA, Y casts an ERUPTION upward • Master the heat!"
             .to_string();
 
     // Suelo base: ladrillo volcánico arriba, piedra debajo y marco de roca madre
@@ -123,23 +123,23 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // Santuarios, portal, Desafío de Combate y guardián
     // ------------------------------------------------------------------
-    g.shrine(10, GROUND, "ALDEA DE LA FORJA", tile::BRICK);
-    g.shrine(336, GROUND, "FRAGUA DEL TITÁN", tile::METAL);
-    g.shrine(100, GROUND, "PUENTE DE BASALTO", tile::ROCK);
-    g.shrine(150, 96, "GALERÍA OBSIDIANA", tile::STONE);
-    g.shrine(233, 64, "MIRADOR DEL CRÁTER", tile::ROCK);
-    g.shrine(296, 58, "CUMBRE DE MAGMA", tile::BRICK);
+    g.shrine(10, GROUND, "FORGE VILLAGE", tile::BRICK);
+    g.shrine(336, GROUND, "TITAN'S SMITHY", tile::METAL);
+    g.shrine(100, GROUND, "BASALT BRIDGE", tile::ROCK);
+    g.shrine(150, 96, "OBSIDIAN GALLERY", tile::STONE);
+    g.shrine(233, 64, "CRATER LOOKOUT", tile::ROCK);
+    g.shrine(296, 58, "MAGMA SUMMIT", tile::BRICK);
     g.portal_at_shrine(1);
     // Desafío de Combate: suelo firme en 173..=187 con aire libre encima
     g.brawl(
-        "CRISOL DE COMBATE",
+        "COMBAT CRUCIBLE",
         180,
         GROUND,
         &[EnemyKind::Salamander, EnemyKind::Beetle, EnemyKind::Crab, EnemyKind::Bat],
     );
     g.guardian(
         GuardianKind::MagmaColossus,
-        "COLOSO DE MAGMA",
+        "MAGMA COLOSSUS",
         329,
         GROUND,
         62.0,
@@ -149,12 +149,12 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // 6 Núcleos de Magma (objetivos)
     // ------------------------------------------------------------------
-    g.fragment(77, 72, "Sobre el primer géiser del Puente de Basalto");
-    g.fragment(126, 77, "Al final del Puente de Basalto");
-    g.fragment(192, 93, "Al fondo de la Galería de Obsidiana");
-    g.fragment(233, 60, "En lo alto del Mirador del Cráter");
-    g.fragment(278, 63, "Sobre los Picos de la Caldera");
-    g.fragment(296, 54, "En la Cumbre de Magma");
+    g.fragment(77, 72, "Above the first geyser of the Basalt Bridge");
+    g.fragment(126, 77, "At the end of the Basalt Bridge");
+    g.fragment(192, 93, "At the far end of the Obsidian Gallery");
+    g.fragment(233, 60, "High up on the Crater Lookout");
+    g.fragment(278, 63, "Above the Caldera Peaks");
+    g.fragment(296, 54, "On the Magma Summit");
     g.w.fragments_needed = 6;
 
     // ------------------------------------------------------------------
@@ -162,24 +162,24 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     g.npc(
         NpcKind::Elder,
-        "MAESTRO VULCANO",
+        "MASTER VULCAN",
         19,
         GROUND,
         &[
-            "¡Bienvenido a la Forja de Magma, viajero!",
-            "Pulsa X para lanzar una onda de MAGMA frente a ti.",
-            "Pulsa Y para desatar una ERUPCIÓN que te impulsa hacia el cielo.",
-            "Reúne los seis núcleos de magma para despertar al Coloso.",
-            "Su coraza no se rompe... salvo si lo derribas con una ERUPCIÓN mientras salta.",
+            "Welcome to the Magma Forge, traveler!",
+            "Press X to throw a MAGMA wave in front of you.",
+            "Press Y to unleash an ERUPTION that launches you skyward.",
+            "Gather the six magma cores to wake the Colossus.",
+            "Its shell won't break... unless you topple it with an ERUPTION while it jumps.",
         ],
         &[],
     );
     g.npc(
         NpcKind::Merchant,
-        "HERRERO CHISPA",
+        "SMITH SPARK",
         29,
         GROUND,
-        &["¡Al rojo vivo! ▲ para comprar equipo."],
+        &["Red hot! ▲ to buy gear."],
         &[
             (ShopKind::TreasureMap, 25),
             (ShopKind::BlockPack, 20),
@@ -190,25 +190,25 @@ pub fn build() -> RealmWorld {
     );
     g.npc(
         NpcKind::Kid,
-        "BRASA",
+        "EMBER",
         37,
         GROUND,
         &[
-            "¡La Erupción (Y) también rompe grietas y golpea enemigos!",
-            "Los géiseres del Puente de Basalto te elevan alto.",
-            "¡Cuidado con las salamandras: escupen bolas de magma!",
-            "Si caes a la lava, vuelves al último suelo seguro... pero te quema.",
+            "The Eruption (Y) also breaks cracks and hits enemies!",
+            "The Basalt Bridge geysers lift you up high.",
+            "Watch out for the salamanders: they spit magma balls!",
+            "If you fall into lava, you go back to the last safe ground... but it burns.",
         ],
         &[],
     );
     g.quest(
         2,
-        "EL MARTILLO DE OBSIDIANA",
+        "THE OBSIDIAN HAMMER",
         162,
         95,
-        "BRASA: ¡Se me cayó el martillo del abuelo en la Galería de Obsidiana! ¿Me lo traes?",
-        "BRASA: El martillo está en la Galería de Obsidiana, bajando por la enredadera.",
-        "BRASA: ¡El martillo de obsidiana! Ahora la forja volverá a brillar. ¡Gracias!",
+        "EMBER: I dropped Grandpa's hammer in the Obsidian Gallery! Can you bring it to me?",
+        "EMBER: The hammer is in the Obsidian Gallery, down the vine.",
+        "EMBER: The obsidian hammer! Now the forge will shine again. Thank you!",
     );
 
     // Decoración del mundo (>= 12)
@@ -229,14 +229,14 @@ pub fn build() -> RealmWorld {
 
     // 2 Desafíos de anillos
     g.trial(
-        "SALTO DE LA FORJA",
+        "FORGE JUMP",
         4,
         GROUND,
         &[(24, 73), (30, 70), (36, 70), (42, 74), (48, 76), (54, 76)],
         22,
     );
     g.trial(
-        "ASCENSO AL CRÁTER",
+        "CRATER CLIMB",
         204,
         GROUND,
         &[

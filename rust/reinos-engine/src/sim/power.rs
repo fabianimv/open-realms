@@ -25,7 +25,7 @@ impl RealmWorld {
         let first = self.player.star_timer == 0 && self.star_kills == 0;
         self.player.star_timer = STAR_TIME;
         self.score += 1000;
-        self.text(x, y - 14.0, "¡ESTRELLA PRISMA!", fxc::YELLOW);
+        self.text(x, y - 14.0, "PRISM STAR!", fxc::YELLOW);
         for (i, &c) in STAR_COLORS.iter().enumerate() {
             self.fx(fxk::SPARKLE, x + (i as f32 - 2.5) * 6.0, y, c, 4);
         }
@@ -33,7 +33,7 @@ impl RealmWorld {
         events.extend([RealmEvent::Sfx("power_star"), RealmEvent::Haptic("success")]);
         if first {
             self.show_hint(
-                "¡ESTRELLA PRISMA! Eres invencible unos segundos: arrolla a los enemigos",
+                "PRISM STAR! You're invincible for a few seconds: run over enemies",
                 240,
             );
         }
@@ -72,12 +72,12 @@ impl RealmWorld {
         self.golden_kills += 1;
         self.orbs += GOLDEN_ORBS;
         self.score += 1000;
-        self.text(x, y - 26.0, "¡DORADO! +10", fxc::GOLD);
+        self.text(x, y - 26.0, "GOLDEN! +10", fxc::GOLD);
         self.fx(fxk::SPARKLE, x, y, fxc::GOLD, 18);
         self.fx(fxk::RING, x, y, fxc::YELLOW, 12);
         events.push(RealmEvent::Sfx("treasure"));
         if self.golden_kills == 1 {
-            self.show_hint("¡Un enemigo DORADO! Búscalos en cada reino: sueltan +10 orbes", 220);
+            self.show_hint("A GOLDEN enemy! Look for them in every realm: they drop +10 orbs", 220);
         }
     }
 }

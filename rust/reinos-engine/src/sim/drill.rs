@@ -182,7 +182,7 @@ impl RealmWorld {
         self.fx(fxk::DUST, x, y, fxc::CREAM, 10);
         self.fx(fxk::RING, x, y, if second { fxc::CYAN } else { fxc::ORANGE }, 10);
         if second {
-            self.text(x, self.player.y - 6.0, "¡TURBO!", fxc::CYAN);
+            self.text(x, self.player.y - 6.0, "TURBO!", fxc::CYAN);
         }
         events.extend([
             RealmEvent::Sfx("drill"),
@@ -192,7 +192,7 @@ impl RealmWorld {
         if !self.drill_hinted {
             self.drill_hinted = true;
             self.show_hint(
-                "¡SUPER TALADRO! B+▲ perfora hacia arriba y el dash (B) rompe bloques a los lados",
+                "SUPER DRILL! B+▲ drills upward and the dash (B) breaks blocks sideways",
                 240,
             );
         }
@@ -332,7 +332,7 @@ impl RealmWorld {
                 self.player.seeds = 1;
             }
             self.fx(fxk::RING, cx, hy, fxc::GOLD, 18);
-            self.text(cx, hy - 8.0, "¡ONDA RAÍZ!", fxc::GOLD);
+            self.text(cx, hy - 8.0, "ROOT WAVE!", fxc::GOLD);
         }
         events.extend([RealmEvent::Sfx("slam"), RealmEvent::Haptic("medium")]);
         for idx in 0..self.enemies.len() {
@@ -361,9 +361,9 @@ mod tests {
         w.player.seeds = 0;
         let mut events = Vec::new();
         w.drill_bonk(&mut events);
-        assert!(!w.player.drill_air, "Onda Raíz en R-1 recarga el Super Taladro aéreo");
-        assert_eq!(w.player.air_jumps, 1, "Onda Raíz en R-1 recarga el doble salto");
-        assert_eq!(w.player.seeds, 1, "Onda Raíz en R-1 otorga 1 semilla si estás en 0");
+        assert!(!w.player.drill_air, "Root Wave in R-1 recharges the air Super Drill");
+        assert_eq!(w.player.air_jumps, 1, "Root Wave in R-1 recharges the double jump");
+        assert_eq!(w.player.seeds, 1, "Root Wave in R-1 gives 1 seed if you have 0");
     }
 
     #[test]
@@ -374,7 +374,7 @@ mod tests {
         w.player.air_jumps = 0;
         let mut events = Vec::new();
         w.drill_bonk(&mut events);
-        assert!(w.player.drill_air, "Fuera de R-1 el golpe en techo no recarga drill_air");
-        assert_eq!(w.player.air_jumps, 0, "Fuera de R-1 el golpe en techo no recarga air_jumps");
+        assert!(w.player.drill_air, "Outside R-1 a ceiling hit doesn't recharge drill_air");
+        assert_eq!(w.player.air_jumps, 0, "Outside R-1 a ceiling hit doesn't recharge air_jumps");
     }
 }

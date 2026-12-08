@@ -84,7 +84,7 @@ impl RealmWorld {
         self.fx(fxk::SPARKLE, x, y, fxc::YELLOW, 6);
         events.push(RealmEvent::Sfx("fuse_hiss"));
         if self.fuses_lit == 1 {
-            self.show_hint("¡La mecha arde! El fuego corre por ella: no te quedes en su camino", 220);
+            self.show_hint("The fuse is burning! The fire runs along it: don't stand in its way", 220);
         }
         true
     }
@@ -151,7 +151,7 @@ impl RealmWorld {
         self.fx(fxk::SPARKLE, x, y, fxc::YELLOW, 6);
         events.push(RealmEvent::Sfx("crate_boom"));
         if self.powder_blown == 1 {
-            self.show_hint("¡Pólvora! Las cajas vecinas estallan en cadena", 200);
+            self.show_hint("Powder! Neighboring crates blow up in a chain", 200);
         }
     }
 
@@ -256,7 +256,7 @@ impl RealmWorld {
             let x = self.pcx();
             if self.player.invuln == 0 && self.fw_hint_cool == 0 {
                 self.fw_hint_cool = 240;
-                self.show_hint("¡Quema! Corre más que el fuego o salta por encima de la mecha", 200);
+                self.show_hint("It burns! Outrun the fire or jump over the fuse", 200);
             }
             self.hurt_player(events, x);
         }
@@ -307,9 +307,9 @@ impl RealmWorld {
             p.climbing = false;
             self.mortar_launches += 1;
             let (px, py) = (self.pcx(), self.pcy());
-            self.text(px, py - 30.0, "¡BUM!", fxc::YELLOW);
+            self.text(px, py - 30.0, "BOOM!", fxc::YELLOW);
             if self.mortar_launches == 1 {
-                self.show_hint("¡Bala de cañón humana! Usa ◀ ▶ en el aire para elegir dónde caer", 220);
+                self.show_hint("Human cannonball! Use ◀ ▶ in the air to pick where you land", 220);
             }
         }
         // ¿El Fénix está posado sobre este mortero?
@@ -326,8 +326,8 @@ impl RealmWorld {
             }
             self.phoenix_falls += 1;
             self.fx(fxk::RING, x, top - 30.0, fxc::YELLOW, 22);
-            self.text(x, top - 60.0, "¡DERRIBADO!", fxc::GOLD);
-            self.show_hint("¡El disparo derribó al Fénix! Písalo antes de que vuelva a volar", 240);
+            self.text(x, top - 60.0, "KNOCKED DOWN!", fxc::GOLD);
+            self.show_hint("The shot knocked down the Phoenix! Stomp it before it flies again", 240);
             events.extend([RealmEvent::Sfx("phoenix_fall")]);
         } else {
             // Un fuego artificial de adorno
@@ -375,7 +375,7 @@ impl RealmWorld {
         self.player.shooting = 12;
         events.extend([RealmEvent::Sfx("rocket_launch"), RealmEvent::Haptic("light")]);
         if self.rockets_fired == 1 {
-            self.show_hint("¡Las brasas de la palmera se pisan! Sube por ellas antes de que se apaguen", 240);
+            self.show_hint("You can stand on the burst's embers! Climb them before they go out", 240);
         }
     }
 
@@ -491,7 +491,7 @@ impl RealmWorld {
                         dead = true;
                         if t == tile::MORTAR && self.fw_hint_cool == 0 {
                             self.fw_hint_cool = 300;
-                            self.show_hint("El mortero sólo dispara cuando le llega el fuego de su mecha", 220);
+                            self.show_hint("A mortar only fires when the fire from its fuse reaches it", 220);
                         }
                     }
                 } else {
@@ -629,11 +629,11 @@ impl RealmWorld {
             g.state_timer = 0;
         }
         let (x, y) = (gx + 24.0, gy + 24.0);
-        self.text(x, y - 30.0, "¡SE ESPANTA!", fxc::ORANGE);
+        self.text(x, y - 30.0, "SPOOKED!", fxc::ORANGE);
         events.push(RealmEvent::Sfx("phoenix_cry"));
         if self.fw_hint_cool == 0 {
             self.fw_hint_cool = 300;
-            self.show_hint("Un cohete lo espanta a la torre siguiente (hacia la derecha)", 200);
+            self.show_hint("A rocket scares it off to the next tower (to the right)", 200);
         }
     }
 
@@ -902,7 +902,7 @@ mod tests {
         assert_eq!(w.phoenix_perches.len(), 3);
         for &(c, r) in &w.phoenix_perches {
             assert_eq!(w.tile_at(c, r), tile::MORTAR);
-            assert_eq!(w.tile_at(c + 1, r), tile::FUSE, "la mecha llega al mortero");
+            assert_eq!(w.tile_at(c + 1, r), tile::FUSE, "the fuse reaches the mortar");
         }
     }
 
@@ -920,12 +920,12 @@ mod tests {
         w.player.facing = 1.0;
         spark(&mut w, false, false);
         let lit = (74..=83).any(|c| w.tile_at(c, 79) == tile::FUSE_LIT || w.tile_at(c, 79) == tile::AIR);
-        assert!(lit, "la chispa prende la mecha");
+        assert!(lit, "the spark lights the fuse");
         assert!(w.fuses_lit >= 1);
         idle(&mut w, 12 * BURN_STEP as usize + BURN_LIFE as usize);
-        assert!((74..=83).all(|c| w.tile_at(c, 79) != tile::FUSE), "el fuego recorrió toda la mecha");
+        assert!((74..=83).all(|c| w.tile_at(c, 79) != tile::FUSE), "the fire ran along the whole fuse");
         idle(&mut w, FUSE_REGROW as usize + 20);
-        assert!((74..=83).all(|c| w.tile_at(c, 79) == tile::FUSE), "la mecha se repone");
+        assert!((74..=83).all(|c| w.tile_at(c, 79) == tile::FUSE), "the fuse refills");
     }
 
     #[test]
@@ -936,7 +936,7 @@ mod tests {
         let mut ev = Vec::new();
         w.explode_powder(&mut ev, 112, 79);
         idle(&mut w, 9 * CHAIN_DELAY as usize + 4);
-        assert!((71..=79).all(|r| w.tile_at(112, r) == tile::AIR), "todo el tabique estalla en cadena");
+        assert!((71..=79).all(|r| w.tile_at(112, r) == tile::AIR), "the whole partition blows up in a chain");
         assert!(w.powder_blown >= 9);
     }
 
@@ -949,13 +949,13 @@ mod tests {
         let hp = w.player.hp;
         let mut ev = Vec::new();
         w.explode_powder(&mut ev, 100, 79);
-        assert!(w.player.hp < hp, "la explosión de al lado duele");
+        assert!(w.player.hp < hp, "the explosion next to you hurts");
         let mut w = fair();
         no_enemies(&mut w);
         put(&mut w, 96.5, 80);
         let hp = w.player.hp;
         w.explode_powder(&mut ev, 100, 79);
-        assert_eq!(w.player.hp, hp, "a 3 casillas, no");
+        assert_eq!(w.player.hp, hp, "3 tiles away, it doesn't");
     }
 
     #[test]
@@ -973,7 +973,7 @@ mod tests {
             top = top.min(w.player.y + w.player.h);
         }
         assert_eq!(w.mortar_launches, 1);
-        assert!(top < 70.0 * TS, "vuela más alto que el Mirador ({})", top / TS);
+        assert!(top < 70.0 * TS, "flies higher than the Lookout ({})", top / TS);
         // Con ▶ en el aire cae sobre el Mirador
         let mut w = fair();
         no_enemies(&mut w);
@@ -988,7 +988,7 @@ mod tests {
                 break;
             }
         }
-        assert!(w.player.on_ground && ((w.player.y + w.player.h) / TS - 70.0).abs() < 0.05, "aterriza en el Mirador");
+        assert!(w.player.on_ground && ((w.player.y + w.player.h) / TS - 70.0).abs() < 0.05, "lands on the Lookout");
     }
 
     #[test]
@@ -999,15 +999,15 @@ mod tests {
         idle(&mut w, 4);
         hold(&mut w, RealmInput { spin: true, ..Default::default() }, 1);
         idle(&mut w, 30);
-        assert!(count(&w, tile::EMBER) >= 3, "la palmera deja brasas");
-        assert_eq!(w.tile_at(141, 77), tile::EMBER, "a 3 casillas sobre los pies");
+        assert!(count(&w, tile::EMBER) >= 3, "the burst leaves embers");
+        assert_eq!(w.tile_at(141, 77), tile::EMBER, "3 tiles above your feet");
         // Salta y queda parado en las brasas
         hold(&mut w, RealmInput { jump: true, ..Default::default() }, 22);
         idle(&mut w, 30);
-        assert!(w.player.on_ground && ((w.player.y + w.player.h) / TS - 77.0).abs() < 0.05, "parado en las brasas");
+        assert!(w.player.on_ground && ((w.player.y + w.player.h) / TS - 77.0).abs() < 0.05, "standing on the embers");
         idle(&mut w, EMBER_LIFE as usize);
-        assert_eq!(count(&w, tile::EMBER), 0, "las brasas se apagan");
-        assert!(w.player.y + w.player.h > 77.5 * TS, "y caes");
+        assert_eq!(count(&w, tile::EMBER), 0, "the embers go out");
+        assert!(w.player.y + w.player.h > 77.5 * TS, "and you fall");
     }
 
     #[test]
@@ -1019,7 +1019,7 @@ mod tests {
         assert_eq!(w.tile_at(128, 70), tile::POWDER);
         hold(&mut w, RealmInput { spin: true, up: true, ..Default::default() }, 1);
         idle(&mut w, 60);
-        assert!((127..=129).all(|c| w.tile_at(c, 70) == tile::AIR), "el cohete alto revienta el techo");
+        assert!((127..=129).all(|c| w.tile_at(c, 70) == tile::AIR), "the high rocket bursts the ceiling");
     }
 
     #[test]
@@ -1031,11 +1031,11 @@ mod tests {
         let mut ev = Vec::new();
         w.ignite(&mut ev, 61, 80);
         idle(&mut w, BURN_LIFE as usize + 10);
-        assert!(w.player.y + w.player.h > 80.5 * TS, "el puente se consume y caes");
+        assert!(w.player.y + w.player.h > 80.5 * TS, "the bridge burns away and you fall");
         idle(&mut w, 60);
         // La jaula de pólvora reventó
         assert!((59..=63).all(|c| w.tile_at(c, 81) == tile::AIR));
-        assert!(w.player.on_ground, "caes al piso de la jaula");
+        assert!(w.player.on_ground, "you fall onto the cage floor");
         assert_eq!(w.secrets_found, 1);
     }
 
@@ -1057,8 +1057,8 @@ mod tests {
                 break;
             }
         }
-        assert!(lit && w.enemies[i].state == 2, "enciende su mecha y explota");
-        assert!(w.enemies[i].alive, "queda tiznado");
+        assert!(lit && w.enemies[i].state == 2, "lights its fuse and blows up");
+        assert!(w.enemies[i].alive, "ends up sooty");
         // Todos se derrotan con chispas
         for k in [EnemyKind::Firecracker, EnemyKind::SparkSprite, EnemyKind::Pinwheel] {
             let mut w = fair();
@@ -1070,7 +1070,7 @@ mod tests {
                 w.enemies[i].hurt_timer = 0;
                 w.damage_enemy(&mut ev, i, 1, 1.0);
             }
-            assert!(!w.enemies[i].alive, "{:?} se derrota", k);
+            assert!(!w.enemies[i].alive, "{:?} is defeated", k);
         }
     }
 
@@ -1093,13 +1093,13 @@ mod tests {
         w.enemies[i].state = 0;
         w.enemies[i].timer = 0;
         stomp(&mut w);
-        assert!(w.enemies[i].alive, "girando no se pisa");
+        assert!(w.enemies[i].alive, "while spinning it can't be stomped");
         w.enemies[i].state = 1;
         w.enemies[i].timer = 0;
         w.enemies[i].hurt_timer = 0;
         stomp(&mut w);
         let e = &w.enemies[i];
-        assert!(!e.alive, "mareado, sí");
+        assert!(!e.alive, "dizzy, it can");
     }
 
     #[test]
@@ -1113,7 +1113,7 @@ mod tests {
         w.enemies[i].home_x = w.enemies[i].x;
         w.enemies[i].home_y = w.enemies[i].y;
         w.sprite_step(&mut ev, i, 900.0, 900.0);
-        assert_ne!(w.tile_at(40, 70), tile::FUSE, "la chispa bailarina la enciende");
+        assert_ne!(w.tile_at(40, 70), tile::FUSE, "the dancing spark lights it");
     }
 
     /// Despierta al Fénix y espera a que se pose en su torre
@@ -1145,7 +1145,7 @@ mod tests {
         let hp0 = w.guardian.as_ref().unwrap().hp;
         let mut ev = Vec::new();
         w.damage_guardian(&mut ev, 2, None);
-        assert_eq!(w.guardian.as_ref().unwrap().hp, hp0, "posado no se le puede pegar");
+        assert_eq!(w.guardian.as_ref().unwrap().hp, hp0, "while perched it can't be hit");
         // Un mortero que no es el suyo no lo toca
         let k = w.phoenix_perch as usize;
         let other = w.phoenix_perches[(k + 1) % 3];
@@ -1162,11 +1162,11 @@ mod tests {
                 break;
             }
         }
-        assert!(fell, "el disparo de su mortero lo derriba ({}, {})", c, r);
+        assert!(fell, "its mortar's shot knocks it down ({}, {})", c, r);
         assert_eq!(w.phoenix_falls, 1);
         idle(&mut w, 60);
         let g = w.guardian.clone().unwrap();
-        assert_eq!(g.state, 4, "aturdido en el suelo");
+        assert_eq!(g.state, 4, "stunned on the ground");
         assert!(((g.y + g.h) / TS - ARENA_FLOOR as f32).abs() < 0.05);
         // Pisarlo duele
         w.player.x = g.x + g.w * 0.5 - w.player.w * 0.5;
@@ -1174,10 +1174,10 @@ mod tests {
         w.player.vy = 5.0;
         w.player.on_ground = false;
         idle(&mut w, 3);
-        assert!(w.guardian.as_ref().unwrap().hp < hp0, "pisado en el suelo le duele");
+        assert!(w.guardian.as_ref().unwrap().hp < hp0, "stomped on the ground, it hurts");
         idle(&mut w, PHOENIX_STUN as usize + 120);
         let g = w.guardian.clone().unwrap();
-        assert_eq!(g.state, 0, "vuelve a posarse");
+        assert_eq!(g.state, 0, "perches again");
     }
 
     #[test]
@@ -1199,7 +1199,7 @@ mod tests {
                 break;
             }
         }
-        assert!(moved, "el cohete lo espanta");
+        assert!(moved, "the rocket scares it off");
         assert_eq!(w.phoenix_perch, (k + 1) % 3);
     }
 
@@ -1220,8 +1220,8 @@ mod tests {
             embers |= w.projectiles.iter().any(|p| p.kind == ProjectileKind::Ember);
             swoop |= w.guardian.as_ref().unwrap().state == 2;
         }
-        assert!(embers, "fase 2: escupe brasas");
-        assert!(swoop, "a veces baja en picada");
+        assert!(embers, "phase 2: spits embers");
+        assert!(swoop, "sometimes it dives");
         // Pelea completa: enciende la mecha de su torre y písalo en el suelo
         let mut won = false;
         let mut ev = Vec::new();
@@ -1246,7 +1246,7 @@ mod tests {
             }
             idle(&mut w, 1);
         }
-        assert!(won, "el Fénix de Pólvora se puede vencer");
+        assert!(won, "the Powder Phoenix can be beaten");
         assert!(w.portal_open);
     }
 
@@ -1264,7 +1264,7 @@ mod tests {
             if g.state != 0 {
                 continue;
             }
-            assert!(g.y >= w.camera_y + 64.0, "torre {}: el HUD lo tapa", k);
+            assert!(g.y >= w.camera_y + 64.0, "tower {}: the HUD covers it", k);
         }
     }
 

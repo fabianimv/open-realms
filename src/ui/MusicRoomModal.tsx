@@ -14,31 +14,31 @@ interface Props {
 }
 
 const TRACKS: Array<{ id: BgmTrackId; name: string; desc: string; icon: string }> = [
-  { id: 'title', name: 'Reinos Abiertos', desc: 'Tema principal de la portada', icon: '👑' },
-  { id: 'roots_day', name: 'Pradera de Raíces', desc: 'R-1 de día: alegre y campestre', icon: '🌳' },
-  { id: 'roots_night', name: 'Noche de Luciérnagas', desc: 'R-1 de noche: tranquila y estrellada', icon: '🌙' },
-  { id: 'caves', name: 'Cuevas de Cristal', desc: 'Bajo tierra, con eco', icon: '💎' },
-  { id: 'ink', name: 'Calipso de Tinta', desc: 'R-2: puertos y barcos piratas', icon: '🏴‍☠️' },
-  { id: 'magnet', name: 'Fábrica Magnética', desc: 'R-3: muelles e industria', icon: '🧲' },
-  { id: 'abyss', name: 'La Fosa Abisal', desc: 'R-3 en lo más hondo del mar', icon: '🌊' },
-  { id: 'sky', name: 'Cumbres del Cielo', desc: 'R-4: aventura entre las nubes', icon: '☁️' },
-  { id: 'storm', name: 'Tormenta', desc: 'R-4 bajo los rayos', icon: '⚡' },
-  { id: 'clock', name: 'Caja de Música', desc: 'R-5: la Relojería Eterna', icon: '⏰' },
-  { id: 'symphony', name: 'Sinfonía Celeste', desc: 'R-6: marcha al compás de los bloques', icon: '🎼' },
-  { id: 'aurora', name: 'Vals de la Aurora', desc: 'R-7: cristal y copos bajo la aurora', icon: '❄️' },
-  { id: 'forge', name: 'Yunque de Magma', desc: 'R-8: el galope de la Forja de Magma', icon: '🌋' },
-  { id: 'mirror', name: 'Reflejos de Azogue', desc: 'R-9: la melodía vuelve al revés, como en un espejo', icon: '🪞' },
-  { id: 'bubble', name: 'Pompas al Sol', desc: 'R-10: la melodía salta y revienta como las pompas de la laguna', icon: '🫧' },
-  { id: 'lantern', name: 'Faroles en la Niebla', desc: 'R-11: notas largas que se encienden y se apagan entre los árboles', icon: '🏮' },
-  { id: 'garden', name: 'Té en el Jardín', desc: 'R-12: saltos de octava que se encogen y se agrandan, como tú', icon: '🌻' },
-  { id: 'observatory', name: 'Órbitas al Revés', desc: 'R-13: una melodía que sube y luego cae al revés, como la gravedad', icon: '🔭' },
-  { id: 'workshop', name: 'Pliegue a Pliegue', desc: 'R-14: notas cortas como tijeretazos y un bajo que salta como una rana de papel', icon: '✂️' },
-  { id: 'dunes', name: 'Caravana de Arena', desc: 'R-15: una melodía que se mece al paso de los camellos, con cascabeles de caravana', icon: '🐪' },
-  { id: 'dreams', name: 'Canción de Cuna Estelar', desc: 'R-16: una nana de caja de música que se mece despacio, como una cuna bajo la luna', icon: '🌙' },
-  { id: 'fireworks', name: 'Noche de Pólvora', desc: 'R-17: una melodía que sube como un cohete y estalla en arpegios de colores', icon: '🎆' },
-  { id: 'railway', name: 'Vapor de las Cumbres', desc: 'R-18: una marcha de ferrocarril con un bajo que traquetea como las ruedas sobre los rieles', icon: '🚂' },
-  { id: 'power', name: 'Carrera Prisma', desc: '¡Invencible con la Estrella Prisma!', icon: '🌈' },
-  { id: 'boss', name: 'Guardián', desc: 'La batalla contra los jefes', icon: '🔥' },
+  { id: 'title', name: 'Open Realms', desc: 'Main theme from the title screen', icon: '👑' },
+  { id: 'roots_day', name: 'Root Meadow', desc: 'R-1 by day: cheerful and countryside', icon: '🌳' },
+  { id: 'roots_night', name: 'Firefly Night', desc: 'R-1 by night: calm and starry', icon: '🌙' },
+  { id: 'caves', name: 'Crystal Caves', desc: 'Underground, with an echo', icon: '💎' },
+  { id: 'ink', name: 'Ink Calypso', desc: 'R-2: harbors and pirate ships', icon: '🏴‍☠️' },
+  { id: 'magnet', name: 'Magnetic Factory', desc: 'R-3: docks and industry', icon: '🧲' },
+  { id: 'abyss', name: 'The Abyssal Trench', desc: 'R-3 in the deepest part of the sea', icon: '🌊' },
+  { id: 'sky', name: 'Sky Peaks', desc: 'R-4: adventure among the clouds', icon: '☁️' },
+  { id: 'storm', name: 'Thunderstorm', desc: 'R-4 under the lightning', icon: '⚡' },
+  { id: 'clock', name: 'Music Box', desc: 'R-5: the Eternal Clockworks', icon: '⏰' },
+  { id: 'symphony', name: 'Celestial Symphony', desc: 'R-6: a march to the beat of the blocks', icon: '🎼' },
+  { id: 'aurora', name: 'Aurora Waltz', desc: 'R-7: crystal and snowflakes under the aurora', icon: '❄️' },
+  { id: 'forge', name: 'Magma Anvil', desc: 'R-8: the gallop of the Magma Forge', icon: '🌋' },
+  { id: 'mirror', name: 'Quicksilver Reflections', desc: 'R-9: the melody plays backwards, like in a mirror', icon: '🪞' },
+  { id: 'bubble', name: 'Bubbles in the Sun', desc: 'R-10: the melody bounces and pops like the lagoon\'s bubbles', icon: '🫧' },
+  { id: 'lantern', name: 'Lanterns in the Fog', desc: 'R-11: long notes that light up and fade among the trees', icon: '🏮' },
+  { id: 'garden', name: 'Tea in the Garden', desc: 'R-12: octave jumps that shrink and grow, just like you', icon: '🌻' },
+  { id: 'observatory', name: 'Upside-Down Orbits', desc: 'R-13: a melody that rises and then falls upside down, like gravity', icon: '🔭' },
+  { id: 'workshop', name: 'Fold by Fold', desc: 'R-14: short notes like scissor snips and a bass that hops like a paper frog', icon: '✂️' },
+  { id: 'dunes', name: 'Sand Caravan', desc: 'R-15: a melody that sways to the camels\' stride, with caravan bells', icon: '🐪' },
+  { id: 'dreams', name: 'Starry Lullaby', desc: 'R-16: a music-box lullaby that rocks slowly, like a cradle under the moon', icon: '🌙' },
+  { id: 'fireworks', name: 'Powder Night', desc: 'R-17: a melody that shoots up like a rocket and bursts into colorful arpeggios', icon: '🎆' },
+  { id: 'railway', name: 'Steam of the Peaks', desc: 'R-18: a railway march with a bass that clatters like wheels on the rails', icon: '🚂' },
+  { id: 'power', name: 'Prism Rush', desc: 'Invincible with the Prism Star!', icon: '🌈' },
+  { id: 'boss', name: 'Guardian', desc: 'The battle against the bosses', icon: '🔥' },
 ];
 
 export const MusicRoomModal: React.FC<Props> = ({ visible, playing, onPlay, onClose }) => {
@@ -48,8 +48,8 @@ export const MusicRoomModal: React.FC<Props> = ({ visible, playing, onPlay, onCl
       <View style={styles.card}>
         <View style={styles.header}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.title}>🎵 SALA DE MÚSICA</Text>
-            <Text style={styles.sub}>Toca un tema para escucharlo • chiptune original de 4 canales</Text>
+            <Text style={styles.title}>🎵 MUSIC ROOM</Text>
+            <Text style={styles.sub}>Tap a track to listen • original 4-channel chiptune</Text>
           </View>
           <Pressable style={styles.closeBtn} onPress={onClose} hitSlop={8}>
             <Text style={styles.closeTxt}>✕</Text>

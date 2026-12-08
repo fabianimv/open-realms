@@ -49,7 +49,7 @@ impl RealmWorld {
                 if reel {
                     self.fishing = None;
                     let (x, y) = (self.pcx(), self.player.y - 12.0);
-                    self.text(x, y, "NADA PICÓ...", fxc::STONE);
+                    self.text(x, y, "NOTHING BIT...", fxc::STONE);
                 } else if timer <= 1 {
                     self.fishing = Some((spot, 2, 38));
                     let s = &self.fishing_spots[spot];
@@ -66,7 +66,7 @@ impl RealmWorld {
                 } else if timer <= 1 {
                     self.fishing = None;
                     let (x, y) = (self.pcx(), self.player.y - 12.0);
-                    self.text(x, y, "¡SE ESCAPÓ!", fxc::RED);
+                    self.text(x, y, "IT GOT AWAY!", fxc::RED);
                     events.push(RealmEvent::Sfx("goal_locked"));
                 } else {
                     self.fishing = Some((spot, 2, timer - 1));
@@ -86,37 +86,37 @@ impl RealmWorld {
     fn catch_fish(&mut self, events: &mut Vec<RealmEvent>, spot: usize) {
         let roll = self.rand() % 100;
         let common = match self.realm {
-            RealmId::Roots => "¡UNA TRUCHA!",
-            RealmId::Ink => "¡UN PEZ DE TINTA!",
-            RealmId::Magnet => "¡UN PEZ LINTERNA!",
-            RealmId::Storm => "¡UN PEZ NUBE!",
-            RealmId::Clock => "¡UN PEZ DE CUERDA!",
-            RealmId::Music => "¡UN PEZ CANTOR!",
-            RealmId::Ice => "¡UN PEZ DE HIELO!",
-            RealmId::Volcano => "¡UN PEZ DE LAVA!",
-            RealmId::Mirror => "¡UN PEZ ESPEJO!",
-            RealmId::Bubble => "¡UN PEZ BURBUJA!",
-            RealmId::Lantern => "¡UN PEZ LUCIÉRNAGA!",
-            RealmId::Garden => "¡UN RENACUAJO GIGANTE!",
-            RealmId::Observatory => "¡UN PEZ LUNA!",
-            RealmId::Workshop => "¡UN PEZ DE ORIGAMI!",
-            RealmId::Dunes => "¡UN PEZ DEL OASIS!",
-            RealmId::Dreams => "¡UN PEZ DE LA LUNA!",
-            RealmId::Fireworks => "¡UN PEZ BENGALA!",
-            RealmId::Railway => "¡UN PEZ MAQUINISTA!",
+            RealmId::Roots => "A TROUT!",
+            RealmId::Ink => "AN INK FISH!",
+            RealmId::Magnet => "A LANTERNFISH!",
+            RealmId::Storm => "A CLOUD FISH!",
+            RealmId::Clock => "A WIND-UP FISH!",
+            RealmId::Music => "A SINGING FISH!",
+            RealmId::Ice => "AN ICE FISH!",
+            RealmId::Volcano => "A LAVA FISH!",
+            RealmId::Mirror => "A MIRROR FISH!",
+            RealmId::Bubble => "A BUBBLE FISH!",
+            RealmId::Lantern => "A FIREFLY FISH!",
+            RealmId::Garden => "A GIANT TADPOLE!",
+            RealmId::Observatory => "A MOONFISH!",
+            RealmId::Workshop => "AN ORIGAMI FISH!",
+            RealmId::Dunes => "AN OASIS FISH!",
+            RealmId::Dreams => "A MOON-POND FISH!",
+            RealmId::Fireworks => "A SPARKLER FISH!",
+            RealmId::Railway => "AN ENGINEER FISH!",
         };
         let (label, orbs, color): (&'static str, i32, u8) = if roll < 52 {
             (common, 3, fxc::SKY)
         } else if roll < 72 {
-            ("¡UN PEZ PLATEADO!", 10, fxc::ICE)
+            ("A SILVER FISH!", 10, fxc::ICE)
         } else if roll < 82 {
-            ("UNA BOTA VIEJA... ¿?", 0, fxc::BROWN)
+            ("AN OLD BOOT... ?", 0, fxc::BROWN)
         } else if roll < 91 {
-            ("¡¡PEZ DORADO!!", 30, fxc::GOLD)
+            ("GOLDEN FISH!!", 30, fxc::GOLD)
         } else if roll < 97 {
-            ("BOTELLA CON UN MAPA DEL TESORO", 5, fxc::CREAM)
+            ("A BOTTLE WITH A TREASURE MAP", 5, fxc::CREAM)
         } else {
-            ("¡UN CORAZÓN EN EL ANZUELO!", 0, fxc::RED)
+            ("A HEART ON THE HOOK!", 0, fxc::RED)
         };
         match roll {
             82..=90 => self.golden_fish += 1,

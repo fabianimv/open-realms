@@ -36,7 +36,7 @@ fn kelp(g: &mut Gen, c: i32, floor: i32, height: i32) {
 pub fn build() -> RealmWorld {
     let mut g = Gen::new(RealmId::Magnet, COLS, ROWS, 314_159);
     g.w.water_row = SEA;
-    g.w.hint = "Muelle Oeste • Y invierte polo (opuestos atraen), X pulso, ▼ en el aire: sismo"
+    g.w.hint = "West Dock • Y flips polarity (opposites attract), X pulse, ▼ in the air: quake"
         .to_string();
 
     for r in 0..(ROWS as i32) {
@@ -233,19 +233,19 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // Santuarios, portal y guardián
     // ------------------------------------------------------------------
-    g.shrine(12, 44, "MUELLE OESTE", tile::METAL);
-    g.shrine(114, 42, "PLATAFORMA CENTRAL", tile::METAL);
-    g.shrine(160, 38, "FÁBRICA", tile::METAL);
-    g.shrine(330, 44, "MUELLE DE ACERO", tile::METAL);
-    g.shrine(26, 62, "ARRECIFE ALTO", tile::CORAL);
-    g.shrine(258, 97, "LABORATORIO HUNDIDO", tile::METAL);
-    g.shrine(124, 6, "BÓVEDA MAGNÉTICA", tile::METAL);
+    g.shrine(12, 44, "WEST DOCK", tile::METAL);
+    g.shrine(114, 42, "CENTRAL PLATFORM", tile::METAL);
+    g.shrine(160, 38, "FACTORY", tile::METAL);
+    g.shrine(330, 44, "STEEL DOCK", tile::METAL);
+    g.shrine(26, 62, "HIGH REEF", tile::CORAL);
+    g.shrine(258, 97, "SUNKEN LAB", tile::METAL);
+    g.shrine(124, 6, "MAGNETIC VAULT", tile::METAL);
     g.portal_at_shrine(1);
     // Desafío de Combate (3.7): tres oleadas de enemigos del reino
-    g.brawl("MUELLE DE COMBATE", 304, 44, &[EnemyKind::Crab, EnemyKind::Drone, EnemyKind::Beetle]);
+    g.brawl("COMBAT DOCK", 304, 44, &[EnemyKind::Crab, EnemyKind::Drone, EnemyKind::Beetle]);
     g.guardian(
         GuardianKind::MagnetLeviathan,
-        "NÚCLEO LEVIATÁN",
+        "LEVIATHAN CORE",
         114,
         41,
         58.0,
@@ -257,24 +257,24 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     g.npc(
         NpcKind::Robot,
-        "UNIDAD R-0B",
+        "UNIT R-0B",
         22,
         44,
         &[
-            "BIP. Bienvenido a la Fosa Magnética.",
-            "Polos opuestos atraen. Iguales te lanzan.",
-            "Pulsa Y tocando un imán de tu color: ¡salto!",
-            "Las burbujas recargan tu oxígeno bajo el mar.",
-            "BIP. El Leviatán sólo sufre con el polo opuesto.",
+            "BEEP. Welcome to the Magnetic Trench.",
+            "Opposite poles attract. Equal ones launch you.",
+            "Press Y touching a magnet of your color: jump!",
+            "Bubbles refill your oxygen under the sea.",
+            "BEEP. The Leviathan only hurts from the opposite pole.",
         ],
         &[],
     );
     g.npc(
         NpcKind::Merchant,
-        "MECÁNICA VOLTIA",
+        "MECHANIC VOLTIA",
         34,
         44,
-        &["¡Chispas! ▲ para comprar repuestos."],
+        &["Sparks! ▲ to buy spare parts."],
         &[
             (ShopKind::TreasureMap, 25),
             (ShopKind::PulseAmp, 35),
@@ -285,24 +285,24 @@ pub fn build() -> RealmWorld {
     );
     g.npc(
         NpcKind::Kid,
-        "CHISPA",
+        "SPARKY",
         46,
         44,
         &[
-            "¡En el techo de la fábrica hay algo raro!",
-            "Dicen que hay un laboratorio bajo el mar.",
-            "En la fosa abisal no se ve nada... ¡brrr!",
+            "There's something weird on the factory roof!",
+            "They say there's a lab under the sea.",
+            "You can't see anything in the abyssal trench... brrr!",
         ],
         &[],
     );
     g.npc(
         NpcKind::Robot,
-        "FARO-9",
+        "BEACON-9",
         340,
         44,
         &[
-            "Sensor: cueva de coral con grieta al sureste.",
-            "Recomendación: Tanque de Oxígeno antes de bucear.",
+            "Sensor: coral cave with a crack to the southeast.",
+            "Recommendation: Oxygen Tank before diving.",
         ],
         &[],
     );
@@ -324,7 +324,7 @@ pub fn build() -> RealmWorld {
     g.decor(DecorKind::Anchor, 336, 44);
 
     g.trial(
-        "RALLY MAGNÉTICO",
+        "MAGNETIC RALLY",
         48,
         44,
         &[
@@ -340,7 +340,7 @@ pub fn build() -> RealmWorld {
         34,
     );
     g.trial(
-        "INMERSIÓN ABISAL",
+        "ABYSSAL DIVE",
         308,
         44,
         &[
@@ -359,12 +359,12 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // Fragmentos, mejoras, cofres, reliquias y orbes
     // ------------------------------------------------------------------
-    g.fragment(76, 11, "Imán Alfa");
-    g.fragment(124, 4, "Bóveda Magnética");
-    g.fragment(190, 23, "Interior de la Fábrica");
-    g.fragment(72, 77, "Bajo el Arrecife Coralino");
-    g.fragment(248, 104, "Laboratorio Hundido");
-    g.fragment(145, 121, "Fondo de la Fosa Abisal");
+    g.fragment(76, 11, "Alpha Magnet");
+    g.fragment(124, 4, "Magnetic Vault");
+    g.fragment(190, 23, "Inside the Factory");
+    g.fragment(72, 77, "Under the Coral Reef");
+    g.fragment(248, 104, "Sunken Lab");
+    g.fragment(145, 121, "Bottom of the Abyssal Trench");
 
     g.pickup(PickupKind::UpMagnetBoots, 86, 34, 0);
     g.pickup(PickupKind::UpOxygen, 22, 60, 0);
@@ -482,23 +482,23 @@ pub fn build() -> RealmWorld {
     let gear_floor = g.floor_below(80, 90);
     g.quest(
         0,
-        "EL ENGRANAJE DORADO",
+        "THE GOLDEN GEAR",
         80,
         gear_floor - 1,
-        "R-0B: BIP. Perdí mi ENGRANAJE DORADO en el fondo marino, junto a un barco hundido. ¿Lo buscas?",
-        "R-0B: Busca al oeste del fondo marino, cerca del barco hundido. Las burbujas te suben rápido.",
-        "R-0B: ¡BIP BIP! Sistemas al 100%. Gracias, humano.",
+        "R-0B: BEEP. I lost my GOLDEN GEAR on the seabed, next to a sunken ship. Will you look for it?",
+        "R-0B: Look west on the seabed, near the sunken ship. The bubbles take you up fast.",
+        "R-0B: BEEP BEEP! Systems at 100%. Thank you, human.",
     );
     g.npc(
         NpcKind::Sailor,
-        "BUZA MARINA",
+        "DIVER",
         18,
         62,
         &[
-            "Mantén ▲ o A en las burbujas: ¡ascensor exprés!",
-            "Pulsa A cerca de la superficie para saltar fuera.",
-            "¿Atrapado? Pon un imán bajo tus pies con el botón de bloques y pulsa Y.",
-            "Un barco se hundió al oeste del fondo marino...",
+            "Hold ▲ or A in the bubbles: express elevator!",
+            "Press A near the surface to jump out.",
+            "Stuck? Put a magnet under your feet with the block button and press Y.",
+            "A ship sank west of the seabed...",
         ],
         &[],
     );
@@ -531,7 +531,7 @@ pub fn build() -> RealmWorld {
     );
     g.w.npcs[2]
         .lines
-        .push("¡Con el botón de bloques puedes hacer puentes de imanes sobre el mar!");
+        .push("With the block button you can build magnet bridges over the sea!");
     // ------------------------------------------------------------------
     // Ronda 5: Anguilas Eléctricas, Torretas de la fábrica y pesca en muelles
     // ------------------------------------------------------------------

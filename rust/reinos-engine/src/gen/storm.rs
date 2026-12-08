@@ -37,7 +37,7 @@ fn tower(g: &mut Gen, c: i32, top: i32, bottom: i32) {
 pub fn build() -> RealmWorld {
     let mut g = Gen::new(RealmId::Storm, COLS, ROWS, 271_441);
     g.w.hint =
-        "Puerto Celeste • X lanza el GANCHO a los anillos, Y es la RÁFAGA en el aire".to_string();
+        "Sky Harbor • X throws the HOOK at the rings, Y is the GUST in the air".to_string();
 
     for r in 0..(ROWS as i32) {
         g.w.tiles[r as usize * COLS] = tile::BEDROCK;
@@ -153,18 +153,18 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // Santuarios, portal y guardián
     // ------------------------------------------------------------------
-    g.shrine(12, 70, "PUERTO CELESTE", tile::MARBLE);
-    g.shrine(329, 40, "CIUDADELA", tile::MARBLE);
-    g.shrine(120, 68, "MIRADOR DEL VIENTO", tile::MARBLE);
-    g.shrine(198, 38, "TORRE CENTRAL", tile::MARBLE);
-    g.shrine(234, 98, "NIDO DEL HALCÓN", tile::MARBLE);
-    g.shrine(272, 52, "JARDÍN COLGANTE", tile::GRASS);
+    g.shrine(12, 70, "SKY HARBOR", tile::MARBLE);
+    g.shrine(329, 40, "CITADEL", tile::MARBLE);
+    g.shrine(120, 68, "WIND LOOKOUT", tile::MARBLE);
+    g.shrine(198, 38, "CENTRAL TOWER", tile::MARBLE);
+    g.shrine(234, 98, "HAWK'S NEST", tile::MARBLE);
+    g.shrine(272, 52, "HANGING GARDEN", tile::GRASS);
     g.portal_at_shrine(1);
     // Desafío de Combate (3.7): tres oleadas de enemigos del reino
-    g.brawl("COLUMNATA DEL TRUENO", 186, 88, &[EnemyKind::Beetle, EnemyKind::Hawk, EnemyKind::Gargoyle]);
+    g.brawl("THUNDER COLONNADE", 186, 88, &[EnemyKind::Beetle, EnemyKind::Hawk, EnemyKind::Gargoyle]);
     g.guardian(
         GuardianKind::StormTitan,
-        "TITÁN DEL TRUENO",
+        "THUNDER TITAN",
         329,
         33,
         64.0,
@@ -191,23 +191,23 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     g.npc(
         NpcKind::Sage,
-        "ORÁCULO NUBE",
+        "CLOUD ORACLE",
         18,
         70,
         &[
-            "La tormenta castiga a quien camina bajo ella.",
-            "Párate junto a un PARARRAYOS cuando veas el aviso: ¡el rayo lo cargará!",
-            "Seis pararrayos cargados despiertan al Titán del Trueno.",
-            "El Titán sólo baja la guardia cuando su rayo cae en un pararrayos de la arena.",
+            "The storm punishes whoever walks beneath it.",
+            "Stand next to a LIGHTNING ROD when you see the warning: the lightning will charge it!",
+            "Six charged lightning rods wake the Thunder Titan.",
+            "The Titan only lowers its guard when its lightning strikes a rod in the arena.",
         ],
         &[],
     );
     g.npc(
         NpcKind::Merchant,
-        "GRULLA MERCADER",
+        "MERCHANT CRANE",
         30,
         70,
-        &["¡Cruac! ▲ para comprar."],
+        &["Croak! ▲ to buy."],
         &[
             (ShopKind::TreasureMap, 25),
             (ShopKind::BlockPack, 20),
@@ -218,24 +218,24 @@ pub fn build() -> RealmWorld {
     );
     g.npc(
         NpcKind::Kid,
-        "VIENTITO",
+        "BREEZY",
         40,
         70,
         &[
-            "¡Lanza el gancho (X) cerca de un anillo dorado y columpíate!",
-            "Mientras cuelgas: ▲ sube la cuerda, ▼ la baja, A te suelta con impulso.",
-            "Las nubes grises se desmoronan... ¡no te quedes quieto!",
+            "Throw the hook (X) near a golden ring and swing!",
+            "While hanging: ▲ climbs the rope, ▼ lowers it, A lets go with a boost.",
+            "Gray clouds crumble... don't stand still!",
         ],
         &[],
     );
     g.quest(
         2,
-        "LA COMETA",
+        "THE KITE",
         300,
         34,
-        "VIENTITO: ¡El viento se llevó mi cometa hasta el Jardín Colgante! ¿Me la traes?",
-        "VIENTITO: Mi cometa quedó enganchada en lo alto, al final del Jardín Colgante.",
-        "VIENTITO: ¡Mi cometa! ¡Ahora vuela más alto que nunca!",
+        "BREEZY: The wind carried my kite off to the Hanging Garden! Can you bring it back?",
+        "BREEZY: My kite got stuck up high, at the end of the Hanging Garden.",
+        "BREEZY: My kite! Now it flies higher than ever!",
     );
     g.decor(DecorKind::Sign, 7, 70);
     g.decor(DecorKind::Tent, 32, 70);
@@ -254,7 +254,7 @@ pub fn build() -> RealmWorld {
     g.decor(DecorKind::Antenna, 160, 88);
 
     g.trial(
-        "CARRERA DEL GANCHO",
+        "HOOK RACE",
         70,
         72,
         &[
@@ -268,7 +268,7 @@ pub fn build() -> RealmWorld {
         30,
     );
     g.trial(
-        "VUELO DEL JARDÍN",
+        "GARDEN FLIGHT",
         252,
         60,
         &[

@@ -21,7 +21,7 @@ const GROUND: i32 = 80;
 pub fn build() -> RealmWorld {
     let mut g = Gen::new(RealmId::Bubble, COLS, ROWS, 1_010_101);
     g.w.hint =
-        "Aldea Jabonera • X sopla una POMPA, Y te envuelve en una BURBUJA • ¡Súbete a las pompas!"
+        "Soap Village • X blows a BUBBLE, Y wraps you in a FLOAT bubble • Ride the bubbles!"
             .to_string();
 
     // Playa de arena, piedra debajo y marco de roca madre
@@ -150,16 +150,16 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // Santuarios, portal, Desafío de Combate y guardián
     // ------------------------------------------------------------------
-    g.shrine(10, GROUND, "ALDEA JABONERA", tile::SAND);
-    g.shrine(341, GROUND, "ISLA DEL TRONO", tile::SAND);
-    g.shrine(62, GROUND, "LAGUNA ESPUMOSA", tile::SAND);
-    g.shrine(124, GROUND, "CAÑÓN DE LAS POMPAS", tile::SAND);
-    g.shrine(167, GROUND, "TORRE DE ESPUMA", tile::SAND);
-    g.shrine(246, GROUND, "SALÓN DE LAS BURBUJAS", tile::SAND);
+    g.shrine(10, GROUND, "SOAP VILLAGE", tile::SAND);
+    g.shrine(341, GROUND, "THRONE ISLAND", tile::SAND);
+    g.shrine(62, GROUND, "FOAMY LAGOON", tile::SAND);
+    g.shrine(124, GROUND, "BUBBLE CANYON", tile::SAND);
+    g.shrine(167, GROUND, "FOAM TOWER", tile::SAND);
+    g.shrine(246, GROUND, "HALL OF BUBBLES", tile::SAND);
     g.portal_at_shrine(1);
     // Desafío de Combate: suelo firme en 225..=239 con aire libre encima
     g.brawl(
-        "RING DE ESPUMA",
+        "FOAM RING",
         232,
         GROUND,
         &[EnemyKind::Urchin, EnemyKind::BubbleFish, EnemyKind::Crab, EnemyKind::Jelly],
@@ -167,7 +167,7 @@ pub fn build() -> RealmWorld {
     // La Ballena nada con el lomo 9 casillas sobre la arena
     g.guardian(
         GuardianKind::FoamWhale,
-        "BALLENA DE ESPUMA",
+        "FOAM WHALE",
         323,
         GROUND - 6,
         96.0,
@@ -182,12 +182,12 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // 6 Perlas de Espuma (objetivos)
     // ------------------------------------------------------------------
-    g.fragment(50, 70, "En lo alto del Mirador de la aldea");
-    g.fragment(89, 63, "En el nido sobre la isla de la Laguna");
-    g.fragment(140, 77, "Sobre el Cañón de las Pompas");
-    g.fragment(190, 42, "En la cima de la Torre de Espuma");
-    g.fragment(208, 68, "Sobre el Peñón del Erizo");
-    g.fragment(287, 88, "En la repisa alta de la Fábrica de Jabón");
+    g.fragment(50, 70, "High up on the village Lookout");
+    g.fragment(89, 63, "In the nest above the Lagoon island");
+    g.fragment(140, 77, "Above Bubble Canyon");
+    g.fragment(190, 42, "At the top of the Foam Tower");
+    g.fragment(208, 68, "Above Urchin Rock");
+    g.fragment(287, 88, "On the high shelf of the Soap Factory");
     g.w.fragments_needed = 6;
 
     // ------------------------------------------------------------------
@@ -195,25 +195,25 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     g.npc(
         NpcKind::Elder,
-        "ABUELA ESPUMA",
+        "GRANNY FOAM",
         16,
         GROUND,
         &[
-            "¡Bienvenido a la Laguna de Pompas, viajero!",
-            "X sopla una POMPA. Si atrapa a un enemigo, sube con él... ¡y tú te puedes subir encima!",
-            "Y te envuelve en una BURBUJA: subes despacio y te mueves con ◀ ▶. Una vez por salto.",
-            "Los burbujeros sueltan pompas que suben solas. Párate sobre el que está junto al Mirador.",
-            "El Peñón del Erizo no tiene burbujero: atrapa a un erizo en una pompa y súbete con él.",
-            "La Ballena de Espuma nada muy alto. Solo le duele que le pises el lomo.",
+            "Welcome to the Bubble Lagoon, traveler!",
+            "X blows a BUBBLE. If it traps an enemy, it rises with it... and you can ride on top!",
+            "Y wraps you in a FLOAT bubble: you rise slowly and steer with ◀ ▶. Once per jump.",
+            "Bubble vents release bubbles that rise on their own. Stand on the one next to the Lookout.",
+            "Urchin Rock has no bubble vent: trap an urchin in a bubble and ride up with it.",
+            "The Foam Whale swims very high. It only hurts when you stomp its back.",
         ],
         &[],
     );
     g.npc(
         NpcKind::Merchant,
-        "BURBUJERO NÁCAR",
+        "BUBBLER PEARL",
         22,
         GROUND,
-        &["¡Jabones, aros y pompas de todos los tamaños! ▲ para comprar equipo."],
+        &["Soaps, hoops and bubbles of every size! ▲ to buy gear."],
         &[
             (ShopKind::TreasureMap, 25),
             (ShopKind::BlockPack, 20),
@@ -224,25 +224,25 @@ pub fn build() -> RealmWorld {
     );
     g.npc(
         NpcKind::Kid,
-        "POMPI",
+        "BUBBLY",
         28,
         GROUND,
         &[
-            "¡Si caes sobre una pompa vacía, rebotas bien alto!",
-            "Con ▼ en el aire revientas una pompa con un enemigo adentro... ¡y adiós enemigo!",
-            "Las pompas del Pez Pompero te encierran y te suben. Pulsa A para salir.",
-            "Si un enemigo te toca dentro de tu burbuja, solo la revienta. ¡No te hace daño!",
+            "If you land on an empty bubble, you bounce really high!",
+            "With ▼ in the air you pop a bubble with an enemy inside... bye-bye, enemy!",
+            "The Bubbler Fish's bubbles trap you and lift you up. Press A to get out.",
+            "If an enemy touches you inside your float bubble, it only pops it. It doesn't hurt you!",
         ],
         &[],
     );
     g.quest(
         2,
-        "EL SOPLADOR DE NÁCAR",
+        "THE PEARL BLOWER",
         270,
         89,
-        "POMPI: ¡Se me cayó mi soplador de nácar en la Fábrica de Jabón! ¿Me lo traes?",
-        "POMPI: Mi soplador está en la Fábrica de Jabón; se baja por la enredadera del Salón de las Burbujas.",
-        "POMPI: ¡Mi soplador! Ahora haré la pompa más grande de la laguna. ¡Gracias!",
+        "BUBBLY: I dropped my pearl bubble blower in the Soap Factory! Can you bring it to me?",
+        "BUBBLY: My blower is in the Soap Factory; you get there down the vine in the Hall of Bubbles.",
+        "BUBBLY: My blower! Now I'll blow the biggest bubble in the lagoon. Thank you!",
     );
 
     // Decoración del mundo (>= 12)
@@ -267,14 +267,14 @@ pub fn build() -> RealmWorld {
 
     // 2 Desafíos de anillos
     g.trial(
-        "RONDA DE LA ALDEA",
+        "VILLAGE ROUND",
         3,
         GROUND,
         &[(8, 76), (14, 75), (20, 76), (26, 74), (32, 75), (38, 76)],
         20,
     );
     g.trial(
-        "VUELO DE LA LAGUNA",
+        "LAGOON FLIGHT",
         58,
         GROUND,
         &[(69, 77), (75, 74), (80, 76), (86, 73), (92, 76), (99, 77)],

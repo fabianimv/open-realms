@@ -129,9 +129,9 @@ impl RealmWorld {
         self.fx(fxk::DUST, f.x, f.y, fxc::STONE, 8);
         if by_moth {
             self.faroles_lost += 1;
-            self.text(f.x, f.y - 14.0, "¡FUUU!", fxc::PURPLE);
+            self.text(f.x, f.y - 14.0, "FWOOSH!", fxc::PURPLE);
             if self.faroles_lost == 1 {
-                self.show_hint("¡Una polilla apagó tu farol! Derrótala o encandílala con un destello (Y)", 260);
+                self.show_hint("A moth put out your lantern! Defeat it or dazzle it with a flash (Y)", 260);
             }
         }
         if (f.x - self.pcx()).abs() < 700.0 && (f.y - self.pcy()).abs() < 420.0 {
@@ -353,7 +353,7 @@ impl RealmWorld {
             g.state_timer = 0;
             g.vy = 0.0;
         }
-        self.text(gx, gy - 30.0, "¡ENCANDILADO!", fxc::YELLOW);
+        self.text(gx, gy - 30.0, "DAZZLED!", fxc::YELLOW);
         self.fx(fxk::SPARKLE, gx, gy, fxc::YELLOW, 16);
         events.extend([RealmEvent::Sfx("owl_dazzle"), RealmEvent::Haptic("medium")]);
     }
@@ -388,7 +388,7 @@ impl RealmWorld {
         if near {
             self.farol_hinted = true;
             self.show_hint(
-                "Los bloques de luz aparecen y los de sombra se disuelven cerca de un farol: lánzalo con X",
+                "Light blocks appear and shadow blocks melt near a lantern: throw it with X",
                 300,
             );
         }
@@ -485,7 +485,7 @@ mod tests {
         idle(&mut w, 60);
         assert!(w.player.on_ground);
         assert_eq!(w.fragments.len(), 6);
-        assert!(w.light_cells.len() > 60, "casillas de luz: {}", w.light_cells.len());
+        assert!(w.light_cells.len() > 60, "light tiles: {}", w.light_cells.len());
         // Sin faroles: todo apagado
         assert!(w.light_cells.iter().all(|&i| matches!(w.tiles[i], tile::LUMEN_OFF | tile::UMBRA)));
         let g = w.guardian.as_ref().unwrap();
@@ -504,7 +504,7 @@ mod tests {
         let f = &w.faroles[0];
         assert_eq!(f.rest, 1);
         let dist = f.x / TS - 30.5;
-        assert!(dist > 3.0 && dist < 6.0, "cae a {dist} casillas");
+        assert!(dist > 3.0 && dist < 6.0, "lands {dist} tiles away");
         assert!((f.y + FAROL_R - 80.0 * TS).abs() < 1.0);
         // ▲ va más alto y más cerca; ▼ cae casi a tus pies
         throw(&mut w, 1.0, true, false);
@@ -513,7 +513,7 @@ mod tests {
             idle(&mut w, 1);
             top = top.min(w.faroles.last().unwrap().y);
         }
-        assert!(80.0 - top / TS > 3.6, "▲ sube {} casillas", 80.0 - top / TS);
+        assert!(80.0 - top / TS > 3.6, "▲ goes up {} tiles", 80.0 - top / TS);
         // El tercero apaga al más viejo
         let first = w.faroles[0].id;
         throw(&mut w, -1.0, false, true);
@@ -530,9 +530,9 @@ mod tests {
         throw(&mut w, 1.0, true, false);
         settle(&mut w);
         let f = &w.faroles[0];
-        assert_eq!(f.rest, 2, "se cuelga de la pared");
+        assert_eq!(f.rest, 2, "hangs on the wall");
         assert_eq!(f.wall, 1.0);
-        assert!(80.0 - f.y / TS > 2.5, "cuelga a {} casillas", 80.0 - f.y / TS);
+        assert!(80.0 - f.y / TS > 2.5, "hangs {} tiles away", 80.0 - f.y / TS);
     }
 
     #[test]
@@ -540,7 +540,7 @@ mod tests {
         let mut w = build_realm_world(LANTERN_LEVEL);
         idle(&mut w, 10);
         let (c0, c1) = bridge(&w);
-        assert!(c1 - c0 + 1 >= 14, "el puente mide {}", c1 - c0 + 1);
+        assert!(c1 - c0 + 1 >= 14, "the bridge is {} long", c1 - c0 + 1);
         // Parado en los tablones del puente viejo
         put(&mut w, c0 as f32 - 1.5, 80);
         assert!(w.player.on_ground);
@@ -548,12 +548,12 @@ mod tests {
         throw(&mut w, 1.0, false, false);
         settle(&mut w);
         let f = w.faroles[0].clone();
-        assert_eq!(f.rest, 1, "el farol se apoya en el puente que enciende");
+        assert_eq!(f.rest, 1, "the lantern rests on the bridge it lights");
         assert!(f.y < 80.0 * TS);
         let fc = (f.x / TS) as i32;
         assert_eq!(t(&w, fc, 80), tile::LUMEN);
         assert_eq!(t(&w, fc - 2, 80), tile::LUMEN);
-        assert_eq!(t(&w, c0, 80), tile::LUMEN, "enciende desde el primer tablón de luz");
+        assert_eq!(t(&w, c0, 80), tile::LUMEN, "lights from the first plank of light");
         assert_eq!(t(&w, fc + 5, 80), tile::LUMEN_OFF);
         // Camina hasta el farol y lanza otro desde ahí: el puente no se corta
         let mut crossed = false;
@@ -561,14 +561,14 @@ mod tests {
             let last = w.faroles.last().unwrap().clone();
             let ahead = w.pcx() < last.x;
             press(&mut w, RealmInput { right: ahead, ..Default::default() });
-            assert!(feet_row(&w) < 80.2, "cae al barranco en x = {}", w.pcx() / TS);
+            assert!(feet_row(&w) < 80.2, "falls into the ravine at x = {}", w.pcx() / TS);
             if !ahead && w.player.on_ground && w.faroles.len() < 3 && w.pcx() / TS < c1 as f32 {
                 w.player.vx = 0.0;
                 throw(&mut w, 1.0, false, false);
                 settle(&mut w);
                 for _ in 0..40 {
                     press(&mut w, RealmInput { right: true, ..Default::default() });
-                    assert!(feet_row(&w) < 80.2, "cae al barranco en x = {}", w.pcx() / TS);
+                    assert!(feet_row(&w) < 80.2, "falls into the ravine at x = {}", w.pcx() / TS);
                 }
             }
             if w.pcx() / TS > c1 as f32 + 1.5 && w.player.on_ground {
@@ -576,7 +576,7 @@ mod tests {
                 break;
             }
         }
-        assert!(crossed, "cruza el Puente de Luz (x = {})", w.pcx() / TS);
+        assert!(crossed, "crosses the Bridge of Light (x = {})", w.pcx() / TS);
         assert!((feet_row(&w) - 80.0).abs() < 0.05);
     }
 
@@ -606,13 +606,13 @@ mod tests {
         put(&mut w, c0 as f32 - 2.5, 80);
         // Sin luz, la sombra te frena
         hold(&mut w, RealmInput { right: true, ..Default::default() }, 40);
-        assert!(w.pcx() / TS < c0 as f32, "la sombra es un muro");
+        assert!(w.pcx() / TS < c0 as f32, "the shadow is a wall");
         throw(&mut w, 1.0, false, false);
         settle(&mut w);
         assert_eq!(t(&w, c0, r), tile::UMBRA_OFF);
         hold(&mut w, RealmInput { right: true, ..Default::default() }, 25);
         let inside = (w.pcx() / TS) as i32;
-        assert!(inside >= c0, "entra al túnel");
+        assert!(inside >= c0, "enters the tunnel");
         // Se apaga el farol (lo apaga una polilla): la sombra no te encierra
         let id = w.faroles[0].id;
         let mut ev = Vec::new();
@@ -621,7 +621,7 @@ mod tests {
         assert!(w.player.on_ground);
         let cell = ((w.player.y + w.player.h - 4.0) / TS) as i32;
         let pc = (w.pcx() / TS) as i32;
-        assert_ne!(t(&w, pc, cell), tile::UMBRA, "no queda encerrado");
+        assert_ne!(t(&w, pc, cell), tile::UMBRA, "doesn't get trapped");
     }
 
     #[test]
@@ -633,13 +633,13 @@ mod tests {
         press(&mut w, RealmInput { spin: true, ..Default::default() });
         assert!(w.flash_timer > 0);
         idle(&mut w, 1);
-        assert_eq!(t(&w, c0 + 1, 80), tile::LUMEN, "el destello enciende el puente");
+        assert_eq!(t(&w, c0 + 1, 80), tile::LUMEN, "the flash lights the bridge");
         // En enfriamiento no hay otro
         let n = w.flashes;
         press(&mut w, RealmInput { spin: true, ..Default::default() });
         assert_eq!(w.flashes, n);
         idle(&mut w, FLASH_COOL as usize);
-        assert_eq!(t(&w, c0 + 1, 80), tile::LUMEN_OFF, "y se apaga");
+        assert_eq!(t(&w, c0 + 1, 80), tile::LUMEN_OFF, "and it goes out");
         // Una polilla cerca: el destello la derrota
         let m = w.enemies.iter().position(|e| e.kind == EnemyKind::Moth).unwrap();
         w.enemies[m].x = w.pcx() + 40.0;
@@ -647,7 +647,7 @@ mod tests {
         w.enemies[m].home_x = w.enemies[m].x;
         w.enemies[m].home_y = w.enemies[m].y;
         press(&mut w, RealmInput { spin: true, ..Default::default() });
-        assert!(!w.enemies[m].alive, "la polilla cae con el destello");
+        assert!(!w.enemies[m].alive, "the moth falls with the flash");
         // En el aire, una sola vez por salto
         idle(&mut w, FLASH_COOL as usize + 2);
         hold(&mut w, RealmInput { jump: true, ..Default::default() }, 4);
@@ -657,7 +657,7 @@ mod tests {
         w.flash_cool = 0;
         hold(&mut w, RealmInput { jump: true, ..Default::default() }, 2);
         press(&mut w, RealmInput { spin: true, ..Default::default() });
-        assert_eq!(w.flashes, n, "solo uno por salto");
+        assert_eq!(w.flashes, n, "only one per jump");
     }
 
     #[test]
@@ -687,7 +687,7 @@ mod tests {
                 break;
             }
         }
-        assert!(gone, "la polilla apaga el farol");
+        assert!(gone, "the moth puts out the lantern");
         assert_eq!(w.faroles_lost, 1);
     }
 
@@ -713,8 +713,8 @@ mod tests {
         w.player.y = e.y - w.player.h - 6.0;
         w.player.vy = 4.0;
         idle(&mut w, 3);
-        assert_eq!(w.enemies[s].hp, w.enemies[s].max_hp, "a oscuras es intocable");
-        assert!(w.player.vy < 0.0, "rebotas");
+        assert_eq!(w.enemies[s].hp, w.enemies[s].max_hp, "in the dark it's untouchable");
+        assert!(w.player.vy < 0.0, "you bounce");
         // Con un destello queda alumbrado y el pisotón le duele
         idle(&mut w, 20);
         let e = w.enemies[s].clone();
@@ -729,7 +729,7 @@ mod tests {
             idle(&mut w, 1);
             hurt |= w.enemies[s].hp < w.enemies[s].max_hp || !w.enemies[s].alive;
         }
-        assert!(hurt, "alumbrado, el pisotón le duele");
+        assert!(hurt, "lit up, the stomp hurts it");
     }
 
     #[test]
@@ -738,12 +738,12 @@ mod tests {
         idle(&mut w, 10);
         let c = (1..60)
             .find(|&c| t(&w, c, 80) == tile::UMBRA)
-            .expect("trampilla de sombra en la aldea");
+            .expect("shadow trapdoor in the village");
         put(&mut w, c as f32 + 0.5, 80);
-        assert!(w.player.on_ground, "la sombra te sostiene");
+        assert!(w.player.on_ground, "the shadow holds you up");
         press(&mut w, RealmInput { spin: true, ..Default::default() });
         idle(&mut w, 40);
-        assert!(feet_row(&w) > 82.0, "caes al sótano ({})", feet_row(&w));
+        assert!(feet_row(&w) > 82.0, "you fall into the basement ({})", feet_row(&w));
         assert!(w.secrets.iter().any(|s| s.found));
     }
 
@@ -756,7 +756,7 @@ mod tests {
         let fi = w
             .fragments
             .iter()
-            .position(|f| f.hint.contains("Torre del Faro"))
+            .position(|f| f.hint.contains("Lighthouse Tower"))
             .unwrap();
         // Escalones de luz de la torre, de abajo hacia arriba
         let mut steps: Vec<(i32, i32, i32)> = Vec::new();
@@ -773,7 +773,7 @@ mod tests {
                 c += 1;
             }
         }
-        assert!(steps.len() >= 6, "escalones: {steps:?}");
+        assert!(steps.len() >= 6, "steps: {steps:?}");
         w.player.invuln = 99_999;
         put(&mut w, (steps[0].0 as f32 + steps[0].1 as f32) * 0.5 - 4.0, 80);
         for k in 0..steps.len() {
@@ -783,8 +783,8 @@ mod tests {
             throw(&mut w, dir, true, false);
             settle(&mut w);
             let f = w.faroles.last().unwrap().clone();
-            assert_eq!(f.rest, 1, "el farol {k} cae sobre el escalón");
-            assert!(((f.y + FAROL_R) / TS - r as f32).abs() < 0.05, "escalón {k}: {}", (f.y + FAROL_R) / TS);
+            assert_eq!(f.rest, 1, "lantern {k} lands on the step");
+            assert!(((f.y + FAROL_R) / TS - r as f32).abs() < 0.05, "step {k}: {}", (f.y + FAROL_R) / TS);
             // Salta hacia el escalón
             let mut on = false;
             for i in 0..90 {
@@ -801,7 +801,7 @@ mod tests {
                     break;
                 }
             }
-            assert!(on, "sube al escalón {k} (fila {r}); pies en {}", feet_row(&w));
+            assert!(on, "climbs to step {k} (row {r}); feet at {}", feet_row(&w));
         }
         // Arriba, la sala del farol
         let f = w.fragments[fi].clone();
@@ -818,7 +818,7 @@ mod tests {
             }
         }
         idle(&mut w, 20);
-        assert!(w.fragments[fi].taken, "toma el fragmento de la torre");
+        assert!(w.fragments[fi].taken, "takes the tower fragment");
     }
 
     /// Cruza un puente de luz que termina en la columna `c1` (fila `row`):
@@ -862,7 +862,7 @@ mod tests {
             e.alive = false;
             e.respawn_timer = i32::MAX;
         }
-        let fi = w.fragments.iter().position(|f| f.hint.contains("Cueva")).unwrap();
+        let fi = w.fragments.iter().position(|f| f.hint.contains("Cave")).unwrap();
         // La trampilla de la Hondonada se abre con un destello
         let c = (110..160).find(|&c| t(&w, c, 80) == tile::UMBRA).unwrap();
         put(&mut w, c as f32 + 1.0, 80);
@@ -870,14 +870,14 @@ mod tests {
         idle(&mut w, 60);
         assert!(w.player.on_ground);
         let row = feet_row(&w).round() as i32;
-        assert!(row > 88, "cae a la cueva ({row})");
+        assert!(row > 88, "falls into the cave ({row})");
         // El puente de luz de la cueva
         let c0 = (c..c + 20).find(|&cc| t(&w, cc, row) == tile::LUMEN_OFF).unwrap();
         let mut c1 = c0;
         while matches!(t(&w, c1 + 1, row), tile::LUMEN_OFF | tile::LUMEN) {
             c1 += 1;
         }
-        assert!(c1 - c0 + 1 >= 16, "puente de {}", c1 - c0 + 1);
+        assert!(c1 - c0 + 1 >= 16, "bridge of {}", c1 - c0 + 1);
         // Hasta la orilla y un farol corto (▼) para encender el comienzo
         for _ in 0..200 {
             if w.pcx() / TS > c0 as f32 - 0.6 {
@@ -890,7 +890,7 @@ mod tests {
         throw(&mut w, 1.0, false, true);
         settle(&mut w);
         assert_eq!(t(&w, c0, row), tile::LUMEN);
-        assert!(cross_light_bridge(&mut w, c1, row), "cruza el puente (x = {})", w.pcx() / TS);
+        assert!(cross_light_bridge(&mut w, c1, row), "crosses the bridge (x = {})", w.pcx() / TS);
         // El muro de sombra: un farol lo disuelve y se pasa
         throw(&mut w, 1.0, false, false);
         settle(&mut w);
@@ -907,7 +907,7 @@ mod tests {
                 break;
             }
         }
-        assert!(w.fragments[fi].taken, "toma la pluma de la cueva (x = {})", w.pcx() / TS);
+        assert!(w.fragments[fi].taken, "takes the cave feather (x = {})", w.pcx() / TS);
     }
 
     #[test]
@@ -919,16 +919,16 @@ mod tests {
             e.alive = false;
             e.respawn_timer = i32::MAX;
         }
-        let fi = w.fragments.iter().position(|f| f.hint.contains("Nido")).unwrap();
+        let fi = w.fragments.iter().position(|f| f.hint.contains("Nest")).unwrap();
         let mut steps: Vec<i32> = (40..80).rev().filter(|&r| t(&w, 263, r) == tile::LUMEN_OFF).collect();
-        assert!(steps.len() >= 5, "escalones {steps:?}");
+        assert!(steps.len() >= 5, "steps {steps:?}");
         steps.sort_by(|a, b| b.cmp(a));
         put(&mut w, 263.5, 80);
         for (k, &r) in steps.iter().enumerate() {
             throw(&mut w, 1.0, true, false);
             settle(&mut w);
-            assert_eq!(w.faroles.last().unwrap().rest, 2, "el farol {k} se cuelga del tronco");
-            assert_eq!(t(&w, 263, r), tile::LUMEN, "el farol {k} enciende el escalón");
+            assert_eq!(w.faroles.last().unwrap().rest, 2, "lantern {k} hangs on the trunk");
+            assert_eq!(t(&w, 263, r), tile::LUMEN, "lantern {k} lights the step");
             let mut on = false;
             for i in 0..80 {
                 let toward = 263.5 - w.pcx() / TS;
@@ -943,7 +943,7 @@ mod tests {
                     break;
                 }
             }
-            assert!(on, "sube al escalón {k} (fila {r}); pies en {}", feet_row(&w));
+            assert!(on, "climbs to step {k} (row {r}); feet at {}", feet_row(&w));
         }
         let f = w.fragments[fi].clone();
         for i in 0..120 {
@@ -958,7 +958,7 @@ mod tests {
                 break;
             }
         }
-        assert!(w.fragments[fi].taken, "toma la pluma del nido");
+        assert!(w.fragments[fi].taken, "takes the nest feather");
     }
 
     #[test]
@@ -970,7 +970,7 @@ mod tests {
             e.alive = false;
             e.respawn_timer = i32::MAX;
         }
-        let fi = w.fragments.iter().position(|f| f.hint.contains("Lago")).unwrap();
+        let fi = w.fragments.iter().position(|f| f.hint.contains("Lake")).unwrap();
         // Nenúfares de luz sobre el agua, de izquierda a derecha
         let mut pads: Vec<(i32, i32, i32)> = Vec::new();
         for r in 70..80 {
@@ -987,7 +987,7 @@ mod tests {
             }
         }
         pads.sort();
-        assert_eq!(pads.len(), 2, "nenúfares {pads:?}");
+        assert_eq!(pads.len(), 2, "lily pads {pads:?}");
         let shore = (170..pads[0].0).rev().find(|&c| t(&w, c, 80) == tile::GRASS).unwrap();
         put(&mut w, shore as f32 + 0.5, 80);
         for (k, &(s0, s1, r)) in pads.iter().enumerate() {
@@ -1006,7 +1006,7 @@ mod tests {
             }
             throw(&mut w, 1.0, false, false);
             settle(&mut w);
-            assert_eq!(t(&w, s0 + 1, r), tile::LUMEN, "el farol {k} enciende el nenúfar");
+            assert_eq!(t(&w, s0 + 1, r), tile::LUMEN, "lantern {k} lights the lily pad");
             let mut on = false;
             for i in 0..90 {
                 let toward = mid - w.pcx() / TS;
@@ -1021,7 +1021,7 @@ mod tests {
                     break;
                 }
             }
-            assert!(on, "salta al nenúfar {k}; pies en {}", feet_row(&w));
+            assert!(on, "jumps to lily pad {k}; feet at {}", feet_row(&w));
         }
         // Al borde del último nenúfar y salto a la isla
         let edge = pads[pads.len() - 1].1 as f32 + 0.4;
@@ -1045,7 +1045,7 @@ mod tests {
                 break;
             }
         }
-        assert!(w.fragments[fi].taken, "toma la pluma de la isla");
+        assert!(w.fragments[fi].taken, "takes the island feather");
     }
 
     fn wake_owl(w: &mut RealmWorld) {
@@ -1067,14 +1067,14 @@ mod tests {
         w.player.invuln = 99_999;
         wake_owl(&mut w);
         let g = w.guardian.clone().unwrap();
-        assert!(80.0 - (g.y + g.h) / TS >= 5.0, "vuela fuera de tu alcance");
+        assert!(80.0 - (g.y + g.h) / TS >= 5.0, "flies out of your reach");
         let mut low = f32::MAX;
         for _ in 0..500 {
             idle(&mut w, 1);
             let g = w.guardian.as_ref().unwrap();
             low = low.min(80.0 - (g.y + g.h) / TS);
         }
-        assert!(low < 0.5, "en la picada baja a ras de suelo ({low})");
+        assert!(low < 0.5, "on the dive it drops to ground level ({low})");
     }
 
     #[test]
@@ -1095,7 +1095,7 @@ mod tests {
             w.player.vy = 5.0;
         }
         idle(&mut w, 2);
-        assert_eq!(w.guardian.as_ref().unwrap().hp, hp0, "a oscuras no le duele");
+        assert_eq!(w.guardian.as_ref().unwrap().hp, hp0, "in the dark it doesn't hurt");
         // Un farol en el suelo: cuando baja en picada queda encandilado
         put(&mut w, gc as f32 - 3.5, 80);
         throw(&mut w, 1.0, false, true);
@@ -1113,10 +1113,10 @@ mod tests {
                 settle(&mut w);
             }
         }
-        assert!(dazzled, "el farol lo encandila");
+        assert!(dazzled, "the lantern dazzles it");
         idle(&mut w, 60);
         let g = w.guardian.clone().unwrap();
-        assert!(((g.y + g.h) / TS - 80.0).abs() < 0.1, "cae al suelo");
+        assert!(((g.y + g.h) / TS - 80.0).abs() < 0.1, "falls to the ground");
         // Pisotón
         w.player.x = g.x + g.w * 0.5 - w.player.w * 0.5;
         w.player.y = g.y - w.player.h - 2.0;
@@ -1127,7 +1127,7 @@ mod tests {
         for _ in 0..(OWL_STUN as usize + 60) {
             idle(&mut w, 1);
         }
-        assert!(w.faroles.is_empty(), "el aletazo apaga los faroles");
+        assert!(w.faroles.is_empty(), "the wing flap puts out the lanterns");
         assert_eq!(w.guardian.as_ref().unwrap().stun, 0);
     }
 }

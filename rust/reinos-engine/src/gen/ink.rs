@@ -30,7 +30,7 @@ fn paint_row(g: &mut Gen, c0: i32, c1: i32, r: i32, color: u8) {
 
 pub fn build() -> RealmWorld {
     let mut g = Gen::new(RealmId::Ink, COLS, ROWS, 271_828);
-    g.w.hint = "Puerto Tinta • X dispara tinta, Y cambia color, mantén A para planear".to_string();
+    g.w.hint = "Ink Harbor • X shoots ink, Y switches color, hold A to glide".to_string();
 
     // Marco y mar de tinta
     for r in 0..(ROWS as i32) {
@@ -149,18 +149,18 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // Santuarios, portal y guardián
     // ------------------------------------------------------------------
-    g.shrine(12, 60, "PUERTO TINTA", tile::SAND);
-    g.shrine(245, 58, "ISLA CENTRAL", tile::SAND);
-    g.shrine(124, 18, "ATALAYA ALTA", tile::SAND);
-    g.shrine(190, 74, "BARCO NAUFRAGADO", tile::ROOT);
-    g.shrine(307, 60, "ARRECIFE ESTE", tile::SAND);
-    g.shrine(380, 52, "FARO ESTE", tile::SAND);
+    g.shrine(12, 60, "INK HARBOR", tile::SAND);
+    g.shrine(245, 58, "CENTRAL ISLAND", tile::SAND);
+    g.shrine(124, 18, "HIGH WATCHTOWER", tile::SAND);
+    g.shrine(190, 74, "SHIPWRECK", tile::ROOT);
+    g.shrine(307, 60, "EAST REEF", tile::SAND);
+    g.shrine(380, 52, "EAST LIGHTHOUSE", tile::SAND);
     g.portal_at_shrine(1);
     // Desafío de Combate (3.7): tres oleadas de enemigos del reino
-    g.brawl("ISLOTE DEL DUELO", 101, 54, &[EnemyKind::Crab, EnemyKind::Eraser, EnemyKind::Gull]);
+    g.brawl("DUEL ISLET", 101, 54, &[EnemyKind::Crab, EnemyKind::Eraser, EnemyKind::Gull]);
     g.guardian(
         GuardianKind::ChromaKraken,
-        "KRAKEN CROMÁTICO",
+        "CHROMATIC KRAKEN",
         245,
         56,
         60.0,
@@ -172,24 +172,24 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     g.npc(
         NpcKind::Sailor,
-        "CAPITANA MAREA",
+        "CAPTAIN TIDE",
         24,
         60,
         &[
-            "¡Ahoy! Estas islas flotan sobre tinta viva.",
-            "Enciende los 6 faros con su color de tinta.",
-            "Azul rebota, naranja acelera, verde se pega.",
-            "Mantén A en el aire para planear.",
-            "En el barco hundido hay una escotilla rota...",
+            "Ahoy! These islands float on living ink.",
+            "Light the 6 beacons with their ink color.",
+            "Blue bounces, orange speeds up, green sticks.",
+            "Hold A in the air to glide.",
+            "There's a broken hatch on the sunken ship...",
         ],
         &[],
     );
     g.npc(
         NpcKind::Merchant,
-        "LORO MERCADER",
+        "MERCHANT PARROT",
         36,
         60,
-        &["¡Rrrk! ▲ para comprar. ¡Rrrk!"],
+        &["Rrrk! ▲ to buy. Rrrk!"],
         &[
             (ShopKind::TreasureMap, 25),
             (ShopKind::RapidInk, 35),
@@ -200,25 +200,25 @@ pub fn build() -> RealmWorld {
     );
     g.npc(
         NpcKind::Kid,
-        "NIÑA TIZA",
+        "CHALK GIRL",
         46,
         60,
         &[
-            "Pinta el suelo de azul y salta: ¡boing!",
-            "Los Borradores limpian tu pintura. ¡Ojo!",
-            "Planea dentro del viento y subirás al cielo.",
+            "Paint the floor blue and jump: boing!",
+            "The Ink Blots wipe your paint. Watch out!",
+            "Glide into the wind and you'll rise to the sky.",
         ],
         &[],
     );
     g.npc(
         NpcKind::Sailor,
-        "VIGÍA",
+        "LOOKOUT",
         386,
         52,
         &[
-            "Desde aquí veo una reliquia junto al mar...",
-            "El Kraken sólo sufre con el color que muestra.",
-            "Una pared de este faro suena hueca.",
+            "From here I can see a relic by the sea...",
+            "The Kraken only hurts from the color it shows.",
+            "One wall of this lighthouse sounds hollow.",
         ],
         &[],
     );
@@ -245,7 +245,7 @@ pub fn build() -> RealmWorld {
     g.decor(DecorKind::Rock, 132, 18);
 
     g.trial(
-        "VUELO DEL VIENTO",
+        "WIND FLIGHT",
         126,
         58,
         &[
@@ -261,7 +261,7 @@ pub fn build() -> RealmWorld {
         32,
     );
     g.trial(
-        "REGATA DE NUBES",
+        "CLOUD REGATTA",
         232,
         58,
         &[
@@ -412,18 +412,18 @@ pub fn build() -> RealmWorld {
     );
     g.w.npcs[2]
         .lines
-        .push("Si te caes, pulsa el botón de bloques en el aire: ¡una caja te salva!");
+        .push("If you fall, press the block button in the air: a crate saves you!");
     g.w.npcs[0]
         .lines
-        .push("Con el botón de bloques construyes puentes de cajas entre islas.");
+        .push("With the block button you build crate bridges between islands.");
     g.quest(
         0,
-        "EL CATALEJO",
+        "THE SPYGLASS",
         250,
         86,
-        "CAPITANA: ¡Se me cayó el catalejo a los islotes del mar de tinta! Construye puentes de cajas para llegar.",
-        "CAPITANA: El catalejo está en un islote bajo la Isla Central. Los géiseres de viento te suben de vuelta.",
-        "CAPITANA: ¡Mi catalejo! Ahora veo todo el archipiélago.",
+        "CAPTAIN: I dropped my spyglass on the islets of the ink sea! Build crate bridges to get there.",
+        "CAPTAIN: The spyglass is on an islet below Central Island. The wind geysers lift you back up.",
+        "CAPTAIN: My spyglass! Now I can see the whole archipelago.",
     );
     // ------------------------------------------------------------------
     // Ronda 5: Tiburones de Tinta y pesca desde los islotes
