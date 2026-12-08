@@ -50,9 +50,9 @@ function input(p: Partial<InputState> = {}): InputState {
 const SFX = new Set<string>(ALL_SFX);
 const BGM = new Set<string>(ALL_BGM);
 
-console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.21 (${jsEngine.version()}) ===`);
+console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.22 (${jsEngine.version()}) ===`);
 
-check(REALM_COUNT === 16, '16 reinos');
+check(REALM_COUNT === 17, '17 reinos');
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
   const w = s.world;
@@ -1150,11 +1150,122 @@ for (let i = 0; i < REALM_COUNT; i++) {
   destroyRealmSession(s);
 }
 
-// R-17 Feria de Fuegos (3.21): chispas que encienden mechas, fuego que corre,
+// R-16 Valle de los Sueños (3.21): canción de cuna que duerme bichos sobre
+// nubes y calma espinas, despertador que te lanza por los aires, almohadas que
+// rebotan y El Insomne
+{
+  const s = createRealmSession(15, jsEngine);
+  const w = s.world;
+  check(w.realm === 'dreams' && w.name === 'VALLE DE LOS SUEÑOS' && w.code === 'R-16', 'R-16: Valle de los Sueños');
+  const count = (t: number) => w.tiles.filter((v) => v === t).length;
+  check(count(T.PILLOW) >= 40, `R-16: almohadas (${count(T.PILLOW)})`);
+  check(count(T.NIGHTMARE) >= 30, `R-16: espinas de pesadilla (${count(T.NIGHTMARE)})`);
+  check(count(T.DOZE) === 0, 'R-16: nadie duerme al empezar');
+  for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 12000, 4000);
+  check(w.guardian?.kind === 'insomniac' && w.guardian.name === 'EL INSOMNE', 'R-16: guardián El Insomne');
+  check(w.enemies.filter((e) => e.kind === 'dream_sheep').length >= 4, 'R-16: ovejas soñadoras');
+  check(w.enemies.filter((e) => e.kind === 'nightmare').length >= 4, 'R-16: pesadillos');
+  check(w.enemies.filter((e) => e.kind === 'alarm_clock').length >= 4, 'R-16: despertadores andantes');
+  check(w.music === 'dreams' && BGM.has('dreams'), `R-16: suena la canción de cuna (${w.music})`);
+  const tileAt = (c: number, r: number) => w.tiles[r * w.cols + c];
+  const put = (c: number, r: number) => Engine.pe_debug(s.handle, 5, (c << 16) | r);
+  const idle = (n: number) => {
+    const evs: GameEvent[] = [];
+    for (let f = 0; f < n; f++) evs.push(...stepRealmSession(s, input(), 700, 360));
+    return evs;
+  };
+  const tap = (alarm: boolean, extra: Partial<InputState> = {}) => {
+    const evs = stepRealmSession(s, input(alarm ? { spin: true, ...extra } : { fire: true, ...extra }), 700, 360);
+    evs.push(...idle(24));
+    return evs;
+  };
+  const face = (right: boolean) => {
+    stepRealmSession(s, input(right ? { right: true } : { left: true }), 700, 360);
+    idle(12);
+  };
+  const sfx = (evs: GameEvent[], id: string) => evs.some((e) => e.type === 'sfx' && e.id === id);
+  // Bosque de Pesadillas: la canción vuelve flores el muro de espinas
+  put(109, 80);
+  face(true);
+  put(109, 80);
+  idle(4);
+  let evs = tap(false);
+  check(sfx(evs, 'lullaby') && sfx(evs, 'bloom') && tileAt(112, 76) === T.DREAM_FLOWER && w.dreamFlowers >= 14, `R-16: la canción vuelve flores las espinas (${w.dreamFlowers})`);
+  for (let f = 0; f < 50; f++) stepRealmSession(s, input({ right: true }), 700, 360);
+  check(w.player.x > 114 * REALM_TILE, 'R-16: las flores de sueño se cruzan');
+  // Prado de las Ovejas: la almohada te devuelve la caída
+  put(67, 76);
+  evs = idle(40);
+  check(sfx(evs, 'pillow') && w.pillowBounces >= 1, `R-16: rebotas en la almohada (${w.pillowBounces})`);
+  // Una oveja dormida sobre su nube; el despertador te lanza desde ella
+  let slept = -1;
+  for (let k = 0; k < 12 && slept < 0; k++) {
+    const sheep = w.enemies.find((e) => e.kind === 'dream_sheep' && e.x > 40 * REALM_TILE && e.x < 100 * REALM_TILE);
+    if (!sheep) break;
+    const sc = Math.floor((sheep.x + sheep.w / 2) / REALM_TILE);
+    put(sc - 4, 80);
+    face(true);
+    put(sc - 4, 80);
+    idle(2);
+    evs = tap(false);
+    if (w.sleepers.length > 0) slept = w.sleepers[0][0];
+  }
+  const sl = w.sleepers[0];
+  check(slept >= 0 && !!sl && sl[1] > 0 && tileAt(sl[1], sl[2]) === T.DOZE && w.dreamSleeps >= 1, 'R-16: la canción duerme a una oveja sobre una nube');
+  if (sl) {
+    put(sl[1], sl[2]);
+    idle(6);
+    const y0 = w.player.y;
+    evs = stepRealmSession(s, input({ spin: true }), 700, 360);
+    let top = y0;
+    for (let f = 0; f < 40; f++) {
+      evs.push(...stepRealmSession(s, input(), 700, 360));
+      top = Math.min(top, w.player.y);
+    }
+    check(sfx(evs, 'alarm') && sfx(evs, 'launch') && w.dreamLaunches === 1 && y0 - top > 4 * REALM_TILE, `R-16: el despertador te lanza desde la oveja (${Math.round(y0 - top)} px)`);
+    check(tileAt(sl[1], sl[2]) !== T.DOZE, 'R-16: al despertar, la nube desaparece');
+  }
+  // El Insomne: sólo se duerme si le cantas mientras bosteza
+  Engine.pe_debug(s.handle, 3, 0);
+  const g0 = w.guardian!;
+  put(Math.floor((g0.x + g0.w / 2) / REALM_TILE) - 6, 80);
+  idle(4);
+  let asleep = false;
+  let sung = false;
+  let lastState = -1;
+  for (let f = 0; f < 2500 && !asleep; f++) {
+    const g = w.guardian!;
+    w.player.invuln = 99;
+    let inp = input();
+    if (g.state === 1 && lastState !== 1) {
+      // Baja a bostezar: te apartas y lo miras
+      const gc = Math.floor((g.x + g.w / 2) / REALM_TILE);
+      put(gc + (gc > 320 ? -4 : 4), 80);
+    } else if (g.state === 2 && w.lullabyCool === 0 && w.lullabies.length === 0) {
+      const right = g.x + g.w / 2 > w.player.x + w.player.w / 2;
+      inp = input(sung ? { fire: true } : right ? { right: true } : { left: true });
+      sung = !sung;
+    }
+    lastState = g.state;
+    stepRealmSession(s, inp, 700, 360);
+    asleep = w.guardian!.state === 4;
+  }
+  check(asleep, 'R-16: El Insomne se duerme con la canción de cuna');
+  idle(50);
+  const gd = w.guardian!;
+  check(gd.state === 4 && Math.abs((gd.y + gd.h) / REALM_TILE - 80) < 0.1, 'R-16: dormido cae al suelo');
+  const ghp = gd.hp;
+  put(Math.floor((gd.x + gd.w / 2) / REALM_TILE), 76);
+  idle(20);
+  check(w.guardian!.hp < ghp, `R-16: pisas al Insomne dormido (${w.guardian!.hp}/${ghp})`);
+  destroyRealmSession(s);
+}
+
+// R-17 Feria de Fuegos (3.22): chispas que encienden mechas, fuego que corre,
 // pólvora que estalla en cadena, morteros que te lanzan, cohetes que dejan
 // brasas para subir y el Fénix de Pólvora
 {
-  const FIREWORKS = 15;
+  const FIREWORKS = 16;
   const s = createRealmSession(FIREWORKS, jsEngine);
   const w = s.world;
   check(w.realm === 'fireworks' && w.name === 'FERIA DE FUEGOS' && w.code === 'R-17', 'R-17: Feria de Fuegos');
@@ -1843,4 +1954,4 @@ if (failures > 0) {
   console.error(`\n✗ Fallaron ${failures} comprobaciones.`);
   process.exit(1);
 }
-console.log('\n✔ REINOS ABIERTOS 3.21: TODAS LAS PRUEBAS PASARON 🦀🌍');
+console.log('\n✔ REINOS ABIERTOS 3.22: TODAS LAS PRUEBAS PASARON 🦀🌍');

@@ -24,11 +24,12 @@ pub enum RealmId {
     Observatory = 12,
     Workshop = 13,
     Dunes = 14,
-    Fireworks = 15,
+    Dreams = 15,
+    Fireworks = 16,
 }
 
-/// Cantidad de reinos (R-1 a R-15 y R-17)
-pub const REALM_COUNT: usize = 16;
+/// Cantidad de reinos (R-1 a R-17)
+pub const REALM_COUNT: usize = 17;
 
 impl RealmId {
     pub fn from_index(idx: usize) -> Self {
@@ -48,6 +49,7 @@ impl RealmId {
             12 => RealmId::Observatory,
             13 => RealmId::Workshop,
             14 => RealmId::Dunes,
+            15 => RealmId::Dreams,
             _ => RealmId::Fireworks,
         }
     }
@@ -69,6 +71,7 @@ impl RealmId {
             RealmId::Observatory => "observatory",
             RealmId::Workshop => "workshop",
             RealmId::Dunes => "dunes",
+            RealmId::Dreams => "dreams",
             RealmId::Fireworks => "fireworks",
         }
     }
@@ -207,7 +210,18 @@ pub mod tile {
     pub const QUICKSAND: u8 = 75;
     /// Arenisca (R-15): sólida y quieta; la pala no la cava
     pub const SANDSTONE: u8 = 76;
-    // 77 a 81: reservadas para R-16
+    /// Almohada (R-16): sólida y mullida; al caer encima rebotas más alto
+    /// cuanto más rápido caes (con salto, todavía más)
+    pub const PILLOW: u8 = 77;
+    /// Espinas de pesadilla (R-16): sólidas y pinchan. La canción de cuna (X)
+    /// las calma y las vuelve flores de sueño
+    pub const NIGHTMARE: u8 = 78;
+    /// Flor de sueño (R-16): plataforma que se atraviesa desde abajo
+    pub const DREAM_FLOWER: u8 = 79;
+    /// Sueño (R-16): la nube donde duerme un bicho arrullado. Es sólida mientras
+    /// duerme; al despertar desaparece
+    pub const DOZE: u8 = 80;
+    // 81: libre
     /// Mecha (R-17): cordón trenzado que se pisa desde arriba (plataforma).
     /// Una chispa (X) la enciende y el fuego corre por toda la mecha
     pub const FUSE: u8 = 82;
@@ -254,6 +268,7 @@ pub fn is_solid(t: u8) -> bool {
             | tile::QUARTZ
             | tile::FOLD_BENT
             | tile::QUICKSAND
+            | tile::DREAM_FLOWER
             | tile::FUSE
             | tile::FUSE_LIT
             | tile::EMBER
@@ -310,6 +325,7 @@ pub fn is_one_way(t: u8, is_night: bool) -> bool {
         || t == tile::PLANK
         || t == tile::LEAVES
         || t == tile::LUMEN
+        || t == tile::DREAM_FLOWER
         || t == tile::FUSE
         || t == tile::FUSE_LIT
         || t == tile::EMBER
@@ -517,6 +533,13 @@ pub enum EnemyKind {
     RollerBeetle,
     /// Buitre de las Dunas (R-15): vuela en círculos y suelta terrones
     Vulture,
+    /// Oveja Soñadora (R-16): da saltitos hacia ti
+    DreamSheep,
+    /// Pesadillo (R-16): sombra voladora que se lanza en picada
+    Nightmare,
+    /// Despertador Andante (R-16): camina y cada tanto suena, despertando a
+    /// los dormidos de alrededor
+    AlarmClock,
     /// Petardito (R-17): camina y, si te ve, enciende su mecha y corre hacia
     /// ti hasta explotar. Písalo antes
     Firecracker,
@@ -548,6 +571,7 @@ impl EnemyKind {
                 | EnemyKind::PaperCrane
                 | EnemyKind::PaperPlane
                 | EnemyKind::Vulture
+                | EnemyKind::Nightmare
                 | EnemyKind::SparkSprite
         )
     }
@@ -605,6 +629,9 @@ impl EnemyKind {
             EnemyKind::SandFish => "sand_fish",
             EnemyKind::RollerBeetle => "roller_beetle",
             EnemyKind::Vulture => "vulture",
+            EnemyKind::DreamSheep => "dream_sheep",
+            EnemyKind::Nightmare => "nightmare",
+            EnemyKind::AlarmClock => "alarm_clock",
             EnemyKind::Firecracker => "firecracker",
             EnemyKind::SparkSprite => "spark_sprite",
             EnemyKind::Pinwheel => "pinwheel",
@@ -659,6 +686,9 @@ impl EnemyKind {
             EnemyKind::SandFish => (28.0, 16.0, 1),
             EnemyKind::RollerBeetle => (24.0, 20.0, 2),
             EnemyKind::Vulture => (32.0, 20.0, 1),
+            EnemyKind::DreamSheep => (26.0, 20.0, 1),
+            EnemyKind::Nightmare => (24.0, 22.0, 1),
+            EnemyKind::AlarmClock => (22.0, 26.0, 2),
             EnemyKind::Firecracker => (20.0, 26.0, 2),
             EnemyKind::SparkSprite => (20.0, 20.0, 1),
             EnemyKind::Pinwheel => (26.0, 26.0, 2),
@@ -684,6 +714,8 @@ impl EnemyKind {
                 | EnemyKind::Meteorin
                 | EnemyKind::PaperFrog
                 | EnemyKind::RollerBeetle
+                | EnemyKind::DreamSheep
+                | EnemyKind::AlarmClock
                 | EnemyKind::Firecracker
                 | EnemyKind::Pinwheel
         )
@@ -756,6 +788,11 @@ pub enum GuardianKind {
     /// como un montículo para salir debajo de ti. Si le echas arena encima
     /// (Y) se atasca y sale aturdido: ahí se le pisa o se le da con la pala
     HourglassScorpion,
+    /// El Insomne (R-16): flota sobre la alcoba y lanza pesadillas. Cada
+    /// tanto bosteza: si le cantas una canción de cuna (X) con la boca
+    /// abierta, se duerme y cae al suelo. Dormido se le pisa o se le asusta
+    /// con el despertador (Y)
+    Insomniac,
     /// Fénix de Pólvora (R-17): se posa sobre los morteros de su feria y
     /// ningún golpe lo toca. Si el fuego de una mecha llega al mortero donde
     /// está posado, el disparo lo derriba: aturdido en el suelo se le pisa
@@ -780,6 +817,7 @@ impl GuardianKind {
             GuardianKind::WanderingComet => "wandering_comet",
             GuardianKind::PaperMonarch => "paper_monarch",
             GuardianKind::HourglassScorpion => "hourglass_scorpion",
+            GuardianKind::Insomniac => "insomniac",
             GuardianKind::PowderPhoenix => "powder_phoenix",
         }
     }
@@ -1173,6 +1211,10 @@ pub enum DecorKind {
     Palm,
     Cactus,
     Hourglass,
+    /// Cama, cubos de juguete y lamparita del Valle de los Sueños (R-16)
+    Bed,
+    ToyBlocks,
+    NightLamp,
     /// Carrusel, puesto de feria y estante de cohetes de la Feria de Fuegos (R-17)
     Carousel,
     FairStall,
@@ -1226,6 +1268,9 @@ impl DecorKind {
             DecorKind::Palm => "palm",
             DecorKind::Cactus => "cactus",
             DecorKind::Hourglass => "hourglass",
+            DecorKind::Bed => "bed",
+            DecorKind::ToyBlocks => "toy_blocks",
+            DecorKind::NightLamp => "night_lamp",
             DecorKind::Carousel => "carousel",
             DecorKind::FairStall => "fair_stall",
             DecorKind::RocketRack => "rocket_rack",
@@ -1279,6 +1324,8 @@ pub enum ProjectileKind {
     SandClump,
     /// Aguijón que lanza el Escorpión del Reloj en su furia (R-15)
     Stinger,
+    /// Pesadilla que lanza El Insomne (R-16)
+    NightmareOrb,
     /// Brasa que escupe el Fénix de Pólvora (R-17)
     Ember,
 }
@@ -1306,6 +1353,7 @@ impl ProjectileKind {
             ProjectileKind::PaperDart => "paper_dart",
             ProjectileKind::SandClump => "sand_clump",
             ProjectileKind::Stinger => "stinger",
+            ProjectileKind::NightmareOrb => "nightmare_orb",
             ProjectileKind::Ember => "ember",
         }
     }
@@ -1565,6 +1613,26 @@ pub struct Pompa {
 /// R-13: estrella fugaz que lanzas con Y
 #[derive(Clone, Copy, Debug)]
 pub struct AstroStar {
+    pub id: u32,
+    pub x: f32,
+    pub y: f32,
+    pub vx: f32,
+    pub vy: f32,
+    pub life: i32,
+}
+
+/// R-16: bicho dormido por la canción de cuna; duerme en la casilla DOZE (c, r)
+#[derive(Clone, Copy, Debug)]
+pub struct Sleeper {
+    pub enemy: i32,
+    pub c: i32,
+    pub r: i32,
+    pub timer: i32,
+}
+
+/// R-16: nota de la canción de cuna que vuela
+#[derive(Clone, Copy, Debug)]
+pub struct Lullaby {
     pub id: u32,
     pub x: f32,
     pub y: f32,
@@ -1864,6 +1932,21 @@ pub struct RealmWorld {
     pub sand_poured: i32,
     pub sand_buried: i32,
     pub scorpion_stucks: i32,
+    /// R-16: notas de la canción de cuna en el aire, bichos dormidos y
+    /// enfriamientos de la canción (X) y del despertador (Y)
+    pub lullabies: Vec<Lullaby>,
+    pub sleepers: Vec<Sleeper>,
+    pub lullaby_cool: i32,
+    pub alarm_cool: i32,
+    pub dream_hint_cool: i32,
+    /// R-16: bichos dormidos, espinas vueltas flores, despegues desde un
+    /// dormido y sustos al Insomne
+    pub dream_sleeps: i32,
+    pub dream_flowers: i32,
+    pub dream_launches: i32,
+    pub insomniac_scares: i32,
+    /// R-16: rebotes en almohadas
+    pub pillow_bounces: i32,
     /// R-17: chispas y cohetes en vuelo y su enfriamiento; casillas de mecha
     /// ardiendo [c, r, edad], consumidas [c, r, espera para reponerse], cajas
     /// de pólvora por estallar [c, r, espera], brasas [c, r, vida] y morteros

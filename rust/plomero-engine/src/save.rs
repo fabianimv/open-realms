@@ -119,6 +119,15 @@ impl RealmWorld {
         for &(c, r, _) in &self.bent_folds {
             tiles[r as usize * self.cols + c as usize] = tile::FOLD;
         }
+        // R-16: los bichos dormidos se despiertan al cargar: su nube no se guarda
+        for s in &self.sleepers {
+            if s.c >= 0 {
+                let idx = s.r as usize * self.cols + s.c as usize;
+                if idx < tiles.len() && tiles[idx] == tile::DOZE {
+                    tiles[idx] = tile::AIR;
+                }
+            }
+        }
         // R-17: las mechas encendidas o consumidas se guardan enteras y las
         // brasas de la palmera, apagadas
         for (i, t) in tiles.iter_mut().enumerate() {
@@ -221,7 +230,16 @@ impl RealmWorld {
                 self.sand_carry, self.sand_dug, self.sand_poured, self.sand_buried, self.scorpion_stucks
             ),
         );
-        // R-17 (3.21): mechas encendidas, cajas de pólvora, vuelos en el
+        // R-16 (3.21): bichos dormidos, espinas vueltas flores, despegues,
+        // sustos al Insomne y rebotes en almohadas
+        kv(
+            "sue",
+            format!(
+                "{},{},{},{},{}",
+                self.dream_sleeps, self.dream_flowers, self.dream_launches, self.insomniac_scares, self.pillow_bounces
+            ),
+        );
+        // R-17 (3.22): mechas encendidas, cajas de pólvora, vuelos en el
         // mortero, cohetes y derribos del Fénix
         kv(
             "fer",
@@ -510,7 +528,18 @@ impl RealmWorld {
                 self.scorpion_stucks = f[4].max(0);
             }
         }
-        // Feria de fuegos (3.21): opcional, las partidas viejas no la traen
+        // Sueños (3.21): opcional, las partidas viejas no lo traen
+        if let Some(v) = map.get("sue") {
+            let f: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+            if f.len() == 5 {
+                self.dream_sleeps = f[0].max(0);
+                self.dream_flowers = f[1].max(0);
+                self.dream_launches = f[2].max(0);
+                self.insomniac_scares = f[3].max(0);
+                self.pillow_bounces = f[4].max(0);
+            }
+        }
+        // Feria de fuegos (3.22): opcional, las partidas viejas no la traen
         if let Some(v) = map.get("fer") {
             let f: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
             if f.len() == 5 {

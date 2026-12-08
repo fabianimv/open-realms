@@ -1418,6 +1418,78 @@ export function synthesizeSfxWav(id: SfxId): Uint8Array {
         ],
         0.42
       );
+    case 'lullaby':
+      // Nota de la canción de cuna: tres campanitas de caja de música
+      return renderToneEvents(
+        [
+          ...[77, 81, 84].map((m, i) => ({ wave: 'pulse12' as WaveKind, startSec: i * 0.07, durSec: 0.22, freqStart: midiFreq(m), gain: 0.06, decay: true })),
+          { wave: 'triangle', startSec: 0, durSec: 0.3, freqStart: midiFreq(65), gain: 0.08, decay: true },
+        ],
+        0.4
+      );
+    case 'doze':
+      // Se duerme: un suspiro que baja y un tintineo de estrellas
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.35, freqStart: midiFreq(72), freqEnd: midiFreq(60), gain: 0.14, decay: true },
+          ...[96, 91, 88].map((m, i) => ({ wave: 'pulse12' as WaveKind, startSec: 0.12 + i * 0.08, durSec: 0.12, freqStart: midiFreq(m), gain: 0.035, decay: true })),
+        ],
+        0.45
+      );
+    case 'alarm':
+      // Despertador: un repique metálico rápido
+      return renderToneEvents(
+        [...Array.from({ length: 8 }, (_, i) => ({ wave: 'pulse25' as WaveKind, startSec: i * 0.035, durSec: 0.03, freqStart: midiFreq(i % 2 ? 93 : 88), gain: 0.06, decay: false }))],
+        0.32
+      );
+    case 'clock_ring':
+      // El Despertador Andante suena: un repique más grave y largo
+      return renderToneEvents(
+        [...Array.from({ length: 12 }, (_, i) => ({ wave: 'pulse12' as WaveKind, startSec: i * 0.04, durSec: 0.035, freqStart: midiFreq(i % 2 ? 84 : 79), gain: 0.05, decay: false }))],
+        0.5
+      );
+    case 'launch':
+      // ¡Despegue! Un resorte que sube como un cohete de juguete
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.28, freqStart: midiFreq(55), freqEnd: midiFreq(91), gain: 0.08, decay: false },
+          { wave: 'noise', startSec: 0, durSec: 0.2, freqStart: 1500, freqEnd: 6000, gain: 0.04, decay: true },
+        ],
+        0.32
+      );
+    case 'pillow':
+      // Rebote en la almohada: un ¡puf! mullido y grave
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.16, freqStart: midiFreq(43), freqEnd: midiFreq(55), gain: 0.22, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.1, freqStart: 900, freqEnd: 400, gain: 0.05, decay: true },
+        ],
+        0.2
+      );
+    case 'bloom':
+      // Las espinas se vuelven flores: un arpegio que se abre hacia arriba
+      return renderToneEvents(
+        [...[72, 76, 79, 84, 88].map((m, i) => ({ wave: (i % 2 ? 'pulse12' : 'triangle') as WaveKind, startSec: i * 0.06, durSec: 0.2, freqStart: midiFreq(m), gain: 0.07, decay: true }))],
+        0.5
+      );
+    case 'yawn':
+      // El Insomne bosteza: una nota larga que se estira y baja
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.6, freqStart: midiFreq(55), freqEnd: midiFreq(43), gain: 0.22, decay: false },
+          { wave: 'noise', startSec: 0.1, durSec: 0.5, freqStart: 700, freqEnd: 300, gain: 0.04, decay: true },
+        ],
+        0.68
+      );
+    case 'nightmare_orb':
+      // Pesadilla lanzada: un zumbido oscuro que se tuerce
+      return renderToneEvents(
+        [
+          { wave: 'pulse50', startSec: 0, durSec: 0.22, freqStart: midiFreq(50), freqEnd: midiFreq(46), gain: 0.07, decay: true },
+          { wave: 'pulse12', startSec: 0.02, durSec: 0.18, freqStart: midiFreq(63), freqEnd: midiFreq(58), gain: 0.04, decay: true },
+        ],
+        0.26
+      );
     case 'gong':
       // 3.16: gong de la revancha: golpe grave de bronce con parciales
       // inarmónicos que vibran y se apagan despacio

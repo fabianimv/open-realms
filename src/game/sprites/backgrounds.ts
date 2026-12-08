@@ -694,6 +694,66 @@ export function buildBackgrounds(): BgLayer[] {
     out.push({ name: 'bg_dunes_far', pc: far });
     out.push({ name: 'bg_dunes_clouds', pc: cloudStrip(W, 56, 515, hex('#fff7ed', 220), hex('#fed7aa', 200)) });
   }
+  // R-16: colinas de almohadas en capas, un castillo de almohadas con
+  // ventanas encendidas, ovejas dormidas en las lomas y una escalera de nubes
+  {
+    const far = new PixelCanvas(W, 120);
+    // Castillo de almohadas al fondo
+    {
+      const x0 = Math.floor((168 / 256) * W);
+      const wall = hex('#8b7fd0');
+      const wallL = hex('#b4a9ec');
+      for (const [dx, wd, ht] of [[0, 14, 34], [14, 22, 26], [36, 12, 40]]) {
+        far.rect(x0 + dx, 78 - ht, wd, ht + 12, wall);
+        far.rect(x0 + dx, 78 - ht, wd, 2, wallL);
+        // Almenas redondas (almohadas apiladas)
+        for (let k = 0; k < wd; k += 4) far.rect(x0 + dx + k, 76 - ht, 3, 2, wallL);
+      }
+      for (const [wx, wy] of [[5, 54], [21, 60], [29, 60], [41, 46], [41, 56]]) {
+        far.rect(x0 + wx, wy, 3, 4, hex('#fde68a'));
+        far.rect(x0 + wx + 1, wy, 1, 4, hex('#fbbf24'));
+      }
+      // Banderín con una luna
+      far.rect(x0 + 42, 30, 1, 8, hex('#e0e7ff'));
+      far.rect(x0 + 43, 30, 5, 3, hex('#f472b6'));
+    }
+    // Escalera de nubes que sube al cielo
+    for (let i = 0; i < 6; i++) {
+      const x = Math.floor((40 / 256) * W) + i * 9;
+      const y = 72 - i * 7;
+      far.rect(x, y, 8, 2, hex('#e0e7ff', 210));
+      far.rect(x + 1, y - 1, 6, 1, hex('#ffffff', 210));
+    }
+    const layers: Array<[number, number, number, string, string]> = [
+      [78, 7, 0.028, '#6d5fb8', '#9c8fe0'],
+      [92, 6, 0.04, '#5a4ca6', '#8677d1'],
+      [104, 5, 0.055, '#4c3f86', '#7466b8'],
+    ];
+    let li = 0;
+    for (const [base, amp, fq, body, top] of layers) {
+      const bodyC = hex(body);
+      const topC = hex(top);
+      for (let x = 0; x < W; x++) {
+        // Lomas redondas como almohadas, con costuras
+        const h = base + Math.round(-Math.abs(Math.sin(x * fq + li * 1.7)) * amp * 1.4 + amp * 0.5);
+        for (let y = h; y < 120; y++) {
+          const seam = (x + y * 2 + li * 5) % 23 === 0 && y > h + 3;
+          far.set(x, y, y < h + 1 ? topC : seam ? mix(bodyC, hex('#1e1b4b'), 0.3) : bodyC);
+        }
+      }
+      li++;
+    }
+    // Ovejas dormidas sobre la loma del medio
+    for (const sx of [70, 120, 220]) {
+      const x = Math.floor((sx / 256) * W);
+      const ground = 92 + Math.round(-Math.abs(Math.sin(x * 0.04 + 1.7)) * 6 * 1.4 + 3);
+      for (const [dx, dy] of [[0, 0], [3, -1], [6, 0], [2, 1], [5, 1]]) far.rect(x + dx, ground - 4 + dy, 3, 3, hex('#ede9fe'));
+      far.rect(x + 8, ground - 3, 2, 2, hex('#4c1d95'));
+    }
+    far.rect(0, 112, W, 8, hex('#4c3f86'));
+    out.push({ name: 'bg_dreams_far', pc: far });
+    out.push({ name: 'bg_dreams_clouds', pc: cloudStrip(W, 56, 616, hex('#e0e7ff', 170), hex('#c4b5fd', 150)) });
+  }
   // R-17: la feria de noche a lo lejos: colinas oscuras, carpas a rayas con su
   // banderín, una noria iluminada, una montaña rusa y guirnaldas de bombillas
   {

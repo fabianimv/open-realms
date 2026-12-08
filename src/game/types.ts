@@ -2,7 +2,7 @@
 // REINOS ABIERTOS 3.0 — Tipos compartidos (vista del mundo que simula Rust)
 // ============================================================================
 
-export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano' | 'mirror' | 'bubble' | 'lantern' | 'garden' | 'observatory' | 'workshop' | 'dunes' | 'fireworks';
+export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano' | 'mirror' | 'bubble' | 'lantern' | 'garden' | 'observatory' | 'workshop' | 'dunes' | 'dreams' | 'fireworks';
 
 export const LOGICAL_HEIGHT = 360;
 export const REALM_TILE = 32;
@@ -41,6 +41,7 @@ export type BgmTrackId =
   | 'observatory'
   | 'workshop'
   | 'dunes'
+  | 'dreams'
   | 'fireworks'
   | 'power'
   | 'boss';
@@ -66,6 +67,7 @@ export const ALL_BGM: BgmTrackId[] = [
   'observatory',
   'workshop',
   'dunes',
+  'dreams',
   'fireworks',
   'power',
   'boss',
@@ -140,6 +142,15 @@ export const ALL_SFX = [
   'scorpion_burst',
   'scorpion_stuck',
   'vulture_cry',
+  'alarm',
+  'bloom',
+  'clock_ring',
+  'doze',
+  'launch',
+  'lullaby',
+  'nightmare_orb',
+  'pillow',
+  'yawn',
   'fw_spark',
   'fuse_hiss',
   'crate_boom',
@@ -349,6 +360,14 @@ export const T = {
   QUICKSAND: 75,
   /** Arenisca (R-15): sólida; la pala no la cava */
   SANDSTONE: 76,
+  /** Almohada (R-16): sólida; al caer encima rebotas más alto cuanto más alto caes */
+  PILLOW: 77,
+  /** Espinas de pesadilla (R-16): pinchan; la canción de cuna (X) las vuelve flores */
+  NIGHTMARE: 78,
+  /** Flor de sueño (R-16): plataforma que se cruza desde abajo (con ▼ bajas) */
+  DREAM_FLOWER: 79,
+  /** Nube de un bicho dormido (R-16): sólida mientras duerme */
+  DOZE: 80,
   // 74 a 81: reservadas para R-15 y R-16
   /** Mecha (R-17): se pisa desde arriba; una chispa (X) la enciende y el fuego corre por ella */
   FUSE: 82,
@@ -391,6 +410,7 @@ export function isSolidTile(t: number): boolean {
     t === T.QUARTZ ||
     t === T.FOLD_BENT ||
     t === T.QUICKSAND ||
+    t === T.DREAM_FLOWER ||
     t === T.FUSE ||
     t === T.FUSE_LIT ||
     t === T.EMBER
@@ -471,12 +491,15 @@ export type EnemyKind =
   | 'sand_fish'
   | 'roller_beetle'
   | 'vulture'
+  | 'dream_sheep'
+  | 'nightmare'
+  | 'alarm_clock'
   | 'firecracker'
   | 'spark_sprite'
   | 'pinwheel'
   | 'hawk';
 
-export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus' | 'glass_harlequin' | 'foam_whale' | 'eclipse_owl' | 'armored_beetle' | 'wandering_comet' | 'paper_monarch' | 'hourglass_scorpion' | 'powder_phoenix';
+export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus' | 'glass_harlequin' | 'foam_whale' | 'eclipse_owl' | 'armored_beetle' | 'wandering_comet' | 'paper_monarch' | 'hourglass_scorpion' | 'insomniac' | 'powder_phoenix';
 
 export type PickupKind =
   | 'orb'
@@ -546,11 +569,14 @@ export type DecorKind =
   | 'palm'
   | 'cactus'
   | 'hourglass'
+  | 'bed'
+  | 'toy_blocks'
+  | 'night_lamp'
   | 'carousel'
   | 'fair_stall'
   | 'rocket_rack';
 
-export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball' | 'magma' | 'light' | 'foam' | 'feather' | 'shard' | 'paper_dart' | 'sand_clump' | 'stinger' | 'ember';
+export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball' | 'magma' | 'light' | 'foam' | 'feather' | 'shard' | 'paper_dart' | 'sand_clump' | 'stinger' | 'nightmare_orb' | 'ember';
 
 export interface PlayerView {
   x: number;
@@ -817,6 +843,10 @@ export type MirrorPortalView = [number, number, number, number];
 export type FarolView = [number, number, number, number];
 /** R-13: estrella fugaz lanzada con Y: [id, x, y, vx, vy] */
 export type AstroStarView = [number, number, number, number, number];
+/** R-16: nota de la canción de cuna [id, x, y] */
+export type LullabyView = [number, number, number];
+/** R-16: bicho dormido [índice del enemigo, col, fila de su nube (-1 sin nube), fotogramas que le quedan] */
+export type SleeperView = [number, number, number, number];
 /** R-17: chispa (tipo 0) o cohete (tipo 1) en vuelo: [id, tipo, x, y, vx, vy] */
 export type FwShotView = [number, number, number, number, number, number];
 /** R-11: radio de la luz de un farol y del destello (px), como en `sim/lantern.rs` */
@@ -1016,6 +1046,17 @@ export interface RealmView {
   sandPoured: number;
   sandBuried: number;
   scorpionStucks: number;
+  /** R-16: enfriamiento de la canción de cuna (X) y del despertador (Y), notas en vuelo y bichos dormidos */
+  lullabyCool: number;
+  alarmCool: number;
+  lullabies: LullabyView[];
+  sleepers: SleeperView[];
+  /** R-16: bichos dormidos, espinas vueltas flores, despegues, sustos al Insomne y rebotes en almohadas */
+  dreamSleeps: number;
+  dreamFlowers: number;
+  dreamLaunches: number;
+  insomniacScares: number;
+  pillowBounces: number;
   /** R-17: enfriamiento de la chispa y del cohete, chispas y cohetes en vuelo,
    * brasas que ya se apagan ([col, fila, col, fila, ...]) y torre del Fénix */
   sparkCool: number;
@@ -1214,6 +1255,16 @@ export const REALM_METAS: RealmMeta[] = [
     accent: '#f59e0b',
   },
   {
+    id: 'dreams',
+    code: 'R-16',
+    name: 'VALLE DE LOS SUEÑOS',
+    tagline: 'Canta canciones de cuna para dormir bichos sobre nubes, despiértalos para salir volando y rebota en almohadas',
+    guardianName: 'EL INSOMNE',
+    toolX: 'CANCIÓN',
+    toolY: 'DESPERTADOR',
+    accent: '#a78bfa',
+  },
+  {
     id: 'fireworks',
     code: 'R-17',
     name: 'FERIA DE FUEGOS',
@@ -1284,9 +1335,12 @@ export interface PlayerStats {
   /** 3.20: arena cavada y bichos enterrados en R-15 */
   sandDug: number;
   buried: number;
-  /** 3.20: cajas de pólvora reventadas y vuelos en mortero en R-17 */
-  powder: number;
+  /** 3.21: bichos dormidos y despegues en R-16 */
+  sleeps: number;
   launches: number;
+  /** 3.22: cajas de pólvora reventadas y vuelos en mortero en R-17 */
+  powder: number;
+  cannonLaunches: number;
 }
 
 /** 3.19: ficha del Bestiario (la especie está descubierta si tiene ficha) */

@@ -19,6 +19,7 @@ pub(crate) mod observatory;
 pub(crate) mod rematch;
 pub(crate) mod workshop;
 pub(crate) mod dunes;
+pub(crate) mod dreams;
 pub(crate) mod fireworks;
 mod fishing;
 mod interact;
@@ -38,6 +39,11 @@ pub const DOUBLE_JUMP_V: f32 = 9.7;
 pub const BLUE_BOUNCE: f32 = 14.2;
 pub const MUSHROOM_BOUNCE: f32 = 15.5;
 pub const SUNFLOWER_BOOST: f32 = 14.8;
+/// R-16: rebote en las almohadas (caída mínima, ganancia, tope y extra con salto)
+pub const PILLOW_MIN_FALL: f32 = 3.5;
+pub const PILLOW_GAIN: f32 = 2.0;
+pub const PILLOW_MAX: f32 = 14.0;
+pub const PILLOW_JUMP: f32 = 1.5;
 pub const COYOTE: i32 = 6;
 pub const BUFFER: i32 = 7;
 pub const MAGNET_LAUNCH: f32 = 18.0;
@@ -158,6 +164,13 @@ pub fn music_for(w: &RealmWorld) -> &'static str {
                 "caves"
             } else {
                 "dunes"
+            }
+        }
+        RealmId::Dreams => {
+            if pr > 89 {
+                "caves"
+            } else {
+                "dreams"
             }
         }
         RealmId::Fireworks => {
@@ -579,6 +592,7 @@ impl RealmWorld {
         self.update_observatory(&mut events);
         self.update_workshop(&mut events);
         self.update_dunes(&mut events, jump_pressed);
+        self.update_dreams(&mut events);
         self.update_fireworks(&mut events);
         self.update_storm(&mut events, view_w);
         self.update_clock(&mut events);
@@ -1033,6 +1047,19 @@ impl RealmWorld {
                         let y = bc as f32 * TS;
                         self.fx(fxk::BURST, x, y, fxc::PINK, 10);
                         events.extend([RealmEvent::Sfx("bounce"), RealmEvent::Haptic("medium")]);
+                    } else if t == tile::PILLOW && !input.down && fall_speed > PILLOW_MIN_FALL {
+                        // R-16: la almohada te devuelve la caída y un poco más
+                        // (con salto, todavía más alto)
+                        let v = (fall_speed + PILLOW_GAIN).min(PILLOW_MAX)
+                            + if input.jump { PILLOW_JUMP } else { 0.0 };
+                        self.player.vy = -v;
+                        self.player.jump_rising = false;
+                        self.player.air_jumps = if self.upgrades.double_jump { 1 } else { 0 };
+                        let x = c as f32 * TS + 16.0;
+                        let y = bc as f32 * TS;
+                        self.fx(fxk::DUST, x, y, fxc::WHITE, 8);
+                        self.pillow_bounces += 1;
+                        events.extend([RealmEvent::Sfx("pillow"), RealmEvent::Haptic("light")]);
                     } else if self.paint_at(c, bc) == paint::BLUE && !input.down {
                         self.player.vy = -BLUE_BOUNCE;
                         let x = c as f32 * TS + 16.0;

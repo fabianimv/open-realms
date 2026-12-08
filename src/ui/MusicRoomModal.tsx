@@ -34,6 +34,7 @@ const TRACKS: Array<{ id: BgmTrackId; name: string; desc: string; icon: string }
   { id: 'observatory', name: 'Órbitas al Revés', desc: 'R-13: una melodía que sube y luego cae al revés, como la gravedad', icon: '🔭' },
   { id: 'workshop', name: 'Pliegue a Pliegue', desc: 'R-14: notas cortas como tijeretazos y un bajo que salta como una rana de papel', icon: '✂️' },
   { id: 'dunes', name: 'Caravana de Arena', desc: 'R-15: una melodía que se mece al paso de los camellos, con cascabeles de caravana', icon: '🐪' },
+  { id: 'dreams', name: 'Canción de Cuna Estelar', desc: 'R-16: una nana de caja de música que se mece despacio, como una cuna bajo la luna', icon: '🌙' },
   { id: 'fireworks', name: 'Noche de Pólvora', desc: 'R-17: una melodía que sube como un cohete y estalla en arpegios de colores', icon: '🎆' },
   { id: 'power', name: 'Carrera Prisma', desc: '¡Invencible con la Estrella Prisma!', icon: '🌈' },
   { id: 'boss', name: 'Guardián', desc: 'La batalla contra los jefes', icon: '🔥' },

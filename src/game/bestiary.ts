@@ -84,9 +84,12 @@ export const BEASTS: BeastInfo[] = [
   { kind: 'sand_fish', name: 'Pez de Arena', realms: [14], tip: 'Nada bajo la arena suelta y salta si pasas cerca. Cávale encima para sacarlo.' },
   { kind: 'roller_beetle', name: 'Escarabajo Rodador', realms: [14], tip: 'Se hace bola y rueda hacia ti. Después queda mareado: písalo.' },
   { kind: 'vulture', name: 'Buitre de las Dunas', realms: [14], tip: 'Vuela en círculos y suelta terrones que se vuelven arena.' },
-  { kind: 'firecracker', name: 'Petardito', realms: [15], tip: 'Si te ve, enciende su mecha y corre hacia ti. Písalo antes de que explote.' },
-  { kind: 'spark_sprite', name: 'Chispa Bailarina', realms: [15], tip: 'Revolotea y enciende las mechas que toca. Una chispa (X) la apaga.' },
-  { kind: 'pinwheel', name: 'Molinete', realms: [15], tip: 'Girando no se pisa: espera a que se maree y salta encima.' },
+  { kind: 'dream_sheep', name: 'Oveja Soñadora', realms: [15], tip: 'Da saltitos hacia ti. Dormida es una nube mullida donde pararse.' },
+  { kind: 'nightmare', name: 'Pesadillo', realms: [15], tip: 'Se lanza en picada si pasas debajo. Dormido, su nube queda flotando.' },
+  { kind: 'alarm_clock', name: 'Despertador Andante', realms: [15], tip: 'Cada tanto suena y despierta a los dormidos de alrededor.' },
+  { kind: 'firecracker', name: 'Petardito', realms: [16], tip: 'Si te ve, enciende su mecha y corre hacia ti. Písalo antes de que explote.' },
+  { kind: 'spark_sprite', name: 'Chispa Bailarina', realms: [16], tip: 'Revolotea y enciende las mechas que toca. Una chispa (X) la apaga.' },
+  { kind: 'pinwheel', name: 'Molinete', realms: [16], tip: 'Girando no se pisa: espera a que se maree y salta encima.' },
 ];
 
 export const GUARDIANS: GuardianInfo[] = [
@@ -105,7 +108,8 @@ export const GUARDIANS: GuardianInfo[] = [
   { kind: 'wandering_comet', name: 'COMETA ERRANTE', realm: 12, sprite: 'b_wandering_comet0', tip: 'Derríbalo con una estrella fugaz.' },
   { kind: 'paper_monarch', name: 'GRULLA MONARCA', realm: 13, sprite: 'b_paper_monarch0', tip: 'Pega una hoja en su camino: se estrella y cae arrugada.' },
   { kind: 'hourglass_scorpion', name: 'ESCORPIÓN DEL RELOJ', realm: 14, sprite: 'b_hourglass_scorpion0', tip: 'Échale arena al montículo cuando va bajo tierra: se atasca y sale aturdido.' },
-  { kind: 'powder_phoenix', name: 'FÉNIX DE PÓLVORA', realm: 15, sprite: 'b_powder_phoenix0', tip: 'Enciende la mecha de la torre donde se posa: el mortero lo derriba.' },
+  { kind: 'insomniac', name: 'EL INSOMNE', realm: 15, sprite: 'b_insomniac0', tip: 'Cántale una canción de cuna cuando bostece: se duerme y cae. Písalo o dale un susto.' },
+  { kind: 'powder_phoenix', name: 'FÉNIX DE PÓLVORA', realm: 16, sprite: 'b_powder_phoenix0', tip: 'Enciende la mecha de la torre donde se posa: el mortero lo derriba.' },
 ];
 
 const BY_KIND = new Map<string, BeastInfo>(BEASTS.map((b) => [b.kind, b]));
