@@ -75,6 +75,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'tijeretazo', title: 'Tijeretazo', desc: 'Recorta 30 hojas de papel con las tijeras' },
   { id: 'origamista', title: 'Cazador de origamis', desc: 'Recorta 15 origamis con las tijeras' },
   { id: 'monarca', title: 'Origami desdoblado', desc: 'Derrota a la Grulla Monarca' },
+  { id: 'bala_humana', title: 'Bala de cañón humana', desc: 'Vuela 5 veces sobre un mortero' },
+  { id: 'polvorin', title: 'Polvorín', desc: 'Revienta 40 cajas de pólvora' },
+  { id: 'palmeras', title: 'Cielo de palmeras', desc: 'Lanza 30 cohetes' },
+  { id: 'fenix', title: 'Fénix apagado', desc: 'Derrota al Fénix de Pólvora' },
   { id: 'prisma', title: 'Arcoíris imparable', desc: 'Arrolla 10 enemigos con la Estrella Prisma' },
   { id: 'fiebre_oro', title: 'Fiebre del oro', desc: 'Derrota 10 enemigos dorados' },
   { id: 'gladiador', title: 'Gladiador', desc: 'Supera un Desafío de Combate' },
@@ -136,6 +140,9 @@ interface Snapshot {
   meteors: number;
   papers: number;
   origami: number;
+  powder: number;
+  launches: number;
+  rockets: number;
 }
 
 /** R-11: ¿el jugador está parado sobre un puente de luz encendido? */
@@ -194,6 +201,9 @@ function snap(w: RealmView): Snapshot {
     meteors: w.meteorsBroken ?? 0,
     papers: w.papersCut ?? 0,
     origami: w.origamiCut ?? 0,
+    powder: w.powderBlown ?? 0,
+    launches: w.mortarLaunches ?? 0,
+    rockets: w.rocketsFired ?? 0,
   };
 }
 
@@ -271,6 +281,8 @@ export class AchievementTracker {
     add('meteors', now.meteors - b.meteors);
     add('papers', now.papers - b.papers);
     add('origami', now.origami - b.origami);
+    add('powder', now.powder - b.powder);
+    add('launches', now.launches - b.launches);
     if (now.questDone && !b.questDone) add('quests', 1);
     if (now.bossDown && !b.bossDown) add('bosses', 1);
     this.base = now;
@@ -365,6 +377,10 @@ export class AchievementTracker {
       tijeretazo: stats.papers >= 30,
       origamista: stats.origami >= 15,
       monarca: w.realm === 'workshop' && w.guardian?.defeated === true,
+      bala_humana: stats.launches >= 5,
+      polvorin: stats.powder >= 40,
+      palmeras: w.realm === 'fireworks' && w.rocketsFired >= 30,
+      fenix: w.realm === 'fireworks' && w.guardian?.defeated === true,
       arlequin: w.realm === 'mirror' && w.guardian?.defeated === true,
       prisma: stats.starKills >= 10,
       fiebre_oro: stats.goldenKills >= 10,

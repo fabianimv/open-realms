@@ -50,9 +50,9 @@ function input(p: Partial<InputState> = {}): InputState {
 const SFX = new Set<string>(ALL_SFX);
 const BGM = new Set<string>(ALL_BGM);
 
-console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.19 (${jsEngine.version()}) ===`);
+console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.20 (${jsEngine.version()}) ===`);
 
-check(REALM_COUNT === 14, '14 reinos');
+check(REALM_COUNT === 15, '15 reinos');
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
   const w = s.world;
@@ -600,7 +600,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
     lastRealmIndex: 10,
     realms: {},
     achievements: [] as string[],
-    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0, traps: 0, rides: 0, faroles: 0, shades: 0, cookies: 0, crushes: 0, flipped: 0, meteors: 0, papers: 0, origami: 0 },
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0, traps: 0, rides: 0, faroles: 0, shades: 0, cookies: 0, crushes: 0, flipped: 0, meteors: 0, papers: 0, origami: 0, powder: 0, launches: 0 },
   };
   const { unlocked } = tracker.update(w, prog);
   check(unlocked.some((a) => a.id === 'puente_luz'), 'R-11: logro "Camino de luz"');
@@ -699,7 +699,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
     lastRealmIndex: 11,
     realms: {},
     achievements: [] as string[],
-    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0, traps: 0, rides: 0, faroles: 0, shades: 0, cookies: 0, crushes: 0, flipped: 0, meteors: 0, papers: 0, origami: 0 },
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0, traps: 0, rides: 0, faroles: 0, shades: 0, cookies: 0, crushes: 0, flipped: 0, meteors: 0, papers: 0, origami: 0, powder: 0, launches: 0 },
   };
   let mouse = false;
   for (let f = 0; f < 40; f++) {
@@ -806,7 +806,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
     lastRealmIndex: 12,
     realms: {},
     achievements: [] as string[],
-    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0, traps: 0, rides: 0, faroles: 0, shades: 0, cookies: 0, crushes: 0, flipped: 0, meteors: 0, papers: 0, origami: 0 },
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0, traps: 0, rides: 0, faroles: 0, shades: 0, cookies: 0, crushes: 0, flipped: 0, meteors: 0, papers: 0, origami: 0, powder: 0, launches: 0 },
   };
   // X invierte la gravedad: caes hacia el techo de la Galería de Cuarzo
   put(62, 80);
@@ -924,7 +924,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
     lastRealmIndex: 13,
     realms: {},
     achievements: [] as string[],
-    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0, traps: 0, rides: 0, faroles: 0, shades: 0, cookies: 0, crushes: 0, flipped: 0, meteors: 0, papers: 0, origami: 0 },
+    stats: { chests: 0, blocks: 0, buys: 0, quests: 0, bosses: 0, rings: 0, fish: 0, goldenFish: 0, stars: 0, hooks: 0, freezes: 0, echoOpens: 0, pianoNotes: 0, frozen: 0, eruptions: 0, starKills: 0, goldenKills: 0, brawls: 0, drills: 0, veins: 0, gems: 0, warps: 0, reflects: 0, traps: 0, rides: 0, faroles: 0, shades: 0, cookies: 0, crushes: 0, flipped: 0, meteors: 0, papers: 0, origami: 0, powder: 0, launches: 0 },
   };
   // Muro de Papel: las tijeras recortan la fila de abajo (hasta 3 hojas)
   put(53, 80);
@@ -1027,6 +1027,116 @@ for (let i = 0; i < REALM_COUNT; i++) {
   put(Math.floor((gd.x + gd.w / 2) / REALM_TILE), 77);
   idle(20);
   check(w.guardian!.hp < hp0, `R-14: pisas a la Grulla arrugada (${w.guardian!.hp}/${hp0})`);
+  destroyRealmSession(s);
+}
+
+// R-17 Feria de Fuegos (3.20): chispas que encienden mechas, fuego que corre,
+// pólvora que estalla en cadena, morteros que te lanzan, cohetes que dejan
+// brasas para subir y el Fénix de Pólvora
+{
+  const FIREWORKS = 14;
+  const s = createRealmSession(FIREWORKS, jsEngine);
+  const w = s.world;
+  check(w.realm === 'fireworks' && w.name === 'FERIA DE FUEGOS' && w.code === 'R-17', 'R-17: Feria de Fuegos');
+  const count = (t: number) => w.tiles.filter((v) => v === t).length;
+  check(count(T.FUSE) >= 60, `R-17: mechas (${count(T.FUSE)})`);
+  check(count(T.POWDER) >= 20, `R-17: cajas de pólvora (${count(T.POWDER)})`);
+  check(count(T.MORTAR) >= 6, `R-17: morteros (${count(T.MORTAR)})`);
+  check(count(T.TENT) >= 80, `R-17: lona de carpa (${count(T.TENT)})`);
+  for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 12000, 4000);
+  check(w.guardian?.kind === 'powder_phoenix' && w.guardian.name === 'FÉNIX DE PÓLVORA', 'R-17: guardián Fénix de Pólvora');
+  check(w.enemies.filter((e) => e.kind === 'firecracker').length >= 4, 'R-17: petarditos');
+  check(w.enemies.filter((e) => e.kind === 'spark_sprite').length >= 4, 'R-17: chispas bailarinas');
+  check(w.enemies.filter((e) => e.kind === 'pinwheel').length >= 4, 'R-17: molinetes');
+  check(w.music === 'fireworks' && BGM.has('fireworks'), `R-17: suena la feria (${w.music})`);
+  const tileAt = (c: number, r: number) => w.tiles[r * w.cols + c];
+  const feet = () => (w.player.y + w.player.h) / REALM_TILE;
+  const put = (c: number, r: number) => Engine.pe_debug(s.handle, 5, (c << 16) | r);
+  const idle = (n: number) => {
+    const evs: GameEvent[] = [];
+    for (let f = 0; f < n; f++) evs.push(...stepRealmSession(s, input(), 700, 360));
+    return evs;
+  };
+  const tap = (rocket: boolean, extra: Partial<InputState> = {}) => {
+    const evs = stepRealmSession(s, input(rocket ? { spin: true, ...extra } : { fire: true, ...extra }), 700, 360);
+    evs.push(...idle(rocket ? 36 : 18));
+    return evs;
+  };
+  const face = (right: boolean) => {
+    stepRealmSession(s, input(right ? { right: true } : { left: true }), 700, 360);
+    idle(12);
+  };
+  const sfx = (evs: GameEvent[], id: string) => evs.some((e) => e.type === 'sfx' && e.id === id);
+  // Una chispa (X) enciende la mecha del Cañón Humano y el fuego corre por ella
+  put(71, 80);
+  face(true);
+  put(71, 80);
+  idle(4);
+  let evs = tap(false);
+  check(sfx(evs, 'fw_spark') && sfx(evs, 'fuse_hiss') && w.fusesLit >= 1, 'R-17: X lanza una chispa que enciende la mecha');
+  evs = idle(120);
+  check(sfx(evs, 'mortar_boom'), 'R-17: el fuego llega al mortero y dispara');
+  check([74, 78, 83].every((c) => tileAt(c, 79) !== T.FUSE), 'R-17: la mecha se consume');
+  idle(360);
+  check([74, 78, 83].every((c) => tileAt(c, 79) === T.FUSE), 'R-17: la mecha se repone sola');
+  // Bala de cañón humana: parado sobre el mortero cuando le llega el fuego
+  put(72, 80);
+  face(true);
+  put(72, 80);
+  idle(4);
+  tap(false);
+  put(84, 79);
+  let top = 99;
+  for (let f = 0; f < 200; f++) {
+    stepRealmSession(s, input(), 700, 360);
+    top = Math.min(top, feet());
+  }
+  check(w.mortarLaunches === 1 && top < 70, `R-17: el mortero te lanza por los aires (${top.toFixed(1)})`);
+  // Pólvora: una chispa revienta una caja y sus vecinas estallan en cadena
+  put(98, 80);
+  face(true);
+  put(98, 80);
+  idle(4);
+  evs = tap(false);
+  evs.push(...idle(40));
+  check(sfx(evs, 'crate_boom') && [77, 78, 79].every((r) => tileAt(100, r) === T.AIR) && w.powderBlown >= 3, `R-17: la pólvora estalla en cadena (${w.powderBlown})`);
+  // Cohete (Y): la palmera deja brasas que se pisan
+  put(141, 80);
+  idle(4);
+  evs = tap(true);
+  check(sfx(evs, 'rocket_launch') && sfx(evs, 'rocket_bloom') && w.rocketsFired === 1, 'R-17: Y lanza un cohete que se abre en palmera');
+  check(tileAt(141, 77) === T.EMBER, 'R-17: la palmera deja brasas a 3 casillas de tus pies');
+  for (let f = 0; f < 24; f++) stepRealmSession(s, input({ jump: true }), 700, 360);
+  idle(30);
+  check(w.player.onGround && Math.abs(feet() - 77) < 0.05, `R-17: te paras sobre las brasas (${feet().toFixed(2)})`);
+  idle(320);
+  check(count(T.EMBER) === 0 && feet() > 79.5, 'R-17: las brasas se apagan y caes');
+  // El Fénix de Pólvora: sólo lo derriba el disparo del mortero donde se posa
+  Engine.pe_debug(s.handle, 3, 0);
+  put(300, 80);
+  const perches = [306, 322, 338];
+  let fell = false;
+  for (let tries = 0; tries < 12 && !fell; tries++) {
+    for (let f = 0; f < 200 && w.guardian!.state !== 0; f++) stepRealmSession(s, input(), 700, 360);
+    const pc = perches[w.phoenixPerch];
+    put(pc + 7, 80);
+    face(false);
+    put(pc + 7, 80);
+    idle(2);
+    const e2 = tap(false);
+    for (let f = 0; f < 130 && !fell; f++) {
+      e2.push(...stepRealmSession(s, input(), 700, 360));
+      fell = sfx(e2, 'phoenix_fall') || w.guardian!.stun > 0;
+    }
+  }
+  check(fell && w.phoenixFalls >= 1, `R-17: el mortero derriba al Fénix (${w.phoenixFalls})`);
+  for (let f = 0; f < 90 && w.guardian!.state !== 4; f++) stepRealmSession(s, input(), 700, 360);
+  const gd = w.guardian!;
+  check(gd.state === 4 && Math.abs((gd.y + gd.h) / REALM_TILE - 80) < 0.1, 'R-17: el Fénix cae aturdido al suelo');
+  const hp0 = gd.hp;
+  put(Math.floor((gd.x + gd.w / 2) / REALM_TILE), 77);
+  idle(20);
+  check(w.guardian!.hp < hp0, `R-17: pisas al Fénix derribado (${w.guardian!.hp}/${hp0})`);
   destroyRealmSession(s);
 }
 
@@ -1613,4 +1723,4 @@ if (failures > 0) {
   console.error(`\n✗ Fallaron ${failures} comprobaciones.`);
   process.exit(1);
 }
-console.log('\n✔ REINOS ABIERTOS 3.19: TODAS LAS PRUEBAS PASARON 🦀🌍');
+console.log('\n✔ REINOS ABIERTOS 3.20: TODAS LAS PRUEBAS PASARON 🦀🌍');

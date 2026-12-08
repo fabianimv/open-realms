@@ -359,6 +359,32 @@ function tileFrameName(w: RealmView, t: number, c: number, r: number, frame: num
       return w.foldPress > 8 && Math.floor(frame / 3) % 2 === 0 ? 't_fold_1' : 't_fold_0';
     case T.FOLD_BENT:
       return 't_fold_bent';
+    case T.FUSE:
+    case T.FUSE_LIT: {
+      // La mecha que sube por una torre se dibuja vertical
+      const isFuse = (x: number, y: number) => {
+        if (x < 0 || y < 0 || x >= w.cols || y >= w.rows) return false;
+        const v = w.tiles[y * w.cols + x];
+        return v === T.FUSE || v === T.FUSE_LIT;
+      };
+      const vert = (isFuse(c, r - 1) || isFuse(c, r + 1)) && !isFuse(c - 1, r) && !isFuse(c + 1, r);
+      const lit = t === T.FUSE_LIT;
+      const k = lit ? (Math.floor(frame / 4) + c + r) % 2 : (c + r) % 2;
+      return `t_fuse${lit ? '_lit' : ''}${vert ? '_v' : ''}_${k}`;
+    }
+    case T.POWDER:
+      return 't_powder';
+    case T.MORTAR:
+      return 't_mortar';
+    case T.EMBER: {
+      // Las brasas que ya se apagan parpadean
+      let fading = false;
+      const ef = w.embersFading;
+      for (let i = 0; i + 1 < ef.length && !fading; i += 2) fading = ef[i] === c && ef[i + 1] === r;
+      return fading && Math.floor(frame / 5) % 2 === 0 ? 't_ember_1' : 't_ember_0';
+    }
+    case T.TENT:
+      return `t_tent_${(c + (r >> 1)) % 2}`;
     case T.SOAP:
       return `t_soap_${v % 2}`;
     case T.VENT:
@@ -435,6 +461,48 @@ function diamond(c: SkCanvas, x: number, y: number, r: number, hex: string): voi
  * dorado, Luna cian). Cuando los dos están abiertos giran chispas por el
  * borde. La mira es una línea de puntos hasta el panel donde se abriría.
  */
+/** R-17: ¿la casilla está dentro del Almacén de Pólvora, del Polvorín o de la Carpa Mayor? (como en `gen/fireworks.rs`) */
+function fireworksInterior(c: number, r: number): boolean {
+  if (c > 100 && c < 134 && r > 70) return true;
+  if (c > 121 && c < 134 && r > 63 && r < 70) return true;
+  if (c > 190 && c < 230) return r > 59 + Math.floor(Math.abs(c - 210) / 2);
+  return false;
+}
+
+/** R-17: los rayos y el aro de La Noria, detrás de sus góndolas (como en `gen/fireworks.rs`) */
+const NORIA_AXLE: [number, number] = [161, 62];
+function drawFerrisWheel(c: SkCanvas, w: RealmView, t: number): void {
+  const [ac, ar] = NORIA_AXLE;
+  const cx = ac * TS;
+  const cy = ar * TS;
+  if (Math.abs(cx - (w.cameraX + 400)) > 1200) return;
+  const R = 12 * TS;
+  stroke.setColor(col('#475569'));
+  stroke.setStrokeWidth(4);
+  stroke.setAntiAlias(true);
+  for (let k = 0; k < 8; k++) {
+    const ang = (k * Math.PI) / 4;
+    const gc = ac + Math.round(Math.cos(ang) * 12);
+    const gr = ar + Math.round(Math.sin(ang) * 12);
+    c.drawLine(cx, cy, gc * TS + TS / 2, gr * TS, stroke);
+  }
+  stroke.setColor(col('#64748b'));
+  stroke.setStrokeWidth(3);
+  c.drawCircle(cx, cy, R - 10, stroke);
+  // Bombillas del aro que se encienden en ronda
+  for (let i = 0; i < 32; i++) {
+    const ang = (i * Math.PI * 2) / 32;
+    const on = (i + Math.floor(t / 6)) % 4 === 0;
+    circle(c, cx + Math.cos(ang) * (R - 10), cy + Math.sin(ang) * (R - 10), on ? 3 : 2, on ? '#fde047' : '#a16207');
+  }
+  // Patas de la noria hasta el suelo
+  stroke.setColor(col('#334155'));
+  stroke.setStrokeWidth(5);
+  c.drawLine(cx, cy, cx - 6 * TS, 80 * TS, stroke);
+  c.drawLine(cx, cy, cx + 6 * TS, 80 * TS, stroke);
+  stroke.setAntiAlias(false);
+}
+
 function drawMirrorPortals(c: SkCanvas, w: RealmView, t: number): void {
   const g = w.mirrorGuide;
   if (g) {
@@ -837,6 +905,49 @@ function drawBackground(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: numbe
     rect(c, 0, 368 + parY, viewW, viewH, '#c7dbf2');
     return;
   }
+  if (w.realm === 'fireworks') {
+    const parY = Math.max(-220, Math.min(80, -(w.cameraY - 60 * TS) * 0.3));
+    skyBands(c, viewW, viewH, ['#0b0726', '#110a33', '#180d3f', '#21114a', '#2b1653', '#371b5a', '#45205f']);
+    layer(c, a, 'bg_stars', w.cameraX, 0.02, 0, 256, viewW, SC, 0.85);
+    // Fuegos artificiales lejanos: cada uno sube, se abre en una corona de
+    // puntos de color y se apaga cayendo
+    const palette = ['#f472b6', '#38bdf8', '#facc15', '#4ade80', '#fb923c', '#c084fc'];
+    for (let i = 0; i < 4; i++) {
+      const period = 150 + i * 37;
+      const k = (t + i * 61) % period;
+      const cycle = Math.floor((t + i * 61) / period);
+      const bx = ((cycle * 173 + i * 211) % 997) / 997;
+      const x = 30 + bx * (viewW - 60) - ((w.cameraX * 0.04) % 40);
+      const y = 50 + ((cycle * 89 + i * 31) % 70) + parY * 0.25;
+      const hexc = palette[(cycle + i) % palette.length];
+      if (k < 30) {
+        // La estela del cohete subiendo
+        const yy = y + (30 - k) * 4;
+        fill.setColor(col('#fde68a'));
+        fill.setAlphaf(0.7);
+        c.drawRect(Skia.XYWHRect(x - 1, yy, 2, 6), fill);
+      } else if (k < 110) {
+        const p = (k - 30) / 80;
+        const rad = 8 + Math.sqrt(p) * 34;
+        fill.setColor(col(hexc));
+        fill.setAlphaf(Math.max(0, 1 - p));
+        for (let j = 0; j < 14; j++) {
+          const ang = (j * Math.PI * 2) / 14 + i;
+          c.drawRect(Skia.XYWHRect(x + Math.cos(ang) * rad - 1, y + Math.sin(ang) * rad + p * p * 18 - 1, 2.5, 2.5), fill);
+        }
+        if (p < 0.25) {
+          fill.setColor(col('#ffffff'));
+          fill.setAlphaf(0.6 * (1 - p * 4));
+          c.drawCircle(x, y, 10 * (1 - p * 2), fill);
+        }
+      }
+    }
+    fill.setAlphaf(1);
+    layer(c, a, 'bg_fireworks_smoke', w.cameraX + t * 1.2, 0.05, 70 + parY * 0.2, 112, viewW, SC, 0.5);
+    layer(c, a, 'bg_fireworks_far', w.cameraX, 0.2, 150 + parY, 240, viewW);
+    rect(c, 0, 388 + parY, viewW, viewH, '#14532d');
+    return;
+  }
   if (w.realm === 'workshop') {
     const parY = Math.max(-220, Math.min(80, -(w.cameraY - 60 * TS) * 0.3));
     skyBands(c, viewW, viewH, ['#fde7ef', '#fbdbe7', '#f8cfdf', '#f5c3d7', '#f1b8cf', '#eeadc8', '#e9a3c1']);
@@ -1164,6 +1275,11 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       // Los braseros y campanas son objetos: detrás se ve la pared
       const bgSolid = isSolidTile(tt) && tt !== T.BRAZIER && tt !== T.BELL;
       if (bgSolid || tt === T.WATER || tt === T.KELP || tt === T.INK_SEA || tt === T.LAVA) continue;
+      if (w.realm === 'fireworks' && r < 80 && fireworksInterior(cc, r)) {
+        // R-17: dentro del Almacén, del Polvorín y de la Carpa Mayor, madera
+        batch.add(fWood, cc * TS, r * TS);
+        continue;
+      }
       if (wallMask[r * w.cols + cc] && w.realm === 'workshop') {
         // R-14: dentro de la torre y la biblioteca, cartón; bajo tierra, piedra
         batch.add(r <= 80 ? fWood : fStone, cc * TS, r * TS);
@@ -1207,12 +1323,15 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       else if (w.realm === 'observatory' && r > 80) batch.add(fStone, cc * TS, r * TS);
       // R-14: el Sótano de Recortes y el fondo del barranco
       else if (w.realm === 'workshop' && r > 80) batch.add(fStone, cc * TS, r * TS);
+      // R-17: el Túnel del Feriante y la Jaula de Pólvora
+      else if (w.realm === 'fireworks' && r > 80) batch.add(fStone, cc * TS, r * TS);
       // R-10: bajo el suelo y dentro de la Torre de Espuma (su techo es la única superficie tan alta)
       else if (w.realm === 'bubble' && (r > 80 || (sr < 50 && r < 80))) batch.add(fSoap, cc * TS, r * TS);
       else if (w.realm === 'magnet') batch.add(fMetal, cc * TS, r * TS);
     }
   }
   batch.flush(c);
+  if (w.realm === 'fireworks') drawFerrisWheel(c, w, t);
 
   // 2. Zonas: corrientes de aire y columnas de burbujas
   for (const z of w.zones) {
@@ -1520,7 +1639,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         break;
       case 'quest_item':
         batch.center(
-          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : w.realm === 'clock' ? 'o_quest_key' : w.realm === 'music' ? 'o_quest_baton' : w.realm === 'ice' ? 'o_quest_scarf' : w.realm === 'volcano' ? 'o_quest_hammer' : w.realm === 'mirror' ? 'o_quest_lens' : w.realm === 'bubble' ? 'o_quest_blower' : w.realm === 'lantern' ? 'o_quest_paper_lantern' : w.realm === 'garden' ? 'o_quest_watering_can' : w.realm === 'observatory' ? 'o_quest_star_chart' : w.realm === 'workshop' ? 'o_quest_crane_mold' : 'o_quest_gear',
+          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : w.realm === 'clock' ? 'o_quest_key' : w.realm === 'music' ? 'o_quest_baton' : w.realm === 'ice' ? 'o_quest_scarf' : w.realm === 'volcano' ? 'o_quest_hammer' : w.realm === 'mirror' ? 'o_quest_lens' : w.realm === 'bubble' ? 'o_quest_blower' : w.realm === 'lantern' ? 'o_quest_paper_lantern' : w.realm === 'garden' ? 'o_quest_watering_can' : w.realm === 'observatory' ? 'o_quest_star_chart' : w.realm === 'workshop' ? 'o_quest_crane_mold' : w.realm === 'fireworks' ? 'o_quest_sparkler' : 'o_quest_gear',
           pk.x,
           pk.y + bob
         );
@@ -1713,6 +1832,17 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         // Con la punta baja cuando acelera hacia ti
         fr = e.state === 1 ? 1 : 0;
         break;
+      case 'firecracker':
+        // Camina; con la mecha encendida corre; tiznado tras explotar
+        fr = e.state === 2 ? 3 : e.state === 1 ? 2 : flap(8);
+        break;
+      case 'spark_sprite':
+        fr = flap(4);
+        break;
+      case 'pinwheel':
+        // Rueda (aspas que giran rápido) o se marea quieto
+        fr = e.state === 1 ? 2 + flap(14) : flap(3);
+        break;
       case 'orbiter':
         // Se enoja (y gira más rápido) cuando estás cerca
         fr = (e.state === 1 ? 2 : 0) + flap(e.state === 1 ? 4 : 8);
@@ -1748,7 +1878,9 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       e.kind === 'shadeling' ||
       e.kind === 'ant' ||
       e.kind === 'snail' ||
-      e.kind === 'paper_frog'
+      e.kind === 'paper_frog' ||
+      e.kind === 'firecracker' ||
+      e.kind === 'pinwheel'
     ) {
       batch.foot(name, cx, e.y + e.h + 2);
     } else {
@@ -1866,7 +1998,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       fill.setAlphaf(1);
     }
     // El Escarabajo (R-12) mira hacia donde camina o embiste; los demás, hacia ti
-    const left = (g.kind === 'armored_beetle' || g.kind === 'wandering_comet' || g.kind === 'paper_monarch') && g.vx !== undefined && g.stun <= 0 ? (g.vx < 0 ? '_l' : '') : w.player.x + 10 < gx ? '_l' : '';
+    const left = (g.kind === 'armored_beetle' || g.kind === 'wandering_comet' || g.kind === 'paper_monarch' || g.kind === 'powder_phoenix') && g.vx !== undefined && g.stun <= 0 ? (g.vx < 0 ? '_l' : '') : w.player.x + 10 < gx ? '_l' : '';
     if (g.kind === 'chroma_kraken') {
       const aura = g.neededColor === 1 ? '#3b82f6' : g.neededColor === 2 ? '#f97316' : '#22c55e';
       fill.setColor(col(aura));
@@ -2046,6 +2178,44 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         if (g.state === 2 && t % 8 < 5) text(c, font, '!', gx - 3, g.y - 10, '#ef4444', 0.9);
       }
     }
+    if (g.kind === 'powder_phoenix') {
+      if (g.stun > 0) {
+        // Derribado en el suelo: estrellitas, humo y el tiempo que le queda
+        for (let i = 0; i < 3; i++) {
+          const ang = t * 0.14 + i * 2.1;
+          diamond(c, gx + Math.cos(ang) * 26, g.y + 8 + Math.sin(ang) * 6, 3, '#fde047');
+        }
+        fill.setColor(col('#64748b'));
+        for (let i = 0; i < 3; i++) {
+          const k = ((t + i * 13) % 40) / 40;
+          fill.setAlphaf(0.5 * (1 - k));
+          c.drawCircle(gx - 10 + i * 10, g.y + 10 - k * 26, 4 + k * 5, fill);
+        }
+        fill.setAlphaf(1);
+        arc(c, gx, g.y - 10, 12, '#fb923c', 3, Math.min(1, g.stun / 230) * 360);
+      } else if (g.state === 0) {
+        // Posado: un aro marca el mortero de su torre (enciende su mecha)
+        const k = (t % 40) / 40;
+        stroke.setColor(col('#fde047'));
+        stroke.setStrokeWidth(2);
+        stroke.setAlphaf(0.8 * (1 - k));
+        c.drawCircle(gx, g.y + g.h + 16, 10 + k * 14, stroke);
+        stroke.setAlphaf(1);
+        if (g.phase === 2 && t % 70 > 50) ring(c, gx, g.y + g.h / 2, 30, '#fb923c', 2);
+      } else if (g.state === 2 && t % 6 < 3) {
+        text(c, font, '!', gx - 3, g.y - 10, '#ef4444', 0.9);
+      }
+      if (g.state === 1 || g.state === 2) {
+        // Estela de chispas al volar
+        for (let i = 0; i < 6; i++) {
+          const k = ((t * 2 + i * 7) % 30) / 30;
+          fill.setColor(col(i % 2 ? '#facc15' : '#fb923c'));
+          fill.setAlphaf(1 - k);
+          c.drawRect(Skia.XYWHRect(gx - (g.vx ?? 1) * (20 + k * 30) + Math.sin(i * 2.3) * 8, g.y + g.h / 2 + k * 18, 3, 3), fill);
+        }
+        fill.setAlphaf(1);
+      }
+    }
     if (g.kind === 'paper_monarch') {
       if (g.stun > 0) {
         // Arrugada en el suelo: estrellitas y el tiempo que le queda
@@ -2167,7 +2337,9 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
                                 ? `b_wandering_comet${g.stun > 0 ? (g.polarity < 0 ? 3 : 2) : Math.floor(t / 5) % 2}${left}`
                                 : g.kind === 'paper_monarch'
                                   ? `b_paper_monarch${g.stun > 0 ? 3 : g.state === 2 ? 2 : Math.floor(t / 7) % 2}${left}`
-                                  : 'b_leviathan0';
+                                  : g.kind === 'powder_phoenix'
+                                    ? `b_powder_phoenix${g.state >= 3 ? 3 : g.state === 1 || g.state === 2 ? 2 : Math.floor(t / 12) % 2}${left}`
+                                    : 'b_leviathan0';
       if (g.kind === 'magnet_leviathan') {
         c.save();
         c.translate(gx, g.y + g.h / 2);
@@ -2580,6 +2752,15 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       diamond(c, pr.x, pr.y, 6, '#7c2d12');
       diamond(c, pr.x, pr.y, 4, t % 6 < 3 ? '#fde047' : '#fb923c');
       diamond(c, pr.x, pr.y, 1.5, '#ffffff');
+    } else if (pr.kind === 'ember') {
+      // Brasa del Fénix: una bola de fuego con su halo
+      fill.setColor(col('#f97316'));
+      fill.setAlphaf(0.35);
+      c.drawCircle(pr.x - pr.vx * 1.5, pr.y - 2, 7, fill);
+      fill.setAlphaf(1);
+      circle(c, pr.x, pr.y, 6, '#c2410c');
+      circle(c, pr.x, pr.y, 4.5, t % 6 < 3 ? '#fb923c' : '#facc15');
+      circle(c, pr.x - 1, pr.y - 1, 2, '#fef9c3');
     } else if (pr.kind === 'paper_dart') {
       // Dardo de papel de la Grulla Monarca: un triángulo blanco que apunta adonde va
       // (la vista no trae vy: apunta hacia adelante, un poco hacia abajo)
@@ -2650,6 +2831,45 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
     fill.setColor(col('#facc15'));
     c.drawPath(path.build(), fill);
     circle(c, sx, sy, 2, '#ffffff');
+  }
+
+  // R-17: chispas (X) y cohetes (Y) en vuelo
+  for (const sh of w.fwShots) {
+    const [, kind, sx, sy, svx, svy] = sh;
+    if (kind === 0) {
+      const sp = Math.max(0.1, Math.hypot(svx, svy));
+      stroke.setColor(col('#fb923c'));
+      stroke.setStrokeWidth(2);
+      stroke.setAlphaf(0.6);
+      c.drawLine(sx - (svx / sp) * 12, sy - (svy / sp) * 12, sx, sy, stroke);
+      stroke.setAlphaf(1);
+      for (let i = 0; i < 4; i++) {
+        const ang = t * 0.5 + (i * Math.PI) / 2;
+        fill.setColor(col(i % 2 ? '#fde047' : '#ffffff'));
+        c.drawRect(Skia.XYWHRect(sx + Math.cos(ang) * 4 - 1, sy + Math.sin(ang) * 4 - 1, 2, 2), fill);
+      }
+      circle(c, sx, sy, 2.5, '#fef9c3');
+    } else {
+      // Cohete: tubo de colores con su punta y una cola de fuego
+      for (let i = 0; i < 5; i++) {
+        const k = ((t + i * 3) % 15) / 15;
+        fill.setColor(col(i % 2 ? '#facc15' : '#f97316'));
+        fill.setAlphaf(1 - k);
+        c.drawRect(Skia.XYWHRect(sx - 2 + Math.sin(t * 0.9 + i) * 2, sy + 10 + k * 16, 3, 3), fill);
+      }
+      fill.setAlphaf(1);
+      rect(c, sx - 3, sy - 6, 6, 14, '#dc2626');
+      rect(c, sx - 3, sy - 2, 6, 2, '#fde047');
+      rect(c, sx - 1, sy - 6, 2, 14, '#f87171');
+      const nose = Skia.PathBuilder.Make();
+      nose.moveTo(sx - 4, sy - 6);
+      nose.lineTo(sx, sy - 12);
+      nose.lineTo(sx + 4, sy - 6);
+      nose.close();
+      fill.setColor(col('#e2e8f0'));
+      c.drawPath(nose.build(), fill);
+      rect(c, sx - 1, sy + 8, 2, 4, '#78716c');
+    }
   }
 
   // 11. Agua y mar de tinta por encima (el jugador se ve sumergido)
@@ -3156,6 +3376,20 @@ function drawAtmosphere(c: SkCanvas, w: RealmView, viewW: number, viewH: number)
     drawLanternDark(c, w, viewW, viewH, px, py, below);
     return;
   }
+  if (w.realm === 'fireworks') {
+    if (below > 3) return;
+    // Pavesas y confeti de la feria que flotan delante de la cámara
+    const colors = ['#fde047', '#fb923c', '#f472b6', '#38bdf8'];
+    for (let i = 0; i < 14; i++) {
+      const x = ((i * 137 + Math.sin(t * 0.03 + i * 1.3) * 22 - w.cameraX * (0.3 + (i % 3) * 0.15)) % (viewW + 40) + viewW + 40) % (viewW + 40) - 20;
+      const y = (((i * 71 - t * (0.3 + (i % 4) * 0.1) - w.cameraY * 0.15) % viewH) + viewH) % viewH;
+      fill.setColor(col(colors[i % colors.length]));
+      fill.setAlphaf(0.35 + 0.35 * Math.abs(Math.sin(t * 0.08 + i)));
+      c.drawRect(Skia.XYWHRect(x, y, 2, 2), fill);
+    }
+    fill.setAlphaf(1);
+    return;
+  }
   if (w.realm === 'workshop') {
     if (below > 3) return;
     // Recortes de papel de colores que caen girando
@@ -3432,6 +3666,34 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
       diamond(c, sx0, 19, 2.5, '#ffffff');
     }
     text(c, font, up ? 'TECHO' : 'SUELO', tx + 46, 24, up ? '#c4b5fd' : '#94a3b8', 0.36);
+  } else if (w.realm === 'fireworks') {
+    // Chispa (X) y cohete (Y): listos = llenos; recargando = arco
+    const sx0 = tx + 10;
+    if (w.sparkCool > 0) {
+      arc(c, sx0, 19, 6, '#94a3b8', 2, (1 - w.sparkCool / 16) * 360);
+    } else {
+      for (let i = 0; i < 4; i++) {
+        const ang = (i * Math.PI) / 2 + w.frame * 0.1;
+        diamond(c, sx0 + Math.cos(ang) * 4, 19 + Math.sin(ang) * 4, 2, i % 2 ? '#fde047' : '#fb923c');
+      }
+      circle(c, sx0, 19, 2.5, '#fef9c3');
+    }
+    const rx0 = tx + 30;
+    if (w.rocketCool > 0) {
+      arc(c, rx0, 19, 6, '#94a3b8', 2, (1 - w.rocketCool / 34) * 360);
+    } else {
+      rect(c, rx0 - 2, 14, 4, 9, '#dc2626');
+      rect(c, rx0 - 2, 17, 4, 1, '#fde047');
+      const nose = Skia.PathBuilder.Make();
+      nose.moveTo(rx0 - 3, 14);
+      nose.lineTo(rx0, 9);
+      nose.lineTo(rx0 + 3, 14);
+      nose.close();
+      fill.setColor(col('#e2e8f0'));
+      c.drawPath(nose.build(), fill);
+      rect(c, rx0 - 1, 23, 2, 3, w.frame % 6 < 3 ? '#facc15' : '#fb923c');
+    }
+    text(c, font, 'FUEGO', tx + 42, 24, w.sparkCool === 0 && w.rocketCool === 0 ? '#fdba74' : '#94a3b8', 0.36);
   } else if (w.realm === 'workshop') {
     // Hojas que llevas (3 casillas: llenas = papel), tijeras (X) y pegamento (Y)
     for (let i = 0; i < 3; i++) {

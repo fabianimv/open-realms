@@ -1195,6 +1195,86 @@ export function synthesizeSfxWav(id: SfxId): Uint8Array {
         ],
         0.6
       );
+    case 'fw_spark':
+      // R-17: chispa: un chisporroteo agudo que sube y unos destellos
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.12, freqStart: 5000, freqEnd: 9000, gain: 0.07, decay: true },
+          { wave: 'pulse12', startSec: 0, durSec: 0.07, freqStart: midiFreq(84), freqEnd: midiFreq(96), gain: 0.05, decay: true },
+          ...[0.05, 0.09, 0.13].map((t, i) => ({ wave: 'pulse12' as WaveKind, startSec: t, durSec: 0.025, freqStart: midiFreq(98 + i * 2), gain: 0.03, decay: true })),
+        ],
+        0.18
+      );
+    case 'fuse_hiss':
+      // R-17: la mecha prende: un siseo que se aleja
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.45, freqStart: 8000, freqEnd: 3500, gain: 0.08, decay: true },
+          ...[0.08, 0.17, 0.29].map((t) => ({ wave: 'noise' as WaveKind, startSec: t, durSec: 0.02, freqStart: 9000, gain: 0.05, decay: true })),
+        ],
+        0.5
+      );
+    case 'crate_boom':
+      // R-17: caja de pólvora: estampido grave y astillas
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.4, freqStart: 2200, freqEnd: 200, gain: 0.22, decay: true },
+          { wave: 'triangle', startSec: 0, durSec: 0.25, freqStart: midiFreq(43), freqEnd: midiFreq(26), gain: 0.32, decay: true },
+          ...[0.06, 0.12, 0.2].map((t) => ({ wave: 'noise' as WaveKind, startSec: t, durSec: 0.03, freqStart: 5000, gain: 0.06, decay: true })),
+        ],
+        0.45
+      );
+    case 'mortar_boom':
+      // R-17: el mortero dispara: un ¡bum! hueco, un silbido que sube y un eco
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.3, freqStart: midiFreq(36), freqEnd: midiFreq(24), gain: 0.36, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.22, freqStart: 1200, freqEnd: 300, gain: 0.2, decay: true },
+          { wave: 'pulse25', startSec: 0.08, durSec: 0.4, freqStart: midiFreq(72), freqEnd: midiFreq(96), gain: 0.05, decay: true },
+          { wave: 'noise', startSec: 0.35, durSec: 0.2, freqStart: 900, freqEnd: 200, gain: 0.06, decay: true },
+        ],
+        0.6
+      );
+    case 'rocket_launch':
+      // R-17: cohete: soplido con un silbido que sube
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.35, freqStart: 1500, freqEnd: 6000, gain: 0.1, decay: true },
+          { wave: 'pulse12', startSec: 0.02, durSec: 0.35, freqStart: midiFreq(76), freqEnd: midiFreq(100), gain: 0.05 },
+        ],
+        0.4
+      );
+    case 'rocket_bloom':
+      // R-17: la palmera se abre: estallido y una lluvia de destellos que cae
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.3, freqStart: 3000, freqEnd: 400, gain: 0.17, decay: true },
+          { wave: 'triangle', startSec: 0, durSec: 0.18, freqStart: midiFreq(48), freqEnd: midiFreq(36), gain: 0.22, decay: true },
+          ...[96, 93, 89, 86, 84, 81].map((m, i) => ({ wave: 'pulse12' as WaveKind, startSec: 0.1 + i * 0.06, durSec: 0.07, freqStart: midiFreq(m), gain: 0.04, decay: true })),
+        ],
+        0.6
+      );
+    case 'phoenix_cry':
+      // R-17: grito del Fénix: un chillido que sube y se quiebra
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.28, freqStart: midiFreq(79), freqEnd: midiFreq(91), gain: 0.1, decay: true },
+          { wave: 'pulse12', startSec: 0.2, durSec: 0.22, freqStart: midiFreq(90), freqEnd: midiFreq(82), gain: 0.07, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.4, freqStart: 4000, freqEnd: 2000, gain: 0.04, decay: true },
+        ],
+        0.45
+      );
+    case 'phoenix_fall':
+      // R-17: el disparo derriba al Fénix: un silbido que cae y un golpe
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.4, freqStart: midiFreq(88), freqEnd: midiFreq(60), gain: 0.09, decay: true },
+          { wave: 'triangle', startSec: 0.32, durSec: 0.25, freqStart: midiFreq(38), freqEnd: midiFreq(26), gain: 0.32, decay: true },
+          { wave: 'noise', startSec: 0.32, durSec: 0.25, freqStart: 1800, freqEnd: 300, gain: 0.14, decay: true },
+          ...[0.6, 0.66, 0.72].map((t, i) => ({ wave: 'pulse12' as WaveKind, startSec: t, durSec: 0.05, freqStart: midiFreq(84 - i * 3), gain: 0.04, decay: true })),
+        ],
+        0.85
+      );
     case 'paper_snip':
       // Tijeretazo: dos chasquidos metálicos cortos y el roce del papel
       return renderToneEvents(

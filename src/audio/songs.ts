@@ -752,6 +752,42 @@ function workshopSong(): Song {
   };
 }
 
+/**
+ * R-17 Feria de Fuegos: "Noche de Pólvora", fa mayor a 144 bpm. El gancho es
+ * un cohete: una escalera rápida que sube y estalla en una nota larga; la
+ * melodía cae después como las chispas de una palmera, y el arpegio
+ * centellea como luces de feria.
+ */
+function fireworksSong(): Song {
+  const ch = ['F', 'C', 'Dm', 'A#', 'F', 'C', 'A#', 'C', 'A#', 'C', 'Am', 'Dm', 'Gm', 'C', 'F', 'F'];
+  const lead = bars(
+    'C5 D5 E5 F5 A5 . C6 . . . A5 . F5 . . .',
+    'G5 . . . E5 . C5 . E5 . G5 . C6 . . .',
+    'A5 . . . F5 . D5 . F5 . A5 . D6 . . .',
+    'D6 . C6 . A#5 . A5 . G5 . . . - . . .',
+    'C5 D5 E5 F5 A5 . C6 . . . D6 . C6 . A5 .',
+    'G5 . . . C6 . E6 . . . D6 . C6 . . .',
+    'D6 . F6 . D6 . A#5 . G5 . A#5 . D6 . C6 .',
+    'C6 . . . . . . . E5 F5 G5 A5 A#5 B5 C6 .',
+    'D6 . . . . . C6 . A#5 . A5 . A#5 . D6 .',
+    'E6 . . . . . D6 . C6 . A#5 . C6 . E6 .',
+    'C6 . . . A5 . E5 . A5 . C6 . E6 . . .',
+    'F6 . E6 . D6 . A5 . F5 . A5 . D6 . . .',
+    'G5 . A#5 . D6 . G6 . . . F6 . D6 . . .',
+    'E6 . G6 . . . E6 . C6 . . . G5 . . .',
+    'C5 D5 E5 F5 A5 . C6 . F6 . . . . . . .',
+    'E6 C6 A5 F5 C6 A5 F5 C5 F5 . . . - . . .'
+  );
+  return {
+    bpm: 144,
+    stepsPerBeat: 4,
+    lead: { inst: { ...LEAD, gain: 0.16, vibrato: 0.3 }, steps: lead },
+    harmony: { inst: ARP_ECHO, steps: arp(ch, '0 . 2 . 0+ . 2 . 1 . 0+ . 2 . 1+ .', 4) },
+    bass: { inst: BASS, steps: bassLine(ch, 'R . . . 8 . R . 5 . . . 8 . 5 .') },
+    drums: { steps: drumLoop('K . H . S . H K K . H . S . S H', 16, 'K . S . S . S S K S S S S S S S'), gain: 0.065 },
+  };
+}
+
 // ---------------------------------------------------------------------------
 // ESTRELLA PRISMA — "Carrera Prisma" (la menor, 168 bpm: diez segundos a toda
 // velocidad; el arpegio sube como un arcoíris y el bajo salta de octava)
@@ -798,6 +834,7 @@ const BUILDERS: Record<BgmTrackId, () => Song> = {
   garden: gardenSong,
   observatory: observatorySong,
   workshop: workshopSong,
+  fireworks: fireworksSong,
   power: powerSong,
   boss: bossSong,
 };

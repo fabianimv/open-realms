@@ -149,7 +149,7 @@ pub fn build() -> RealmWorld {
     for &pc in PERCH_COLS.iter() {
         g.rect(pc, PERCH_ROW + 1, 1, GROUND - PERCH_ROW - 1, tile::TENT);
         g.set(pc, PERCH_ROW, tile::MORTAR);
-        fuse_h(&mut g, pc + 1, pc + 6, GROUND - 1);
+        fuse_h(&mut g, pc + 1, pc + 4, GROUND - 1);
         fuse_v(&mut g, pc + 1, PERCH_ROW, GROUND - 2);
         g.w.phoenix_perches.push((pc, PERCH_ROW));
     }
@@ -175,9 +175,10 @@ pub fn build() -> RealmWorld {
         GROUND,
         &[EnemyKind::Firecracker, EnemyKind::SparkSprite, EnemyKind::Pinwheel, EnemyKind::Bat],
     );
-    // Duerme en el suelo, entre la primera y la segunda torre; al despertar
-    // vuela a posarse sobre el mortero más cercano
-    g.guardian(GuardianKind::PowderPhoenix, "FÉNIX DE PÓLVORA", (PERCH_COLS[0] + PERCH_COLS[1]) / 2, GROUND, 48.0, 8);
+    // Duerme en el suelo, entre la primera y la segunda torre (el gong queda
+    // a su izquierda, lejos de las mechas); al despertar vuela a posarse sobre
+    // el mortero más cercano
+    g.guardian(GuardianKind::PowderPhoenix, "FÉNIX DE PÓLVORA", PERCH_COLS[0] + 10, GROUND, 48.0, 8);
     g.w.phoenix_perch = 1;
 
     // ------------------------------------------------------------------
@@ -330,7 +331,7 @@ pub fn build() -> RealmWorld {
     // Enemigos (todos derrotables; el primer dorado es un petardito, que se
     // pisa como cualquiera)
     // ------------------------------------------------------------------
-    for (c, r) in [(70, GROUND), (110, GROUND), (208, GROUND), (225, GROUND), (268, GROUND), (284, GROUND)] {
+    for (c, r) in [(64, GROUND), (110, GROUND), (208, GROUND), (225, GROUND), (268, GROUND), (284, GROUND)] {
         g.enemy(EnemyKind::Firecracker, c, r, -1.0);
     }
     for (c, r) in [(58, 76), (92, 74), (150, 72), (176, 73), (215, 71), (251, 75)] {

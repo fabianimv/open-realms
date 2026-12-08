@@ -2,7 +2,7 @@
 
 # Super Plomero Bros — Reinos Abiertos 🦀
 
-**Open Realms** · versión 3.19.1
+**Open Realms** · versión 3.20.0
 
 Plataformas 2D de mundo abierto en pixel-art: **14 reinos** para explorar, **14 guardianes**, taladros, gancho, tiempo detenido, portales de espejo, pompas para montar, faroles que encienden puentes de luz, un jardín donde te encoges o te haces gigante, un observatorio donde caminas por el techo, un taller de papel donde recortas y pegas el mundo con tijeras, música chiptune original y un motor propio escrito en **Rust**.
 

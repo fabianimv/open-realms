@@ -712,11 +712,13 @@ impl RealmWorld {
                 }
             }
             3 => {
-                // Derribado: sale despedido y cae al suelo
+                // Derribado: sale despedido hacia la izquierda de su torre (lejos
+                // de la mecha) y cae al suelo
                 g.vy = (g.vy + 0.5).min(11.0);
                 g.y += g.vy;
-                let mid = (lo + hi) * 0.5;
-                g.x = (g.x + (mid - g.x).signum() * 1.2).clamp(lo, hi);
+                let (px0, _) = self.perch_pos(self.phoenix_perch, g.w, g.h);
+                let target = px0 - 3.0 * TS;
+                g.x = (g.x + (target - g.x).clamp(-3.2, 3.2)).clamp(lo, hi);
                 if g.y + g.h >= floor {
                     g.y = floor - g.h;
                     g.vy = 0.0;

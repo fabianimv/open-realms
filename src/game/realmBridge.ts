@@ -17,6 +17,7 @@ import {
   type MirrorPortalView,
   type FarolView,
   type AstroStarView,
+  type FwShotView,
   type PompaView,
   type NpcKind,
   type PaintColor,
@@ -184,6 +185,16 @@ interface StepDelta {
   papersPasted?: number;
   origamiCut?: number;
   monarchCrashes?: number;
+  sparkCool?: number;
+  rocketCool?: number;
+  fwShots?: FwShotView[];
+  embersFading?: number[];
+  phoenixPerch?: number;
+  fusesLit?: number;
+  powderBlown?: number;
+  mortarLaunches?: number;
+  rocketsFired?: number;
+  phoenixFalls?: number;
   veinsBroken?: number;
   gemsBroken?: number;
   cold?: number;
@@ -388,6 +399,16 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
     papersPasted: 0,
     origamiCut: 0,
     monarchCrashes: 0,
+    sparkCool: 0,
+    rocketCool: 0,
+    fwShots: [],
+    embersFading: [],
+    phoenixPerch: 0,
+    fusesLit: 0,
+    powderBlown: 0,
+    mortarLaunches: 0,
+    rocketsFired: 0,
+    phoenixFalls: 0,
     veinsBroken: 0,
     gemsBroken: 0,
     cold: 0,
@@ -565,6 +586,16 @@ export function applyDelta(w: RealmView, d: StepDelta): void {
   w.papersPasted = d.papersPasted ?? 0;
   w.origamiCut = d.origamiCut ?? 0;
   w.monarchCrashes = d.monarchCrashes ?? 0;
+  w.sparkCool = d.sparkCool ?? 0;
+  w.rocketCool = d.rocketCool ?? 0;
+  w.fwShots = d.fwShots ?? [];
+  w.embersFading = d.embersFading ?? [];
+  w.phoenixPerch = d.phoenixPerch ?? 0;
+  w.fusesLit = d.fusesLit ?? 0;
+  w.powderBlown = d.powderBlown ?? 0;
+  w.mortarLaunches = d.mortarLaunches ?? 0;
+  w.rocketsFired = d.rocketsFired ?? 0;
+  w.phoenixFalls = d.phoenixFalls ?? 0;
   w.veinsBroken = d.veinsBroken ?? 0;
   w.gemsBroken = d.gemsBroken ?? 0;
   w.cold = d.cold ?? 0;
