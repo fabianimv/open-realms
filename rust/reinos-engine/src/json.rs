@@ -721,6 +721,11 @@ impl RealmWorld {
             j.kint("tideCool", self.tide_cool as i64);
             j.kint("kingDir", if self.king_dir < 0.0 { -1 } else { 1 });
         }
+        if self.realm == RealmId::Seasons {
+            j.kint("season", self.season as i64);
+            j.kint("seasonCool", self.season_cool as i64);
+            j.kint("stagDir", if self.stag_dir < 0.0 { -1 } else { 1 });
+        }
         if self.realm == RealmId::Lantern {
             // [id, x, y, apoyo] de los faroles encendidos
             j.key("faroles");
@@ -822,6 +827,10 @@ impl RealmWorld {
         j.kint("raftLifts", self.raft_lifts as i64);
         j.kint("clamSwims", self.clam_swims as i64);
         j.kint("kingStrands", self.king_strands as i64);
+        j.kint("seasonShifts", self.season_shifts as i64);
+        j.kint("leafBounces", self.leaf_bounces as i64);
+        j.kint("iceSteps", self.ice_steps as i64);
+        j.kint("stagSlips", self.stag_slips as i64);
         j.kint("veinsBroken", self.veins_broken as i64);
         j.kint("gemsBroken", self.gems_broken as i64);
         j.kint("starKills", self.star_kills as i64);

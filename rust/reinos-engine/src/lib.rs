@@ -32,9 +32,9 @@ fn worlds() -> &'static Mutex<HashMap<u32, RealmWorld>> {
     WORLDS.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-pub const VERSION: &str = "reinos-abiertos-rust 3.26.0";
+pub const VERSION: &str = "reinos-abiertos-rust 3.27.0";
 #[cfg(not(target_arch = "wasm32"))]
-static VERSION_CSTR: &[u8] = b"reinos-abiertos-rust 3.26.0\0";
+static VERSION_CSTR: &[u8] = b"reinos-abiertos-rust 3.27.0\0";
 
 fn create(level_index: u32) -> u32 {
     let id = NEXT_HANDLE.fetch_add(1, Ordering::Relaxed);
@@ -280,6 +280,8 @@ pub extern "C" fn pe_load(handle: u32, len: u32) -> u32 {
 /// 1 Broca Ancha, 2 Detector de Vetas, 4 Turbotaladro). cmd 10: vence al guardián.
 /// cmd 11: hojas de papel (R-14). cmd 12: puñados de arena (R-15).
 /// cmd 13: fija la marea al instante (R-19: 0 baja, 1 media, 2 alta).
+/// cmd 14: fija la estación al instante (R-20: 0 primavera, 1 verano,
+/// 2 otoño, 3 invierno).
 #[no_mangle]
 pub extern "C" fn pe_debug(handle: u32, cmd: u32, arg: u32) -> u32 {
     if let Ok(mut map) = worlds().lock() {
@@ -349,6 +351,13 @@ pub extern "C" fn pe_debug(handle: u32, cmd: u32, arg: u32) -> u32 {
                     if w.realm == types::RealmId::Tides {
                         w.tide_level = (arg as i32).clamp(0, 2);
                         w.set_tide_now();
+                    }
+                }
+                14 => {
+                    // 3.27 (R-20): pone la estación al instante
+                    if w.realm == types::RealmId::Seasons {
+                        w.season = (arg as i32).rem_euclid(4);
+                        w.set_season_now();
                     }
                 }
                 12 => {

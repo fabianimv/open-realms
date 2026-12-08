@@ -28,10 +28,11 @@ pub enum RealmId {
     Fireworks = 16,
     Railway = 17,
     Tides = 18,
+    Seasons = 19,
 }
 
-/// Cantidad de reinos (R-1 a R-19)
-pub const REALM_COUNT: usize = 19;
+/// Cantidad de reinos (R-1 a R-20)
+pub const REALM_COUNT: usize = 20;
 
 impl RealmId {
     pub fn from_index(idx: usize) -> Self {
@@ -54,7 +55,8 @@ impl RealmId {
             15 => RealmId::Dreams,
             16 => RealmId::Fireworks,
             17 => RealmId::Railway,
-            _ => RealmId::Tides,
+            18 => RealmId::Tides,
+            _ => RealmId::Seasons,
         }
     }
 
@@ -79,6 +81,7 @@ impl RealmId {
             RealmId::Fireworks => "fireworks",
             RealmId::Railway => "railway",
             RealmId::Tides => "tides",
+            RealmId::Seasons => "seasons",
         }
     }
 }
@@ -269,7 +272,21 @@ pub mod tile {
     pub const CLAM_OPEN: u8 = 97;
     /// Casco de barco (R-19): madera mojada, sólida e indestructible
     pub const HULL: u8 = 98;
-    pub const COUNT: u8 = 99;
+    /// Capullo (R-20): flor cerrada; se atraviesa. En primavera se abre
+    pub const BUD: u8 = 99;
+    /// Flor abierta (R-20): plataforma que se atraviesa desde abajo; sólo
+    /// en primavera
+    pub const BLOOM: u8 = 100;
+    /// Copa frondosa (R-20): hojas que se pisan, sólo en verano
+    pub const CANOPY: u8 = 101;
+    /// Rama pelada (R-20): la copa fuera del verano; se atraviesa
+    pub const BOUGH: u8 = 102;
+    /// Montón de hojas (R-20): sólido y mullido, sólo en otoño; al caer
+    /// encima rebotas muy alto
+    pub const LEAF_PILE: u8 = 103;
+    /// Corteza (R-20): tronco de los robles, sólido e indestructible
+    pub const BARK: u8 = 104;
+    pub const COUNT: u8 = 105;
 }
 
 pub fn is_solid(t: u8) -> bool {
@@ -310,6 +327,10 @@ pub fn is_solid(t: u8) -> bool {
             | tile::TRESTLE
             | tile::RAFT
             | tile::CLAM_OPEN
+            | tile::BUD
+            | tile::BLOOM
+            | tile::CANOPY
+            | tile::BOUGH
     )
 }
 
@@ -376,6 +397,8 @@ pub fn is_one_way(t: u8, is_night: bool) -> bool {
         || t == tile::EMBER
         || is_rail(t)
         || t == tile::RAFT
+        || t == tile::BLOOM
+        || t == tile::CANOPY
         || (t == tile::NIGHT_PLAT && is_night)
 }
 
@@ -612,6 +635,15 @@ pub enum EnemyKind {
     /// Pez sierra (R-19): patrulla el agua y embiste; en seco queda varado,
     /// dando coletazos
     Sawfish,
+    /// Abejorro (R-20): en primavera y verano vuela y se lanza hacia ti; en
+    /// otoño vuela lento y en invierno duerme en el suelo
+    Bumblebee,
+    /// Erizo (R-20): camina; en otoño se hace bola de púas y rueda hacia ti
+    /// (no se pisa) y en invierno hiberna
+    Hedgehog,
+    /// Escarchín (R-20): en invierno patina rápido y lanza bolas de nieve; el
+    /// resto del año anda despacio, medio derretido
+    Frostling,
 }
 
 impl EnemyKind {
@@ -706,6 +738,9 @@ impl EnemyKind {
             EnemyKind::Mudskipper => "mudskipper",
             EnemyKind::Tidestar => "tidestar",
             EnemyKind::Sawfish => "sawfish",
+            EnemyKind::Bumblebee => "bumblebee",
+            EnemyKind::Hedgehog => "hedgehog",
+            EnemyKind::Frostling => "frostling",
         }
     }
 
@@ -769,6 +804,9 @@ impl EnemyKind {
             EnemyKind::Mudskipper => (26.0, 18.0, 1),
             EnemyKind::Tidestar => (26.0, 26.0, 1),
             EnemyKind::Sawfish => (40.0, 18.0, 2),
+            EnemyKind::Bumblebee => (24.0, 20.0, 1),
+            EnemyKind::Hedgehog => (26.0, 20.0, 1),
+            EnemyKind::Frostling => (22.0, 24.0, 1),
         }
     }
 
@@ -896,6 +934,10 @@ pub enum GuardianKind {
     /// una campana hundida. En el agua es intocable; si bajas la marea queda
     /// varado boca arriba y se le pisa la panza
     BellshellKing,
+    /// Ciervo Anciano (R-20): embiste por su claro y salta la charca. Si la
+    /// charca está helada (invierno) resbala y cae de lado: se le pisa el
+    /// lomo. Al levantarse brama y llama al verano
+    ElderStag,
 }
 
 impl GuardianKind {
@@ -920,6 +962,7 @@ impl GuardianKind {
             GuardianKind::PowderPhoenix => "powder_phoenix",
             GuardianKind::IronExpress => "iron_express",
             GuardianKind::BellshellKing => "bellshell_king",
+            GuardianKind::ElderStag => "elder_stag",
         }
     }
 }
@@ -1327,6 +1370,9 @@ pub enum DecorKind {
     /// Boya y secadero de redes del Puerto de Mareas (R-19)
     Buoy,
     NetRack,
+    /// Espantapájaros y casita de pájaros del Bosque de las Estaciones (R-20)
+    Scarecrow,
+    Birdhouse,
 }
 
 impl DecorKind {
@@ -1387,6 +1433,8 @@ impl DecorKind {
             DecorKind::CoalWagon => "coal_wagon",
             DecorKind::Buoy => "buoy",
             DecorKind::NetRack => "net_rack",
+            DecorKind::Scarecrow => "scarecrow",
+            DecorKind::Birdhouse => "birdhouse",
         }
     }
 }
@@ -1445,6 +1493,8 @@ pub enum ProjectileKind {
     Coal,
     /// Perla que escupe el Rey Campana (R-19)
     Pearl,
+    /// Bellota que cae de las copas cuando brama el Ciervo Anciano (R-20)
+    Acorn,
 }
 
 impl ProjectileKind {
@@ -1474,6 +1524,7 @@ impl ProjectileKind {
             ProjectileKind::Ember => "ember",
             ProjectileKind::Coal => "coal",
             ProjectileKind::Pearl => "pearl",
+            ProjectileKind::Acorn => "acorn",
         }
     }
 }
@@ -2132,6 +2183,20 @@ pub struct RealmWorld {
     pub king_strands: i32,
     /// R-19: estabas dentro de una almeja abierta (para contarla una vez)
     pub in_clam: bool,
+    /// R-20: estación (0 primavera, 1 verano, 2 otoño, 3 invierno),
+    /// enfriamiento del cambio y casillas que cambian con la estación
+    /// (índice y tipo: `sim::seasons::FLOWER`, `CANOPY`, `LEAF`, `DRIFT`, `POND`)
+    pub season: i32,
+    pub season_cool: i32,
+    pub season_cells: Vec<(u32, u8)>,
+    /// R-20: el Ciervo Anciano mira hacia este lado
+    pub stag_dir: f32,
+    /// R-20: cambios de estación, rebotes en hojas, pasos sobre hielo de la
+    /// charca y veces que el Ciervo resbaló en el hielo
+    pub season_shifts: i32,
+    pub leaf_bounces: i32,
+    pub ice_steps: i32,
+    pub stag_slips: i32,
     /// Enemigos arrollados con la Estrella Prisma
     pub star_kills: i32,
     /// Enemigos dorados derrotados
