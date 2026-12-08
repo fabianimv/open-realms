@@ -31,38 +31,38 @@ export function layer(...layers: string[][]): string[] {
 }
 
 // ----------------------------------------------------------------------------
-// JUGADOR: explorador de gorra roja, gafas, bufanda amarilla y overol azul
-// (16x16, mirando a la derecha)
+// JUGADOR: Rumbo, explorador de gorra de aviador con gafas, bufanda al
+// viento, chaqueta con cinturón y botas (16x16, mirando a la derecha)
 // ----------------------------------------------------------------------------
 const HEAD = [
   '................',
-  '.....rrrrr......',
-  '....rrrrrwr.....',
-  '....rrrrrrrr....',
-  '....RRRRRRRRRR..',
-  '....UUsskssk....',
-  '....Ussssssss...',
-  '.....SSsssS.....',
+  '.....rrrrrr.....',
+  '....rrrrrrrw....',
+  '...rrrrrrrrrr...',
+  '...RRggcWgcWg...',
+  '...RRssksskss...',
+  '...RRsssssssss..',
+  '....R.SSsssS....',
 ];
 const HEAD_BLINK = [
   '................',
-  '.....rrrrr......',
-  '....rrrrrwr.....',
-  '....rrrrrrrr....',
-  '....RRRRRRRRRR..',
-  '....UUssSssS....',
-  '....Ussssssss...',
-  '.....SSsssS.....',
+  '.....rrrrrr.....',
+  '....rrrrrrrw....',
+  '...rrrrrrrrrr...',
+  '...RRggcWgcWg...',
+  '...RRssSssSss...',
+  '...RRsssssssss..',
+  '....R.SSsssS....',
 ];
 const pad = (rows: string[], top: number): string[] => [...Array(top).fill('................'), ...rows];
 
 const BODY_IDLE = pad(
   [
     '...YyyyyyyY.....',
-    '...sbbbybbbs....',
-    '...sbbbbbbbs....',
-    '....bbbBbbb.....',
-    '....bbb.bbb.....',
+    '...sbbbBbbbs....',
+    '...sbbbBbbbs....',
+    '....UUUgUUU.....',
+    '....BBB.BBB.....',
     '....BBB.BBB.....',
     '...uuuu.uuuu....',
   ],
@@ -72,9 +72,9 @@ const BODY_IDLE2 = pad(
   [
     '................',
     '...YyyyyyyY.....',
-    '...sbbbybbbs....',
-    '...sbbbbBbbs....',
-    '....bbb.bbb.....',
+    '...sbbbBbbbs....',
+    '...sUUUgUUUs....',
+    '....BBB.BBB.....',
     '....BBB.BBB.....',
     '...uuuu.uuuu....',
   ],
@@ -84,10 +84,10 @@ const BODY_RUN = [
   pad(
     [
       '..YYyyyyyyY.....',
-      '...bbbbybbbs....',
-      '..sbbbbbbbb.....',
-      '....bbbBbbb.....',
-      '...bbb...bbb....',
+      '...bbbbBbbbs....',
+      '..sbbbbBbbb.....',
+      '....UUUgUUU.....',
+      '...BBB...BBB....',
       '..BBB.....BBu...',
       '.uuu.......uu...',
     ],
@@ -96,10 +96,10 @@ const BODY_RUN = [
   pad(
     [
       '..YYyyyyyyY.....',
-      '....bbbybbbs....',
-      '...sbbbbbbb.....',
-      '....bbbBbb......',
-      '.....bbbbb......',
+      '....bbbBbbbs....',
+      '...sbbbBbbb.....',
+      '....UUUgUU......',
+      '.....BBBBB......',
       '.....BB.BBu.....',
       '....uuu..uu.....',
     ],
@@ -108,10 +108,10 @@ const BODY_RUN = [
   pad(
     [
       '..YYyyyyyyY.....',
-      '...sbbbybbbb....',
-      '....bbbbbbbbs...',
-      '....bbbBbbb.....',
-      '...bbb...bbb....',
+      '...sbbbBbbbb....',
+      '....bbbBbbbbs...',
+      '....UUUgUUU.....',
+      '...BBB...BBB....',
       '..uBB.....BBB...',
       '..uu.......uuu..',
     ],
@@ -120,10 +120,10 @@ const BODY_RUN = [
   pad(
     [
       '..YYyyyyyyY.....',
-      '...sbbbybbb.....',
-      '....bbbbbbbs....',
-      '.....bbBbbb.....',
-      '......bbbbb.....',
+      '...sbbbBbbb.....',
+      '....bbbBbbbs....',
+      '.....UUgUUU.....',
+      '......BBBBB.....',
       '.....uBB.BB.....',
       '.....uu..uuu....',
     ],
@@ -133,10 +133,10 @@ const BODY_RUN = [
 const BODY_JUMP = pad(
   [
     '.YY.yyyyyyy.ss..',
-    '..s.bbbybbbbb...',
-    '....bbbbbbbb....',
-    '....bbbBbbb.....',
-    '...bbb..bbbb....',
+    '..s.bbbBbbbbb...',
+    '....bbbBbbbb....',
+    '....UUUgUUU.....',
+    '...BBB..BBBB....',
     '..BBB....BBu....',
     '..uu......uu....',
   ],
@@ -145,10 +145,10 @@ const BODY_JUMP = pad(
 const BODY_FALL = pad(
   [
     '.ss.yyyyyyy.ss..',
-    '..bbbbbybbbbb...',
-    '....bbbbbbbb....',
-    '....bbbBbbb.....',
-    '....bbb.bbb.....',
+    '..bbbbbBbbbbb...',
+    '....bbbBbbbb....',
+    '....UUUgUUU.....',
+    '....BBB.BBB.....',
     '...BBB...BBB....',
     '..uuu.....uuu...',
   ],
@@ -158,9 +158,9 @@ const BODY_DASH = pad(
   [
     'YYYYyyyyyyyy....',
     '...bbbbbbbbbbss.',
-    '...bbbbbybbbb...',
-    '....bbbBbbbb....',
-    '..bbbb...bbb....',
+    '...bbbbbBbbbb...',
+    '....UUUgUUUU....',
+    '..BBBB...BBB....',
     '.BBB.....BBB....',
     'uu........uuu...',
   ],
@@ -169,10 +169,10 @@ const BODY_DASH = pad(
 const BODY_SLAM = pad(
   [
     '..s.YyyyyyY.s...',
-    '..bbbbbybbbbb...',
-    '....bbbbbbbb....',
+    '..bbbbbBbbbbb...',
     '....bbbBbbbb....',
-    '....bbbbbbbb....',
+    '....UUUgUUUU....',
+    '....BBBBBBBB....',
     '....BBBBBBBB....',
     '....uuu..uuu....',
   ],
@@ -182,10 +182,10 @@ const BODY_CLIMB = [
   pad(
     [
       '..s.YyyyyyY.....',
-      '..bbbbbybbbb....',
-      '....bbbbbbbs....',
-      '....bbbBbbb.....',
-      '....bbb.bbb.....',
+      '..bbbbbBbbbb....',
+      '....bbbBbbbs....',
+      '....UUUgUUU.....',
+      '....BBB.BBB.....',
       '....BBB..BBB....',
       '...uuu....uuu...',
     ],
@@ -194,10 +194,10 @@ const BODY_CLIMB = [
   pad(
     [
       '....YyyyyyY.s...',
-      '...sbbbybbbbb...',
-      '...bbbbbbbb.....',
-      '....bbbBbbb.....',
-      '....bbb.bbb.....',
+      '...sbbbBbbbbb...',
+      '...bbbbBbbb.....',
+      '....UUUgUUU.....',
+      '....BBB.BBB.....',
       '...BBB..BBB.....',
       '..uuu....uuu....',
     ],
@@ -208,10 +208,10 @@ const BODY_SWIM = [
   pad(
     [
       '..YYyyyyyyY.ss..',
-      '...bbbbybbbbb...',
-      '...bbbbbbbb.....',
-      '...bbbBbbbb.....',
-      '..bbbb..bbbb....',
+      '...bbbbBbbbbb...',
+      '...bbbbBbbb.....',
+      '...UUUgUUUU.....',
+      '..BBBB..BBBB....',
       '.BBB......BBBu..',
       'uu..........uu..',
     ],
@@ -220,10 +220,10 @@ const BODY_SWIM = [
   pad(
     [
       '..YYyyyyyyY.....',
-      '...bbbbybbbbbss.',
-      '...bbbbbbbb.....',
-      '....bbBbbbb.....',
-      '....bbbbbbb.....',
+      '...bbbbBbbbbbss.',
+      '...bbbbBbbb.....',
+      '....UUgUUUU.....',
+      '....BBBBBBB.....',
       '...uBBB.BBBu....',
       '...uu.....uu....',
     ],
@@ -233,10 +233,10 @@ const BODY_SWIM = [
 const BODY_HURT = pad(
   [
     '.s..yyyyyyy..s..',
-    '..bbbbbybbbbbb..',
-    '....bbbbbbbb....',
+    '..bbbbbBbbbbbb..',
     '....bbbBbbbb....',
-    '...bbb..bbbb....',
+    '....UUUgUUUU....',
+    '...BBB..BBBB....',
     '..BBB....BBB....',
     '.uuu......uuu...',
   ],
@@ -245,10 +245,10 @@ const BODY_HURT = pad(
 const BODY_SHOOT = pad(
   [
     '...YyyyyyyY.....',
-    '...sbbbybbbbbss.',
-    '....bbbbbbbb....',
-    '....bbbBbbb.....',
-    '....bbb.bbb.....',
+    '...sbbbBbbbbbss.',
+    '....bbbBbbbb....',
+    '....UUUgUUU.....',
+    '....BBB.BBB.....',
     '....BBB.BBB.....',
     '...uuuu.uuuu....',
   ],
@@ -257,10 +257,10 @@ const BODY_SHOOT = pad(
 const BODY_GLIDE = pad(
   [
     'YY..yyyyyyy.....',
-    '.s.bbbbybbbbs...',
-    '...bbbbbbbbb....',
-    '....bbbBbbb.....',
-    '....bbbbbbbb....',
+    '.s.bbbbBbbbbs...',
+    '...bbbbBbbbb....',
+    '....UUUgUUU.....',
+    '....BBBBBBBB....',
     '.....BBBBBuu....',
     '.......uuu......',
   ],

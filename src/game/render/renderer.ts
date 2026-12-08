@@ -3529,7 +3529,7 @@ export interface Toast {
   /** 3.19: sprite en lugar del trofeo y otra etiqueta (Bestiario) */
   sprite?: string;
   tag?: string;
-  /** Vestuario: traje recién ganado (se dibuja el plomero con él) */
+  /** Vestuario: traje recién ganado (se dibuja a Rumbo con él) */
   outfit?: string;
 }
 
@@ -3550,7 +3550,7 @@ export function drawToast(c: SkCanvas, font: SkFont | null | undefined, viewW: n
   const a = toast.sprite || toast.outfit ? getRenderAssets() : null;
   const f = toast.sprite ? a?.frames.get(toast.sprite) : undefined;
   if (a && toast.outfit) {
-    // El plomero con el traje nuevo, a 2x
+    // Rumbo con el traje nuevo, a 2x
     const img = outfitImage(toast.outfit);
     c.drawImageRectOptions(img.image, Skia.XYWHRect(0, 0, img.w, img.h), Skia.XYWHRect(x + 21 - img.w, y + 20 - img.h, img.w * 2, img.h * 2), a.sampling.filter, a.sampling.mipmap, a.spritePaint);
   } else if (a && f) {

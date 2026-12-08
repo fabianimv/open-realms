@@ -3,7 +3,7 @@
 // Sin dependencias de React Native para poder testearlo con `npm run verify`.
 // ============================================================================
 
-import * as Engine from './generated/plomeroEngine';
+import * as Engine from './generated/reinosEngine';
 
 export interface EngineBackend {
   kind: 'native' | 'js';

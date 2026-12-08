@@ -2,7 +2,7 @@
 // Uso: npm run preview:frames  -> preview/frame_*.png
 import { writeFileSync } from 'node:fs';
 import { jsEngine } from '../../src/engine/jsEngine';
-import * as Engine from '../../src/engine/generated/plomeroEngine';
+import * as Engine from '../../src/engine/generated/reinosEngine';
 import { createRealmSession, stepRealmSession, teleportRealmSession } from '../../src/game/realmBridge';
 import { drawRealm, drawToast, type Toast } from '../../src/game/render/renderer';
 let toastFor: Toast | null = null;

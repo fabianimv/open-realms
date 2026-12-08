@@ -49,3 +49,20 @@ export const PAL: Record<string, RGBA> = {
   h: hex('#ffe9b0'),
   Z: hex('#2c1d12'),
 };
+
+/**
+ * Rumbo con su traje de siempre: gorra de aviador verde azulado, bufanda
+ * coral, chaqueta mostaza y pantalón pizarra. Los trajes del Vestuario
+ * cambian estas mismas letras (ver game/outfits.ts).
+ */
+export const PLAYER_PAL: Record<string, RGBA> = {
+  ...PAL,
+  r: hex('#38b2a4'),
+  R: hex('#1d6e72'),
+  w: hex('#bff7ef'),
+  y: hex('#ff7051'),
+  Y: hex('#c4402c'),
+  b: hex('#f2b33d'),
+  B: hex('#2f4858'),
+  u: hex('#5a3820'),
+};

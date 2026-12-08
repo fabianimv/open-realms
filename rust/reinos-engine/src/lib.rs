@@ -1,6 +1,6 @@
 // ============================================================================
-// plomero-engine: motor Rust de REINOS ABIERTOS 3.0
-// - Nativo (iOS dev build): staticlib + C-ABI (plomero_*), módulo Expo PlomeroRust.
+// reinos-engine: motor Rust de REINOS ABIERTOS 3.0
+// - Nativo (iOS dev build): staticlib + C-ABI (reinos_*), módulo Expo ReinosRust.
 // - Expo Go: el mismo código compilado a wasm32 y luego a JavaScript (wasm2js),
 //   expuesto con la API pe_* (handles u32, buffer de salida reutilizable).
 // ============================================================================
@@ -32,9 +32,9 @@ fn worlds() -> &'static Mutex<HashMap<u32, RealmWorld>> {
     WORLDS.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-pub const VERSION: &str = "plomero-reinos-rust 3.23.0";
+pub const VERSION: &str = "reinos-abiertos-rust 3.24.0";
 #[cfg(not(target_arch = "wasm32"))]
-static VERSION_CSTR: &[u8] = b"plomero-reinos-rust 3.23.0\0";
+static VERSION_CSTR: &[u8] = b"reinos-abiertos-rust 3.24.0\0";
 
 fn create(level_index: u32) -> u32 {
     let id = NEXT_HANDLE.fetch_add(1, Ordering::Relaxed);
@@ -116,31 +116,31 @@ fn to_c(s: String) -> *mut c_char {
 
 #[cfg(not(target_arch = "wasm32"))]
 #[no_mangle]
-pub extern "C" fn plomero_engine_version() -> *const c_char {
+pub extern "C" fn reinos_engine_version() -> *const c_char {
     VERSION_CSTR.as_ptr() as *const c_char
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 #[no_mangle]
-pub extern "C" fn plomero_realm_create(level_index: u32) -> u64 {
+pub extern "C" fn reinos_realm_create(level_index: u32) -> u64 {
     create(level_index) as u64
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 #[no_mangle]
-pub extern "C" fn plomero_realm_destroy(handle: u64) {
+pub extern "C" fn reinos_realm_destroy(handle: u64) {
     destroy(handle as u32);
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 #[no_mangle]
-pub extern "C" fn plomero_realm_snapshot(handle: u64) -> *mut c_char {
+pub extern "C" fn reinos_realm_snapshot(handle: u64) -> *mut c_char {
     to_c(snapshot(handle as u32))
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 #[no_mangle]
-pub extern "C" fn plomero_realm_step(
+pub extern "C" fn reinos_realm_step(
     handle: u64,
     input_bits: u32,
     view_w: f32,
@@ -151,13 +151,13 @@ pub extern "C" fn plomero_realm_step(
 
 #[cfg(not(target_arch = "wasm32"))]
 #[no_mangle]
-pub extern "C" fn plomero_realm_teleport(handle: u64, shrine_index: u32) -> i32 {
+pub extern "C" fn reinos_realm_teleport(handle: u64, shrine_index: u32) -> i32 {
     teleport(handle as u32, shrine_index) as i32
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 #[no_mangle]
-pub extern "C" fn plomero_realm_save(handle: u64) -> *mut c_char {
+pub extern "C" fn reinos_realm_save(handle: u64) -> *mut c_char {
     to_c(save(handle as u32))
 }
 
@@ -165,7 +165,7 @@ pub extern "C" fn plomero_realm_save(handle: u64) -> *mut c_char {
 #[cfg(not(target_arch = "wasm32"))]
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[no_mangle]
-pub extern "C" fn plomero_realm_load(handle: u64, data: *const c_char) -> i32 {
+pub extern "C" fn reinos_realm_load(handle: u64, data: *const c_char) -> i32 {
     if data.is_null() {
         return 0;
     }
@@ -179,7 +179,7 @@ pub extern "C" fn plomero_realm_load(handle: u64, data: *const c_char) -> i32 {
 #[cfg(not(target_arch = "wasm32"))]
 #[allow(clippy::not_unsafe_ptr_arg_deref)]
 #[no_mangle]
-pub extern "C" fn plomero_string_free(ptr: *mut c_char) {
+pub extern "C" fn reinos_string_free(ptr: *mut c_char) {
     if ptr.is_null() {
         return;
     }

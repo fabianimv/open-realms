@@ -384,7 +384,7 @@ pub fn build() -> RealmWorld {
         51,
         38,
         &[
-            "¡Bienvenido a Aldea Raíz, joven plomero!",
+            "¡Bienvenido a Aldea Raíz, Rumbo!",
             "Seis fragmentos duermen bajo y sobre la tierra.",
             "Si brillan los seis, el Topo Rey despertará.",
             "El Altar Central está al este del árbol gigante.",
