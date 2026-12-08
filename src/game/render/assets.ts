@@ -49,7 +49,7 @@ let cached: RenderAssets | null = null;
 let outfitId = DEFAULT_OUTFIT;
 
 /**
- * Vestuario: repinta los cuadros del plomero dentro del atlas con otro traje
+ * Vestuario: repinta los cuadros de Rumbo dentro del atlas con otro traje
  * y vuelve a subir la imagen. No agranda el atlas (mismos cuadros, mismo lugar).
  */
 export function setPlayerOutfit(id: string): void {
@@ -68,7 +68,7 @@ export function currentOutfit(): string {
 
 const outfitImages = new Map<string, { image: SkImage; w: number; h: number }>();
 
-/** Miniatura del plomero (de pie) con un traje, para el Vestuario y los avisos */
+/** Miniatura de Rumbo (de pie) con un traje, para el Vestuario y los avisos */
 export function outfitImage(id: string): { image: SkImage; w: number; h: number } {
   let img = outfitImages.get(id);
   if (!img) {

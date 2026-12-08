@@ -5,6 +5,7 @@
 
 import { BOSSES, ENEMIES, HUD, NPCS, OBJECTS, PLAYER, TOOLS } from './art';
 import { AtlasBuilder, fromAscii, type AtlasData } from './atlas';
+import { PLAYER_PAL } from './palette';
 import { buildClockArt } from './clockArt';
 import { buildDecorArt } from './decor';
 import { buildMusicArt } from './musicArt';
@@ -30,7 +31,7 @@ let cached: AtlasData | null = null;
 export function buildGameAtlas(): AtlasData {
   if (cached) return cached;
   const b = new AtlasBuilder();
-  for (const [name, rows] of Object.entries(PLAYER)) b.addMirrored('p_' + name, fromAscii(rows));
+  for (const [name, rows] of Object.entries(PLAYER)) b.addMirrored('p_' + name, fromAscii(rows, true, PLAYER_PAL));
   for (const [name, rows] of Object.entries(TOOLS)) b.addMirrored('tool_' + name, fromAscii(rows));
   for (const [name, rows] of Object.entries(ENEMIES)) b.addMirrored('e_' + name, fromAscii(rows));
   for (const [name, rows] of Object.entries(BOSSES)) b.addMirrored('b_' + name, fromAscii(rows));

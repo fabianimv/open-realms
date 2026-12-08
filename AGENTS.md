@@ -7,23 +7,23 @@ Cómo trabajar en este repositorio **sin una máquina local**: tú editas el có
 **No necesitas compilar nada, ni instalar Rust, ni `wasm-pack` (este proyecto no lo usa), ni correr `eas update`.** Solo editas archivos y abres un PR; la nube hace el resto. Así se publica un cambio completo, por ejemplo un poder nuevo:
 
 1. Crea una rama desde el último `main` (por ejemplo, `gemini/super-salto`).
-2. Edita el código Rust y/o TypeScript siguiendo la [receta](#receta-agregar-algo-al-motor). **No toques `src/engine/generated/plomeroEngine.js`**: aunque cambies Rust, ese archivo lo regenera la nube.
+2. Edita el código Rust y/o TypeScript siguiendo la [receta](#receta-agregar-algo-al-motor). **No toques `src/engine/generated/reinosEngine.js`**: aunque cambies Rust, ese archivo lo regenera la nube.
 3. Si cambiaste algo en Rust, **sube la versión del motor** (paso 6 de la receta). Es obligatorio, mira la regla de oro 3.
 4. Abre un PR hacia `main`. El check **Motor Rust** corre solo: `cargo test`, compila el motor, revisa los tipos y juega los 18 reinos.
 5. Si el check falla, lee el log del job en *Actions* (si tus herramientas no lo muestran, pídele al dueño que te copie el error), corrige en la misma rama y vuelve a subir.
 6. Con el check en verde, haz merge del PR si el dueño te lo pidió (o pídele que lo haga).
-7. Listo: al llegar a `main`, la nube recompila `plomeroEngine.js`, lo sube con un commit del bot y publica la actualización con **EAS Update**. No hay que hacer nada más.
+7. Listo: al llegar a `main`, la nube recompila `reinosEngine.js`, lo sube con un commit del bot y publica la actualización con **EAS Update**. No hay que hacer nada más.
 
 ## El proyecto en 30 segundos
 
-- **Super Plomero Bros — Reinos Abiertos**: plataformas 2D de mundo abierto en pixel-art para iPhone (Expo SDK 58, React Native, Skia), en horizontal.
-- **Toda la lógica del juego vive en un motor Rust** (`rust/plomero-engine`). Se compila a JavaScript para Expo Go (`src/engine/generated/plomeroEngine.js`) y como librería nativa en los builds de EAS.
+- **Reinos Abiertos (Open Realms)**: plataformas 2D de mundo abierto en pixel-art para iPhone (Expo SDK 58, React Native, Skia), en horizontal. El protagonista es **Rumbo**, un explorador original con gorra de aviador, gafas y bufanda (arte en `game/sprites/art.ts`, colores en `PLAYER_PAL` de `game/sprites/palette.ts`).
+- **Toda la lógica del juego vive en un motor Rust** (`rust/reinos-engine`). Se compila a JavaScript para Expo Go (`src/engine/generated/reinosEngine.js`) y como librería nativa en los builds de EAS.
 - El cliente TypeScript (`src/`) solo dibuja, hace sonar la música y lee los controles.
 - Es un juego **original**: no uses nombres, personajes, música ni arte de juegos existentes.
 
 ## Reglas de oro
 
-1. **Nunca edites `src/engine/generated/plomeroEngine.js`.** Es un archivo generado (1,7 MB); la nube lo regenera sola. Si aparece en un conflicto, quédate con la versión de `main`.
+1. **Nunca edites `src/engine/generated/reinosEngine.js`.** Es un archivo generado (1,7 MB); la nube lo regenera sola. Si aparece en un conflicto, quédate con la versión de `main`.
 2. **Trabaja en tu propia rama y abre un PR hacia `main`.** Crea la rama desde el último `main` (sugerencia: `gemini/<tema>`). No hagas commits directos a `main`.
 3. **Si cambias el motor Rust, sube siempre su versión** (`VERSION` y `VERSION_CSTR` en `src/lib.rs`, y `version` en `Cargo.toml`). La app instalada solo usa su motor nativo si tiene exactamente la misma versión que el motor JS que llega por EAS Update; si no, usa el JS. Con la versión subida, los teléfonos siempre corren la lógica nueva.
 4. **Antes del merge, el check «Motor Rust» del PR tiene que estar en verde.** Si falla, abre el log del job en la pestaña *Actions* (el paso que falló dice qué test o qué reino), corrige en la misma rama y vuelve a subir.
@@ -33,12 +33,12 @@ Cómo trabajar en este repositorio **sin una máquina local**: tú editas el có
 
 ## Qué hace la nube
 
-- **Motor Rust** (`.github/workflows/engine.yml`), en cada PR y en cada push a `main`: `cargo test` → recompila `plomeroEngine.js` → `npm run typecheck` → `npm run verify` (juega los 18 reinos con el motor recién compilado). En `main`, si el JS cambió, lo sube en un commit automático de `github-actions[bot]`.
+- **Motor Rust** (`.github/workflows/engine.yml`), en cada PR y en cada push a `main`: `cargo test` → recompila `reinosEngine.js` → `npm run typecheck` → `npm run verify` (juega los 18 reinos con el motor recién compilado). En `main`, si el JS cambió, lo sube en un commit automático de `github-actions[bot]`.
 - **EAS Update** (`.github/workflows/eas-update.yml`): cuando Motor Rust termina bien en `main`, publica la actualización OTA del juego. Si algo falla, no se publica nada.
 
 ## Mapa del código
 
-**Motor Rust** (`rust/plomero-engine/src/`):
+**Motor Rust** (`rust/reinos-engine/src/`):
 
 | Archivo | Qué contiene |
 |---|---|
@@ -62,12 +62,12 @@ Cómo trabajar en este repositorio **sin una máquina local**: tú editas el có
 | `game/types.ts` | Tipos de la vista: deben coincidir con lo que emite `json.rs` |
 | `game/realmBridge.ts` | Aplica el snapshot y los cambios del motor |
 | `game/render/renderer.ts` | Dibuja el mundo y el HUD con Skia (`minimap.ts`: minimapa) |
-| `game/sprites/` | Pixel-art en ASCII y procedural, un archivo por reino |
+| `game/sprites/` | Pixel-art en ASCII y procedural, un archivo por reino. Los íconos de la app (`assets/`) salen de `scripts/build-icons.ts` |
 | `audio/` | Tracker chiptune (`songs.ts`) y efectos de sonido |
 | `ui/` | Portada, pausa, mapa, logros, Bestiario, Vestuario y sala de música |
 | `controls/ArcadeTouchControls.tsx` | Controles táctiles |
 | `game/achievements.ts`, `game/medals.ts`, `game/bestiary.ts` | Logros, medallas y fichas del Bestiario (cada especie de enemigo nueva necesita su ficha: `npm run verify` lo revisa) |
-| `game/outfits.ts` | Trajes del Vestuario: uno por reino (se gana al vencer a su guardián) y 4 especiales. Si agregas un reino, agrégale su traje: `npm run verify` lo revisa. Un traje sólo cambia las letras `r R w y Y b B u` del arte del plomero y se repinta dentro del atlas (`setPlayerOutfit` en `render/assets.ts`) |
+| `game/outfits.ts` | Trajes del Vestuario: uno por reino (se gana al vencer a su guardián) y 4 especiales. Si agregas un reino, agrégale su traje: `npm run verify` lo revisa. Un traje sólo cambia las letras `r R w y Y b B u` del arte de Rumbo y se repinta dentro del atlas (`setPlayerOutfit` en `render/assets.ts`) |
 
 **Scripts**: `scripts/verify-reinos.ts` (la verificación de `npm run verify`), `scripts/build-engine-js.mjs` (Rust → JS) y `scripts/preview/` (capturas y clips del README).
 
@@ -91,7 +91,7 @@ Cómo trabajar en este repositorio **sin una máquina local**: tú editas el có
 ```bash
 npm ci
 npm run rust:test      # cargo test
-npm run engine:build   # Rust -> plomeroEngine.js (Rust 1.97.0 + target wasm32-unknown-unknown)
+npm run engine:build   # Rust -> reinosEngine.js (Rust 1.97.0 + target wasm32-unknown-unknown)
 npm run typecheck
 npm run verify
 ```

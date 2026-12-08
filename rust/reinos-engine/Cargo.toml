@@ -1,11 +1,11 @@
 [package]
-name = "plomero-engine"
-version = "3.23.0"
+name = "reinos-engine"
+version = "3.24.0"
 edition = "2021"
 description = "Motor Rust 60 Hz de Reinos Abiertos (nativo en iOS y wasm2js en Expo Go)"
 
 [lib]
-name = "plomero_engine"
+name = "reinos_engine"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [profile.release]

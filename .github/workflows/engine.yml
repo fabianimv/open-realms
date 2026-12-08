@@ -3,9 +3,9 @@ name: Motor Rust
 # Prueba y compila el motor Rust en la nube, sin necesidad de una máquina local:
 #   1. cargo test (tests nativos del motor).
 #   2. Recompila el motor a JavaScript (wasm32 -> wasm-opt -> wasm2js) en
-#      src/engine/generated/plomeroEngine.js.
-#   3. Typecheck y verificación de los 7 reinos con ese build recién hecho.
-#   4. En main: si plomeroEngine.js cambió, lo sube en un commit automático.
+#      src/engine/generated/reinosEngine.js.
+#   3. Typecheck y verificación de todos los reinos con ese build recién hecho.
+#   4. En main: si reinosEngine.js cambió, lo sube en un commit automático.
 # En los PR sólo comprueba (no toca la rama del PR). Cuando termina bien en
 # main, dispara el workflow "EAS Update" (eas-update.yml), que publica la OTA.
 on:
@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # para el commit automático de plomeroEngine.js en main
+  contents: write # para el commit automático de reinosEngine.js en main
 
 concurrency:
   # Si llega un push nuevo, se cancela el anterior: el nuevo recompila todo.
@@ -26,8 +26,8 @@ env:
   # La misma versión de Rust que se usa en local: así el JS generado sale
   # idéntico byte a byte y no hay commits automáticos innecesarios.
   RUST_TOOLCHAIN: 1.97.0
-  ENGINE_JS: src/engine/generated/plomeroEngine.js
-  CARGO_LOCK: rust/plomero-engine/Cargo.lock
+  ENGINE_JS: src/engine/generated/reinosEngine.js
+  CARGO_LOCK: rust/reinos-engine/Cargo.lock
 
 jobs:
   engine:
@@ -46,7 +46,7 @@ jobs:
       - name: Caché de Cargo
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: rust/plomero-engine -> target
+          workspaces: rust/reinos-engine -> target
 
       - uses: actions/setup-node@v4
         with:
@@ -58,7 +58,7 @@ jobs:
         run: npm ci
 
       - name: Tests del motor (cargo test)
-        working-directory: rust/plomero-engine
+        working-directory: rust/reinos-engine
         # Sin --locked: si alguien sube la versión en Cargo.toml sin tocar
         # Cargo.lock, cargo lo actualiza y el commit automático lo incluye.
         run: cargo test
@@ -71,11 +71,11 @@ jobs:
         run: |
           if git diff --quiet -- "$ENGINE_JS" "$CARGO_LOCK"; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "✅ \`plomeroEngine.js\` ya estaba al día con el código Rust." >> "$GITHUB_STEP_SUMMARY"
+            echo "✅ \`reinosEngine.js\` ya estaba al día con el código Rust." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
             {
-              echo "🔄 El motor compilado (\`plomeroEngine.js\` y/o \`Cargo.lock\`) estaba desactualizado y se regeneró:"
+              echo "🔄 El motor compilado (\`reinosEngine.js\` y/o \`Cargo.lock\`) estaba desactualizado y se regeneró:"
               echo '```'
               git diff --stat -- "$ENGINE_JS" "$CARGO_LOCK"
               echo '```'
@@ -85,30 +85,30 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Verificar los 7 reinos con el motor recién compilado
+      - name: Verificar todos los reinos con el motor recién compilado
         run: npm run verify
 
       - name: Aviso en el PR
         if: steps.diff.outputs.changed == 'true' && github.event_name == 'pull_request'
         run: |
           echo "::notice file=$ENGINE_JS::El JS del motor no está al día en este PR. No hace falta compilar en local: al hacer merge en main se regenera y se sube solo."
-          echo "ℹ️ Al hacer merge en main, este workflow regenera \`plomeroEngine.js\` y lo sube solo." >> "$GITHUB_STEP_SUMMARY"
+          echo "ℹ️ Al hacer merge en main, este workflow regenera \`reinosEngine.js\` y lo sube solo." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Guardar el motor compilado del PR (artefacto)
         if: steps.diff.outputs.changed == 'true' && github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: plomeroEngine-js
+          name: reinosEngine-js
           path: ${{ env.ENGINE_JS }}
           retention-days: 7
 
-      - name: Subir plomeroEngine.js regenerado a main
+      - name: Subir reinosEngine.js regenerado a main
         if: steps.diff.outputs.changed == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -- "$ENGINE_JS" "$CARGO_LOCK"
-          git commit -m "chore(motor): regenerar plomeroEngine.js desde Rust" \
+          git commit -m "chore(motor): regenerar reinosEngine.js desde Rust" \
             -m "Commit automático del workflow Motor Rust para ${GITHUB_SHA::7}."
           # Un commit hecho con GITHUB_TOKEN no vuelve a disparar workflows (sin bucles)
           git push origin HEAD:main

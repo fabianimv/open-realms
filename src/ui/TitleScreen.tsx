@@ -78,7 +78,7 @@ export const TitleScreen: React.FC<Props> = ({
       </View>
 
       <View style={styles.heroBox}>
-        <Text style={styles.kicker}>SUPER PLOMERO BROS</Text>
+        <Text style={styles.kicker}>UNA AVENTURA DE RUMBO</Text>
         <Text style={styles.titleShadow}>REINOS ABIERTOS</Text>
         <Text style={styles.title}>REINOS ABIERTOS</Text>
         <View style={styles.chips}>

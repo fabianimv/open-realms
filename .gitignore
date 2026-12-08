@@ -42,5 +42,5 @@ yarn-error.*
 /preview
 
 # Rust build artifacts
-rust/plomero-engine/target/
-modules/plomero-rust/ios/lib/
+rust/reinos-engine/target/
+modules/reinos-rust/ios/lib/

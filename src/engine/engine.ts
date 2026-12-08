@@ -1,17 +1,17 @@
 // ============================================================================
 // Selección del backend del motor Rust:
-//  - 'native': módulo Expo PlomeroRust (staticlib iOS) en builds de desarrollo.
+//  - 'native': módulo Expo ReinosRust (staticlib iOS) en builds de desarrollo.
 //  - 'js': el MISMO código Rust compilado a JavaScript (wasm2js) para Expo Go.
 // Ambos hablan el mismo protocolo JSON, así que el juego es idéntico.
 // ============================================================================
 
-import { getPlomeroRustModule } from '../../modules/plomero-rust';
+import { getReinosRustModule } from '../../modules/reinos-rust';
 import { jsEngine, type EngineBackend } from './jsEngine';
 
 export type { EngineBackend } from './jsEngine';
 
 function makeNativeEngine(): EngineBackend | null {
-  const mod = getPlomeroRustModule();
+  const mod = getReinosRustModule();
   if (!mod) return null;
   try {
     const version = mod.engineVersion();

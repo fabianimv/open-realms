@@ -7,7 +7,7 @@
 import { fromAscii } from './atlas';
 import { PLAYER } from './art';
 import { hex, mix, PixelCanvas, type RGBA } from './pixels';
-import { PAL } from './palette';
+import { PAL, PLAYER_PAL } from './palette';
 import type { ClockSprite } from './clockArt';
 
 const K = PAL.k;
@@ -24,11 +24,11 @@ const SILVER = hex('#dfe6ff');
 const GLASS_RAMP: RGBA[] = [hex('#2e2560'), hex('#4d3f99'), hex('#7c6fd0'), hex('#a9b4f0'), hex('#d8e2ff'), hex('#f4f7ff')];
 
 /**
- * El Mímico es tu propio reflejo: la misma silueta del plomero pasada a
+ * El Mímico es tu propio reflejo: la misma silueta de Rumbo pasada a
  * vidrio azogado (por luminancia), con un brillo diagonal que lo recorre.
  */
 function mimic(frame: string): PixelCanvas {
-  const src = fromAscii(PLAYER[frame]);
+  const src = fromAscii(PLAYER[frame], true, PLAYER_PAL);
   const pc = new PixelCanvas(src.w, src.h);
   for (let y = 0; y < src.h; y++) {
     for (let x = 0; x < src.w; x++) {

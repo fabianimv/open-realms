@@ -2,7 +2,7 @@ name: EAS Update
 
 # Publica el juego en Expo (EAS Update) cuando el workflow "Motor Rust" termina
 # bien en main. Así la OTA siempre lleva el motor recién compilado: si
-# plomeroEngine.js estaba desactualizado, "Motor Rust" ya lo regeneró y lo subió
+# reinosEngine.js estaba desactualizado, "Motor Rust" ya lo regeneró y lo subió
 # a main antes de que corra este workflow. Si los tests o la verificación
 # fallan, no se publica nada.
 # Requiere el secret EXPO_TOKEN en Settings → Secrets and variables → Actions.

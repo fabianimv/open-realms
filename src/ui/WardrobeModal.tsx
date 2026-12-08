@@ -23,7 +23,7 @@ function lockedPaint() {
   return dimPaint;
 }
 
-/** El plomero de pie con un traje (se ve apagado si aún no lo ganas) */
+/** Rumbo de pie con un traje (se ve apagado si aún no lo ganas) */
 const OutfitThumb: React.FC<{ id: string; size: number; locked: boolean }> = React.memo(({ id, size, locked }) => {
   const picture = useMemo(() => {
     const a = getRenderAssets();

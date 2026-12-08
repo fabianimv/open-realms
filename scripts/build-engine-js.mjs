@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // ============================================================================
-// Compila el motor Rust (rust/plomero-engine) a JavaScript puro para Expo Go:
+// Compila el motor Rust (rust/reinos-engine) a JavaScript puro para Expo Go:
 //   cargo (wasm32-unknown-unknown) -> wasm-opt (lowering) -> wasm2js -> módulo ES
-// El resultado (src/engine/generated/plomeroEngine.js) se versiona en git para
+// El resultado (src/engine/generated/reinosEngine.js) se versiona en git para
 // que Metro/Expo Go y el CI no necesiten la toolchain de Rust.
 // Uso: npm run engine:build
 // ============================================================================
@@ -14,10 +14,10 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const crate = join(root, 'rust', 'plomero-engine');
+const crate = join(root, 'rust', 'reinos-engine');
 const outDir = join(root, 'src', 'engine', 'generated');
 const binaryen = join(root, 'node_modules', 'binaryen', 'bin');
-const work = join(tmpdir(), `plomero-engine-js-${process.pid}`);
+const work = join(tmpdir(), `reinos-engine-js-${process.pid}`);
 mkdirSync(work, { recursive: true });
 mkdirSync(outDir, { recursive: true });
 
@@ -31,7 +31,7 @@ run('cargo', ['build', '--release', '--target', 'wasm32-unknown-unknown'], {
   cwd: crate,
   env: { ...process.env, CARGO_PROFILE_RELEASE_OPT_LEVEL: process.env.ENGINE_OPT_LEVEL ?? 's' },
 });
-const wasm = join(crate, 'target', 'wasm32-unknown-unknown', 'release', 'plomero_engine.wasm');
+const wasm = join(crate, 'target', 'wasm32-unknown-unknown', 'release', 'reinos_engine.wasm');
 const lowered = join(work, 'lowered.wasm');
 const js = join(work, 'engine.js');
 
@@ -65,11 +65,11 @@ const header = `/* eslint-disable */
 // @ts-nocheck
 // ============================================================================
 // ARCHIVO GENERADO — no editar a mano.
-// Motor Rust de Reinos Abiertos (rust/plomero-engine) compilado a JavaScript con
+// Motor Rust de Reinos Abiertos (rust/reinos-engine) compilado a JavaScript con
 // wasm32 + wasm2js para correr en Expo Go (Hermes). Regenerar: npm run engine:build
 // ============================================================================
 `;
-writeFileSync(join(outDir, 'plomeroEngine.js'), header + src);
+writeFileSync(join(outDir, 'reinosEngine.js'), header + src);
 rmSync(work, { recursive: true, force: true });
 const kb = Math.round(Buffer.byteLength(src) / 1024);
-console.log(`✔ src/engine/generated/plomeroEngine.js (${kb} KB)`);
+console.log(`✔ src/engine/generated/reinosEngine.js (${kb} KB)`);

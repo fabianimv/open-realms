@@ -1,10 +1,10 @@
 <div align="center">
 
-# Super Plomero Bros — Reinos Abiertos 🦀
+# Reinos Abiertos 🦀
 
-**Open Realms** · versión 3.23.0
+**Open Realms** · versión 3.24.0
 
-Plataformas 2D de mundo abierto en pixel-art: **18 reinos** para explorar, **18 guardianes**, taladros, gancho, tiempo detenido, portales de espejo, pompas para montar, faroles que encienden puentes de luz, un jardín donde te encoges o te haces gigante, un observatorio donde caminas por el techo, un taller de papel donde recortas y pegas el mundo con tijeras, unas dunas donde cavas y viertes arena con una pala, un valle de sueños donde duermes a los bichos con una canción de cuna para usarlos de nube, una feria nocturna donde enciendes mechas con chispas y vuelas en morteros, un ferrocarril de montaña donde corres en vagoneta y tiendes tus propios rieles, música chiptune original y un motor propio escrito en **Rust**.
+Plataformas 2D de mundo abierto en pixel-art protagonizadas por **Rumbo**, un explorador con gorra de aviador, gafas y bufanda al viento: **18 reinos** para explorar, **18 guardianes**, taladros, gancho, tiempo detenido, portales de espejo, pompas para montar, faroles que encienden puentes de luz, un jardín donde te encoges o te haces gigante, un observatorio donde caminas por el techo, un taller de papel donde recortas y pegas el mundo con tijeras, unas dunas donde cavas y viertes arena con una pala, un valle de sueños donde duermes a los bichos con una canción de cuna para usarlos de nube, una feria nocturna donde enciendes mechas con chispas y vuelas en morteros, un ferrocarril de montaña donde corres en vagoneta y tiendes tus propios rieles, música chiptune original y un motor propio escrito en **Rust**.
 
 <img src="docs/media/trailer.gif" width="780" alt="Clips reales del juego: la Aldea Raíz, el Super Taladro atravesando la roca, un puente de cajas sobre la tinta, el gancho en las Cumbres del Trueno, el tiempo detenido en la Relojería, el Teclado Gigante, el Lago Helado y la Estrella Prisma">
 
@@ -61,37 +61,37 @@ Plataformas 2D de mundo abierto en pixel-art: **18 reinos** para explorar, **18 
   <tr><td colspan="2" align="center"><b>R-8 Forja de Magma</b> · el Puente de Basalto sobre el río de lava y el Mirador del Cráter</td></tr>
   <tr>
     <td><img src="docs/screenshots/r9-plaza.png" width="100%" alt="Plaza del Caleidoscopio: el espejo Luna abierto en el panel de azogue de la plaza"></td>
-    <td><img src="docs/screenshots/r9-espejo.png" width="100%" alt="El plomero sale por el espejo Sol, en lo alto de la Torre del Primer Reflejo, junto a un cofre"></td>
+    <td><img src="docs/screenshots/r9-espejo.png" width="100%" alt="Rumbo sale por el espejo Sol, en lo alto de la Torre del Primer Reflejo, junto a un cofre"></td>
   </tr>
   <tr><td colspan="2" align="center"><b>R-9 Palacio de los Espejos</b> · abre el espejo Luna en la plaza, entra por él… y sal por el espejo Sol en lo alto de la torre</td></tr>
   <tr>
     <td><img src="docs/screenshots/r10-pompa.png" width="100%" alt="¡ATRAPADO! Un erizo de espuma encerrado en una pompa rosada junto a un cangrejo dorado, en la orilla de la laguna"></td>
-    <td><img src="docs/screenshots/r10-burbujero.png" width="100%" alt="El plomero sube montado en la pompa del burbujero hasta el Mirador de la aldea, sobre la laguna turquesa"></td>
+    <td><img src="docs/screenshots/r10-burbujero.png" width="100%" alt="Rumbo sube montado en la pompa del burbujero hasta el Mirador de la aldea, sobre la laguna turquesa"></td>
   </tr>
   <tr><td colspan="2" align="center"><b>R-10 Laguna de Pompas</b> · encierra a un enemigo en una pompa y súbete encima, o deja que un burbujero te lleve hasta lo alto</td></tr>
   <tr>
-    <td><img src="docs/screenshots/r11-puente.png" width="100%" alt="Dos faroles encienden el Puente de Luz: el plomero camina sobre bloques de luz ámbar por encima de un foso oscuro"></td>
+    <td><img src="docs/screenshots/r11-puente.png" width="100%" alt="Dos faroles encienden el Puente de Luz: Rumbo camina sobre bloques de luz ámbar por encima de un foso oscuro"></td>
     <td><img src="docs/screenshots/r11-cueva.png" width="100%" alt="Cueva de las Sombras: un farol enciende el puente de luz sobre el foso de púas, entre vetas y orbes"></td>
   </tr>
   <tr><td colspan="2" align="center"><b>R-11 Bosque de Faroles</b> · lanza un farol y su luz hace aparecer los puentes de luz… y disuelve los muros de sombra</td></tr>
   <tr>
-    <td><img src="docs/screenshots/r12-hojas.png" width="100%" alt="El plomero, diminuto, parado sobre una hoja por encima de la Pradera de Zarzas"></td>
-    <td><img src="docs/screenshots/r12-galletas.png" width="100%" alt="El plomero gigante atraviesa el Muro de Galletas y lo hace migas"></td>
+    <td><img src="docs/screenshots/r12-hojas.png" width="100%" alt="Rumbo, diminuto, parado sobre una hoja por encima de la Pradera de Zarzas"></td>
+    <td><img src="docs/screenshots/r12-galletas.png" width="100%" alt="Rumbo, gigante, atraviesa el Muro de Galletas y lo hace migas"></td>
   </tr>
   <tr><td colspan="2" align="center"><b>R-12 Jardín del Gigante</b> · encógete para pararte sobre las hojas y pasar por las ratoneras… o hazte gigante para romper el Muro de Galletas</td></tr>
   <tr>
-    <td><img src="docs/screenshots/r13-galeria.png" width="100%" alt="El plomero, cabeza abajo, camina por el techo de la Galería de Cuarzo; abajo, los cristales que cortan"></td>
-    <td><img src="docs/screenshots/r13-boveda.png" width="100%" alt="Una caída larga hacia arriba rompió el techo de meteorito: el plomero entra a la Bóveda escondida y encuentra una reliquia"></td>
+    <td><img src="docs/screenshots/r13-galeria.png" width="100%" alt="Rumbo, cabeza abajo, camina por el techo de la Galería de Cuarzo; abajo, los cristales que cortan"></td>
+    <td><img src="docs/screenshots/r13-boveda.png" width="100%" alt="Una caída larga hacia arriba rompió el techo de meteorito: Rumbo entra a la Bóveda escondida y encuentra una reliquia"></td>
   </tr>
   <tr><td colspan="2" align="center"><b>R-13 Observatorio Invertido</b> · invierte tu gravedad para caminar por el techo… y rompe las rocas de meteorito cayendo hacia arriba</td></tr>
   <tr>
-    <td><img src="docs/screenshots/r14-muro.png" width="100%" alt="El plomero recortó dos hojas de la base del Muro de Papel y las lleva en el HUD; el muro queda colgando del techo de cartón"></td>
-    <td><img src="docs/screenshots/r14-pliegue.png" width="100%" alt="Un tramo del puente de pliegues se dobló en V bajo el plomero, que cae al Barranco del Pliegue"></td>
+    <td><img src="docs/screenshots/r14-muro.png" width="100%" alt="Rumbo recortó dos hojas de la base del Muro de Papel y las lleva en el HUD; el muro queda colgando del techo de cartón"></td>
+    <td><img src="docs/screenshots/r14-pliegue.png" width="100%" alt="Un tramo del puente de pliegues se dobló en V bajo Rumbo, que cae al Barranco del Pliegue"></td>
   </tr>
   <tr><td colspan="2" align="center"><b>R-14 Taller de Papel</b> · recorta hojas de papel con las tijeras y pégalas donde las necesites… pero no te quedes parado sobre un pliegue</td></tr>
   <tr>
-    <td><img src="docs/screenshots/r15-dunas.png" width="100%" alt="En el Mar de Dunas, el plomero cava con la pala la arena suelta dorada y lleva 3 puñados en el HUD: ARENA 1/5, 2/5, 3/5"></td>
-    <td><img src="docs/screenshots/r15-movedizas.png" width="100%" alt="El plomero vierte arena junto a las arenas movedizas, un foso oscuro de arena espesa que se traga todo lo que se queda quieto"></td>
+    <td><img src="docs/screenshots/r15-dunas.png" width="100%" alt="En el Mar de Dunas, Rumbo cava con la pala la arena suelta dorada y lleva 3 puñados en el HUD: ARENA 1/5, 2/5, 3/5"></td>
+    <td><img src="docs/screenshots/r15-movedizas.png" width="100%" alt="Rumbo vierte arena junto a las arenas movedizas, un foso oscuro de arena espesa que se traga todo lo que se queda quieto"></td>
   </tr>
   <tr><td colspan="2" align="center"><b>R-15 Dunas del Reloj de Arena</b> · cava arena suelta con la pala y viértela para armar rampas, rellenar arenas movedizas y enterrar bichos</td></tr>
   <tr>
@@ -101,12 +101,12 @@ Plataformas 2D de mundo abierto en pixel-art: **18 reinos** para explorar, **18 
   <tr><td colspan="2" align="center"><b>R-16 Valle de los Sueños</b> · duerme a los bichos con una canción de cuna para usarlos de nube, y despiértalos con el despertador para salir volando</td></tr>
   <tr>
     <td><img src="docs/screenshots/r17-mecha.png" width="100%" alt="En el Callejón de las Mechas, una chispa encendió el Puente de Mecha y el fuego corre por él sobre el foso de púas"></td>
-    <td><img src="docs/screenshots/r17-cohete.png" width="100%" alt="El plomero sube por las brasas que dejó la palmera de un cohete, junto a la noria y las carpas de la feria"></td>
+    <td><img src="docs/screenshots/r17-cohete.png" width="100%" alt="Rumbo sube por las brasas que dejó la palmera de un cohete, junto a la noria y las carpas de la feria"></td>
   </tr>
   <tr><td colspan="2" align="center"><b>R-17 Feria de Fuegos</b> · enciende mechas con chispas, revienta pólvora en cadena y sube por las brasas de tus propios cohetes</td></tr>
   <tr>
-    <td><img src="docs/screenshots/r18-vagoneta.png" width="100%" alt="El plomero va de pie en la vagoneta por la vía de la Estación del Valle, con su balasto, un vagón de carbón y el tope a rayas al final"></td>
-    <td><img src="docs/screenshots/r18-viaducto.png" width="100%" alt="En el Viaducto del Barranco, el plomero acaba de tender rieles nuevos sobre el tramo caído, con los caballetes de madera debajo y los picos nevados al fondo"></td>
+    <td><img src="docs/screenshots/r18-vagoneta.png" width="100%" alt="Rumbo va de pie en la vagoneta por la vía de la Estación del Valle, con su balasto, un vagón de carbón y el tope a rayas al final"></td>
+    <td><img src="docs/screenshots/r18-viaducto.png" width="100%" alt="En el Viaducto del Barranco, Rumbo acaba de tender rieles nuevos sobre el tramo caído, con los caballetes de madera debajo y los picos nevados al fondo"></td>
   </tr>
   <tr><td colspan="2" align="center"><b>R-18 Rieles del Expreso</b> · corre en vagoneta, tiende tus propios rieles sobre los barrancos y salta de aguja en aguja hasta la cima</td></tr>
 </table>
@@ -134,54 +134,54 @@ Plataformas 2D de mundo abierto en pixel-art: **18 reinos** para explorar, **18 
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/jefe-buho.png" width="100%" alt="El Búho Eclipse, encandilado por un farol, cae al suelo del claro con los ojos en espiral"><br><sub>Búho Eclipse, encandilado</sub></td>
-    <td align="center"><img src="docs/screenshots/r11-destello.png" width="100%" alt="Destello (Y): un anillo de luz se abre alrededor del plomero en la Cueva de las Sombras"><br><sub>El destello (R-11)</sub></td>
+    <td align="center"><img src="docs/screenshots/r11-destello.png" width="100%" alt="Destello (Y): un anillo de luz se abre alrededor de Rumbo en la Cueva de las Sombras"><br><sub>El destello (R-11)</sub></td>
     <td align="center"><img src="docs/screenshots/r11-faro.png" width="100%" alt="Dentro de la Torre del Faro: un farol lanzado hacia arriba enciende el primer escalón de luz"><br><sub>La Torre del Faro (R-11)</sub></td>
     <td align="center"><img src="docs/screenshots/r11-nido.png" width="100%" alt="Un Sombrío de ojos amarillos acecha junto al tronco del Nido de las Polillas"><br><sub>Un Sombrío acecha (R-11)</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/jefe-escarabajo.png" width="100%" alt="¡VOLTEADO! El plomero gigante frena la embestida del Escarabajo Acorazado y lo deja panza arriba"><br><sub>Escarabajo Acorazado, volteado</sub></td>
-    <td align="center"><img src="docs/screenshots/r12-hormiguero.png" width="100%" alt="El plomero diminuto en la Cámara de la Reina del Hormiguero, entre hormigas y una regadera"><br><sub>El Hormiguero (R-12)</sub></td>
-    <td align="center"><img src="docs/screenshots/r12-maceta.png" width="100%" alt="El plomero diminuto sube por las hojas pegadas al tallo de la Maceta Gigante"><br><sub>La Maceta Gigante (R-12)</sub></td>
-    <td align="center"><img src="docs/screenshots/r12-charco.png" width="100%" alt="El plomero diminuto sobre un nenúfar del Charco de la Rana; bajo la orilla, la ratonera sumergida de la gruta"><br><sub>El Charco de la Rana (R-12)</sub></td>
+    <td align="center"><img src="docs/screenshots/jefe-escarabajo.png" width="100%" alt="¡VOLTEADO! Rumbo, gigante, frena la embestida del Escarabajo Acorazado y lo deja panza arriba"><br><sub>Escarabajo Acorazado, volteado</sub></td>
+    <td align="center"><img src="docs/screenshots/r12-hormiguero.png" width="100%" alt="Rumbo, diminuto, en la Cámara de la Reina del Hormiguero, entre hormigas y una regadera"><br><sub>El Hormiguero (R-12)</sub></td>
+    <td align="center"><img src="docs/screenshots/r12-maceta.png" width="100%" alt="Rumbo, diminuto, sube por las hojas pegadas al tallo de la Maceta Gigante"><br><sub>La Maceta Gigante (R-12)</sub></td>
+    <td align="center"><img src="docs/screenshots/r12-charco.png" width="100%" alt="Rumbo, diminuto, sobre un nenúfar del Charco de la Rana; bajo la orilla, la ratonera sumergida de la gruta"><br><sub>El Charco de la Rana (R-12)</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/revancha-gong.png" width="100%" alt="El plomero junto al gong de bronce de la revancha en la Fragua del Titán, con el aviso ▲: GONG DE LA REVANCHA"><br><sub>El gong de la revancha (3.16)</sub></td>
+    <td align="center"><img src="docs/screenshots/revancha-gong.png" width="100%" alt="Rumbo junto al gong de bronce de la revancha en la Fragua del Titán, con el aviso ▲: GONG DE LA REVANCHA"><br><sub>El gong de la revancha (3.16)</sub></td>
     <td align="center"><img src="docs/screenshots/revancha-coloso.png" width="100%" alt="¡REVANCHA! El gong vibra y el Coloso de Magma vuelve furioso, envuelto en un aura roja; arriba, la barra roja con el trofeo y el cronómetro"><br><sub>Revancha: Coloso de Magma</sub></td>
     <td align="center"><img src="docs/screenshots/revancha-yeti.png" width="100%" alt="El Yeti Glacial vuelve furioso junto al gong, con la barra de la revancha y el cronómetro en 0:00"><br><sub>Revancha: Yeti Glacial</sub></td>
-    <td align="center"><img src="docs/screenshots/revancha-topo.png" width="100%" alt="El Topo Rey Taladro furioso, con su aura roja, persigue al plomero en la Fosa del Rey"><br><sub>Revancha: Topo Rey Taladro</sub></td>
+    <td align="center"><img src="docs/screenshots/revancha-topo.png" width="100%" alt="El Topo Rey Taladro furioso, con su aura roja, persigue a Rumbo en la Fosa del Rey"><br><sub>Revancha: Topo Rey Taladro</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/jefe-cometa.png" width="100%" alt="¡ESTRELLADO! Una estrella fugaz derriba al Cometa Errante, que queda aturdido y apagado en el suelo"><br><sub>Cometa Errante, estrellado</sub></td>
-    <td align="center"><img src="docs/screenshots/r13-torre.png" width="100%" alt="El plomero, cabeza abajo bajo una plataforma de la Torre del Telescopio"><br><sub>La Torre del Telescopio (R-13)</sub></td>
-    <td align="center"><img src="docs/screenshots/r13-crater.png" width="100%" alt="Colgado bajo el arco de roca del Cráter de Meteoritos, el plomero lanza una estrella fugaz"><br><sub>El Cráter de Meteoritos (R-13)</sub></td>
-    <td align="center"><img src="docs/screenshots/r13-cupula.png" width="100%" alt="El plomero, cabeza abajo bajo el vidrio de la Cúpula Estelar, junto a un orbitón dorado"><br><sub>La Cúpula Estelar (R-13)</sub></td>
+    <td align="center"><img src="docs/screenshots/r13-torre.png" width="100%" alt="Rumbo, cabeza abajo bajo una plataforma de la Torre del Telescopio"><br><sub>La Torre del Telescopio (R-13)</sub></td>
+    <td align="center"><img src="docs/screenshots/r13-crater.png" width="100%" alt="Colgado bajo el arco de roca del Cráter de Meteoritos, Rumbo lanza una estrella fugaz"><br><sub>El Cráter de Meteoritos (R-13)</sub></td>
+    <td align="center"><img src="docs/screenshots/r13-cupula.png" width="100%" alt="Rumbo, cabeza abajo bajo el vidrio de la Cúpula Estelar, junto a un orbitón dorado"><br><sub>La Cúpula Estelar (R-13)</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/jefe-grulla.png" width="100%" alt="¡SE ARRUGÓ! La Grulla Monarca se estrelló contra la hoja de papel que pegó el plomero y quedó arrugada en el suelo"><br><sub>Grulla Monarca, arrugada</sub></td>
-    <td align="center"><img src="docs/screenshots/r14-torre.png" width="100%" alt="En la Torre de Cartón, el plomero recortó el techo de papel y apunta dónde pegar la hoja; el cartón no se deja cortar"><br><sub>La Torre de Cartón (R-14)</sub></td>
-    <td align="center"><img src="docs/screenshots/r14-bosque.png" width="100%" alt="El plomero sobre una columna de cartón del Bosque de Grullas, junto a una reliquia y una grulla de papel"><br><sub>El Bosque de Grullas (R-14)</sub></td>
-    <td align="center"><img src="docs/screenshots/r14-biblioteca.png" width="100%" alt="El plomero en el piso alto de la Biblioteca de Papel, entre estantes de papel y un techo con un hueco de papel"><br><sub>La Biblioteca de Papel (R-14)</sub></td>
+    <td align="center"><img src="docs/screenshots/jefe-grulla.png" width="100%" alt="¡SE ARRUGÓ! La Grulla Monarca se estrelló contra la hoja de papel que pegó Rumbo y quedó arrugada en el suelo"><br><sub>Grulla Monarca, arrugada</sub></td>
+    <td align="center"><img src="docs/screenshots/r14-torre.png" width="100%" alt="En la Torre de Cartón, Rumbo recortó el techo de papel y apunta dónde pegar la hoja; el cartón no se deja cortar"><br><sub>La Torre de Cartón (R-14)</sub></td>
+    <td align="center"><img src="docs/screenshots/r14-bosque.png" width="100%" alt="Rumbo sobre una columna de cartón del Bosque de Grullas, junto a una reliquia y una grulla de papel"><br><sub>El Bosque de Grullas (R-14)</sub></td>
+    <td align="center"><img src="docs/screenshots/r14-biblioteca.png" width="100%" alt="Rumbo en el piso alto de la Biblioteca de Papel, entre estantes de papel y un techo con un hueco de papel"><br><sub>La Biblioteca de Papel (R-14)</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/jefe-escorpion.png" width="100%" alt="¡ATASCADO! El Escorpión del Reloj pasó bajo la arena que vertió el plomero y salió aturdido, panza arriba"><br><sub>Escorpión del Reloj, atascado</sub></td>
+    <td align="center"><img src="docs/screenshots/jefe-escorpion.png" width="100%" alt="¡ATASCADO! El Escorpión del Reloj pasó bajo la arena que vertió Rumbo y salió aturdido, panza arriba"><br><sub>Escorpión del Reloj, atascado</sub></td>
     <td align="center"><img src="docs/screenshots/r15-monticulo.png" width="100%" alt="Bajo la arena de su guarida, el Escorpión del Reloj avanza como un montículo: sólo asoma el reloj de arena de su cola"><br><sub>El montículo que te sigue (R-15)</sub></td>
     <td align="center"><img src="docs/screenshots/r15-tumba.png" width="100%" alt="La Tumba de la Caravana, escondida bajo el Mar de Dunas, con una reliquia, un cofre y una enredadera para salir"><br><sub>La Tumba de la Caravana (R-15)</sub></td>
     <td align="center"><img src="docs/screenshots/r15-templo.png" width="100%" alt="El piso alto del Templo del Reloj, con un reloj de arena gigante, un escarabajo rodador dorado y una reliquia"><br><sub>El Templo del Reloj (R-15)</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/jefe-insomne.png" width="100%" alt="El Insomne, una luna con gorro de dormir y ojeras, flota sobre su alcoba y lanza orbes de pesadilla"><br><sub>El Insomne, desvelado</sub></td>
-    <td align="center"><img src="docs/screenshots/r16-insomne-dormido.png" width="100%" alt="¡SE DURMIÓ! El Insomne bostezó, el plomero le cantó una canción de cuna y quedó dormido en el suelo, con «Zzz» encima"><br><sub>El Insomne, dormido</sub></td>
+    <td align="center"><img src="docs/screenshots/r16-insomne-dormido.png" width="100%" alt="¡SE DURMIÓ! El Insomne bostezó, Rumbo le cantó una canción de cuna y quedó dormido en el suelo, con «Zzz» encima"><br><sub>El Insomne, dormido</sub></td>
     <td align="center"><img src="docs/screenshots/r16-castillo.png" width="100%" alt="Dentro del Castillo de Almohadas, con un techo de almohadas, bloques de juguete, un despertador dorado y el osito de peluche que perdió Pijamín"><br><sub>El Castillo de Almohadas (R-16)</sub></td>
     <td align="center"><img src="docs/screenshots/r16-valle.png" width="100%" alt="La Aldea de la Almohada, con camas, faroles de luna, el Abuelo Sopor, la Mercadera Lunita y Pijamín"><br><sub>La Aldea de la Almohada (R-16)</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/jefe-fenix.png" width="100%" alt="El Fénix de Pólvora, posado sobre el mortero de una torre de lona a rayas, en la Arena del Fénix"><br><sub>Fénix de Pólvora, en su torre</sub></td>
-    <td align="center"><img src="docs/screenshots/r17-canon.png" width="100%" alt="¡Bala de cañón humana! El mortero lanzó al plomero por los aires hacia el Mirador"><br><sub>El Cañón Humano (R-17)</sub></td>
+    <td align="center"><img src="docs/screenshots/r17-canon.png" width="100%" alt="¡Bala de cañón humana! El mortero lanzó a Rumbo por los aires hacia el Mirador"><br><sub>El Cañón Humano (R-17)</sub></td>
     <td align="center"><img src="docs/screenshots/r17-polvora.png" width="100%" alt="Una chispa revienta las cajas de pólvora del Almacén, que estallan en cadena"><br><sub>El Almacén de Pólvora (R-17)</sub></td>
-    <td align="center"><img src="docs/screenshots/r17-carpa.png" width="100%" alt="Dentro de la Carpa Mayor, el plomero sobre un mortero, junto a un petardito encendido y un molinete"><br><sub>La Carpa Mayor (R-17)</sub></td>
+    <td align="center"><img src="docs/screenshots/r17-carpa.png" width="100%" alt="Dentro de la Carpa Mayor, Rumbo sobre un mortero, junto a un petardito encendido y un molinete"><br><sub>La Carpa Mayor (R-17)</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/jefe-expreso.png" width="100%" alt="El Expreso de Hierro, volcado con las ruedas al aire junto a la aguja de la Cochera, mientras el plomero se prepara para pisarle la caldera"><br><sub>Expreso de Hierro, descarrilado</sub></td>
+    <td align="center"><img src="docs/screenshots/jefe-expreso.png" width="100%" alt="El Expreso de Hierro, volcado con las ruedas al aire junto a la aguja de la Cochera, mientras Rumbo se prepara para pisarle la caldera"><br><sub>Expreso de Hierro, descarrilado</sub></td>
     <td align="center"><img src="docs/screenshots/r18-cremallera.png" width="100%" alt="¡Aguja en subida! La vagoneta salta de la vía del suelo a la vía alta de la Cremallera"><br><sub>La Cremallera (R-18)</sub></td>
     <td align="center"><img src="docs/screenshots/r18-mina.png" width="100%" alt="Dentro de la Mina de Carbón: la vagoneta corre hacia un muro de carbón, con un vagón y una Carbonilla en la vía"><br><sub>La Mina de Carbón (R-18)</sub></td>
     <td align="center"><img src="docs/screenshots/r18-estacion.png" width="100%" alt="La Estación del Valle, con la Jefa de Estación Andenia, el Maquinista Bielo y Tuerquita"><br><sub>La Estación del Valle (R-18)</sub></td>
@@ -204,11 +204,11 @@ Plataformas 2D de mundo abierto en pixel-art: **18 reinos** para explorar, **18 
 
 <table>
   <tr>
-    <td colspan="2" align="center"><img src="docs/screenshots/vestuario-trajes.png" width="100%" alt="Los 19 trajes del Vestuario: el Explorador Clásico, uno por cada reino de R-1 a R-14 y los especiales Traje Dorado, Furia, Naturalista y Leyenda de los Reinos"><br><sub>Los 19 trajes: uno por reino y 4 especiales</sub></td>
+    <td colspan="2" align="center"><img src="docs/screenshots/vestuario-trajes.png" width="100%" alt="Los 23 trajes del Vestuario: el Explorador Clásico, uno por cada reino de R-1 a R-18 y los especiales Traje Dorado, Furia, Naturalista y Leyenda de los Reinos"><br><sub>Los 23 trajes: uno por reino y 4 especiales</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><img src="docs/screenshots/vestuario-minero.png" width="100%" alt="Aviso VESTUARIO: Minero de Raíces, con el plomero de casco amarillo y overol café en la Aldea Raíz"><br><sub>Aviso de traje nuevo (R-1)</sub></td>
-    <td width="50%" align="center"><img src="docs/screenshots/vestuario-glaciar.png" width="100%" alt="El plomero con el Abrigo Glaciar, gorro blanco y overol celeste, en la Aldea Iglú"><br><sub>Abrigo Glaciar en el Glaciar Aurora (R-7)</sub></td>
+    <td width="50%" align="center"><img src="docs/screenshots/vestuario-minero.png" width="100%" alt="Aviso VESTUARIO: Minero de Raíces, con Rumbo de casco amarillo y chaqueta café en la Aldea Raíz"><br><sub>Aviso de traje nuevo (R-1)</sub></td>
+    <td width="50%" align="center"><img src="docs/screenshots/vestuario-glaciar.png" width="100%" alt="Rumbo con el Abrigo Glaciar, gorro blanco y chaqueta celeste, en la Aldea Iglú"><br><sub>Abrigo Glaciar en el Glaciar Aurora (R-7)</sub></td>
   </tr>
 </table>
 
@@ -227,7 +227,7 @@ Plataformas 2D de mundo abierto en pixel-art: **18 reinos** para explorar, **18 
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/combate.png" width="100%" alt="Desafío de Combate: oleadas en la Arena del Acantilado"><br><sub>Desafío de Combate</sub></td>
-    <td align="center"><img src="docs/screenshots/r8-erupcion.png" width="100%" alt="Erupción: el plomero sale disparado hacia arriba sobre la lava"><br><sub>Erupción (R-8)</sub></td>
+    <td align="center"><img src="docs/screenshots/r8-erupcion.png" width="100%" alt="Erupción: Rumbo sale disparado hacia arriba sobre la lava"><br><sub>Erupción (R-8)</sub></td>
     <td align="center"><img src="docs/screenshots/enredadera.png" width="100%" alt="Enredadera Relámpago: tres enredaderas brotan de una sola semilla"><br><sub>Enredadera Relámpago (R-1)</sub></td>
   </tr>
   <tr>
@@ -243,8 +243,8 @@ Plataformas 2D de mundo abierto en pixel-art: **18 reinos** para explorar, **18 
 
 Toda la simulación vive en un **único motor escrito en Rust** que corre en todas partes; el juego está pensado para **Expo (SDK 58)** en horizontal (iPhone 12):
 
-- **Expo Go:** el motor Rust se compila a `wasm32` y luego a JavaScript puro con `wasm2js` (`src/engine/generated/plomeroEngine.js`). Simula ~0,3 ms por frame sin JIT.
-- **Build nativo (EAS / dev build):** el mismo crate se enlaza como `staticlib` vía el módulo Expo `PlomeroRust`.
+- **Expo Go:** el motor Rust se compila a `wasm32` y luego a JavaScript puro con `wasm2js` (`src/engine/generated/reinosEngine.js`). Simula ~0,3 ms por frame sin JIT.
+- **Build nativo (EAS / dev build):** el mismo crate se enlaza como `staticlib` vía el módulo Expo `ReinosRust`.
 
 Ya no existe un motor “espejo” en TypeScript: lo que se prueba con `cargo test` es exactamente lo que se juega.
 
@@ -329,7 +329,7 @@ Botones de acción: cada dedo pulsa **un solo botón** (el más cercano), salvo 
 - **🎥 Cámara con jefes que vuelan (3.12):** con el Titán del Trueno o el Arlequín de Cristal en el aire, la cámara sube un poco más para que el HUD y la barra de vida del jefe no lo tapen, sin perderte de vista.
 - **🌈 Estrella Prisma (nuevo en 3.6, en todos los reinos):** un cristal de cuatro puntas con facetas de arcoíris flota sobre dos santuarios de cada reino (se ven en el MAPA como punto lila). Al tomarla eres **invencible 10 segundos**: arrollas a cualquier enemigo que toques (aunque tenga púas), suena el tema *Carrera Prisma* y una barra arcoíris en el HUD marca el tiempo que queda (el aura parpadea cuando está por acabarse). Reaparece al minuto.
 - **⚔️ Desafío de Combate (nuevo en 3.7, uno por reino):** busca el **tótem con estandarte rojo y espadas cruzadas** (punto rojo en el MAPA) y pulsa ▲. Llegan **3 oleadas** de enemigos del reino (3, 4 y 5, la última con un dorado) y tienes **75 segundos** para vencerlas sin salir de la arena. Suena la música de jefe y arriba ves la oleada, el tiempo y cuántos quedan. La primera victoria da **+30 orbes, vida llena y 5000 puntos** (el estandarte se vuelve dorado); puedes repetirlo por +10 orbes. Arenas: Acantilado (R-1), Islote del Duelo rodeado de tinta (R-2), Muelle de Combate (R-3), Columnata del Trueno (R-4), Ring de Engranajes (R-5), Escenario del Duelo (R-6), Campo de Batalla Nevado (R-7), Crisol de Combate (R-8), Salón de los Ecos (R-9), Ring de Espuma (R-10), Círculo de los Faroles (R-11), Ruedo del Jardín (R-12), Ruedo Orbital (R-13), Ruedo de Recortes (R-14), Pista de la Caravana (R-15), Cuna del Combate (R-16), Pista de los Petardos (R-17) y Playa de Vías (R-18).
-- **👕 Vestuario (nuevo, en todos los reinos):** el botón **👕** de la portada abre el Vestuario con **23 trajes** para el plomero. Cada traje cambia su gorra, su bufanda, su overol y sus botas. Empiezas con el **Explorador Clásico** y ganas uno nuevo al vencer al guardián de cada reino (Minero de Raíces, Marinero de Tinta, Imantado, Cazatormentas, Relojero, Director de Orquesta, Abrigo Glaciar, Forjador de Magma, Reflejo, Pompero, Farolero, Jardinero, Astrónomo, Origamista, Nómada de las Dunas, Pijama de Estrellas, Artificiero y Maquinista). Hay 4 especiales: **Traje Dorado** (5 medallas de oro), **Furia** (gana una revancha), **Naturalista** (30 especies del Bestiario) y **Leyenda de los Reinos** (vence a los 18 guardianes). Al ganar uno sale el aviso «VESTUARIO» con el plomero ya vestido y suena un acorde. Los que aún no tienes se ven apagados, con un 🔒 y lo que piden. El traje que eliges se guarda y lo llevas en todos los reinos. No ocupa más memoria: el juego repinta los cuadros del plomero dentro del mismo atlas.
+- **👕 Vestuario (nuevo, en todos los reinos):** el botón **👕** de la portada abre el Vestuario con **23 trajes** para Rumbo. Cada traje cambia su gorra, su bufanda, su chaqueta, su pantalón y sus botas. Empiezas con el **Explorador Clásico** y ganas uno nuevo al vencer al guardián de cada reino (Minero de Raíces, Marinero de Tinta, Imantado, Cazatormentas, Relojero, Director de Orquesta, Abrigo Glaciar, Forjador de Magma, Reflejo, Pompero, Farolero, Jardinero, Astrónomo, Origamista, Nómada de las Dunas, Pijama de Estrellas, Artificiero y Maquinista). Hay 4 especiales: **Traje Dorado** (5 medallas de oro), **Furia** (gana una revancha), **Naturalista** (30 especies del Bestiario) y **Leyenda de los Reinos** (vence a los 18 guardianes). Al ganar uno sale el aviso «VESTUARIO» con Rumbo ya vestido y suena un acorde. Los que aún no tienes se ven apagados, con un 🔒 y lo que piden. El traje que eliges se guarda y lo llevas en todos los reinos. No ocupa más memoria: el juego repinta los cuadros de Rumbo dentro del mismo atlas.
 - **📖 Bestiario (nuevo en 3.19, en todos los reinos):** el botón **📖** de la portada abre una enciclopedia con las **54 especies** de enemigos de los 18 reinos y los **18 guardianes**. Una especie se descubre la primera vez que aparece en tu pantalla: arriba sale el aviso «BESTIARIO» con su dibujo y suena una melodía corta. Su ficha muestra el dibujo, un consejo para vencerla, cuántas has derrotado (y cuántas doradas) y en qué otros reinos vive; las que aún no ves salen como silueta con «???». Hay una pestaña por reino (con cuántas especies llevas en cada uno) y otra de **guardianes**, que se descubren al vencerlos y muestran 🔥 si ganaste su revancha. Logros nuevos: **Naturalista** (20 especies), **Enciclopedia viviente** (las 54) y **Gran cazador** (500 enemigos derrotados).
 - **🔥 Revancha de guardianes (nuevo en 3.16, en todos los reinos):** después de vencer al guardián aparece un **gong de bronce** en su arena, a unas casillas de donde pelea. Párate junto a él y pulsa ▲: el gong retumba y el guardián vuelve **FURIOSO**, con **50% más de vida**, un aura roja y sus peores ataques (los de su fase 2) desde el primer momento. Arriba ves su barra roja con el trofeo 🔥 y un **cronómetro**; el portal del santuario se cierra mientras dura. Si caes o te alejas de la arena, la furia se calma y puedes volver a tocar el gong. La primera victoria da **+50 orbes, vida llena, 10000 puntos** y el **trofeo de furia** del reino (🔥 en su ficha de la portada); repetirla da +15 orbes y guarda tu mejor tiempo («RÉCORD» bajo el gong). El Escarabajo furioso también salta y embiste más seguido: hazte gigante y espéralo de pie, aunque estés contra el borde de su claro.
 - **🔩 Super Taladro (nuevo en 3.8, en todos los reinos):** lo mismo que el Pisotón Sísmico, pero hacia arriba y hacia los lados. **B + ▲** te lanza unas 5 casillas hacia arriba perforando el techo en 3 casillas de ancho (una vez por salto; se recarga al tocar el suelo o una enredadera) y el **dash (B)** perfora un túnel de 2 casillas de alto. Rompe lo mismo que el pisotón: **grietas, vetas y tus propios bloques** en todos los reinos y, en **Raíces Hondas**, también la **tierra, el pasto, las raíces y la arena**; con el **Taladro de Diamante**, además la **piedra, el ladrillo, la mena y el cristal** (la mena y el cristal sueltan orbes). La tierra perforada se guarda como bloques para construir. El metal, el lecho de roca, los hongos saltarines, los mecanismos y el suelo de los santuarios no se rompen. Mientras perforas no recibes daño y derrotas a los enemigos que toques; si chocas contra un techo que no se rompe, el golpe aturde a los enemigos cercanos. Desde abajo también golpea fuerte a los guardianes.
@@ -364,6 +364,7 @@ Botones de acción: cada dedo pulsa **un solo botón** (el más cercano), salvo 
 
 ## Arte y sonido
 
+- **🧭 Rumbo (nuevo en 3.24):** el protagonista es **Rumbo**, un explorador original con gorra de aviador verde azulado, gafas en la frente, bufanda coral al viento, chaqueta mostaza con cinturón y botas de cuero. Los trajes del Vestuario cambian los colores de su gorra, su bufanda, su chaqueta, su pantalón y sus botas. El ícono de la app lo muestra saltando frente a un portal de reino, con su brújula (`npx tsx scripts/build-icons.ts`).
 - **Pixel-art real**: atlas de 512×256 generado al iniciar (personaje con 18 animaciones, enemigos, jefes, aldeanos, objetos, íconos) + texturas de tiles procedurales (piedra tipo Voronoi, vetas de madera, agua y tinta animadas) y decoración (casas, faro, grúa, mástil, árboles, estatuas). Todo se dibuja por lotes con `drawAtlas` a 2x con filtrado Nearest.
 - **Fondos parallax** por reino, iluminación con linterna en cuevas/noche/abismo, lluvia, luciérnagas, aurora, volcanes con ríos de lava, ceniza, chispas, un palacio de cristal reflejado de cabeza en su lago, polvo prismático, una laguna turquesa con islotes de coral y pompas gigantes que suben por el cielo, un bosque de noche cerrada donde sólo ves lo que alumbran tus faroles, y partículas.
 - **Banda sonora chiptune original**: secuenciador tipo *tracker* de 4 canales (2 pulsos con vibrato, triángulo, ruido) con 25 temas — título, pradera de día, noche, cuevas, calipso de tinta, cielo, fosa industrial, abismo, tormenta, caja de música de la relojería, la **Sinfonía Celeste** (marcha en re mayor a 120 bpm: cada compás dura exactamente lo que tardan los bloques en cambiar), el **Vals de la Aurora** (mi menor, cristalino, con campanitas en eco), **Yunque de Magma** (galope en re menor a 132 bpm, con un bajo que martilla como un herrero), **Reflejos de Azogue** (mi menor a 104 bpm: la segunda mitad es la primera tocada al revés, como vista en un espejo), **Pompas al Sol** (fa mayor a 120 bpm: una melodía de notas sueltas que saltan y revientan como pompas), **Faroles en la Niebla** (re dórico a 96 bpm: notas largas con eco que se encienden y se apagan entre los árboles), **Caravana de Arena** (re menor armónica a 104 bpm: una melodía que se mece al paso de los camellos, con cascabeles de caravana), **Canción de Cuna Estelar** (fa mayor a 76 bpm: acordes de séptima mayor y un arpegio de caja de música que se mece como una cuna), **Noche de Pólvora** (fa mayor a 144 bpm: el gancho es un cohete, una escalera rápida que sube y estalla en una nota larga, y la melodía cae después como las chispas de una palmera), **Vapor de las Cumbres** (sol mayor a 132 bpm: el silbato del tren abre cada frase, la batería traquetea como las ruedas y el bajo va y viene como las bielas), **Carrera Prisma** (la menor a 168 bpm, suena mientras dura la Estrella Prisma) y jefe. La música cambia sola según la zona donde estés. Se sintetiza una vez y queda en caché.
@@ -372,13 +373,13 @@ Botones de acción: cada dedo pulsa **un solo botón** (el más cercano), salvo 
 ## Arquitectura
 
 ```
-rust/plomero-engine/        Motor Rust (fuente de verdad)
+rust/reinos-engine/         Motor Rust (fuente de verdad)
   src/gen/                  Generadores de los 18 reinos (+ veins.rs: vetas, Minera y Cueva de Vetas)
   examples/dump.rs          Vuelca un trozo del mapa en ASCII (depuración)
   src/sim/                  Física, herramientas, actores, interacción
   src/json.rs               Serializador JSON manual (rápido también en JS)
   src/tests.rs              Tests: alcanzabilidad de objetivos, fuzzing, mecánicas
-src/engine/                 Backends: nativo (PlomeroRust) o JS (wasm2js)
+src/engine/                 Backends: nativo (ReinosRust) o JS (wasm2js)
 src/game/realmBridge.ts     Aplica los deltas del motor a la vista
 src/game/render/            Renderer Skia (atlas, fondos, HUD, minimapa)
 src/game/sprites/           Arte pixel (ASCII + procedural)
@@ -399,7 +400,7 @@ npm run preview:clips    # Graba clips del juego y arma docs/media/trailer.gif (
 npm run preview:atlas    # Exporta el atlas de sprites a preview/atlas.png
 ```
 
-Después de cambiar código Rust en local, ejecuta `npm run engine:build` y versiona `src/engine/generated/plomeroEngine.js`. Si no tienes Rust instalado (por ejemplo, editando desde el navegador o con otra IA), no pasa nada: GitHub Actions lo compila por ti (ver abajo).
+Después de cambiar código Rust en local, ejecuta `npm run engine:build` y versiona `src/engine/generated/reinosEngine.js`. Si no tienes Rust instalado (por ejemplo, editando desde el navegador o con otra IA), no pasa nada: GitHub Actions lo compila por ti (ver abajo).
 
 Las fotos de la galería salen de `npm run preview:frames` (el mismo motor y renderer del juego, sin emulador) y se guardan en `docs/screenshots/` reducidas a 256 colores, sin perder el pixel-art.
 
@@ -411,10 +412,10 @@ No necesitas una máquina con Rust para trabajar: todo se compila y se prueba en
 
 1. Instala Rust 1.97.0 con el target `wasm32-unknown-unknown` (la misma versión que en local, para que el JS salga idéntico byte a byte) y Node 22. `wasm-opt` y `wasm2js` vienen con `binaryen` desde npm, así que no hace falta `wasm-pack`.
 2. `cargo test` del motor.
-3. Recompila `src/engine/generated/plomeroEngine.js` con `node scripts/build-engine-js.mjs`.
+3. Recompila `src/engine/generated/reinosEngine.js` con `node scripts/build-engine-js.mjs`.
 4. `npm run typecheck` y `npm run verify` (juega los 18 reinos con ese build recién hecho).
 5. **En un PR** sólo comprueba: si el JS del PR no está al día, lo avisa y deja el JS compilado como artefacto, pero no toca la rama.
-6. **En `main`**, si el JS (o `Cargo.lock`) cambió, lo sube en un commit automático de `github-actions[bot]` («chore(motor): regenerar plomeroEngine.js desde Rust»).
+6. **En `main`**, si el JS (o `Cargo.lock`) cambió, lo sube en un commit automático de `github-actions[bot]` («chore(motor): regenerar reinosEngine.js desde Rust»).
 
 **2. EAS Update** (`.github/workflows/eas-update.yml`): espera a que **Motor Rust** termine bien en `main` y solo entonces publica la OTA con `eas update`, partiendo de lo último de `main` (incluido el commit automático del motor). Si los tests o la verificación fallan, no se publica nada. También se puede lanzar a mano desde la pestaña Actions.
 

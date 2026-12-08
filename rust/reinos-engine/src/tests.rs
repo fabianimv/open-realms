@@ -40,13 +40,13 @@ fn place_on(w: &mut RealmWorld, x: f32, foot_y: f32) {
 
 #[test]
 fn ffi_lifecycle_and_valid_json_for_all_realms() {
-    let ver = unsafe { CStr::from_ptr(plomero_engine_version()).to_str().unwrap() };
-    assert!(ver.starts_with("plomero-reinos-rust 3"));
+    let ver = unsafe { CStr::from_ptr(reinos_engine_version()).to_str().unwrap() };
+    assert!(ver.starts_with("reinos-abiertos-rust 3"));
     for lvl in 0..REALM_COUNT {
-        let h = plomero_realm_create(lvl as u32);
-        let p = plomero_realm_snapshot(h);
+        let h = reinos_realm_create(lvl as u32);
+        let p = reinos_realm_snapshot(h);
         let snap = unsafe { CStr::from_ptr(p).to_str().unwrap().to_string() };
-        plomero_string_free(p);
+        reinos_string_free(p);
         let v: serde_json::Value = serde_json::from_str(&snap).expect("snapshot JSON válido");
         let cols = v["cols"].as_u64().unwrap() as usize;
         let rows = v["rows"].as_u64().unwrap() as usize;
@@ -59,16 +59,16 @@ fn ffi_lifecycle_and_valid_json_for_all_realms() {
         let mut last = String::new();
         for f in 0..120 {
             let bits = if f % 40 < 20 { R | B } else { L | A };
-            let p = plomero_realm_step(h, bits, 640.0, 360.0);
+            let p = reinos_realm_step(h, bits, 640.0, 360.0);
             last = unsafe { CStr::from_ptr(p).to_str().unwrap().to_string() };
-            plomero_string_free(p);
+            reinos_string_free(p);
             let _: serde_json::Value = serde_json::from_str(&last).expect("step JSON válido");
         }
         let v: serde_json::Value = serde_json::from_str(&last).unwrap();
         assert_eq!(v["frame"].as_u64(), Some(120));
         assert!(v["guardian"].is_object());
         assert!(v["music"].as_str().is_some());
-        plomero_realm_destroy(h);
+        reinos_realm_destroy(h);
     }
 }
 

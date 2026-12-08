@@ -1,19 +1,20 @@
 // ============================================================================
-// Vestuario: trajes del plomero. Un traje solo cambia los colores de la
-// gorra, la bufanda, el overol y las botas (la cara y el pelo no cambian).
+// Vestuario: trajes de Rumbo. Un traje solo cambia los colores de la
+// gorra, la bufanda, la chaqueta, el pantalón y las botas (la cara y las
+// gafas no cambian).
 // Hay uno por reino, que se gana al vencer a su guardián, y cuatro especiales.
 // Para no gastar memoria, el traje puesto se repinta dentro del mismo atlas:
-// los cuadros del plomero tienen el mismo tamaño en todos los trajes.
+// los cuadros de Rumbo tienen el mismo tamaño en todos los trajes.
 // ============================================================================
 
 import { BEASTS, speciesSeen } from './bestiary';
 import { PLAYER } from './sprites/art';
 import { fromAscii, type AtlasData } from './sprites/atlas';
-import { PAL } from './sprites/palette';
+import { PLAYER_PAL } from './sprites/palette';
 import { PixelCanvas, hex, type RGBA } from './sprites/pixels';
 import { REALM_COUNT, type SaveProgress } from './types';
 
-/** Letras del arte ASCII del plomero que un traje puede recolorear */
+/** Letras del arte ASCII de Rumbo que un traje puede recolorear */
 export type OutfitPart = 'r' | 'R' | 'w' | 'y' | 'Y' | 'b' | 'B' | 'u';
 export const OUTFIT_PARTS: OutfitPart[] = ['r', 'R', 'w', 'y', 'Y', 'b', 'B', 'u'];
 
@@ -24,7 +25,7 @@ export interface Outfit {
   realm: number;
   /** Cómo se consigue (se muestra en el Vestuario mientras está bloqueado) */
   how: string;
-  /** r/R gorra, w brillo de la gorra, y/Y bufanda, b/B overol, u botas */
+  /** r/R gorra, w brillo de la gorra, y/Y bufanda, b chaqueta, B pantalón y cierre, u botas */
   colors: Partial<Record<OutfitPart, string>>;
 }
 
@@ -231,11 +232,11 @@ export function resolveOutfit(id: string | undefined, prog: SaveProgress): strin
 
 const palettes = new Map<string, Record<string, RGBA>>();
 
-/** Paleta maestra con los colores del traje encima */
+/** Paleta de Rumbo con los colores del traje encima */
 export function outfitPalette(o: Outfit): Record<string, RGBA> {
   let pal = palettes.get(o.id);
   if (!pal) {
-    pal = { ...PAL };
+    pal = { ...PLAYER_PAL };
     for (const part of OUTFIT_PARTS) {
       const c = o.colors[part];
       if (c) pal[part] = hex(c);
@@ -245,7 +246,7 @@ export function outfitPalette(o: Outfit): Record<string, RGBA> {
   return pal;
 }
 
-/** Un cuadro del plomero con el traje puesto (por defecto, de pie) */
+/** Un cuadro de Rumbo con el traje puesto (por defecto, de pie) */
 export function outfitSprite(o: Outfit, frame = 'idle0'): PixelCanvas {
   return fromAscii(PLAYER[frame] ?? PLAYER.idle0, true, outfitPalette(o));
 }
@@ -261,7 +262,7 @@ function writeFrame(data: AtlasData, name: string, pc: PixelCanvas): boolean {
 }
 
 /**
- * Repinta en el atlas todos los cuadros del plomero (y sus espejos `_l`) con
+ * Repinta en el atlas todos los cuadros de Rumbo (y sus espejos `_l`) con
  * el traje dado. Devuelve cuántos cuadros cambió.
  */
 export function paintOutfit(data: AtlasData, o: Outfit): number {

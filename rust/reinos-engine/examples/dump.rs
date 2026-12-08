@@ -1,5 +1,5 @@
 // Vuelca una región del mapa en ASCII: cargo run --example dump -- <nivel> <c0> <r0> <c1> <r1>
-use plomero_engine::gen::build_realm_world;
+use reinos_engine::gen::build_realm_world;
 fn main() {
     let a: Vec<i32> = std::env::args()
         .skip(1)

@@ -3,7 +3,7 @@
 // (compilado a JS con wasm2js). Ejecutar: npm run verify
 // ============================================================================
 
-import * as Engine from '../src/engine/generated/plomeroEngine';
+import * as Engine from '../src/engine/generated/reinosEngine';
 import { jsEngine } from '../src/engine/jsEngine';
 import { AchievementTracker } from '../src/game/achievements';
 import { BEASTS, GUARDIANS, beastInfo, beastSprite, sanitizeBestiary, speciesSeen } from '../src/game/bestiary';
@@ -50,7 +50,9 @@ function input(p: Partial<InputState> = {}): InputState {
 const SFX = new Set<string>(ALL_SFX);
 const BGM = new Set<string>(ALL_BGM);
 
-console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.23 (${jsEngine.version()}) ===`);
+console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.24 (${jsEngine.version()}) ===`);
+
+check(jsEngine.version().startsWith('reinos-abiertos-rust '), `el motor se llama reinos-abiertos-rust (${jsEngine.version()})`);
 
 check(REALM_COUNT === 18, '18 reinos');
 for (let i = 0; i < REALM_COUNT; i++) {
@@ -66,6 +68,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
   check(w.fishingSpots.length >= 2, `lugares de pesca (${w.fishingSpots.length})`);
   check(w.shrines.length >= 6, `>= 6 santuarios (${w.shrines.length})`);
   check(w.npcs.length >= 3 && w.npcs.some((n) => n.shop.length > 0), 'aldeanos y tienda');
+  check(!/plomer/i.test(w.name + JSON.stringify(w.npcs)), 'los aldeanos hablan con Rumbo (nadie dice «plomero»)');
   check(w.chests.length >= 8, `>= 8 cofres (${w.chests.length})`);
   check(w.trials.length === 2, '2 desafíos de anillos');
   check(w.secrets.length >= 3, `>= 3 secretos (${w.secrets.length})`);
@@ -1762,11 +1765,11 @@ for (let i = 0; i < REALM_COUNT; i++) {
   const perRealm = Array.from({ length: REALM_COUNT }, (_, i) => OUTFITS.filter((o) => o.realm === i));
   check(perRealm.every((l, i) => l.length === 1 && l[0].how.includes(`(${REALM_METAS[i].code})`)), 'Vestuario: cada reino regala exactamente un traje y lo dice en su pista');
   const artChars = new Set(Object.values(PLAYER).join('').split(''));
-  check(OUTFIT_PARTS.every((ch) => artChars.has(ch)), 'Vestuario: todas las partes que pinta un traje existen en el arte del plomero');
-  check(OUTFITS.filter((o) => o.id !== DEFAULT_OUTFIT).every((o) => Object.keys(o.colors).length >= 7), 'Vestuario: cada traje cambia gorra, bufanda, overol y botas');
+  check(OUTFIT_PARTS.every((ch) => artChars.has(ch)), 'Vestuario: todas las partes que pinta un traje existen en el arte de Rumbo');
+  check(OUTFITS.filter((o) => o.id !== DEFAULT_OUTFIT).every((o) => Object.keys(o.colors).length >= 7), 'Vestuario: cada traje cambia gorra, bufanda, chaqueta y botas');
   const sigs = OUTFITS.map((o) => Buffer.from(outfitSprite(o).data).toString('base64'));
   check(new Set(sigs).size === OUTFITS.length, 'Vestuario: los trajes se ven distintos entre sí');
-  // Repintar el atlas sólo toca los cuadros del plomero y se puede deshacer
+  // Repintar el atlas sólo toca los cuadros de Rumbo y se puede deshacer
   const atlas = buildGameAtlas();
   const before = Uint8Array.from(atlas.pixels);
   const rects = [...atlas.frames].filter(([n]) => n.startsWith('p_')).map(([, f]) => f);
@@ -1786,7 +1789,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
       else outside++;
     }
   }
-  check(changed > 0 && outside === 0, `Vestuario: los trajes sólo repintan al plomero (${changed} píxeles cambiados, ${outside} fuera de sus cuadros)`);
+  check(changed > 0 && outside === 0, `Vestuario: los trajes sólo repintan a Rumbo (${changed} píxeles cambiados, ${outside} fuera de sus cuadros)`);
   paintOutfit(atlas, outfitById(DEFAULT_OUTFIT));
   check(Buffer.compare(Buffer.from(atlas.pixels), Buffer.from(before)) === 0, 'Vestuario: volver al clásico deja el atlas como estaba');
   // Desbloqueos
@@ -2071,4 +2074,4 @@ if (failures > 0) {
   console.error(`\n✗ Fallaron ${failures} comprobaciones.`);
   process.exit(1);
 }
-console.log('\n✔ REINOS ABIERTOS 3.23: TODAS LAS PRUEBAS PASARON 🦀🌍');
+console.log('\n✔ REINOS ABIERTOS 3.24: TODAS LAS PRUEBAS PASARON 🦀🌍');

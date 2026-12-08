@@ -1,6 +1,6 @@
 import { requireOptionalNativeModule } from 'expo-modules-core';
 
-export interface PlomeroRustNativeModule {
+export interface ReinosRustNativeModule {
   engineVersion(): string;
   realmCreate(levelIndex: number): number;
   realmDestroy(handle: number): void;
@@ -12,9 +12,9 @@ export interface PlomeroRustNativeModule {
   realmLoad?(handle: number, data: string): boolean;
 }
 
-const nativeMod: PlomeroRustNativeModule | null = (() => {
+const nativeMod: ReinosRustNativeModule | null = (() => {
   try {
-    return requireOptionalNativeModule<PlomeroRustNativeModule>('PlomeroRust');
+    return requireOptionalNativeModule<ReinosRustNativeModule>('ReinosRust');
   } catch {
     return null;
   }
@@ -28,6 +28,6 @@ export function getRustEngineVersion(): string | null {
   return nativeMod ? nativeMod.engineVersion() : null;
 }
 
-export function getPlomeroRustModule(): PlomeroRustNativeModule | null {
+export function getReinosRustModule(): ReinosRustNativeModule | null {
   return nativeMod;
 }

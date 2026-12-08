@@ -1,5 +1,5 @@
 {
-  "name": "super-plomero-bros",
+  "name": "reinos-abiertos",
   "version": "1.0.0",
   "main": "index.ts",
   "dependencies": {
@@ -41,7 +41,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "rust:test": "cd rust/plomero-engine && cargo test",
+    "rust:test": "cd rust/reinos-engine && cargo test",
     "rust:build:ios": "bash scripts/build-rust-ios.sh",
     "eas-build-pre-install": "bash scripts/build-rust-ios.sh",
     "verify": "tsx scripts/verify-reinos.ts",
