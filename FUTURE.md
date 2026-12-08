@@ -57,7 +57,7 @@ If the native module gets renamed (see step 5 of part 2), do it in the same rele
 | Code comments | most files | Rust and TypeScript |
 | Docs | 3 files + workflow comments | `README.md`, `AGENTS.md`, `GEMINI.md`, `.github/workflows/*.yml` |
 
-Saved games are not affected: `save.rs` stores numbers and flags, not text.
+Saved games are not affected: `save.rs` stores numbers and flags, not text. And they are guarded: `npm run verify` loads real saves from engine 3.24 (`scripts/fixtures/saves-3.24.json`, all 18 realms plus progress and settings) and fails if anything is lost, if a storage key changes, or if a saved id (outfit, achievement, stat, Bestiary species) disappears. Never regenerate that file.
 
 ### Suggested order
 

@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import * as Engine from '../src/engine/generated/reinosEngine';
 import { jsEngine } from '../src/engine/jsEngine';
-import { AchievementTracker } from '../src/game/achievements';
+import { ACHIEVEMENTS, AchievementTracker } from '../src/game/achievements';
 import { BEASTS, GUARDIANS, beastInfo, beastSprite, sanitizeBestiary, speciesSeen } from '../src/game/bestiary';
 import { buildGameAtlas } from '../src/game/sprites/gameAtlas';
 import { medalChecks, realmMedal } from '../src/game/medals';
@@ -32,6 +32,7 @@ import {
   stepRealmSession,
   teleportRealmSession,
 } from '../src/game/realmBridge';
+import { DEFAULT_PROGRESS, sanitizeProgress } from '../src/storage/saveStorage';
 import { ALL_BGM, ALL_SFX, REALM_COUNT, REALM_METAS, REALM_TILE, T, type GameEvent, type InputState, type RealmRecord, type SaveProgress } from '../src/game/types';
 
 let failures = 0;
@@ -1813,6 +1814,75 @@ for (let i = 0; i < REALM_COUNT; i++) {
 // Arranque: nada caro se crea en cada render. useRef(crear()) evalúa crear()
 // en CADA render; en GameView eso generaba un mundo entero de R-1 cada vez y
 // la portada se pegaba al abrir el juego.
+console.log('\n[Partidas guardadas]');
+{
+  // Partidas reales del motor 3.24 (antes de pasar el juego a inglés). Cada
+  // versión nueva tiene que cargarlas igual: así nadie pierde su progreso.
+  type SaveFixture = {
+    engine: string;
+    storageKeys: string[];
+    progress: SaveProgress;
+    settings: { outfit: string };
+    // x, y: dónde quedó Rumbo al cargarla con 3.24 (si quedó dentro de un
+    // bloque, el motor lo devuelve a su santuario)
+    realms: Array<{ realm: number; x: number; y: number; save: string }>;
+  };
+  const fx = JSON.parse(readFileSync('scripts/fixtures/saves-3.24.json', 'utf8')) as SaveFixture;
+  const storageSrc = readFileSync('src/storage/saveStorage.ts', 'utf8');
+  const lostKeys = fx.storageKeys.filter((k) => !storageSrc.includes(`'${k}'`));
+  check(lostKeys.length === 0, `Partidas: las claves de guardado no cambian${lostKeys.length ? ' (faltan ' + lostKeys.join(', ') + ')' : ''}`);
+
+  // ¿Todo lo de «a» sigue en «b»? (b puede tener campos nuevos)
+  const kept = (a: unknown, b: unknown, path: string, out: string[]): void => {
+    if (a && typeof a === 'object') {
+      if (!b || typeof b !== 'object') {
+        out.push(path);
+        return;
+      }
+      if (Array.isArray(a)) {
+        if (!Array.isArray(b) || a.length !== b.length) out.push(path);
+        else a.forEach((v, i) => kept(v, b[i], `${path}[${i}]`, out));
+        return;
+      }
+      for (const [k, v] of Object.entries(a)) kept(v, (b as Record<string, unknown>)[k], `${path}.${k}`, out);
+    } else if (a !== b) out.push(path);
+  };
+  const lost: string[] = [];
+  kept(fx.progress, sanitizeProgress(JSON.parse(JSON.stringify(fx.progress)) as Partial<SaveProgress>), 'progreso', lost);
+  check(lost.length === 0, `Partidas: el progreso de 3.24 se lee completo (medallas, récords, logros, estadísticas, Bestiario)${lost.length ? ' — se pierde ' + lost.slice(0, 5).join(', ') : ''}`);
+  const achIds = new Set(ACHIEVEMENTS.map((a) => a.id));
+  const goneAch = fx.progress.achievements.filter((id) => !achIds.has(id));
+  check(goneAch.length === 0, `Partidas: los logros ganados siguen existiendo${goneAch.length ? ' (faltan ' + goneAch.join(', ') + ')' : ''}`);
+  const goneStats = Object.keys(fx.progress.stats).filter((k) => !(k in DEFAULT_PROGRESS.stats));
+  check(goneStats.length === 0, `Partidas: las estadísticas guardadas siguen contando${goneStats.length ? ' (faltan ' + goneStats.join(', ') + ')' : ''}`);
+  check(OUTFITS.some((o) => o.id === fx.settings.outfit), `Partidas: el traje elegido (${fx.settings.outfit}) sigue existiendo`);
+
+  check(fx.realms.length === 18, 'Partidas: hay una partida de 3.24 por cada uno de los 18 reinos');
+  let realmFails = 0;
+  for (const r of fx.realms) {
+    const m = Object.fromEntries(r.save.split('\n').map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
+    const s = createRealmSession(r.realm, jsEngine, r.save);
+    const w = s.world;
+    const tiles = (m.tiles ?? '').split(',').filter(Boolean).map((t) => t.split(':').map(Number));
+    const ok =
+      s.loaded &&
+      w.levelIndex === r.realm &&
+      w.orbs === Number(m.orbs) &&
+      w.score === Number(m.score) &&
+      w.relics === Number(m.relics) &&
+      w.chestsOpened === Number(m.chests) &&
+      Math.abs(w.player.x - r.x) < 8 &&
+      Math.abs(w.player.y - r.y) < 8 &&
+      tiles.every(([i, t]) => w.tiles[i] === t);
+    if (!ok) {
+      realmFails++;
+      console.error(`    R-${r.realm + 1}: cargada=${s.loaded} orbes ${w.orbs}/${m.orbs} puntos ${w.score}/${m.score} pos ${w.player.x.toFixed(0)},${w.player.y.toFixed(0)}/${r.x},${r.y}`);
+    }
+    destroyRealmSession(s);
+  }
+  check(realmFails === 0, `Partidas: las 18 partidas guardadas con 3.24 cargan con este motor (orbes, puntos, cofres, posición y el terreno cavado)`);
+}
+
 console.log('\n[Arranque]');
 {
   const view = readFileSync('src/GameView.tsx', 'utf8');
