@@ -1357,6 +1357,132 @@ export function buildTileArt(): TileArt[] {
     for (let y = 1; y < S; y += 4) pc.set(1, y, f ? hex('#fdba74') : hex('#fca5a5'));
     add(`t_tent_${f}`, pc);
   }
+  // RAIL / LAID_RAIL (R-18): riel de acero sobre durmientes. La variante
+  // "_bed" rellena la casilla con balasto (vía apoyada en el suelo); la otra
+  // es fina (vía al aire, sobre un viaducto o un caballete). El riel tendido
+  // con X es de acero nuevo, más brillante, con durmientes de madera clara.
+  for (const laid of [false, true]) {
+    for (const bed of [false, true]) {
+      const pc = canvas();
+      const steel = laid ? hex('#cbd5e1') : hex('#94a3b8');
+      const steelL = laid ? hex('#f8fafc') : hex('#e2e8f0');
+      const steelD = laid ? hex('#64748b') : hex('#475569');
+      const tie = laid ? hex('#d97706') : hex('#78350f');
+      const tieL = laid ? hex('#fbbf24') : hex('#a16207');
+      if (bed) {
+        // Balasto: piedritas grises bajo los durmientes
+        for (let y = 4; y < S; y++) {
+          for (let x = 0; x < S; x++) {
+            const h = hash2(x, y, laid ? 331 : 337);
+            pc.set(x, y, h < 0.3 ? hex('#57534e') : h < 0.75 ? hex('#78716c') : hex('#a8a29e'));
+          }
+        }
+      }
+      // Durmientes
+      for (const x0 of [1, 9]) {
+        pc.rect(x0, 2, 6, 3, tie);
+        pc.rect(x0, 2, 6, 1, tieL);
+      }
+      // Riel: cabeza brillante y alma oscura
+      pc.rect(0, 0, S, 1, steelL);
+      pc.rect(0, 1, S, 1, steel);
+      pc.rect(0, 2, S, 1, steelD);
+      for (const x of [3, 11]) pc.set(x, 1, hex('#1e293b'));
+      add(`t_${laid ? 'laid_rail' : 'rail'}${bed ? '_bed' : ''}`, pc);
+    }
+  }
+  // SWITCH / SWITCH_UP (R-18): la aguja, un riel con su palanca. Recta: la
+  // palanca baja con la bandera verde. En subida: el riel se curva hacia arriba
+  // como una rampa y la palanca levanta la bandera roja.
+  for (const up of [false, true]) {
+    const pc = canvas();
+    for (let y = 6; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const h = hash2(x, y, 349);
+        pc.set(x, y, h < 0.3 ? hex('#57534e') : h < 0.75 ? hex('#78716c') : hex('#a8a29e'));
+      }
+    }
+    for (const x0 of [1, 9]) {
+      pc.rect(x0, 6, 6, 2, hex('#78350f'));
+      pc.rect(x0, 6, 6, 1, hex('#a16207'));
+    }
+    if (up) {
+      // Rampa: el riel sube de izquierda a derecha... y de derecha a izquierda
+      for (let x = 0; x < S; x++) {
+        const y = Math.round(3 - Math.sin((x / (S - 1)) * Math.PI) * 3);
+        pc.set(x, y, hex('#fde68a'));
+        pc.set(x, y + 1, hex('#f59e0b'));
+        pc.set(x, y + 2, hex('#92400e'));
+        for (let yy = y + 3; yy < 6; yy++) pc.set(x, yy, hex('#44403c'));
+      }
+    } else {
+      pc.rect(0, 3, S, 1, hex('#e2e8f0'));
+      pc.rect(0, 4, S, 1, hex('#94a3b8'));
+      pc.rect(0, 5, S, 1, hex('#475569'));
+    }
+    // Palanca y bandera
+    const flag = up ? hex('#ef4444') : hex('#22c55e');
+    if (up) {
+      pc.line(12, 10, 12, 1, hex('#1e293b'));
+      pc.rect(13, 1, 3, 2, flag);
+    } else {
+      pc.line(12, 10, 15, 8, hex('#1e293b'));
+      pc.rect(13, 6, 3, 2, flag);
+    }
+    pc.rect(11, 10, 3, 2, hex('#334155'));
+    add(`t_switch${up ? '_up' : ''}`, pc);
+  }
+  // BUMPER (R-18): tope de vía: un bastidor de vigas a rayas rojas y
+  // blancas con dos topes redondos de hierro
+  {
+    const pc = canvas();
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) pc.set(x, y, Math.floor((x + y) / 4) % 2 ? hex('#f8fafc') : hex('#dc2626'));
+    }
+    pc.rect(0, 0, S, 2, hex('#1e293b'));
+    pc.rect(0, S - 2, S, 2, hex('#1e293b'));
+    for (const x of [3, 12]) {
+      pc.disc(x, 7, 2.6, hex('#334155'));
+      pc.disc(x, 7, 1.6, hex('#94a3b8'));
+      pc.set(x - 1, 6, hex('#e2e8f0'));
+    }
+    add('t_bumper', pc);
+  }
+  // COAL (R-18): bloque de carbón apilado, negro y facetado, con vetas que
+  // brillan (la vagoneta lo rompe)
+  {
+    const pc = canvas();
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const h = hash2(x >> 1, y >> 1, 353);
+        pc.set(x, y, h < 0.35 ? hex('#18181b') : h < 0.8 ? hex('#27272a') : hex('#3f3f46'));
+      }
+    }
+    for (const [x, y] of [[3, 3], [10, 5], [6, 11], [13, 12], [2, 13]]) {
+      pc.set(x, y, hex('#71717a'));
+      pc.set(x + 1, y, hex('#a1a1aa'));
+    }
+    pc.line(4, 7, 8, 9, hex('#f97316'));
+    pc.set(9, 9, hex('#fde047'));
+    pc.rect(0, 0, S, 1, hex('#52525b'));
+    add('t_coal', pc);
+  }
+  // TRESTLE (R-18): caballete de madera bajo los viaductos (no es sólido:
+  // se ve detrás de ti)
+  {
+    const pc = canvas();
+    const wood = hex('#7c4a1e');
+    const woodL = hex('#a16207');
+    pc.rect(1, 0, 2, S, wood);
+    pc.rect(13, 0, 2, S, wood);
+    pc.rect(1, 0, 1, S, woodL);
+    pc.rect(13, 0, 1, S, woodL);
+    pc.line(3, 1, 12, 14, wood);
+    pc.line(12, 1, 3, 14, wood);
+    pc.rect(1, 0, 14, 1, woodL);
+    for (const [x, y] of [[2, 4], [13, 4], [2, 12], [13, 12]]) pc.set(x, y, hex('#d6d3d1'));
+    add('t_trestle', pc);
+  }
   // CLOUD_SEA (2 cuadros) + superficie: mar de nubes espesas
   for (let f = 0; f < 2; f++) {
     const pc = canvas();

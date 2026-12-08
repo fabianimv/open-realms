@@ -137,6 +137,15 @@ impl RealmWorld {
                 *t = self.pristine_tiles.get(i).copied().unwrap_or(tile::AIR);
             }
         }
+        // R-18: los rieles tendidos se recogen y las agujas vuelven a como
+        // estaban
+        for (i, t) in tiles.iter_mut().enumerate() {
+            if *t == tile::LAID_RAIL {
+                *t = tile::AIR;
+            } else if *t == tile::SWITCH_UP || *t == tile::SWITCH {
+                *t = self.pristine_tiles.get(i).copied().unwrap_or(*t);
+            }
+        }
         for &(c, r, _) in &self.fuse_burnt {
             let i = r as usize * self.cols + c as usize;
             if i < tiles.len() && tiles[i] == tile::AIR {
@@ -246,6 +255,15 @@ impl RealmWorld {
             format!(
                 "{},{},{},{},{}",
                 self.fuses_lit, self.powder_blown, self.mortar_launches, self.rockets_fired, self.phoenix_falls
+            ),
+        );
+        // R-18 (3.23): viajes en vagoneta, rieles tendidos, saltos de aguja,
+        // carbón roto, bichos arrollados y descarrilamientos del Expreso
+        kv(
+            "rwy",
+            format!(
+                "{},{},{},{},{},{}",
+                self.cart_rides, self.rails_laid, self.switch_jumps, self.coal_smashed, self.cart_rams, self.express_derails
             ),
         );
         kv(
@@ -548,6 +566,18 @@ impl RealmWorld {
                 self.mortar_launches = f[2].max(0);
                 self.rockets_fired = f[3].max(0);
                 self.phoenix_falls = f[4].max(0);
+            }
+        }
+        // Rieles del Expreso (3.23): opcional, las partidas viejas no la traen
+        if let Some(v) = map.get("rwy") {
+            let f: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+            if f.len() == 6 {
+                self.cart_rides = f[0].max(0);
+                self.rails_laid = f[1].max(0);
+                self.switch_jumps = f[2].max(0);
+                self.coal_smashed = f[3].max(0);
+                self.cart_rams = f[4].max(0);
+                self.express_derails = f[5].max(0);
             }
         }
         // Vetas (3.11): opcional, las partidas viejas no la tienen

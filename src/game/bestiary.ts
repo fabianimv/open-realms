@@ -90,6 +90,9 @@ export const BEASTS: BeastInfo[] = [
   { kind: 'firecracker', name: 'Petardito', realms: [16], tip: 'Si te ve, enciende su mecha y corre hacia ti. Písalo antes de que explote.' },
   { kind: 'spark_sprite', name: 'Chispa Bailarina', realms: [16], tip: 'Revolotea y enciende las mechas que toca. Una chispa (X) la apaga.' },
   { kind: 'pinwheel', name: 'Molinete', realms: [16], tip: 'Girando no se pisa: espera a que se maree y salta encima.' },
+  { kind: 'rail_runner', name: 'Correvías', realms: [17], tip: 'Va y viene por los rieles y da la vuelta al final de la vía. Písalo o arróllalo con la vagoneta.' },
+  { kind: 'coal_imp', name: 'Carbonilla', realms: [17], tip: 'Un terrón con brasas por ojos que salta hacia ti cuando te acercas.' },
+  { kind: 'smoke_puff', name: 'Humito', realms: [17], tip: 'Flota sobre las vías. Si lo pisas, te lanza muy alto como una caldera.' },
 ];
 
 export const GUARDIANS: GuardianInfo[] = [
@@ -110,6 +113,7 @@ export const GUARDIANS: GuardianInfo[] = [
   { kind: 'hourglass_scorpion', name: 'ESCORPIÓN DEL RELOJ', realm: 14, sprite: 'b_hourglass_scorpion0', tip: 'Échale arena al montículo cuando va bajo tierra: se atasca y sale aturdido.' },
   { kind: 'insomniac', name: 'EL INSOMNE', realm: 15, sprite: 'b_insomniac0', tip: 'Cántale una canción de cuna cuando bostece: se duerme y cae. Písalo o dale un susto.' },
   { kind: 'powder_phoenix', name: 'FÉNIX DE PÓLVORA', realm: 16, sprite: 'b_powder_phoenix0', tip: 'Enciende la mecha de la torre donde se posa: el mortero lo derriba.' },
+  { kind: 'iron_express', name: 'EXPRESO DE HIERRO', realm: 17, sprite: 'b_iron_express0', tip: 'Pon la aguja en subida (X) justo antes de que pase: descarrila y le pisas la caldera.' },
 ];
 
 const BY_KIND = new Map<string, BeastInfo>(BEASTS.map((b) => [b.kind, b]));

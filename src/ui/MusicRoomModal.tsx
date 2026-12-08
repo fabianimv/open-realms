@@ -36,6 +36,7 @@ const TRACKS: Array<{ id: BgmTrackId; name: string; desc: string; icon: string }
   { id: 'dunes', name: 'Caravana de Arena', desc: 'R-15: una melodía que se mece al paso de los camellos, con cascabeles de caravana', icon: '🐪' },
   { id: 'dreams', name: 'Canción de Cuna Estelar', desc: 'R-16: una nana de caja de música que se mece despacio, como una cuna bajo la luna', icon: '🌙' },
   { id: 'fireworks', name: 'Noche de Pólvora', desc: 'R-17: una melodía que sube como un cohete y estalla en arpegios de colores', icon: '🎆' },
+  { id: 'railway', name: 'Vapor de las Cumbres', desc: 'R-18: una marcha de ferrocarril con un bajo que traquetea como las ruedas sobre los rieles', icon: '🚂' },
   { id: 'power', name: 'Carrera Prisma', desc: '¡Invencible con la Estrella Prisma!', icon: '🌈' },
   { id: 'boss', name: 'Guardián', desc: 'La batalla contra los jefes', icon: '🔥' },
 ];

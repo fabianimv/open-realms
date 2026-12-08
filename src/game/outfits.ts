@@ -156,6 +156,13 @@ export const OUTFITS: Outfit[] = [
     colors: { r: '#1e1b4b', R: '#0f0a2e', w: '#fde047', y: '#fb923c', Y: '#c2410c', b: '#b91c1c', B: '#7f1d1d', u: '#292524' },
   },
   {
+    id: 'ferroviario',
+    name: 'Maquinista',
+    realm: 17,
+    how: 'Vence al Expreso de Hierro (R-18)',
+    colors: { r: '#1d4ed8', R: '#1e3a8a', w: '#dc2626', y: '#f1f5f9', Y: '#94a3b8', b: '#334155', B: '#0f172a', u: '#422006' },
+  },
+  {
     id: 'dorado',
     name: 'Traje Dorado',
     realm: -1,

@@ -697,6 +697,24 @@ impl RealmWorld {
             j.ch(',');
             j.kint("phoenixPerch", self.phoenix_perch as i64);
         }
+        if self.realm == RealmId::Railway {
+            j.kint("cartOn", self.cart_on as i64);
+            j.kint("cartDir", if self.cart_dir < 0.0 { -1 } else { 1 });
+            j.kint("railCool", self.rail_cool as i64);
+            j.kint("railsOut", self.laid_rails.len() as i64);
+            // El riel tendido más viejo (el próximo en recogerse): [col, fila]
+            j.key("railOldest");
+            j.ch('[');
+            if let Some(&(c, r)) = self.laid_rails.first() {
+                j.int(c as i64);
+                j.ch(',');
+                j.int(r as i64);
+                j.ch(',');
+            }
+            j.close(']');
+            j.ch(',');
+            j.kint("expressDir", if self.express_dir < 0.0 { -1 } else { 1 });
+        }
         if self.realm == RealmId::Lantern {
             // [id, x, y, apoyo] de los faroles encendidos
             j.key("faroles");
@@ -788,6 +806,12 @@ impl RealmWorld {
         j.kint("mortarLaunches", self.mortar_launches as i64);
         j.kint("rocketsFired", self.rockets_fired as i64);
         j.kint("phoenixFalls", self.phoenix_falls as i64);
+        j.kint("cartRides", self.cart_rides as i64);
+        j.kint("railsLaid", self.rails_laid as i64);
+        j.kint("switchJumps", self.switch_jumps as i64);
+        j.kint("coalSmashed", self.coal_smashed as i64);
+        j.kint("cartRams", self.cart_rams as i64);
+        j.kint("expressDerails", self.express_derails as i64);
         j.kint("veinsBroken", self.veins_broken as i64);
         j.kint("gemsBroken", self.gems_broken as i64);
         j.kint("starKills", self.star_kills as i64);

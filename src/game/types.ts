@@ -2,7 +2,7 @@
 // REINOS ABIERTOS 3.0 — Tipos compartidos (vista del mundo que simula Rust)
 // ============================================================================
 
-export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano' | 'mirror' | 'bubble' | 'lantern' | 'garden' | 'observatory' | 'workshop' | 'dunes' | 'dreams' | 'fireworks';
+export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano' | 'mirror' | 'bubble' | 'lantern' | 'garden' | 'observatory' | 'workshop' | 'dunes' | 'dreams' | 'fireworks' | 'railway';
 
 export const LOGICAL_HEIGHT = 360;
 export const REALM_TILE = 32;
@@ -43,6 +43,7 @@ export type BgmTrackId =
   | 'dunes'
   | 'dreams'
   | 'fireworks'
+  | 'railway'
   | 'power'
   | 'boss';
 
@@ -69,6 +70,7 @@ export const ALL_BGM: BgmTrackId[] = [
   'dunes',
   'dreams',
   'fireworks',
+  'railway',
   'power',
   'boss',
 ];
@@ -159,6 +161,18 @@ export const ALL_SFX = [
   'rocket_bloom',
   'phoenix_cry',
   'phoenix_fall',
+  'cart_board',
+  'cart_exit',
+  'cart_bump',
+  'cart_crash',
+  'cart_ram',
+  'rail_lay',
+  'switch_flip',
+  'switch_launch',
+  'coal_smash',
+  'express_whistle',
+  'express_brake',
+  'express_crash',
   'grow',
   'gargoyle',
   'gate_close',
@@ -381,8 +395,22 @@ export const T = {
   EMBER: 86,
   /** Lona de carpa (R-17): sólida, a rayas */
   TENT: 87,
+  /** Riel (R-18): se pisa desde arriba; sobre él, Y te sube a la vagoneta */
+  RAIL: 88,
+  /** Aguja recta (R-18): X la pone en subida */
+  SWITCH: 89,
+  /** Aguja en subida (R-18): lanza la vagoneta (y descarrila al Expreso) */
+  SWITCH_UP: 90,
+  /** Tope (R-18): sólido; la vagoneta rebota */
+  BUMPER: 91,
+  /** Carbón (R-18): sólo lo rompe la vagoneta lanzada */
+  COAL: 92,
+  /** Riel tendido (R-18): el que tiendes tú con X */
+  LAID_RAIL: 93,
+  /** Caballete (R-18): andamio de madera bajo los viaductos; se atraviesa */
+  TRESTLE: 94,
 } as const;
-export const TILE_COUNT = 88;
+export const TILE_COUNT = 95;
 
 export function isSolidTile(t: number): boolean {
   return !(
@@ -413,7 +441,12 @@ export function isSolidTile(t: number): boolean {
     t === T.DREAM_FLOWER ||
     t === T.FUSE ||
     t === T.FUSE_LIT ||
-    t === T.EMBER
+    t === T.EMBER ||
+    t === T.RAIL ||
+    t === T.SWITCH ||
+    t === T.SWITCH_UP ||
+    t === T.LAID_RAIL ||
+    t === T.TRESTLE
   );
 }
 
@@ -497,9 +530,12 @@ export type EnemyKind =
   | 'firecracker'
   | 'spark_sprite'
   | 'pinwheel'
+  | 'rail_runner'
+  | 'coal_imp'
+  | 'smoke_puff'
   | 'hawk';
 
-export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus' | 'glass_harlequin' | 'foam_whale' | 'eclipse_owl' | 'armored_beetle' | 'wandering_comet' | 'paper_monarch' | 'hourglass_scorpion' | 'insomniac' | 'powder_phoenix';
+export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus' | 'glass_harlequin' | 'foam_whale' | 'eclipse_owl' | 'armored_beetle' | 'wandering_comet' | 'paper_monarch' | 'hourglass_scorpion' | 'insomniac' | 'powder_phoenix' | 'iron_express';
 
 export type PickupKind =
   | 'orb'
@@ -574,9 +610,12 @@ export type DecorKind =
   | 'night_lamp'
   | 'carousel'
   | 'fair_stall'
-  | 'rocket_rack';
+  | 'rocket_rack'
+  | 'signal_post'
+  | 'water_tower'
+  | 'coal_wagon';
 
-export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball' | 'magma' | 'light' | 'foam' | 'feather' | 'shard' | 'paper_dart' | 'sand_clump' | 'stinger' | 'nightmare_orb' | 'ember';
+export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball' | 'magma' | 'light' | 'foam' | 'feather' | 'shard' | 'paper_dart' | 'sand_clump' | 'stinger' | 'nightmare_orb' | 'ember' | 'coal';
 
 export interface PlayerView {
   x: number;
@@ -1070,6 +1109,22 @@ export interface RealmView {
   mortarLaunches: number;
   rocketsFired: number;
   phoenixFalls: number;
+  /** R-18: vas en vagoneta y hacia dónde corre, enfriamiento del riel,
+   * rieles tendidos, el más viejo ([col, fila]) y hacia dónde embiste el Expreso */
+  cartOn: number;
+  cartDir: number;
+  railCool: number;
+  railsOut: number;
+  railOldest: number[];
+  expressDir: number;
+  /** R-18: viajes en vagoneta, rieles tendidos, saltos de aguja, carbón roto,
+   * bichos arrollados y descarrilamientos del Expreso */
+  cartRides: number;
+  railsLaid: number;
+  switchJumps: number;
+  coalSmashed: number;
+  cartRams: number;
+  expressDerails: number;
   /** 3.11: vetas y vetas de gemas rotas en este reino */
   veinsBroken: number;
   gemsBroken: number;
@@ -1274,6 +1329,16 @@ export const REALM_METAS: RealmMeta[] = [
     toolY: 'COHETE',
     accent: '#fb923c',
   },
+  {
+    id: 'railway',
+    code: 'R-18',
+    name: 'RIELES DEL EXPRESO',
+    tagline: 'Sube a la vagoneta y corre por los rieles: tiende vías sobre los barrancos y salta de aguja en aguja',
+    guardianName: 'EXPRESO DE HIERRO',
+    toolX: 'RIEL',
+    toolY: 'VAGONETA',
+    accent: '#38bdf8',
+  },
 ];
 
 export const REALM_COUNT = REALM_METAS.length;
@@ -1341,6 +1406,9 @@ export interface PlayerStats {
   /** 3.22: cajas de pólvora reventadas y vuelos en mortero en R-17 */
   powder: number;
   cannonLaunches: number;
+  /** 3.23: carbón roto con la vagoneta y saltos de aguja en R-18 */
+  coal: number;
+  switches: number;
 }
 
 /** 3.19: ficha del Bestiario (la especie está descubierta si tiene ficha) */
