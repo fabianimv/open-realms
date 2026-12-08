@@ -1,12 +1,12 @@
 # Open Realms — plans for later
 
-> **Status:** planned, not started. Written on 2026-12-08, engine 3.24.0.
-> Until this is done, the rules in [`AGENTS.md`](AGENTS.md) still apply (game texts, comments and commits in neutral Spanish).
+> **Status:** part 2 mostly done (engine 3.27.0). Game texts went English in 3.25, and the docs, screenshots and trailer followed with 3.27. Part 1 is still pending.
+> Golden rule 5 in [`AGENTS.md`](AGENTS.md) now says English for game texts, code comments and commit messages.
 
-Two jobs are left for later:
+Two jobs:
 
-1. [Rename the Expo project](#1-rename-the-expo-project) to `open-realms`, at the next native build.
-2. [Move the whole project to English](#2-move-the-project-to-english): app name, game texts, docs and identifiers.
+1. [Rename the Expo project](#1-rename-the-expo-project) to `open-realms`, at the next native build. **Pending.**
+2. [Move the whole project to English](#2-move-the-project-to-english): game texts and docs are done; old code comments, check labels and identifiers are left.
 
 The GitHub repository is already renamed: **`fabianimv/open-realms`**.
 
@@ -18,7 +18,7 @@ The GitHub repository is already renamed: **`fabianimv/open-realms`**.
 
 | Setting | Current value | Where |
 |---|---|---|
-| Display name | `Reinos Abiertos` | `app.json` → `expo.name` |
+| Display name | `Open Realms` (already set; shows up with the next build) | `app.json` → `expo.name` |
 | Slug | `super-plomero-bros` | `app.json` → `expo.slug` |
 | EAS project id | `1c173fbb-2457-45dd-aed2-33e47a35d155` | `app.json` → `extra.eas.projectId` and `updates.url` |
 | iOS bundle id | `com.fabianimv.superplomerobros` | `app.json` → `ios.bundleIdentifier` |
@@ -37,7 +37,7 @@ The `slug` must match the EAS project that `projectId` points to. Changing only 
    3. Run `eas update:configure`. It writes the new `updates.url`.
    4. Run `eas build -p ios --profile production` (or `preview`) and install the new build.
    5. The old installed app stays on the old project and stops getting updates. Delete it once the new one works.
-3. **Display name:** set `"name": "Open Realms"` in `app.json`. It's the name under the icon. It only changes with a new build.
+3. **Display name:** `"name": "Open Realms"` is already in `app.json`. It's the name under the icon. It only changes with a new build.
 4. **Bundle id (optional):** `com.fabianimv.openrealms` looks nicer, but it is a *different app* for iOS: a new App Store Connect / TestFlight record, and the saved games (AsyncStorage) of the old app don't carry over. Players never see the bundle id. **Recommendation: keep `com.fabianimv.superplomerobros`** unless the game goes to the App Store under the new name.
 5. **CI:** the `EXPO_TOKEN` secret belongs to the account, not the project, so `.github/workflows/eas-update.yml` keeps working without changes.
 
@@ -47,7 +47,20 @@ If the native module gets renamed (see step 5 of part 2), do it in the same rele
 
 ## 2. Move the project to English
 
-### Size of the job (rough count on 2026-12-08)
+### What's done
+
+- **Game texts (3.25):** every text the player sees, in the engine (dialogue, signs, hints, toasts, guardian names) and the client (title screen, pause, map, achievements, medals, Bestiary, Wardrobe, music room, realm names, song titles, HUD).
+- **Docs (3.27):** `README.md`, `AGENTS.md` and `GEMINI.md`, with golden rule 5 switched to English.
+- **Screenshots and trailer (3.27):** everything in `docs/screenshots/` and `docs/media/trailer.gif` was regenerated from the English game.
+
+### What's left
+
+- **Code comments** in Rust and TypeScript (about 100 files still have Spanish comments). Translate them little by little, never in the same PR as a logic change.
+- **Check labels** in `scripts/verify-reinos.ts` (~200 lines) and some test names and messages in `rust/reinos-engine/src/tests.rs`.
+- **Workflow comments** and the bot's commit message in `.github/workflows/*.yml`, only with the owner's OK (golden rule 7).
+- **Identifiers** (optional, step 5 below).
+
+### Original size of the job (rough count on 2026-12-08, before the move)
 
 | Area | Amount | Where |
 |---|---|---|
@@ -63,9 +76,9 @@ Saved games are not affected: `save.rs` stores numbers and flags, not text. And 
 
 One PR per step, each one with the **Motor Rust** check green before merging.
 
-1. **Docs.** Translate `README.md`, `AGENTS.md` and `GEMINI.md`. In `AGENTS.md`, change golden rule 5 to "game texts, comments and commit messages in English". Workflow comments only with the owner's OK (golden rule 7).
-2. **Client texts (TypeScript).** Title screen, pause, map, achievements, Bestiary, Wardrobe, music room, realm names, song titles, HUD. Translate the check labels in `scripts/verify-reinos.ts` whenever it's convenient.
-3. **Engine texts (Rust).** Split it by realms to keep PRs readable (for example R-1 to R-6, R-7 to R-12, R-13 to R-18, then `sim/`). Each PR **bumps the engine version** (golden rule 3). The PR that translates the `"Llévasela"` hint also updates its test in `tests.rs`.
+1. ~~**Docs.**~~ Done in 3.27.
+2. ~~**Client texts (TypeScript).**~~ Done in 3.25. The check labels in `scripts/verify-reinos.ts` are still Spanish: translate them whenever it's convenient.
+3. ~~**Engine texts (Rust).**~~ Done in 3.25.
 4. **Code comments.** Can be done little by little, in any order.
 5. **Identifiers (last, riskiest):**
    - Crate `rust/reinos-engine` (`reinos_engine`) → `open-realms-engine` (`open_realms_engine`). Also `libreinos_engine.a` in `scripts/build-rust-ios.sh`.
@@ -78,14 +91,15 @@ One PR per step, each one with the **Motor Rust** check green before merging.
 
 ### Things to watch
 
-- **Screenshots and trailer** in `docs/` show Spanish text. Regenerate them at the end with `bash scripts/preview/build.sh` and `bash scripts/preview/clips.sh`.
+- **Screenshots and trailer** are already in English. If a realm changes, regenerate them with `npm run preview:frames` and `bash scripts/preview/clips.sh`.
 - **Text length:** English is usually shorter, but still check the title screen cards and HUD boxes on small screens (667×375).
 - **Both languages?** Keeping Spanish *and* English would need a language setting, and the engine would have to send message ids instead of finished text. That is a much bigger refactor; English only is the simple path.
 
 ### Done when
 
 - [ ] Expo project is `open-realms`, the app shows **Open Realms** under the icon, and OTA updates arrive.
-- [ ] No Spanish text left in the game, and `npm run verify` passes.
-- [ ] README, AGENTS and GEMINI in English, and golden rule 5 says English.
+- [x] No Spanish text left in the game, and `npm run verify` passes.
+- [x] README, AGENTS and GEMINI in English, and golden rule 5 says English.
+- [x] Screenshots and trailer regenerated.
+- [ ] Code comments and check labels in English.
 - [ ] Identifiers renamed (optional), with saved games still loading.
-- [ ] Screenshots and trailer regenerated.

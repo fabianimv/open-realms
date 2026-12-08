@@ -378,7 +378,7 @@ for (const p of plan) {
       for (let f = 0; f < 20; f++) stepRealmSession(s, blank(), VW, VH);
     }
     const info = beastInfo(p.beast);
-    toastFor = { tag: 'BESTIARIO: ', title: info?.name ?? p.beast, desc: 'Especie nueva. Mira su ficha en la portada', t: 150, sprite: beastSprite(p.beast) };
+    toastFor = { tag: 'BESTIARY: ', title: info?.name ?? p.beast, desc: 'New species. See its page on the title screen', t: 150, sprite: beastSprite(p.beast) };
   }
   if (p.gong) {
     Engine.pe_debug(s.handle, 10, 0);
@@ -423,8 +423,8 @@ for (const p of plan) {
     stepRealmSession(s, blank({ right: f > 20 }), VW, VH);
     s.world.introTimer = 0;
   }
-  if (p.outfitToast) toastFor = { tag: 'VESTUARIO: ', title: outfitById(p.outfit).name, desc: 'Traje nuevo. Póntelo en el Vestuario de la portada', t: 150, outfit: p.outfit };
-  else if (!p.beast) toastFor = p.toast ? { title: 'Bajo las estrellas', desc: 'Explora Raíces Hondas de noche', t: 90 } : null;
+  if (p.outfitToast) toastFor = { tag: 'WARDROBE: ', title: outfitById(p.outfit).name, desc: 'New outfit. Put it on in the Wardrobe on the title screen', t: 150, outfit: p.outfit };
+  else if (!p.beast) toastFor = p.toast ? { title: 'Under the Stars', desc: 'Explore Deep Roots at night', t: 90 } : null;
   for (let f = 0; f < p.frames; f++) stepRealmSession(s, blank(f < p.frames - 10 ? p.input : {}), VW, VH);
   shot(p.name, s.world);
 }
@@ -467,8 +467,8 @@ function bestiarySheet(): void {
   };
   paint.setColor(Skia.Color('#0f172a'));
   c.drawRect(Skia.XYWHRect(0, 0, W, H), paint);
-  label('BESTIARIO', 14, 24, '#86efac', 0.9);
-  label(`${BEASTS.length} ESPECIES Y ${GUARDIANS.length} GUARDIANES`, 180, 22, '#94a3b8', 0.42);
+  label('BESTIARY', 14, 24, '#86efac', 0.9);
+  label(`${BEASTS.length} SPECIES AND ${GUARDIANS.length} GUARDIANS`, 180, 22, '#94a3b8', 0.42);
   const cols = Math.ceil(BEASTS.length / 4);
   const cw = Math.floor((W - 28 - (cols - 1) * 2) / cols);
   const ch = 56;
@@ -478,14 +478,25 @@ function bestiarySheet(): void {
     box(x, y, cw, ch, 'rgba(20, 83, 45, 0.5)', '#4ade80');
     sprite(beastSprite(b.kind), x + cw / 2, y + 20, 30);
     // Nombre en una o dos líneas
-    const words = b.name.split(' ');
-    const lines: string[] = [''];
-    for (const wd of words) {
-      const cur = lines[lines.length - 1];
-      if (cur && (cur + ' ' + wd).length > Math.floor((cw - 6) / 5)) lines.push(wd);
-      else lines[lines.length - 1] = cur ? cur + ' ' + wd : wd;
+    // Corta el nombre en líneas que quepan en la tarjeta (cada letra mide
+    // unos 22 px por unidad de tamaño); si no cabe en dos, achica la letra
+    const wrap = (size: number) => {
+      const max = Math.floor((cw - 8) / (22 * size));
+      const out: string[] = [''];
+      for (const wd of b.name.split(' ')) {
+        const cur = out[out.length - 1];
+        if (cur && (cur + ' ' + wd).length > max) out.push(wd);
+        else out[out.length - 1] = cur ? cur + ' ' + wd : wd;
+      }
+      return out;
+    };
+    let size = 0.31;
+    let lines = wrap(size);
+    if (lines.length > 2) {
+      size = 0.26;
+      lines = wrap(size);
     }
-    lines.slice(0, 2).forEach((ln, k) => label(ln, x + 4, y + (lines.length > 1 ? 44 : 51) + k * 8, '#f0fdf4', 0.31));
+    lines.slice(0, 2).forEach((ln, k) => label(ln, x + 4, y + (lines.length > 1 ? 44 : 51) + k * 8, '#f0fdf4', Math.min(size, (cw - 8) / (ln.length * 22))));
     label(REALM_METAS[b.realms[0]].code, x + cw - (REALM_METAS[b.realms[0]].code.length > 3 ? 23 : 18), y + 9, '#64748b', 0.24);
   });
   const gy = 34 + 4 * (ch + 3) + 4;
@@ -526,8 +537,8 @@ function wardrobeSheet(): void {
   const a = getRenderAssets();
   paint.setColor(Skia.Color('#0f172a'));
   c.drawRect(Skia.XYWHRect(0, 0, W, H), paint);
-  label('VESTUARIO', 14, 26, '#f9a8d4', 0.9);
-  label(`${OUTFITS.length} TRAJES: UNO POR REINO Y 4 ESPECIALES`, 196, 24, '#94a3b8', 0.42);
+  label('WARDROBE', 14, 26, '#f9a8d4', 0.9);
+  label(`${OUTFITS.length} OUTFITS: ONE PER REALM AND 4 SPECIALS`, 196, 24, '#94a3b8', 0.42);
   const cols = 10;
   const cw = Math.floor((W - 28 - (cols - 1) * 3) / cols);
   const ch = 152;
@@ -552,7 +563,7 @@ function wardrobeSheet(): void {
       else lines[lines.length - 1] = cur ? cur + ' ' + wd : wd;
     }
     lines.slice(0, 3).forEach((ln, j) => label(ln, x + 4, y + 96 + j * 10, '#fdf2f8', Math.min(0.34, (cw - 8) / (ln.length * 16))));
-    label(o.realm >= 0 ? REALM_METAS[o.realm].code : o.id === 'clasico' ? 'INICIAL' : 'ESPECIAL', x + 4, y + ch - 7, o.realm >= 0 ? '#94a3b8' : '#f9a8d4', 0.28);
+    label(o.realm >= 0 ? REALM_METAS[o.realm].code : o.id === 'clasico' ? 'STARTER' : 'SPECIAL', x + 4, y + ch - 7, o.realm >= 0 ? '#94a3b8' : '#f9a8d4', 0.28);
   });
   surface.flush();
   writeFileSync('preview/wardrobe_sheet.png', Buffer.from(surface.makeImageSnapshot().encodeToBytes()));
