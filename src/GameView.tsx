@@ -102,10 +102,16 @@ export const GameView: React.FC = () => {
   const realmIndexRef = useRef(0);
   const musicRef = useRef<BgmTrackId | null>(null);
   const inputRef = useRef<InputState>(emptyInput());
-  const sessionRef = useRef<RealmSession>(createRealmSession(0, engine));
-  const framePicture = useSharedValue(createPicture(() => {}));
+  // Lo caro se crea una sola vez (useState con función). Antes, useRef(crear())
+  // generaba un mundo entero de R-1 en CADA render (~0,2 s en el teléfono) y
+  // lo dejaba sin liberar: por eso la portada se pegaba al abrir el juego.
+  const [demoSession] = useState(() => createRealmSession(0, engine));
+  const [blankPicture] = useState(() => createPicture(() => {}));
+  const [tracker] = useState(() => new AchievementTracker());
+  const sessionRef = useRef<RealmSession>(demoSession);
+  const framePicture = useSharedValue(blankPicture);
   const savesRef = useRef<boolean[]>(Array(REALM_COUNT).fill(false));
-  const trackerRef = useRef(new AchievementTracker());
+  const trackerRef = useRef(tracker);
   const toastRef = useRef<Toast | null>(null);
   const toastQueue = useRef<Toast[]>([]);
   // Si algo falla en el ciclo del juego se muestra aquí, en vez de congelarse

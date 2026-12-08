@@ -23,6 +23,16 @@ const SLICE_NOW_MS = 8;
 const GAP_NOW_MS = 12;
 const SLICE_LATER_MS = 4;
 const GAP_LATER_MS = 40;
+/**
+ * Los reproductores de efectos (más de 200) se crean de a poco después de
+ * abrir el juego, unos milisegundos por vez; si suena uno que aún no está
+ * listo, se crea en ese momento. Antes se creaban todos juntos al arrancar y
+ * la portada se quedaba pegada.
+ */
+const SFX_WARM_SLICE_MS = 5;
+const SFX_WARM_GAP_MS = 30;
+/** Efectos que conviene tener listos primero */
+const SFX_FIRST: SfxId[] = ['menu_select', 'portal', 'jump', 'land', 'coin', 'stomp', 'talk', 'checkpoint'];
 
 // Efectos frecuentes usan varios reproductores en ronda para no cortarse
 const POOL_SIZES: Partial<Record<SfxId, number>> = {
@@ -59,6 +69,9 @@ class RetroSoundManager {
   private initPromise: Promise<void> | null = null;
   private dir: Directory | null = null;
   private sfxPools = new Map<SfxId, { players: AudioPlayer[]; cursor: number }>();
+  private sfxQueue: SfxId[] = [];
+  /** Música ya sintetizada en caché (el reproductor se crea al tocarla) */
+  private bgmFiles = new Map<BgmTrackId, File>();
   private bgmPlayers = new Map<BgmTrackId, AudioPlayer>();
   private pending: BgmTrackId[] = [];
   private synthBusy = false;
@@ -78,21 +91,10 @@ class RetroSoundManager {
         if (!dir.exists) dir.create({ idempotent: true });
         this.dir = dir;
 
-        for (const id of ALL_SFX) {
-          const f = new File(dir, `sfx_${id}.wav`);
-          if (!f.exists) {
-            f.create({ overwrite: true });
-            f.write(synthesizeSfxWav(id));
-          }
-          const n = POOL_SIZES[id] ?? 1;
-          const players: AudioPlayer[] = [];
-          for (let i = 0; i < n; i++) {
-            const p = createAudioPlayer({ uri: f.uri }, { keepAudioSessionActive: true, updateInterval: 1000 });
-            p.volume = SFX_VOLUME[id] ?? 0.72;
-            players.push(p);
-          }
-          this.sfxPools.set(id, { players, cursor: 0 });
-        }
+        // Efectos: se preparan de a poco, primero los más usados
+        const first = SFX_FIRST.filter((id) => ALL_SFX.includes(id));
+        this.sfxQueue = [...first, ...ALL_SFX.filter((id) => !first.includes(id))];
+        setTimeout(() => this.warmSfx(), 250);
 
         // Música ya cacheada: lista al instante. La que falta se sintetiza en cola.
         for (const track of ALL_BGM) {
@@ -111,10 +113,57 @@ class RetroSoundManager {
   }
 
   private attachBgm(track: BgmTrackId, f: File): void {
+    this.bgmFiles.set(track, f);
+  }
+
+  /** Reproductor de una pista (se crea la primera vez que suena) */
+  private bgmPlayer(track: BgmTrackId): AudioPlayer | null {
+    const have = this.bgmPlayers.get(track);
+    if (have) return have;
+    const f = this.bgmFiles.get(track);
+    if (!f) return null;
     const p = createAudioPlayer({ uri: f.uri }, { keepAudioSessionActive: true, updateInterval: 1000 });
     p.loop = true;
     p.volume = track === 'boss' ? 0.5 : 0.42;
     this.bgmPlayers.set(track, p);
+    return p;
+  }
+
+  /** Reproductores de un efecto: los crea (y sintetiza el WAV) si aún no están */
+  private sfxPool(id: SfxId): { players: AudioPlayer[]; cursor: number } | null {
+    const have = this.sfxPools.get(id);
+    if (have) return have;
+    if (!this.dir) return null;
+    const f = new File(this.dir, `sfx_${id}.wav`);
+    if (!f.exists) {
+      f.create({ overwrite: true });
+      f.write(synthesizeSfxWav(id));
+    }
+    const n = POOL_SIZES[id] ?? 1;
+    const players: AudioPlayer[] = [];
+    for (let i = 0; i < n; i++) {
+      const p = createAudioPlayer({ uri: f.uri }, { keepAudioSessionActive: true, updateInterval: 1000 });
+      p.volume = SFX_VOLUME[id] ?? 0.72;
+      players.push(p);
+    }
+    const pool = { players, cursor: 0 };
+    this.sfxPools.set(id, pool);
+    return pool;
+  }
+
+  /** Prepara unos pocos efectos y deja el resto para el siguiente turno */
+  private warmSfx(): void {
+    const t0 = Date.now();
+    while (this.sfxQueue.length > 0 && Date.now() - t0 < SFX_WARM_SLICE_MS) {
+      const id = this.sfxQueue.shift();
+      if (!id) break;
+      try {
+        this.sfxPool(id);
+      } catch {
+        // Si falla un efecto seguimos con los demás
+      }
+    }
+    if (this.sfxQueue.length > 0) setTimeout(() => this.warmSfx(), SFX_WARM_GAP_MS);
   }
 
   private prioritize(track: BgmTrackId): void {
@@ -186,11 +235,11 @@ class RetroSoundManager {
     const now = Date.now();
     if (now - (this.lastSfxAt.get(id) ?? 0) < 35) return;
     this.lastSfxAt.set(id, now);
-    const pool = this.sfxPools.get(id);
-    if (!pool || pool.players.length === 0) return;
-    const player = pool.players[pool.cursor];
-    pool.cursor = (pool.cursor + 1) % pool.players.length;
     try {
+      const pool = this.sfxPool(id);
+      if (!pool || pool.players.length === 0) return;
+      const player = pool.players[pool.cursor];
+      pool.cursor = (pool.cursor + 1) % pool.players.length;
       void player.seekTo(0).then(() => player.play());
     } catch {
       // Ignorar carreras transitorias
@@ -205,7 +254,7 @@ class RetroSoundManager {
     this.currentBgm = track;
     this.stopAll();
     if (!track) return;
-    if (!this.bgmPlayers.has(track)) {
+    if (!this.bgmFiles.has(track)) {
       this.prioritize(track);
       this.pumpSynth();
       return;
@@ -214,10 +263,10 @@ class RetroSoundManager {
   }
 
   private startBgm(track: BgmTrackId): void {
-    const p = this.bgmPlayers.get(track);
-    if (!p) return;
     this.stopAll();
     try {
+      const p = this.bgmPlayer(track);
+      if (!p) return;
       void p.seekTo(0).then(() => {
         if (this.currentBgm !== track) return;
         p.loop = true;
@@ -231,11 +280,9 @@ class RetroSoundManager {
   setPaused(paused: boolean): void {
     this.paused = paused;
     if (!this.currentBgm) return;
-    const p = this.bgmPlayers.get(this.currentBgm);
-    if (!p) return;
     try {
-      if (paused) p.pause();
-      else if (this.musicEnabled) p.play();
+      if (paused) this.bgmPlayers.get(this.currentBgm)?.pause();
+      else if (this.musicEnabled) this.bgmPlayer(this.currentBgm)?.play();
     } catch {
       // Ignorar
     }
