@@ -827,6 +827,63 @@ export function buildBackgrounds(): BgLayer[] {
     out.push({ name: 'bg_fireworks_far', pc: far });
     out.push({ name: 'bg_fireworks_smoke', pc: cloudStrip(W, 56, 517, hex('#64748b', 90), hex('#94a3b8', 70)) });
   }
+  // R-18 Rieles del Expreso: picos nevados lejanos y, más cerca, lomas
+  // verdes con un viaducto de piedra, pinos y un túnel en la ladera
+  {
+    const peaks = new PixelCanvas(W, 120);
+    fillRidge(peaks, ridge(W, 120, 18.3, 46, 22, 3), hex('#94a3b8'), hex('#64748b'), hex('#f8fafc'));
+    // Nieve en las cumbres más altas
+    for (let x = 0; x < W; x++) {
+      let top = 0;
+      while (top < 120 && peaks.alpha(x, top) === 0) top++;
+      for (let y = top; y < Math.min(120, top + 3 + Math.round(hash2(x, 3, 181) * 3)); y++) if (top < 46) peaks.set(x, y, hex('#f1f5f9'));
+    }
+    out.push({ name: 'bg_railway_peaks', pc: peaks });
+    const hills = new PixelCanvas(W, 120);
+    fillRidge(hills, ridge(W, 120, 7.7, 74, 10, 2), hex('#65a30d'), hex('#3f6212'));
+    // Viaducto de piedra con arcos
+    {
+      const x0 = Math.floor((96 / 256) * W);
+      const len = 78;
+      const y0 = 64;
+      const stone = hex('#8b97a6');
+      const stoneD = hex('#6b7686');
+      hills.rect(x0, y0, len, 5, stone);
+      hills.rect(x0, y0, len, 1, hex('#b9c3cf'));
+      hills.rect(x0, y0 - 1, len, 1, hex('#475569'));
+      for (let k = 0; k < 6; k++) {
+        const ax = x0 + 2 + k * 13;
+        hills.rect(ax, y0 + 5, 3, 40, stoneD);
+        hills.rect(ax + 10, y0 + 5, 3, 40, stoneD);
+        for (let x = ax + 3; x < ax + 10; x++) {
+          const yy = y0 + 5 + Math.round(Math.sin(((x - ax - 3) / 7) * Math.PI) * -3 + 3);
+          for (let y = y0 + 5; y < yy; y++) hills.set(x, y, stone);
+        }
+      }
+    }
+    // Túnel en la ladera
+    {
+      const tx = Math.floor((210 / 256) * W);
+      hills.disc(tx, 80, 8, hex('#57534e'));
+      hills.disc(tx, 81, 6, hex('#1c1917'));
+      hills.rect(tx - 6, 81, 13, 8, hex('#1c1917'));
+    }
+    // Pinos en la falda
+    for (let i = 0; i < 30; i++) {
+      const x = Math.floor((i / 30) * W + hash2(i, 1, 183) * 8);
+      if (x > 92 && x < 178) continue;
+      const base = 92 + Math.round(hash2(i, 2, 183) * 10);
+      const hgt = 9 + Math.floor(hash2(i, 3, 183) * 8);
+      for (let y = 0; y < hgt; y++) {
+        const half = Math.floor((y / hgt) * 4);
+        hills.rect(x - half, base - hgt + y, half * 2 + 1, 1, y % 3 === 0 ? hex('#166534') : hex('#14532d'));
+      }
+      hills.rect(x, base, 1, 3, hex('#422006'));
+    }
+    hills.rect(0, 108, W, 12, hex('#3f6212'));
+    out.push({ name: 'bg_railway_hills', pc: hills });
+    out.push({ name: 'bg_railway_clouds', pc: cloudStrip(W, 56, 619, hex('#ffffff', 220), hex('#cbd5e1', 200)) });
+  }
   // Estrellas (para cielos nocturnos)
   {
     const stars = new PixelCanvas(W, 128);

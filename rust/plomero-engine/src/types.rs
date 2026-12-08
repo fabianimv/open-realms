@@ -26,10 +26,11 @@ pub enum RealmId {
     Dunes = 14,
     Dreams = 15,
     Fireworks = 16,
+    Railway = 17,
 }
 
-/// Cantidad de reinos (R-1 a R-17)
-pub const REALM_COUNT: usize = 17;
+/// Cantidad de reinos (R-1 a R-18)
+pub const REALM_COUNT: usize = 18;
 
 impl RealmId {
     pub fn from_index(idx: usize) -> Self {
@@ -50,7 +51,8 @@ impl RealmId {
             13 => RealmId::Workshop,
             14 => RealmId::Dunes,
             15 => RealmId::Dreams,
-            _ => RealmId::Fireworks,
+            16 => RealmId::Fireworks,
+            _ => RealmId::Railway,
         }
     }
 
@@ -73,6 +75,7 @@ impl RealmId {
             RealmId::Dunes => "dunes",
             RealmId::Dreams => "dreams",
             RealmId::Fireworks => "fireworks",
+            RealmId::Railway => "railway",
         }
     }
 }
@@ -238,7 +241,23 @@ pub mod tile {
     pub const EMBER: u8 = 86;
     /// Lona de carpa (R-17): sólida, a rayas
     pub const TENT: u8 = 87;
-    pub const COUNT: u8 = 88;
+    /// Riel (R-18): vía de tren que se pisa desde arriba (plataforma). Sobre
+    /// ella, Y te sube a una vagoneta que corre sola por los rieles
+    pub const RAIL: u8 = 88;
+    /// Aguja recta (R-18): un riel con palanca. X la pone en subida
+    pub const SWITCH: u8 = 89;
+    /// Aguja en subida (R-18): la vagoneta que pasa por encima sale lanzada
+    /// hacia arriba (y la Locomotora descarrila). X la vuelve a poner recta
+    pub const SWITCH_UP: u8 = 90;
+    /// Tope (R-18): sólido e indestructible; la vagoneta rebota y vuelve
+    pub const BUMPER: u8 = 91;
+    /// Carbón (R-18): bloque sólido que sólo rompe una vagoneta lanzada
+    pub const COAL: u8 = 92;
+    /// Riel tendido (R-18): el que tiendes tú con X desde el final de una vía
+    pub const LAID_RAIL: u8 = 93;
+    /// Caballete (R-18): andamio de madera bajo los viaductos; se atraviesa
+    pub const TRESTLE: u8 = 94;
+    pub const COUNT: u8 = 95;
 }
 
 pub fn is_solid(t: u8) -> bool {
@@ -272,7 +291,17 @@ pub fn is_solid(t: u8) -> bool {
             | tile::FUSE
             | tile::FUSE_LIT
             | tile::EMBER
+            | tile::RAIL
+            | tile::SWITCH
+            | tile::SWITCH_UP
+            | tile::LAID_RAIL
+            | tile::TRESTLE
     )
+}
+
+/// R-18: casillas de vía por donde corre la vagoneta
+pub fn is_rail(t: u8) -> bool {
+    matches!(t, tile::RAIL | tile::SWITCH | tile::SWITCH_UP | tile::LAID_RAIL)
 }
 
 /// R-11: casillas que cambian con la luz de los faroles
@@ -307,6 +336,8 @@ pub fn is_stable_ground(t: u8) -> bool {
             | tile::CARDBOARD
             | tile::SANDSTONE
             | tile::TENT
+            | tile::RAIL
+            | tile::BUMPER
     )
 }
 
@@ -329,6 +360,7 @@ pub fn is_one_way(t: u8, is_night: bool) -> bool {
         || t == tile::FUSE
         || t == tile::FUSE_LIT
         || t == tile::EMBER
+        || is_rail(t)
         || (t == tile::NIGHT_PLAT && is_night)
 }
 
@@ -548,6 +580,14 @@ pub enum EnemyKind {
     /// Molinete (R-17): rueda echando chispas (no se pisa) y se marea al
     /// parar: ahí sí
     Pinwheel,
+    /// Correvías (R-18): una zorrita de vía con ojos que corre por los rieles y da
+    /// la vuelta al final de la vía
+    RailRunner,
+    /// Carbonilla (R-18): un carboncito que camina y salta hacia ti
+    CoalImp,
+    /// Humito (R-18): una bocanada de humo que flota y te persigue despacio;
+    /// al pisarlo te impulsa muy alto
+    SmokePuff,
 }
 
 impl EnemyKind {
@@ -573,6 +613,7 @@ impl EnemyKind {
                 | EnemyKind::Vulture
                 | EnemyKind::Nightmare
                 | EnemyKind::SparkSprite
+                | EnemyKind::SmokePuff
         )
     }
 
@@ -635,6 +676,9 @@ impl EnemyKind {
             EnemyKind::Firecracker => "firecracker",
             EnemyKind::SparkSprite => "spark_sprite",
             EnemyKind::Pinwheel => "pinwheel",
+            EnemyKind::RailRunner => "rail_runner",
+            EnemyKind::CoalImp => "coal_imp",
+            EnemyKind::SmokePuff => "smoke_puff",
         }
     }
 
@@ -692,6 +736,9 @@ impl EnemyKind {
             EnemyKind::Firecracker => (20.0, 26.0, 2),
             EnemyKind::SparkSprite => (20.0, 20.0, 1),
             EnemyKind::Pinwheel => (26.0, 26.0, 2),
+            EnemyKind::RailRunner => (26.0, 22.0, 1),
+            EnemyKind::CoalImp => (22.0, 22.0, 2),
+            EnemyKind::SmokePuff => (28.0, 20.0, 1),
         }
     }
 
@@ -718,6 +765,8 @@ impl EnemyKind {
                 | EnemyKind::AlarmClock
                 | EnemyKind::Firecracker
                 | EnemyKind::Pinwheel
+                | EnemyKind::RailRunner
+                | EnemyKind::CoalImp
         )
     }
 }
@@ -797,6 +846,10 @@ pub enum GuardianKind {
     /// ningún golpe lo toca. Si el fuego de una mecha llega al mortero donde
     /// está posado, el disparo lo derriba: aturdido en el suelo se le pisa
     PowderPhoenix,
+    /// Expreso de Hierro (R-18): una locomotora que embiste de lado a lado
+    /// por su cochera y ningún golpe la frena. Si pasa por la aguja puesta en
+    /// subida, descarrila: volcada, se le pisa la caldera
+    IronExpress,
 }
 
 impl GuardianKind {
@@ -819,6 +872,7 @@ impl GuardianKind {
             GuardianKind::HourglassScorpion => "hourglass_scorpion",
             GuardianKind::Insomniac => "insomniac",
             GuardianKind::PowderPhoenix => "powder_phoenix",
+            GuardianKind::IronExpress => "iron_express",
         }
     }
 }
@@ -1219,6 +1273,10 @@ pub enum DecorKind {
     Carousel,
     FairStall,
     RocketRack,
+    /// Poste de señales, tanque de agua y vagón de carbón de las Cumbres (R-18)
+    SignalPost,
+    WaterTower,
+    CoalWagon,
 }
 
 impl DecorKind {
@@ -1274,6 +1332,9 @@ impl DecorKind {
             DecorKind::Carousel => "carousel",
             DecorKind::FairStall => "fair_stall",
             DecorKind::RocketRack => "rocket_rack",
+            DecorKind::SignalPost => "signal_post",
+            DecorKind::WaterTower => "water_tower",
+            DecorKind::CoalWagon => "coal_wagon",
         }
     }
 }
@@ -1328,6 +1389,8 @@ pub enum ProjectileKind {
     NightmareOrb,
     /// Brasa que escupe el Fénix de Pólvora (R-17)
     Ember,
+    /// Carbón encendido que lanza el Expreso de Hierro en su furia (R-18)
+    Coal,
 }
 
 impl ProjectileKind {
@@ -1355,6 +1418,7 @@ impl ProjectileKind {
             ProjectileKind::Stinger => "stinger",
             ProjectileKind::NightmareOrb => "nightmare_orb",
             ProjectileKind::Ember => "ember",
+            ProjectileKind::Coal => "coal",
         }
     }
 }
@@ -1972,6 +2036,27 @@ pub struct RealmWorld {
     pub mortar_launches: i32,
     pub rockets_fired: i32,
     pub phoenix_falls: i32,
+    /// R-18: vas en vagoneta, hacia dónde corre y su velocidad en el aire;
+    /// enfriamiento del riel y aviso; rieles tendidos [c, r] (los más viejos
+    /// se recogen) y la aguja que acaba de lanzar (para no lanzar dos veces)
+    pub cart_on: bool,
+    pub cart_dir: f32,
+    pub cart_vx: f32,
+    pub rail_cool: i32,
+    pub rail_hint_cool: i32,
+    pub laid_rails: Vec<(i32, i32)>,
+    pub switch_lock: i32,
+    /// R-18: la Locomotora: hacia dónde embiste
+    pub express_dir: f32,
+    /// R-18: viajes en vagoneta, rieles tendidos, saltos de aguja, carbón
+    /// roto con la vagoneta, enemigos arrollados y descarrilamientos del
+    /// Expreso
+    pub cart_rides: i32,
+    pub rails_laid: i32,
+    pub switch_jumps: i32,
+    pub coal_smashed: i32,
+    pub cart_rams: i32,
+    pub express_derails: i32,
     /// Enemigos arrollados con la Estrella Prisma
     pub star_kills: i32,
     /// Enemigos dorados derrotados

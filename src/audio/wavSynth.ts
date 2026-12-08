@@ -1275,6 +1275,130 @@ export function synthesizeSfxWav(id: SfxId): Uint8Array {
         ],
         0.85
       );
+    case 'cart_board':
+      // R-18: subes a la vagoneta: un clanc metálico y las ruedas que arrancan
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.06, freqStart: midiFreq(67), gain: 0.1, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.05, freqStart: 6000, gain: 0.06, decay: true },
+          ...[0.08, 0.16, 0.22, 0.27].map((t) => ({ wave: 'noise' as WaveKind, startSec: t, durSec: 0.025, freqStart: 3000, gain: 0.05, decay: true })),
+          { wave: 'triangle', startSec: 0.06, durSec: 0.25, freqStart: midiFreq(40), freqEnd: midiFreq(47), gain: 0.18, decay: true },
+        ],
+        0.35
+      );
+    case 'cart_exit':
+      // R-18: te bajas de un salto: un resorte corto
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.12, freqStart: midiFreq(62), freqEnd: midiFreq(74), gain: 0.08, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.04, freqStart: 5000, gain: 0.04, decay: true },
+        ],
+        0.16
+      );
+    case 'cart_bump':
+      // R-18: la vagoneta rebota en el tope: un golpe de hierro y su eco
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.12, freqStart: midiFreq(45), freqEnd: midiFreq(38), gain: 0.3, decay: true },
+          { wave: 'pulse12', startSec: 0, durSec: 0.18, freqStart: midiFreq(81), gain: 0.05, decay: true },
+          { wave: 'pulse12', startSec: 0.09, durSec: 0.14, freqStart: midiFreq(86), gain: 0.03, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.06, freqStart: 4000, gain: 0.08, decay: true },
+        ],
+        0.3
+      );
+    case 'cart_crash':
+      // R-18: descarrila: chirrido, golpe y tablas que ruedan
+      return renderToneEvents(
+        [
+          { wave: 'pulse12', startSec: 0, durSec: 0.18, freqStart: midiFreq(95), freqEnd: midiFreq(88), gain: 0.05 },
+          { wave: 'noise', startSec: 0.12, durSec: 0.3, freqStart: 2500, freqEnd: 300, gain: 0.18, decay: true },
+          { wave: 'triangle', startSec: 0.12, durSec: 0.2, freqStart: midiFreq(40), freqEnd: midiFreq(28), gain: 0.28, decay: true },
+          ...[0.3, 0.38, 0.44].map((t) => ({ wave: 'noise' as WaveKind, startSec: t, durSec: 0.03, freqStart: 1500, gain: 0.06, decay: true })),
+        ],
+        0.55
+      );
+    case 'cart_ram':
+      // R-18: la vagoneta arrolla a un bicho: ¡pum! y un saltito agudo
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.08, freqStart: 3000, freqEnd: 800, gain: 0.14, decay: true },
+          { wave: 'pulse25', startSec: 0.03, durSec: 0.12, freqStart: midiFreq(72), freqEnd: midiFreq(88), gain: 0.07, decay: true },
+        ],
+        0.18
+      );
+    case 'rail_lay':
+      // R-18: tiendes rieles: tres martillazos sobre los clavos
+      return renderToneEvents(
+        [0, 0.07, 0.14].flatMap((t, i) => [
+          { wave: 'pulse12' as WaveKind, startSec: t, durSec: 0.05, freqStart: midiFreq(86 + i * 2), gain: 0.06, decay: true },
+          { wave: 'noise' as WaveKind, startSec: t, durSec: 0.025, freqStart: 6000, gain: 0.06, decay: true },
+        ]),
+        0.24
+      );
+    case 'switch_flip':
+      // R-18: la palanca de la aguja: clac-clac
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.03, freqStart: 5000, gain: 0.1, decay: true },
+          { wave: 'pulse25', startSec: 0, durSec: 0.04, freqStart: midiFreq(64), gain: 0.08, decay: true },
+          { wave: 'noise', startSec: 0.08, durSec: 0.03, freqStart: 4000, gain: 0.08, decay: true },
+          { wave: 'pulse25', startSec: 0.08, durSec: 0.05, freqStart: midiFreq(69), gain: 0.07, decay: true },
+        ],
+        0.16
+      );
+    case 'switch_launch':
+      // R-18: la aguja en subida lanza la vagoneta: un ¡fiu! que sube
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.3, freqStart: midiFreq(60), freqEnd: midiFreq(84), gain: 0.09, decay: true },
+          { wave: 'triangle', startSec: 0, durSec: 0.12, freqStart: midiFreq(43), freqEnd: midiFreq(55), gain: 0.22, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.15, freqStart: 2000, freqEnd: 6000, gain: 0.05, decay: true },
+        ],
+        0.35
+      );
+    case 'coal_smash':
+      // R-18: el carbón revienta: crujido grave y piedritas
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.3, freqStart: 1800, freqEnd: 250, gain: 0.2, decay: true },
+          { wave: 'triangle', startSec: 0, durSec: 0.16, freqStart: midiFreq(38), freqEnd: midiFreq(30), gain: 0.3, decay: true },
+          ...[0.1, 0.16, 0.23, 0.31].map((t) => ({ wave: 'noise' as WaveKind, startSec: t, durSec: 0.02, freqStart: 7000, gain: 0.05, decay: true })),
+        ],
+        0.4
+      );
+    case 'express_whistle':
+      // R-18: el silbato del Expreso: dos notas largas (re-si) con vibrato de vapor
+      return renderToneEvents(
+        [
+          { wave: 'pulse50', startSec: 0, durSec: 0.35, freqStart: midiFreq(86), gain: 0.07 },
+          { wave: 'pulse25', startSec: 0, durSec: 0.35, freqStart: midiFreq(81), gain: 0.05 },
+          { wave: 'pulse50', startSec: 0.38, durSec: 0.5, freqStart: midiFreq(83), freqEnd: midiFreq(82), gain: 0.07 },
+          { wave: 'pulse25', startSec: 0.38, durSec: 0.5, freqStart: midiFreq(78), gain: 0.05 },
+          { wave: 'noise', startSec: 0, durSec: 0.9, freqStart: 7000, gain: 0.02 },
+        ],
+        0.95
+      );
+    case 'express_brake':
+      // R-18: frena contra el tope: chirrido largo y un golpe
+      return renderToneEvents(
+        [
+          { wave: 'pulse12', startSec: 0, durSec: 0.3, freqStart: midiFreq(97), freqEnd: midiFreq(91), gain: 0.05 },
+          { wave: 'noise', startSec: 0, durSec: 0.3, freqStart: 6000, freqEnd: 3000, gain: 0.05, decay: true },
+          { wave: 'triangle', startSec: 0.25, durSec: 0.2, freqStart: midiFreq(36), freqEnd: midiFreq(30), gain: 0.3, decay: true },
+        ],
+        0.5
+      );
+    case 'express_crash':
+      // R-18: el Expreso vuelca: estruendo de hierro, vapor y tuercas
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.45, freqStart: midiFreq(36), freqEnd: midiFreq(22), gain: 0.38, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.5, freqStart: 2500, freqEnd: 150, gain: 0.24, decay: true },
+          { wave: 'noise', startSec: 0.3, durSec: 0.6, freqStart: 7000, freqEnd: 4000, gain: 0.05, decay: true },
+          ...[0.45, 0.55, 0.62].map((t, i) => ({ wave: 'pulse12' as WaveKind, startSec: t, durSec: 0.05, freqStart: midiFreq(88 - i * 4), gain: 0.04, decay: true })),
+        ],
+        0.95
+      );
     case 'paper_snip':
       // Tijeretazo: dos chasquidos metálicos cortos y el roce del papel
       return renderToneEvents(

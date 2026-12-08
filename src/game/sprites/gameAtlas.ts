@@ -19,6 +19,7 @@ import { buildWorkshopArt } from './workshopArt';
 import { buildDunesArt } from './dunesArt';
 import { buildDreamsArt } from './dreamsArt';
 import { buildFireworksArt } from './fireworksArt';
+import { buildRailwayArt } from './railwayArt';
 import { buildRematchArt } from './rematchArt';
 import { buildPowerArt } from './powerArt';
 import { STORM_BOSSES, STORM_ENEMIES, STORM_NPCS, STORM_OBJECTS } from './stormArt';
@@ -42,7 +43,7 @@ export function buildGameAtlas(): AtlasData {
   for (const [name, rows] of Object.entries(STORM_BOSSES)) b.addMirrored('b_' + name, fromAscii(rows));
   for (const [name, rows] of Object.entries(STORM_NPCS)) b.addMirrored('n_' + name, fromAscii(rows));
   for (const [name, rows] of Object.entries(STORM_OBJECTS)) b.add('o_' + name, fromAscii(rows));
-  for (const sp of [...buildClockArt(), ...buildMusicArt(), ...buildIceArt(), ...buildVolcanoArt(), ...buildMirrorArt(), ...buildBubbleArt(), ...buildLanternArt(), ...buildGardenArt(), ...buildObservatoryArt(), ...buildWorkshopArt(), ...buildDunesArt(), ...buildDreamsArt(), ...buildFireworksArt(), ...buildRematchArt(), ...buildPowerArt()]) {
+  for (const sp of [...buildClockArt(), ...buildMusicArt(), ...buildIceArt(), ...buildVolcanoArt(), ...buildMirrorArt(), ...buildBubbleArt(), ...buildLanternArt(), ...buildGardenArt(), ...buildObservatoryArt(), ...buildWorkshopArt(), ...buildDunesArt(), ...buildDreamsArt(), ...buildFireworksArt(), ...buildRailwayArt(), ...buildRematchArt(), ...buildPowerArt()]) {
     if (sp.mirror) b.addMirrored(sp.name, sp.pc);
     else b.add(sp.name, sp.pc);
   }

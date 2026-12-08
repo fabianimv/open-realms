@@ -1120,6 +1120,10 @@ impl RealmWorld {
                             }
                         }
                     }
+                    // R-18: los Rieles del Expreso
+                    EnemyKind::RailRunner => self.rail_runner_step(idx),
+                    EnemyKind::CoalImp => self.coal_imp_step(events, idx, dx, dy),
+                    EnemyKind::SmokePuff => self.smoke_puff_step(idx, dx, dy),
                     EnemyKind::PaperFrog => {
                         // Rana de Papel: se agacha y salta hacia ti cada tanto
                         {
@@ -1286,8 +1290,17 @@ impl RealmWorld {
                     } else {
                         2
                     };
+                    let puff = e.kind == EnemyKind::SmokePuff;
                     self.damage_enemy(events, idx, dmg, dir);
-                    if stomp {
+                    if stomp && puff {
+                        // R-18: el humito te impulsa muy alto
+                        self.player.vy = -14.5;
+                        self.player.jump_rising = false;
+                        self.player.air_jumps = if self.upgrades.double_jump { 1 } else { 0 };
+                        self.combo_timer = 90;
+                        let (x, y) = (self.pcx(), self.player.y + self.player.h);
+                        self.fx(fxk::DUST, x, y, fxc::WHITE, 10);
+                    } else if stomp {
                         self.player.vy = if self.prev_jump { -11.0 } else { -8.6 };
                         self.player.jump_rising = self.prev_jump;
                         self.player.air_jumps = if self.upgrades.double_jump { 1 } else { 0 };
@@ -1431,6 +1444,13 @@ impl RealmWorld {
         } else if g.kind == GuardianKind::PowderPhoenix {
             if g.stun <= 0 {
                 self.text(gx, gy - 14.0, "¡ENCIENDE LA MECHA DE SU TORRE!", fxc::ORANGE);
+                events.push(RealmEvent::Sfx("goal_locked"));
+                return;
+            }
+            g.stun = (g.stun - 60).max(1);
+        } else if g.kind == GuardianKind::IronExpress {
+            if g.stun <= 0 {
+                self.text(gx, gy - 14.0, "¡PON LA AGUJA EN SUBIDA (X)!", fxc::ORANGE);
                 events.push(RealmEvent::Sfx("goal_locked"));
                 return;
             }
@@ -2078,6 +2098,9 @@ impl RealmWorld {
                 GuardianKind::PowderPhoenix => {
                     // R-17: se mueve en update_fireworks (torres y morteros)
                 }
+                GuardianKind::IronExpress => {
+                    // R-18: se mueve en update_railway (embiste por la cochera)
+                }
                 GuardianKind::ArmoredBeetle => {
                     // Camina hacia ti, escarba y embiste de lado a lado; en la
                     // fase 2 también salta (temblor al caer). Sólo un gigante lo
@@ -2286,7 +2309,8 @@ impl RealmWorld {
                 || (g.kind == GuardianKind::PaperMonarch && g.stun > 0)
                 || (g.kind == GuardianKind::HourglassScorpion && g.stun > 0)
                 || (g.kind == GuardianKind::Insomniac && g.stun > 0)
-                || (g.kind == GuardianKind::PowderPhoenix && g.stun > 0);
+                || (g.kind == GuardianKind::PowderPhoenix && g.stun > 0)
+                || (g.kind == GuardianKind::IronExpress && g.stun > 0);
             let whale = g.kind == GuardianKind::FoamWhale;
             let beetle = g.kind == GuardianKind::ArmoredBeetle;
             let charging = g.state == 2;
@@ -2388,6 +2412,12 @@ impl RealmWorld {
                         self.fx(fxk::DUST, pr.x, pr.y, fxc::ORANGE, 1);
                     }
                 }
+                ProjectileKind::Coal => {
+                    pr.vy = (pr.vy + 0.3).min(9.0);
+                    if pr.life % 4 == 0 {
+                        self.fx(fxk::DUST, pr.x, pr.y, fxc::STONE, 1);
+                    }
+                }
                 ProjectileKind::Feather => {
                     pr.vy = (pr.vy + 0.06).min(2.2);
                     pr.vx = (pr.life as f32 * 0.09).sin() * 1.3;
@@ -2439,6 +2469,7 @@ impl RealmWorld {
                         | ProjectileKind::Stinger
                         | ProjectileKind::NightmareOrb
                         | ProjectileKind::Ember
+                        | ProjectileKind::Coal
                 ) {
                     let c = (pr.x / TS).floor() as i32;
                     let r = (pr.y / TS).floor() as i32;

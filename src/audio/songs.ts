@@ -860,6 +860,43 @@ function fireworksSong(): Song {
   };
 }
 
+/**
+ * R-18 Rieles del Expreso: "Vapor de las Cumbres", sol mayor a 132 bpm. El
+ * gancho es el silbato del tren: dos notas largas que bajan (re-si) antes de
+ * cada frase. La batería hace el traqueteo de las ruedas (bombo, chasquido y
+ * dos charles), el bajo va y viene como las bielas y el arpegio, como el
+ * pistón de la locomotora.
+ */
+function railwaySong(): Song {
+  const ch = ['G', 'G', 'C', 'G', 'Em', 'C', 'D', 'D', 'G', 'G', 'C', 'A7', 'D', 'Bm', 'C', 'G'];
+  const lead = bars(
+    'D6 . . . B5 . . . - . G5 . A5 . B5 .',
+    'D6 . B5 . G5 . B5 . D6 . . . - . . .',
+    'E6 . . . C6 . . . - . E5 . G5 . C6 .',
+    'B5 . A5 . G5 . A5 . B5 . . . - . . .',
+    'G5 . B5 . E6 . . . D6 . B5 . G5 . . .',
+    'E5 . G5 . C6 . . . B5 . A5 . G5 . . .',
+    'F#5 . A5 . D6 . . . C6 . A5 . F#5 . . .',
+    'A5 . . . D6 . . . F#5 G5 A5 B5 C6 . . .',
+    'D6 . . . B5 . . . - . G5 . A5 . B5 .',
+    'D6 . B5 . G6 . . . F#6 . E6 . D6 . . .',
+    'E6 . . . G6 . E6 . C6 . . . E6 . . .',
+    'C#6 . . . E6 . C#6 . A5 . G5 . A5 . . .',
+    'D6 . . . F#6 . D6 . A5 . F#5 . A5 . . .',
+    'B5 . . . D6 . B5 . F#5 . D5 . F#5 . . .',
+    'E6 . D6 . C6 . E6 . D6 . C6 . A5 . F#5 .',
+    'G5 . B5 . D6 . G6 . . . - . . . . .'
+  );
+  return {
+    bpm: 132,
+    stepsPerBeat: 4,
+    lead: { inst: { ...LEAD, gain: 0.16, vibrato: 0.4 }, steps: lead },
+    harmony: { inst: { ...ARP, gain: 0.06 }, steps: arp(ch, '0 . 1 . 2 . 1 . 0 . 1 . 2 . 1 .', 4) },
+    bass: { inst: BASS, steps: bassLine(ch, 'R . 5 . R . 5 . R . 5 . 8 . 5 .') },
+    drums: { steps: drumLoop('K . H H S . H H K . H H S . H H', 16, 'K . S S K . S S K S S S S S S S'), gain: 0.06 },
+  };
+}
+
 // ---------------------------------------------------------------------------
 // ESTRELLA PRISMA — "Carrera Prisma" (la menor, 168 bpm: diez segundos a toda
 // velocidad; el arpegio sube como un arcoíris y el bajo salta de octava)
@@ -909,6 +946,7 @@ const BUILDERS: Record<BgmTrackId, () => Song> = {
   dunes: dunesSong,
   dreams: dreamsSong,
   fireworks: fireworksSong,
+  railway: railwaySong,
   power: powerSong,
   boss: bossSong,
 };

@@ -214,6 +214,18 @@ interface StepDelta {
   mortarLaunches?: number;
   rocketsFired?: number;
   phoenixFalls?: number;
+  cartOn?: number;
+  cartDir?: number;
+  railCool?: number;
+  railsOut?: number;
+  railOldest?: number[];
+  expressDir?: number;
+  cartRides?: number;
+  railsLaid?: number;
+  switchJumps?: number;
+  coalSmashed?: number;
+  cartRams?: number;
+  expressDerails?: number;
   veinsBroken?: number;
   gemsBroken?: number;
   cold?: number;
@@ -445,6 +457,18 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
     mortarLaunches: 0,
     rocketsFired: 0,
     phoenixFalls: 0,
+    cartOn: 0,
+    cartDir: 1,
+    railCool: 0,
+    railsOut: 0,
+    railOldest: [],
+    expressDir: 1,
+    cartRides: 0,
+    railsLaid: 0,
+    switchJumps: 0,
+    coalSmashed: 0,
+    cartRams: 0,
+    expressDerails: 0,
     veinsBroken: 0,
     gemsBroken: 0,
     cold: 0,
@@ -649,6 +673,18 @@ export function applyDelta(w: RealmView, d: StepDelta): void {
   w.mortarLaunches = d.mortarLaunches ?? 0;
   w.rocketsFired = d.rocketsFired ?? 0;
   w.phoenixFalls = d.phoenixFalls ?? 0;
+  w.cartOn = d.cartOn ?? 0;
+  w.cartDir = d.cartDir ?? 1;
+  w.railCool = d.railCool ?? 0;
+  w.railsOut = d.railsOut ?? 0;
+  w.railOldest = d.railOldest ?? [];
+  w.expressDir = d.expressDir ?? 1;
+  w.cartRides = d.cartRides ?? 0;
+  w.railsLaid = d.railsLaid ?? 0;
+  w.switchJumps = d.switchJumps ?? 0;
+  w.coalSmashed = d.coalSmashed ?? 0;
+  w.cartRams = d.cartRams ?? 0;
+  w.expressDerails = d.expressDerails ?? 0;
   w.veinsBroken = d.veinsBroken ?? 0;
   w.gemsBroken = d.gemsBroken ?? 0;
   w.cold = d.cold ?? 0;

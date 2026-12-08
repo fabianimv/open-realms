@@ -21,6 +21,7 @@ mod workshop;
 mod dunes;
 mod dreams;
 mod fireworks;
+mod railway;
 
 use crate::types::*;
 
@@ -324,6 +325,20 @@ pub fn empty_world(realm: RealmId, cols: usize, rows: usize) -> RealmWorld {
         mortar_launches: 0,
         rockets_fired: 0,
         phoenix_falls: 0,
+        cart_on: false,
+        cart_dir: 1.0,
+        cart_vx: 0.0,
+        rail_cool: 0,
+        rail_hint_cool: 0,
+        laid_rails: Vec::new(),
+        switch_lock: 0,
+        express_dir: 1.0,
+        cart_rides: 0,
+        rails_laid: 0,
+        switch_jumps: 0,
+        coal_smashed: 0,
+        cart_rams: 0,
+        express_derails: 0,
         star_kills: 0,
         golden_kills: 0,
         drill_breaks: 0,
@@ -1157,7 +1172,8 @@ pub fn build_realm_world(level_index: usize) -> RealmWorld {
         13 => workshop::build(),
         14 => dunes::build(),
         15 => dreams::build(),
-        _ => fireworks::build(),
+        16 => fireworks::build(),
+        _ => railway::build(),
     };
     w.level_index = level_index;
     // Vetas, Minera y Cueva de Vetas (3.11): se agregan al final para que los

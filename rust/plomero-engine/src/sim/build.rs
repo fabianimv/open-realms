@@ -33,7 +33,8 @@ impl RealmWorld {
             | RealmId::Workshop
             | RealmId::Dunes
             | RealmId::Dreams
-            | RealmId::Fireworks => tile::BUILT,
+            | RealmId::Fireworks
+            | RealmId::Railway => tile::BUILT,
             RealmId::Magnet => {
                 if self.player.polarity == 1 {
                     tile::MAGNET_BLUE
@@ -129,7 +130,8 @@ impl RealmWorld {
             | RealmId::Workshop
             | RealmId::Dunes
             | RealmId::Dreams
-            | RealmId::Fireworks => fxc::ORANGE,
+            | RealmId::Fireworks
+            | RealmId::Railway => fxc::ORANGE,
             RealmId::Magnet => {
                 if t == tile::MAGNET_RED {
                     fxc::RED
@@ -184,6 +186,9 @@ impl RealmWorld {
                 }
                 RealmId::Fireworks => {
                     "¡Caja a prueba de fuego! Las explosiones no la rompen • B (Dash) la recupera"
+                }
+                RealmId::Railway => {
+                    "¡Caja de carga! Sirve de tope para la vagoneta • B (Dash) la recupera"
                 }
             };
             self.show_hint(tip, 300);

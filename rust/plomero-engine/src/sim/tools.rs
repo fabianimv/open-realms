@@ -190,6 +190,14 @@ impl RealmWorld {
                     self.rocket_tool(events, input);
                 }
             }
+            RealmId::Railway => {
+                // X: tiende rieles (o mueve la aguja); Y: sube o baja de la vagoneta
+                if fire_pressed {
+                    self.rail_tool(events, input);
+                } else if spin_pressed {
+                    self.cart_tool(events);
+                }
+            }
         }
     }
 
@@ -748,6 +756,10 @@ impl RealmWorld {
             RealmId::Fireworks => {
                 self.fx(fxk::RING, cx, fy, fxc::ORANGE, 18);
                 self.fx(fxk::SPARKLE, cx, fy, fxc::YELLOW, 12);
+            }
+            RealmId::Railway => {
+                self.fx(fxk::RING, cx, fy, fxc::STONE, 18);
+                self.fx(fxk::DUST, cx, fy, fxc::WHITE, 12);
             }
         }
 

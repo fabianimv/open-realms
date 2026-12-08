@@ -87,6 +87,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'polvorin', title: 'Polvorín', desc: 'Revienta 40 cajas de pólvora' },
   { id: 'palmeras', title: 'Cielo de palmeras', desc: 'Lanza 30 cohetes' },
   { id: 'fenix', title: 'Fénix apagado', desc: 'Derrota al Fénix de Pólvora' },
+  { id: 'cambio_de_via', title: 'Cambio de vía', desc: 'Salta 15 veces por una aguja en subida' },
+  { id: 'carbonero', title: 'Carbonero', desc: 'Rompe 4 muros de carbón con la vagoneta' },
+  { id: 'arrollador', title: '¡Paso, paso!', desc: 'Arrolla 10 bichos con la vagoneta' },
+  { id: 'expreso', title: 'Fin de trayecto', desc: 'Derrota al Expreso de Hierro' },
   { id: 'prisma', title: 'Arcoíris imparable', desc: 'Arrolla 10 enemigos con la Estrella Prisma' },
   { id: 'fiebre_oro', title: 'Fiebre del oro', desc: 'Derrota 10 enemigos dorados' },
   { id: 'gladiador', title: 'Gladiador', desc: 'Supera un Desafío de Combate' },
@@ -155,6 +159,8 @@ interface Snapshot {
   powder: number;
   cannonLaunches: number;
   rockets: number;
+  coal: number;
+  switches: number;
 }
 
 /** R-11: ¿el jugador está parado sobre un puente de luz encendido? */
@@ -220,6 +226,8 @@ function snap(w: RealmView): Snapshot {
     powder: w.powderBlown ?? 0,
     cannonLaunches: w.mortarLaunches ?? 0,
     rockets: w.rocketsFired ?? 0,
+    coal: w.coalSmashed ?? 0,
+    switches: w.switchJumps ?? 0,
   };
 }
 
@@ -303,6 +311,8 @@ export class AchievementTracker {
     add('launches', now.launches - b.launches);
     add('powder', now.powder - b.powder);
     add('cannonLaunches', now.cannonLaunches - b.cannonLaunches);
+    add('coal', now.coal - b.coal);
+    add('switches', now.switches - b.switches);
     if (now.questDone && !b.questDone) add('quests', 1);
     if (now.bossDown && !b.bossDown) add('bosses', 1);
     this.base = now;
@@ -409,6 +419,10 @@ export class AchievementTracker {
       polvorin: stats.powder >= 40,
       palmeras: w.realm === 'fireworks' && w.rocketsFired >= 30,
       fenix: w.realm === 'fireworks' && w.guardian?.defeated === true,
+      cambio_de_via: stats.switches >= 15,
+      carbonero: stats.coal >= 4,
+      arrollador: w.realm === 'railway' && w.cartRams >= 10,
+      expreso: w.realm === 'railway' && w.guardian?.defeated === true,
       arlequin: w.realm === 'mirror' && w.guardian?.defeated === true,
       prisma: stats.starKills >= 10,
       fiebre_oro: stats.goldenKills >= 10,

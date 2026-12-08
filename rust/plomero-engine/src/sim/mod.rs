@@ -21,6 +21,7 @@ pub(crate) mod workshop;
 pub(crate) mod dunes;
 pub(crate) mod dreams;
 pub(crate) mod fireworks;
+pub(crate) mod railway;
 mod fishing;
 mod interact;
 mod storm;
@@ -178,6 +179,13 @@ pub fn music_for(w: &RealmWorld) -> &'static str {
                 "caves"
             } else {
                 "fireworks"
+            }
+        }
+        RealmId::Railway => {
+            if pr > 84 {
+                "caves"
+            } else {
+                "railway"
             }
         }
     }
@@ -594,6 +602,7 @@ impl RealmWorld {
         self.update_dunes(&mut events, jump_pressed);
         self.update_dreams(&mut events);
         self.update_fireworks(&mut events);
+        self.update_railway(&mut events);
         self.update_storm(&mut events, view_w);
         self.update_clock(&mut events);
         self.update_symphony(&mut events);
@@ -841,6 +850,11 @@ impl RealmWorld {
                 p.vx += accel;
             } else {
                 p.vx -= accel;
+            }
+
+            // R-18: en la vagoneta, ella decide la velocidad
+            if self.cart_on {
+                self.cart_drive(dir_x);
             }
 
             if self.realm == RealmId::Magnet {

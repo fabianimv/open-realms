@@ -60,6 +60,7 @@ fn realm_veins(realm: RealmId) -> RealmVeins {
         RealmId::Workshop => ("MINERA CARTULINA", "Soy Cartulina, minera. Bajo el taller hay vetas de tiza que se deshacen al tocarlas."),
         RealmId::Dunes => ("MINERA AMBARINA", "Soy Ambarina, minera. Bajo las dunas hay vetas de ámbar con bichos de hace mil años."),
         RealmId::Dreams => ("MINERA MODORRA", "Soy Modorra, minera. Bajo el valle hay vetas de polvo de estrellas que dan sueño."),
+        RealmId::Railway => ("MINERA HULLA", "Soy Hulla, minera. Bajo las vías hay vetas de hierro: de ahí salieron los rieles de las Cumbres."),
         RealmId::Fireworks => ("MINERA AZUFRE", "Soy Azufre, minera. Bajo la feria hay vetas de carbón suave: ¡ni se te ocurra acercarles una chispa!"),
     };
     RealmVeins {
@@ -247,6 +248,22 @@ impl Clearance {
                     let (x, y) = (c as f32 * TS, r as f32 * TS);
                     match w.tiles[r * w.cols + c] {
                         tile::GRAV_PAD | tile::METEOR | tile::QUARTZ => {
+                            rects.push((x - 2.0 * TS, y - 2.0 * TS, x + 3.0 * TS, y + 3.0 * TS))
+                        }
+                        tile::VINE => rects.push((x - 2.0 * TS, y - TS, x + 3.0 * TS, y + 2.0 * TS)),
+                        _ => {}
+                    }
+                }
+            }
+        }
+        // R-18: lejos de las vías, las agujas, los topes, el carbón y los
+        // caballetes (y de las enredaderas)
+        if w.realm == RealmId::Railway {
+            for r in 0..w.rows {
+                for c in 0..w.cols {
+                    let (x, y) = (c as f32 * TS, r as f32 * TS);
+                    match w.tiles[r * w.cols + c] {
+                        t if is_rail(t) || t == tile::BUMPER || t == tile::COAL || t == tile::TRESTLE => {
                             rects.push((x - 2.0 * TS, y - 2.0 * TS, x + 3.0 * TS, y + 3.0 * TS))
                         }
                         tile::VINE => rects.push((x - 2.0 * TS, y - TS, x + 3.0 * TS, y + 2.0 * TS)),

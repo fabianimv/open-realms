@@ -50,9 +50,9 @@ function input(p: Partial<InputState> = {}): InputState {
 const SFX = new Set<string>(ALL_SFX);
 const BGM = new Set<string>(ALL_BGM);
 
-console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.22 (${jsEngine.version()}) ===`);
+console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.23 (${jsEngine.version()}) ===`);
 
-check(REALM_COUNT === 17, '17 reinos');
+check(REALM_COUNT === 18, '18 reinos');
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
   const w = s.world;
@@ -1371,6 +1371,123 @@ for (let i = 0; i < REALM_COUNT; i++) {
   destroyRealmSession(s);
 }
 
+// R-18 Rieles del Expreso (3.23): la vagoneta corre sola por los rieles, X
+// tiende vías y cambia agujas, la aguja en subida lanza la vagoneta, el carbón
+// se rompe a toda velocidad y el Expreso de Hierro descarrila en la aguja
+{
+  const RAILWAY = 17;
+  const s = createRealmSession(RAILWAY, jsEngine);
+  const w = s.world;
+  check(w.realm === 'railway' && w.name === 'RIELES DEL EXPRESO' && w.code === 'R-18', 'R-18: Rieles del Expreso');
+  const count = (t: number) => w.tiles.filter((v) => v === t).length;
+  check(count(T.RAIL) >= 200, `R-18: rieles (${count(T.RAIL)})`);
+  check(count(T.SWITCH) + count(T.SWITCH_UP) >= 4, `R-18: agujas (${count(T.SWITCH) + count(T.SWITCH_UP)})`);
+  check(count(T.BUMPER) >= 4, `R-18: topes (${count(T.BUMPER)})`);
+  check(count(T.COAL) >= 10, `R-18: carbón (${count(T.COAL)})`);
+  check(count(T.TRESTLE) >= 20, `R-18: caballetes (${count(T.TRESTLE)})`);
+  for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 12000, 4000);
+  check(w.guardian?.kind === 'iron_express' && w.guardian.name === 'EXPRESO DE HIERRO', 'R-18: guardián Expreso de Hierro');
+  check(w.enemies.filter((e) => e.kind === 'rail_runner').length >= 4, 'R-18: correvías');
+  check(w.enemies.filter((e) => e.kind === 'coal_imp').length >= 4, 'R-18: carbonillas');
+  check(w.enemies.filter((e) => e.kind === 'smoke_puff').length >= 4, 'R-18: humitos');
+  check(w.music === 'railway' && BGM.has('railway'), `R-18: suena el tren (${w.music})`);
+  const tileAt = (c: number, r: number) => w.tiles[r * w.cols + c];
+  const feet = () => (w.player.y + w.player.h) / REALM_TILE;
+  const put = (c: number, r: number) => Engine.pe_debug(s.handle, 5, (c << 16) | r);
+  const idle = (n: number) => {
+    const evs: GameEvent[] = [];
+    for (let f = 0; f < n; f++) evs.push(...stepRealmSession(s, input(), 700, 360));
+    return evs;
+  };
+  const press = (cart: boolean) => {
+    const evs = stepRealmSession(s, input(cart ? { spin: true } : { fire: true }), 700, 360);
+    evs.push(...idle(2));
+    return evs;
+  };
+  const face = (right: boolean) => {
+    stepRealmSession(s, input(right ? { right: true } : { left: true }), 700, 360);
+    idle(12);
+  };
+  const sfx = (evs: GameEvent[], id: string) => evs.some((e) => e.type === 'sfx' && e.id === id);
+  // Y en el pasto no sube a nada: hace falta una vía
+  put(12, 80);
+  idle(4);
+  press(true);
+  check(!w.cartOn, 'R-18: sin vía no hay vagoneta');
+  // Y sobre la vía de la estación: la vagoneta corre sola y rebota en el tope
+  put(40, 80);
+  face(true);
+  put(40, 80);
+  idle(4);
+  let evs = press(true);
+  check(!!w.cartOn && sfx(evs, 'cart_board') && w.cartRides === 1, 'R-18: Y sube a la vagoneta');
+  const x0 = w.player.x;
+  evs = idle(80);
+  check(w.player.x !== x0 && sfx(evs, 'cart_bump') && w.cartDir < 0, 'R-18: la vagoneta corre sola y rebota en el tope');
+  evs = press(true);
+  check(!w.cartOn && sfx(evs, 'cart_exit'), 'R-18: otra Y te baja');
+  // X junto a la aguja la pone en subida; la vagoneta sale lanzada a la vía alta
+  put(69, 80);
+  face(true);
+  put(69, 80);
+  idle(16);
+  evs = press(false);
+  check(tileAt(70, 80) === T.SWITCH_UP && sfx(evs, 'switch_flip'), 'R-18: X cambia la aguja');
+  put(60, 80);
+  face(true);
+  put(60, 80);
+  idle(4);
+  press(true);
+  let top = 99;
+  evs = [];
+  for (let f = 0; f < 90; f++) {
+    evs.push(...stepRealmSession(s, input(), 700, 360));
+    top = Math.min(top, feet());
+  }
+  check(sfx(evs, 'switch_launch') && w.switchJumps >= 1 && top < 72.5, `R-18: la aguja en subida lanza la vagoneta (${top.toFixed(1)})`);
+  check(!!w.cartOn && w.player.onGround && Math.abs(feet() - 72) < 0.1, `R-18: aterriza en la vía alta (${feet().toFixed(2)})`);
+  press(true);
+  // X sobre el final de la vía del viaducto tiende 3 tramos sobre el barranco
+  put(108, 74);
+  face(true);
+  put(108, 74);
+  idle(16);
+  evs = press(false);
+  check(sfx(evs, 'rail_lay') && [111, 112, 113].every((c) => tileAt(c, 74) === T.LAID_RAIL) && w.railsOut === 3, 'R-18: X tiende rieles desde el final de la vía');
+  // La vagoneta rompe el carbón de la mina
+  const coal0 = count(T.COAL);
+  put(156, 80);
+  face(true);
+  put(156, 80);
+  idle(4);
+  press(true);
+  evs = idle(120);
+  check(sfx(evs, 'coal_smash') && count(T.COAL) < coal0 && w.coalSmashed >= 1, `R-18: la vagoneta rompe el carbón (${w.coalSmashed})`);
+  if (w.cartOn) press(true);
+  // El Expreso de Hierro: sólo descarrila si pasa por la aguja en subida
+  Engine.pe_debug(s.handle, 3, 0);
+  put(325, 80);
+  face(false);
+  put(325, 80);
+  idle(8);
+  evs = press(false);
+  check(tileAt(324, 80) === T.SWITCH_UP, 'R-18: la aguja de la cochera, en subida');
+  let derailed = false;
+  for (let f = 0; f < 900 && !derailed; f++) {
+    if (f % 30 === 0) put(312, 76);
+    evs = stepRealmSession(s, input(), 700, 360);
+    derailed = w.guardian!.state === 4;
+  }
+  check(derailed && w.expressDerails >= 1 && tileAt(324, 80) === T.SWITCH, `R-18: el Expreso descarrila en la aguja (${w.expressDerails})`);
+  const gd = w.guardian!;
+  check(gd.stun > 0 && Math.abs((gd.y + gd.h) / REALM_TILE - 80) < 0.1, 'R-18: el Expreso queda volcado');
+  const hp0 = gd.hp;
+  put(Math.floor((gd.x + gd.w / 2) / REALM_TILE), 76);
+  idle(20);
+  check(w.guardian!.hp < hp0, `R-18: le pisas la caldera al Expreso (${w.guardian!.hp}/${hp0})`);
+  destroyRealmSession(s);
+}
+
 // Pesca en todos los reinos
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
@@ -1954,4 +2071,4 @@ if (failures > 0) {
   console.error(`\n✗ Fallaron ${failures} comprobaciones.`);
   process.exit(1);
 }
-console.log('\n✔ REINOS ABIERTOS 3.22: TODAS LAS PRUEBAS PASARON 🦀🌍');
+console.log('\n✔ REINOS ABIERTOS 3.23: TODAS LAS PRUEBAS PASARON 🦀🌍');
