@@ -65,12 +65,12 @@ One PR per step, each one with the **Motor Rust** check green before merging.
 
 1. **Docs.** Translate `README.md`, `AGENTS.md` and `GEMINI.md`. In `AGENTS.md`, change golden rule 5 to "game texts, comments and commit messages in English". Workflow comments only with the owner's OK (golden rule 7).
 2. **Client texts (TypeScript).** Title screen, pause, map, achievements, Bestiary, Wardrobe, music room, realm names, song titles, HUD. Translate the check labels in `scripts/verify-reinos.ts` whenever it's convenient.
-3. **Engine texts (Rust).** Split it by realms to keep PRs readable (for example R-1 to R-6, R-7 to R-12, R-13 to R-18, then `sim/`). Each PR **bumps the engine version** (golden rule 3). The PR that touches that hint also updates the test in `tests.rs`.
+3. **Engine texts (Rust).** Split it by realms to keep PRs readable (for example R-1 to R-6, R-7 to R-12, R-13 to R-18, then `sim/`). Each PR **bumps the engine version** (golden rule 3). The PR that translates the `"Llévasela"` hint also updates its test in `tests.rs`.
 4. **Code comments.** Can be done little by little, in any order.
 5. **Identifiers (last, riskiest):**
    - Crate `rust/reinos-engine` (`reinos_engine`) → `open-realms-engine` (`open_realms_engine`). Also `libreinos_engine.a` in `scripts/build-rust-ios.sh`.
    - Generated `src/engine/generated/reinosEngine.js` → `openRealmsEngine.js`: `scripts/build-engine-js.mjs`, `src/engine/jsEngine.ts`, and `ENGINE_JS` in `.github/workflows/engine.yml` (owner's OK needed).
-   - Engine version prefix `reinos-abiertos-rust` → `open-realms-rust` (`VERSION` and `VERSION_CSTR` in `lib.rs`; `verify-reinos.ts` checks the engine name). The app only uses its native engine if both versions match exactly, so this ships with a new native build.
+   - Engine version prefix `reinos-abiertos-rust` → `open-realms-rust` (`VERSION` and `VERSION_CSTR` in `lib.rs`; `verify-reinos.ts` checks the engine name). It's safe at any time: like with every version bump, the installed app runs the JS engine until the next native build brings a native engine with the same version.
    - Native module `modules/reinos-rust` (`ReinosRust`, `ReinosRustModule.swift`, `ReinosRust.podspec`) → `open-realms-rust` / `OpenRealmsRust`. Needs a new native build: do it together with part 1.
    - `package.json` name `reinos-abiertos` → `open-realms`; `scripts/verify-reinos.ts` → `scripts/verify-realms.ts` (and the `verify` npm script).
    - FFI function prefixes (`pe_*`, `reinos_*`) can stay; nobody sees them.
