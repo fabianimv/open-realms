@@ -61,6 +61,7 @@ fn realm_veins(realm: RealmId) -> RealmVeins {
         RealmId::Dunes => ("MINER AMBER", "I'm Amber, a miner. Under the dunes there are amber veins with bugs from a thousand years ago."),
         RealmId::Dreams => ("MINER DROWSY", "I'm Drowsy, a miner. Under the valley there are veins of stardust that make you sleepy."),
         RealmId::Railway => ("MINER COAL", "I'm Coal, a miner. Under the tracks there are iron veins: that's where the Peaks' rails came from."),
+        RealmId::Seasons => ("MINER ROWAN", "I'm Rowan, a miner. Under the grove there are amber sap veins: they smell like honey all year long."),
         RealmId::Tides => ("MINER NACRE", "I'm Nacre, a miner. Under the harbor there are mother-of-pearl veins that shine like the moon."),
         RealmId::Fireworks => ("MINER SULFUR", "I'm Sulfur, a miner. Under the fair there are veins of soft coal: don't even think about bringing a spark near them!"),
     };
@@ -282,6 +283,13 @@ impl Clearance {
         if w.realm == RealmId::Tides {
             wet = vec![false; w.cols * w.rows];
             for &i in &w.tide_cells {
+                wet[i as usize] = true;
+            }
+        }
+        // R-20: lejos de las casillas que cambian con la estación
+        if w.realm == RealmId::Seasons {
+            wet = vec![false; w.cols * w.rows];
+            for &(i, _) in &w.season_cells {
                 wet[i as usize] = true;
             }
         }

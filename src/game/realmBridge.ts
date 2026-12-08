@@ -234,6 +234,13 @@ interface StepDelta {
   raftLifts?: number;
   clamSwims?: number;
   kingStrands?: number;
+  season?: number;
+  seasonCool?: number;
+  stagDir?: number;
+  seasonShifts?: number;
+  leafBounces?: number;
+  iceSteps?: number;
+  stagSlips?: number;
   veinsBroken?: number;
   gemsBroken?: number;
   cold?: number;
@@ -485,6 +492,13 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
     raftLifts: 0,
     clamSwims: 0,
     kingStrands: 0,
+    season: 0,
+    seasonCool: 0,
+    stagDir: -1,
+    seasonShifts: 0,
+    leafBounces: 0,
+    iceSteps: 0,
+    stagSlips: 0,
     veinsBroken: 0,
     gemsBroken: 0,
     cold: 0,
@@ -709,6 +723,13 @@ export function applyDelta(w: RealmView, d: StepDelta): void {
   w.raftLifts = d.raftLifts ?? 0;
   w.clamSwims = d.clamSwims ?? 0;
   w.kingStrands = d.kingStrands ?? 0;
+  w.season = d.season ?? 0;
+  w.seasonCool = d.seasonCool ?? 0;
+  w.stagDir = d.stagDir ?? -1;
+  w.seasonShifts = d.seasonShifts ?? 0;
+  w.leafBounces = d.leafBounces ?? 0;
+  w.iceSteps = d.iceSteps ?? 0;
+  w.stagSlips = d.stagSlips ?? 0;
   w.veinsBroken = d.veinsBroken ?? 0;
   w.gemsBroken = d.gemsBroken ?? 0;
   w.cold = d.cold ?? 0;

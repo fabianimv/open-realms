@@ -23,6 +23,7 @@ pub(crate) mod dreams;
 pub(crate) mod fireworks;
 pub(crate) mod railway;
 pub(crate) mod tides;
+pub(crate) mod seasons;
 mod fishing;
 mod interact;
 mod storm;
@@ -46,6 +47,9 @@ pub const PILLOW_MIN_FALL: f32 = 3.5;
 pub const PILLOW_GAIN: f32 = 2.0;
 pub const PILLOW_MAX: f32 = 14.0;
 pub const PILLOW_JUMP: f32 = 1.5;
+/// R-20: rebote en los montones de hojas (y extra con salto)
+pub const LEAF_BOUNCE: f32 = 16.0;
+pub const LEAF_JUMP: f32 = 1.8;
 pub const COYOTE: i32 = 6;
 pub const BUFFER: i32 = 7;
 pub const MAGNET_LAUNCH: f32 = 18.0;
@@ -190,6 +194,13 @@ pub fn music_for(w: &RealmWorld) -> &'static str {
             }
         }
         RealmId::Tides => "tides",
+        RealmId::Seasons => {
+            if pr > 86 {
+                "caves"
+            } else {
+                "seasons"
+            }
+        }
     }
 }
 
@@ -606,6 +617,7 @@ impl RealmWorld {
         self.update_fireworks(&mut events);
         self.update_railway(&mut events);
         self.update_tides(&mut events);
+        self.update_seasons(&mut events);
         self.update_storm(&mut events, view_w);
         self.update_clock(&mut events);
         self.update_symphony(&mut events);
@@ -1064,6 +1076,17 @@ impl RealmWorld {
                         let y = bc as f32 * TS;
                         self.fx(fxk::BURST, x, y, fxc::PINK, 10);
                         events.extend([RealmEvent::Sfx("bounce"), RealmEvent::Haptic("medium")]);
+                    } else if t == tile::LEAF_PILE && !input.down {
+                        // R-20: el montón de hojas del otoño te lanza muy alto
+                        self.player.vy = -(LEAF_BOUNCE + if input.jump { LEAF_JUMP } else { 0.0 });
+                        self.player.jump_rising = false;
+                        self.player.air_jumps = if self.upgrades.double_jump { 1 } else { 0 };
+                        let x = c as f32 * TS + 16.0;
+                        let y = bc as f32 * TS;
+                        self.fx(fxk::DEBRIS, x, y, fxc::ORANGE, 10);
+                        self.fx(fxk::DEBRIS, x, y, fxc::GOLD, 6);
+                        self.leaf_bounces += 1;
+                        events.extend([RealmEvent::Sfx("leaf_bounce"), RealmEvent::Haptic("medium")]);
                     } else if t == tile::PILLOW && !input.down && fall_speed > PILLOW_MIN_FALL {
                         // R-16: la almohada te devuelve la caída y un poco más
                         // (con salto, todavía más alto)

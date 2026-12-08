@@ -2,7 +2,7 @@
 // REINOS ABIERTOS 3.0 — Tipos compartidos (vista del mundo que simula Rust)
 // ============================================================================
 
-export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano' | 'mirror' | 'bubble' | 'lantern' | 'garden' | 'observatory' | 'workshop' | 'dunes' | 'dreams' | 'fireworks' | 'railway' | 'tides';
+export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano' | 'mirror' | 'bubble' | 'lantern' | 'garden' | 'observatory' | 'workshop' | 'dunes' | 'dreams' | 'fireworks' | 'railway' | 'tides' | 'seasons';
 
 export const LOGICAL_HEIGHT = 360;
 export const REALM_TILE = 32;
@@ -45,6 +45,7 @@ export type BgmTrackId =
   | 'fireworks'
   | 'railway'
   | 'tides'
+  | 'seasons'
   | 'power'
   | 'boss';
 
@@ -73,6 +74,7 @@ export const ALL_BGM: BgmTrackId[] = [
   'fireworks',
   'railway',
   'tides',
+  'seasons',
   'power',
   'boss',
 ];
@@ -182,6 +184,14 @@ export const ALL_SFX = [
   'saw_lunge',
   'king_stranded',
   'bell_toll',
+  'season_spring',
+  'season_summer',
+  'season_autumn',
+  'season_winter',
+  'leaf_bounce',
+  'stag_charge',
+  'stag_slip',
+  'stag_bellow',
   'grow',
   'gargoyle',
   'gate_close',
@@ -426,8 +436,20 @@ export const T = {
   CLAM_OPEN: 97,
   /** Casco de barco (R-19): madera vieja, sólida */
   HULL: 98,
+  /** Capullo (R-20): flor cerrada; se atraviesa. Se abre en primavera */
+  BUD: 99,
+  /** Flor abierta (R-20): se pisa desde arriba; sólo en primavera */
+  BLOOM: 100,
+  /** Copa frondosa (R-20): hojas que se pisan desde arriba; sólo en verano */
+  CANOPY: 101,
+  /** Rama pelada (R-20): la copa fuera del verano; se atraviesa */
+  BOUGH: 102,
+  /** Montón de hojas (R-20): sólido y mullido, sólo en otoño; rebota muy alto */
+  LEAF_PILE: 103,
+  /** Corteza (R-20): tronco de los robles, sólido */
+  BARK: 104,
 } as const;
-export const TILE_COUNT = 99;
+export const TILE_COUNT = 105;
 
 export function isSolidTile(t: number): boolean {
   return !(
@@ -465,7 +487,11 @@ export function isSolidTile(t: number): boolean {
     t === T.LAID_RAIL ||
     t === T.TRESTLE ||
     t === T.RAFT ||
-    t === T.CLAM_OPEN
+    t === T.CLAM_OPEN ||
+    t === T.BUD ||
+    t === T.BLOOM ||
+    t === T.CANOPY ||
+    t === T.BOUGH
   );
 }
 
@@ -555,9 +581,12 @@ export type EnemyKind =
   | 'mudskipper'
   | 'tidestar'
   | 'sawfish'
+  | 'bumblebee'
+  | 'hedgehog'
+  | 'frostling'
   | 'hawk';
 
-export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus' | 'glass_harlequin' | 'foam_whale' | 'eclipse_owl' | 'armored_beetle' | 'wandering_comet' | 'paper_monarch' | 'hourglass_scorpion' | 'insomniac' | 'powder_phoenix' | 'iron_express' | 'bellshell_king';
+export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus' | 'glass_harlequin' | 'foam_whale' | 'eclipse_owl' | 'armored_beetle' | 'wandering_comet' | 'paper_monarch' | 'hourglass_scorpion' | 'insomniac' | 'powder_phoenix' | 'iron_express' | 'bellshell_king' | 'elder_stag';
 
 export type PickupKind =
   | 'orb'
@@ -637,9 +666,11 @@ export type DecorKind =
   | 'water_tower'
   | 'coal_wagon'
   | 'buoy'
-  | 'net_rack';
+  | 'net_rack'
+  | 'scarecrow'
+  | 'birdhouse';
 
-export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball' | 'magma' | 'light' | 'foam' | 'feather' | 'shard' | 'paper_dart' | 'sand_clump' | 'stinger' | 'nightmare_orb' | 'ember' | 'coal' | 'pearl';
+export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball' | 'magma' | 'light' | 'foam' | 'feather' | 'shard' | 'paper_dart' | 'sand_clump' | 'stinger' | 'nightmare_orb' | 'ember' | 'coal' | 'pearl' | 'acorn';
 
 export interface PlayerView {
   x: number;
@@ -1161,6 +1192,17 @@ export interface RealmView {
   raftLifts: number;
   clamSwims: number;
   kingStrands: number;
+  /** R-20: estación (0 primavera, 1 verano, 2 otoño, 3 invierno), enfriamiento
+   * del cambio y hacia dónde mira el Ciervo Anciano */
+  season: number;
+  seasonCool: number;
+  stagDir: number;
+  /** R-20: cambios de estación, rebotes en hojas, pasos sobre el hielo y
+   * resbalones del Ciervo */
+  seasonShifts: number;
+  leafBounces: number;
+  iceSteps: number;
+  stagSlips: number;
   /** 3.11: vetas y vetas de gemas rotas en este reino */
   veinsBroken: number;
   gemsBroken: number;
@@ -1385,6 +1427,16 @@ export const REALM_METAS: RealmMeta[] = [
     toolY: 'LOW TIDE',
     accent: '#2dd4bf',
   },
+  {
+    id: 'seasons',
+    code: 'R-20',
+    name: 'SEASON GROVE',
+    tagline: 'Turn the year at will: climb spring flowers, walk on summer treetops, bounce on autumn leaves and skate on winter ice',
+    guardianName: 'ELDER STAG',
+    toolX: 'NEXT SEASON',
+    toolY: 'LAST SEASON',
+    accent: '#f59e0b',
+  },
 ];
 
 export const REALM_COUNT = REALM_METAS.length;
@@ -1458,6 +1510,9 @@ export interface PlayerStats {
   /** 3.26: cambios de marea y filas subidas en balsa en R-19 */
   tides: number;
   rafts: number;
+  /** 3.27: cambios de estación y rebotes en hojas en R-20 */
+  seasons: number;
+  leaves: number;
 }
 
 /** 3.19: ficha del Bestiario (la especie está descubierta si tiene ficha) */

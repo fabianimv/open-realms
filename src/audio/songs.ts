@@ -933,6 +933,43 @@ function tidesSong(): Song {
   };
 }
 
+/**
+ * R-20 Bosque de las Estaciones: "Rueda del Año", sol mayor a 116 bpm. Cada
+ * cuatro compases es una estación: la primavera salta en sol mayor, el verano
+ * se abre en do con acordes de séptima mayor, el otoño cae a mi menor con
+ * notas que bajan como hojas y el invierno se queda quieto, con notas largas
+ * y un arpegio de campanitas, antes de volver a empezar.
+ */
+function seasonsSong(): Song {
+  const ch = ['G', 'D', 'Em', 'C', 'Cmaj7', 'G', 'Am', 'D', 'Em', 'Bm', 'C', 'D', 'Em', 'Cmaj7', 'Am', 'D'];
+  const lead = bars(
+    'G4 . B4 . D5 . G5 . F#5 . D5 . B4 . D5 .',
+    'A4 . . F#4 . A4 D5 . C5 . B4 . A4 . . .',
+    'B4 . E5 . G5 . E5 . F#5 . G5 . B5 . G5 .',
+    'E5 . . C5 . E5 G5 . C6 . . . - . . .',
+    'E5 . . . G5 . . . B5 . . . A5 . G5 .',
+    'D5 . . . G5 . B5 . D6 . . . B5 . . .',
+    'C6 . A5 . E5 . A5 . C6 . B5 . A5 . . .',
+    'F#5 . . . A5 . . . D6 . . . - . . .',
+    'B5 . A5 . G5 . F#5 . E5 . . . B4 . . .',
+    'D5 . C#5 . B4 . A4 . F#4 . . . - . . .',
+    'G4 . A4 . B4 . C5 . E5 . D5 . C5 . . .',
+    'B4 . . . A4 . . . F#4 . . . - . . .',
+    'E5 . . . . . . . B4 . . . . . . .',
+    'G5 . . . . . . . E5 . . . . . . .',
+    'C5 . . . E5 . . . A5 . . . . . . .',
+    'F#5 . . . . . . . D5 . . . - . . .'
+  );
+  return {
+    bpm: 116,
+    stepsPerBeat: 4,
+    lead: { inst: { ...LEAD_SOFT, gain: 0.16 }, steps: lead },
+    harmony: { inst: ARP_ECHO, steps: arp(ch, '0 1 2 1 0+ 2 1 2 0 1 2 1 0+ 2 1 2', 4) },
+    bass: { inst: BASS, steps: bassLine(ch, 'R . . 5 . . R . 8 . . 5 . . 3 .') },
+    drums: { steps: drumLoop('K . H . S . H . K . H K S . H .', 16, 'K . H . S . H . K S . S S S S S'), gain: 0.06 },
+  };
+}
+
 // ---------------------------------------------------------------------------
 // ESTRELLA PRISMA — "Carrera Prisma" (la menor, 168 bpm: diez segundos a toda
 // velocidad; el arpegio sube como un arcoíris y el bajo salta de octava)
@@ -984,6 +1021,7 @@ const BUILDERS: Record<BgmTrackId, () => Song> = {
   fireworks: fireworksSong,
   railway: railwaySong,
   tides: tidesSong,
+  seasons: seasonsSong,
   power: powerSong,
   boss: bossSong,
 };

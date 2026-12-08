@@ -160,6 +160,14 @@ impl RealmWorld {
                 tiles[i] = self.pristine_tiles.get(i).copied().unwrap_or(tiles[i]);
             }
         }
+        // R-20: las casillas de la estación se guardan como al crear el mapa
+        // (primavera); al cargar se pone la estación guardada
+        for &(i, _) in &self.season_cells {
+            let i = i as usize;
+            if i < tiles.len() {
+                tiles[i] = self.pristine_tiles.get(i).copied().unwrap_or(tiles[i]);
+            }
+        }
         for &(c, r, _) in &self.fuse_burnt {
             let i = r as usize * self.cols + c as usize;
             if i < tiles.len() && tiles[i] == tile::AIR {
@@ -288,6 +296,17 @@ impl RealmWorld {
                 format!(
                     "{},{},{},{},{}",
                     self.tide_level, self.tide_shifts, self.raft_lifts, self.clam_swims, self.king_strands
+                ),
+            );
+        }
+        // R-20 (3.27): estación, cambios de estación, rebotes en hojas, pasos
+        // sobre el hielo y resbalones del Ciervo
+        if self.realm == RealmId::Seasons {
+            kv(
+                "est",
+                format!(
+                    "{},{},{},{},{}",
+                    self.season, self.season_shifts, self.leaf_bounces, self.ice_steps, self.stag_slips
                 ),
             );
         }
@@ -618,6 +637,20 @@ impl RealmWorld {
         }
         if self.realm == RealmId::Tides {
             self.set_tide_now();
+        }
+        // Bosque de las Estaciones (3.27): opcional, las partidas viejas no la traen
+        if let Some(v) = map.get("est") {
+            let f: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+            if f.len() == 5 {
+                self.season = f[0].rem_euclid(4);
+                self.season_shifts = f[1].max(0);
+                self.leaf_bounces = f[2].max(0);
+                self.ice_steps = f[3].max(0);
+                self.stag_slips = f[4].max(0);
+            }
+        }
+        if self.realm == RealmId::Seasons {
+            self.set_season_now();
         }
         // Vetas (3.11): opcional, las partidas viejas no la tienen
         if let Some(v) = map.get("vetas") {

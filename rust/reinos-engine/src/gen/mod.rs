@@ -23,6 +23,7 @@ mod dreams;
 mod fireworks;
 mod railway;
 mod tides;
+mod seasons;
 
 use crate::types::*;
 
@@ -353,6 +354,14 @@ pub fn empty_world(realm: RealmId, cols: usize, rows: usize) -> RealmWorld {
         clam_swims: 0,
         king_strands: 0,
         in_clam: false,
+        season: 0,
+        season_cool: 0,
+        season_cells: Vec::new(),
+        stag_dir: -1.0,
+        season_shifts: 0,
+        leaf_bounces: 0,
+        ice_steps: 0,
+        stag_slips: 0,
         star_kills: 0,
         golden_kills: 0,
         drill_breaks: 0,
@@ -1188,7 +1197,8 @@ pub fn build_realm_world(level_index: usize) -> RealmWorld {
         15 => dreams::build(),
         16 => fireworks::build(),
         17 => railway::build(),
-        _ => tides::build(),
+        18 => tides::build(),
+        _ => seasons::build(),
     };
     w.level_index = level_index;
     // Vetas, Minera y Cueva de Vetas (3.11): se agregan al final para que los

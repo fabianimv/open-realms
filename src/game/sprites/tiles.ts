@@ -1559,6 +1559,156 @@ export function buildTileArt(): TileArt[] {
     }
     add(`t_hull${top ? '_top' : ''}`, pc);
   }
+  // R-20: pasto de otoño (dorado, con hojas caídas) y de invierno (nevado)
+  for (const season of ['autumn', 'winter'] as const) {
+    for (let v = 0; v < 2; v++) {
+      const pc = canvas();
+      speckle(pc, 21 + v, C.dirt, C.dirtD, C.dirtL, 0.12, 0.08);
+      for (let x = 0; x < S; x++) {
+        const depth = 3 + Math.floor(hash2(x, v, 5) * 3);
+        for (let y = 0; y < depth; y++) {
+          let c: RGBA;
+          if (season === 'autumn') {
+            c = y === 0 ? (hash2(x, 0, 6 + v) > 0.6 ? hex('#d9b44a') : hex('#b8963a')) : y === depth - 1 ? hex('#7c6a2a') : hex('#a08532');
+          } else {
+            c = y < depth - 1 ? (hash2(x, y, 9 + v) > 0.85 ? hex('#dbeafe') : hex('#f8fafc')) : hex('#cbd5e1');
+          }
+          pc.set(x, y, c);
+        }
+      }
+      if (season === 'autumn') {
+        for (const [x, cc] of [[3 + v * 5, '#ea580c'], [10 - v * 3, '#dc2626'], [13, '#f59e0b']] as const) {
+          pc.set(x, 1, hex(cc));
+          pc.set(x + 1, 1, hex(cc));
+          pc.set(x, 2, shade(hex(cc), 0.8));
+        }
+      }
+      add(`t_grass_${season}_${v}`, pc);
+    }
+  }
+  // BUD (R-20): capullo cerrado sobre su tallo; cambia con la estación (0
+  // primavera no se usa: allí la flor está abierta)
+  for (let s = 1; s < 4; s++) {
+    const pc = canvas();
+    const stem = s === 2 ? hex('#a16207') : s === 3 ? hex('#64748b') : hex('#3f8f3a');
+    const bud = s === 2 ? hex('#b45309') : s === 3 ? hex('#94a3b8') : hex('#4ade80');
+    const budD = s === 2 ? hex('#78350f') : s === 3 ? hex('#64748b') : hex('#15803d');
+    pc.rect(7, 6, 2, 10, stem);
+    pc.line(8, 12, 12, 9, stem);
+    pc.disc(12.5, 9, 1.6, s === 3 ? hex('#cbd5e1') : stem);
+    pc.disc(7.5, 4, 3, budD);
+    pc.disc(7.5, 3.5, 2.4, bud);
+    pc.set(7, 1, budD);
+    pc.set(8, 0, budD);
+    if (s === 1) pc.set(8, 2, hex('#f9a8d4'));
+    if (s === 3) pc.rect(5, 1, 6, 2, hex('#f8fafc'));
+    add(`t_bud_${s}`, pc);
+  }
+  // BLOOM (R-20): flor gigante abierta; los pétalos son la plataforma
+  {
+    const pc = canvas();
+    const petal = hex('#f472b6');
+    const petalL = hex('#fbcfe8');
+    const petalD = hex('#be185d');
+    pc.rect(7, 6, 2, 10, hex('#3f8f3a'));
+    pc.line(8, 11, 3, 8, hex('#3f8f3a'));
+    pc.disc(3, 8, 1.8, hex('#4ade80'));
+    for (let x = 0; x < S; x++) {
+      const k = Math.abs(x - 7.5);
+      const top = k > 6 ? 1 : 0;
+      for (let y = top; y < 5; y++) pc.set(x, y, y === top ? petalL : y === 4 ? petalD : petal);
+    }
+    for (const x of [3, 8, 12]) pc.set(x, 1, petalD);
+    pc.disc(7.5, 2, 1.8, hex('#facc15'));
+    pc.set(7, 1, hex('#fef08a'));
+    add('t_bloom', pc);
+  }
+  // CANOPY (R-20): copa frondosa de verano, hojas que se pisan
+  {
+    const pc = canvas();
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const h = hash2(x >> 1, y >> 1, 383);
+        pc.set(x, y, h < 0.3 ? hex('#166534') : h < 0.75 ? hex('#15803d') : hex('#22a04a'));
+      }
+    }
+    for (let x = 0; x < S; x++) pc.set(x, 0, hash2(x, 0, 389) > 0.4 ? hex('#4ade80') : hex('#22c55e'));
+    for (const [x, y] of [[3, 4], [11, 7], [6, 11], [13, 13]]) {
+      pc.set(x, y, hex('#86efac'));
+      pc.set(x + 1, y + 1, hex('#14532d'));
+    }
+    add('t_canopy', pc);
+  }
+  // BOUGH (R-20): las ramas peladas fuera del verano (con brotes en
+  // primavera, unas hojas doradas en otoño y nieve en invierno)
+  for (const s of [0, 2, 3]) {
+    const pc = canvas();
+    const wood = hex('#6b4a2e');
+    const woodL = hex('#8b6a46');
+    pc.line(0, 9, 15, 7, wood);
+    pc.line(0, 10, 15, 8, woodL);
+    pc.line(4, 9, 2, 3, wood);
+    pc.line(10, 8, 13, 2, wood);
+    pc.line(7, 8, 8, 4, wood);
+    if (s === 0) {
+      for (const [x, y] of [[2, 3], [13, 2], [8, 4], [5, 8]]) {
+        pc.set(x, y - 1, hex('#86efac'));
+        pc.set(x, y, hex('#f9a8d4'));
+      }
+    } else if (s === 2) {
+      for (const [x, y] of [[2, 3], [13, 2], [11, 10]]) {
+        pc.set(x, y, hex('#f59e0b'));
+        pc.set(x + 1, y, hex('#ea580c'));
+      }
+    } else {
+      pc.line(0, 8, 15, 6, hex('#f8fafc'));
+      for (const [x, y] of [[2, 2], [13, 1], [8, 3]]) pc.set(x, y, hex('#f8fafc'));
+    }
+    add(`t_bough_${s}`, pc);
+  }
+  // LEAF_PILE (R-20): montón de hojas de otoño, mullido (rebota). Fondo
+  // pardo con hojas sueltas de varios colores encima, cada una con su nervio
+  for (const top of [false, true]) {
+    const pc = canvas();
+    const crest = (x: number) => (top ? 3 + Math.round(Math.sin(x * 0.9) * 1.2 + Math.sin(x * 0.4 + 1) * 0.8) : 0);
+    for (let x = 0; x < S; x++) {
+      for (let y = crest(x); y < S; y++) pc.set(x, y, hash2(x, y, 397) < 0.5 ? hex('#7c3a10') : hex('#6b2f0c'));
+    }
+    const cols = ['#ea580c', '#d97706', '#b45309', '#c2410c', '#f59e0b', '#a16207'];
+    for (let i = 0; i < 14; i++) {
+      const x = Math.floor(hash2(i, 1, 409) * 15);
+      const y = Math.max(crest(x), Math.floor(hash2(i, 2, 409) * 15));
+      const c = hex(cols[i % cols.length]);
+      const flip = hash2(i, 3, 409) < 0.5;
+      // Hoja de 4x3 con el nervio más oscuro
+      for (let k = 0; k < 4; k++) {
+        const xx = (x + k) % S;
+        const yy = y + (flip ? (k === 0 ? 1 : 0) : k === 3 ? 1 : 0);
+        if (yy >= S || yy < crest(xx)) continue;
+        pc.set(xx, yy, c);
+        if (yy + 1 < S) pc.set(xx, yy + 1, k === 1 || k === 2 ? shade(c, 0.7) : c);
+        if (yy + 2 < S && (k === 1 || k === 2)) pc.set(xx, yy + 2, c);
+      }
+    }
+    if (top) {
+      for (let x = 0; x < S; x++) pc.set(x, crest(x), hash2(x, 0, 419) < 0.5 ? hex('#fbbf24') : hex('#f97316'));
+    }
+    add(`t_leaf_pile${top ? '_top' : ''}`, pc);
+  }
+  // BARK (R-20): corteza de los grandes robles, con vetas y un nudo
+  {
+    const pc = canvas();
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const groove = (x + Math.round(Math.sin(y * 0.5) * 1)) % 4 === 0;
+        const h = hash2(x, y >> 2, 401);
+        pc.set(x, y, groove ? hex('#3f2a14') : h < 0.5 ? hex('#5b4026') : hex('#6b4a2e'));
+      }
+    }
+    pc.disc(10, 9, 1.8, hex('#3f2a14'));
+    pc.set(10, 8, hex('#8b6a46'));
+    add('t_bark', pc);
+  }
   // CLOUD_SEA (2 cuadros) + superficie: mar de nubes espesas
   for (let f = 0; f < 2; f++) {
     const pc = canvas();

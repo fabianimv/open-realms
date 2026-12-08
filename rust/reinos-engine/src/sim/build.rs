@@ -35,7 +35,8 @@ impl RealmWorld {
             | RealmId::Dreams
             | RealmId::Fireworks
             | RealmId::Railway
-            | RealmId::Tides => tile::BUILT,
+            | RealmId::Tides
+            | RealmId::Seasons => tile::BUILT,
             RealmId::Magnet => {
                 if self.player.polarity == 1 {
                     tile::MAGNET_BLUE
@@ -133,7 +134,8 @@ impl RealmWorld {
             | RealmId::Dreams
             | RealmId::Fireworks
             | RealmId::Railway
-            | RealmId::Tides => fxc::ORANGE,
+            | RealmId::Tides
+            | RealmId::Seasons => fxc::ORANGE,
             RealmId::Magnet => {
                 if t == tile::MAGNET_RED {
                     fxc::RED
@@ -194,6 +196,9 @@ impl RealmWorld {
                 }
                 RealmId::Tides => {
                     "Driftwood crate! It doesn't float away with the tide • B (Dash) takes it back"
+                }
+                RealmId::Seasons => {
+                    "Oak crate! It stays put through every season • B (Dash) takes it back"
                 }
             };
             self.show_hint(tip, 300);

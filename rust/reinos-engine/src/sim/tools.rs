@@ -206,6 +206,14 @@ impl RealmWorld {
                     self.tide_tool(events, false);
                 }
             }
+            RealmId::Seasons => {
+                // X: la estación siguiente; Y: la anterior
+                if fire_pressed {
+                    self.season_tool(events, true);
+                } else if spin_pressed {
+                    self.season_tool(events, false);
+                }
+            }
         }
     }
 
@@ -772,6 +780,10 @@ impl RealmWorld {
             RealmId::Tides => {
                 self.fx(fxk::RING, cx, fy, fxc::SKY, 18);
                 self.fx(fxk::SPLASH, cx, fy, fxc::WHITE, 12);
+            }
+            RealmId::Seasons => {
+                self.fx(fxk::RING, cx, fy, fxc::GOLD, 18);
+                self.fx(fxk::DEBRIS, cx, fy, fxc::ORANGE, 12);
             }
         }
 

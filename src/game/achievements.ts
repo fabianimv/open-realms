@@ -95,6 +95,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'balsero', title: 'Raft Rider', desc: 'Rise 40 rows riding rafts on the tide' },
   { id: 'buzo_almejas', title: 'Clam Diver', desc: 'Swim through 5 open giant clams' },
   { id: 'campanacha', title: 'Silent Bell', desc: 'Defeat the Bellshell King' },
+  { id: 'rueda_anio', title: 'Wheel of the Year', desc: 'Change the season 40 times' },
+  { id: 'hojarasca', title: 'Leaf Leaper', desc: 'Bounce on autumn leaf piles 25 times' },
+  { id: 'patinador', title: 'Ice Skater', desc: 'Skate across frozen ponds for a good while' },
+  { id: 'ciervo', title: 'Antlers at Rest', desc: 'Defeat the Elder Stag' },
   { id: 'prisma', title: 'Unstoppable Rainbow', desc: 'Run over 10 enemies with the Prism Star' },
   { id: 'fiebre_oro', title: 'Gold Rush', desc: 'Defeat 10 golden enemies' },
   { id: 'gladiador', title: 'Gladiator', desc: 'Beat a Combat Challenge' },
@@ -167,6 +171,8 @@ interface Snapshot {
   switches: number;
   tides: number;
   rafts: number;
+  seasons: number;
+  leaves: number;
 }
 
 /** R-11: ¿el jugador está parado sobre un puente de luz encendido? */
@@ -236,6 +242,8 @@ function snap(w: RealmView): Snapshot {
     switches: w.switchJumps ?? 0,
     tides: w.tideShifts ?? 0,
     rafts: w.raftLifts ?? 0,
+    seasons: w.seasonShifts ?? 0,
+    leaves: w.leafBounces ?? 0,
   };
 }
 
@@ -323,6 +331,8 @@ export class AchievementTracker {
     add('switches', now.switches - b.switches);
     add('tides', now.tides - b.tides);
     add('rafts', now.rafts - b.rafts);
+    add('seasons', now.seasons - b.seasons);
+    add('leaves', now.leaves - b.leaves);
     if (now.questDone && !b.questDone) add('quests', 1);
     if (now.bossDown && !b.bossDown) add('bosses', 1);
     this.base = now;
@@ -434,6 +444,10 @@ export class AchievementTracker {
       balsero: stats.rafts >= 40,
       buzo_almejas: w.realm === 'tides' && w.clamSwims >= 5,
       campanacha: w.realm === 'tides' && w.guardian?.defeated === true,
+      rueda_anio: stats.seasons >= 40,
+      hojarasca: stats.leaves >= 25,
+      patinador: w.realm === 'seasons' && w.iceSteps >= 60,
+      ciervo: w.realm === 'seasons' && w.guardian?.defeated === true,
       carbonero: stats.coal >= 4,
       arrollador: w.realm === 'railway' && w.cartRams >= 10,
       expreso: w.realm === 'railway' && w.guardian?.defeated === true,

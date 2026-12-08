@@ -1128,6 +1128,10 @@ impl RealmWorld {
                     EnemyKind::Mudskipper => self.mudskipper_step(events, idx, dx, dy),
                     EnemyKind::Tidestar => self.tidestar_step(idx, dx, dy),
                     EnemyKind::Sawfish => self.sawfish_step(events, idx, dx, dy),
+                    // R-20: el Bosque de las Estaciones
+                    EnemyKind::Bumblebee => self.bumblebee_step(idx, dx, dy),
+                    EnemyKind::Hedgehog => self.hedgehog_step(idx, dx, dy),
+                    EnemyKind::Frostling => self.frostling_step(events, idx, dx, dy),
                     EnemyKind::PaperFrog => {
                         // Rana de Papel: se agacha y salta hacia ti cada tanto
                         {
@@ -1256,7 +1260,8 @@ impl RealmWorld {
                     || e.kind == EnemyKind::Pendulum
                     || e.kind == EnemyKind::Urchin
                     || (e.kind == EnemyKind::Pinwheel && e.state == 0)
-                    || (e.kind == EnemyKind::Tidestar && e.state == 1);
+                    || (e.kind == EnemyKind::Tidestar && e.state == 1)
+                    || (e.kind == EnemyKind::Hedgehog && e.state == 1);
                 let stomp = p.vy > 0.0 && p.y + p.h - p.vy <= e.y + e.h * 0.55 && !spiky;
                 let ex = e.x + e.w * 0.5;
                 let shade_dark = e.kind == EnemyKind::Shadeling && e.state == 0;
@@ -1467,6 +1472,13 @@ impl RealmWorld {
                 return;
             }
             g.stun = (g.stun - 60).max(1);
+        } else if g.kind == GuardianKind::ElderStag {
+            if g.stun <= 0 {
+                self.text(gx, gy - 14.0, "FREEZE ITS POND (WINTER) BEFORE IT CHARGES!", fxc::ICE);
+                events.push(RealmEvent::Sfx("goal_locked"));
+                return;
+            }
+            g.stun = (g.stun - 60).max(1);
         }
         if end_freeze {
             self.time_freeze = self.time_freeze.min(24);
@@ -1515,7 +1527,7 @@ impl RealmWorld {
         }
     }
 
-    fn spawn_enemy_shot(
+    pub(super) fn spawn_enemy_shot(
         &mut self,
         kind: ProjectileKind,
         x: f32,
@@ -2116,6 +2128,9 @@ impl RealmWorld {
                 GuardianKind::BellshellKing => {
                     // R-19: se mueve en update_tides (nada o queda varado)
                 }
+                GuardianKind::ElderStag => {
+                    // R-20: se mueve en update_seasons (embiste y resbala)
+                }
                 GuardianKind::ArmoredBeetle => {
                     // Camina hacia ti, escarba y embiste de lado a lado; en la
                     // fase 2 también salta (temblor al caer). Sólo un gigante lo
@@ -2326,7 +2341,8 @@ impl RealmWorld {
                 || (g.kind == GuardianKind::Insomniac && g.stun > 0)
                 || (g.kind == GuardianKind::PowderPhoenix && g.stun > 0)
                 || (g.kind == GuardianKind::IronExpress && g.stun > 0)
-                || (g.kind == GuardianKind::BellshellKing && g.stun > 0);
+                || (g.kind == GuardianKind::BellshellKing && g.stun > 0)
+                || (g.kind == GuardianKind::ElderStag && g.stun > 0);
             let whale = g.kind == GuardianKind::FoamWhale;
             let beetle = g.kind == GuardianKind::ArmoredBeetle;
             let charging = g.state == 2;
@@ -2428,6 +2444,9 @@ impl RealmWorld {
                         self.fx(fxk::DUST, pr.x, pr.y, fxc::ORANGE, 1);
                     }
                 }
+                ProjectileKind::Acorn => {
+                    pr.vy = (pr.vy + 0.35).min(9.0);
+                }
                 ProjectileKind::Pearl => {
                     pr.vy = (pr.vy + 0.08).min(6.0);
                     if pr.life % 5 == 0 {
@@ -2493,6 +2512,7 @@ impl RealmWorld {
                         | ProjectileKind::Ember
                         | ProjectileKind::Coal
                         | ProjectileKind::Pearl
+                        | ProjectileKind::Acorn
                 ) {
                     let c = (pr.x / TS).floor() as i32;
                     let r = (pr.y / TS).floor() as i32;
