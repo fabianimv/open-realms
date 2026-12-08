@@ -1236,6 +1236,127 @@ export function buildTileArt(): TileArt[] {
     for (const [x, y] of [[6, 4], [9, 3]]) pc.set(x, y, hex('#ffffff'));
     add('t_doze', pc);
   }
+  // FUSE x2 (R-17): cordón de mecha trenzado sobre un listón (se pisa desde
+  // arriba); la trenza alterna entre las dos variantes
+  for (let f = 0; f < 2; f++) {
+    const pc = canvas();
+    const rope = hex('#a16207');
+    const ropeL = hex('#eab308');
+    const ropeD = hex('#713f12');
+    pc.rect(0, 2, S, 5, rope);
+    for (let x = 0; x < S; x++) {
+      const k = (x + f * 2) % 4;
+      pc.set(x, 2 + (k < 2 ? 0 : 1), ropeL);
+      pc.set(x, 5 + (k < 2 ? 1 : 0), ropeD);
+      if (k === 0) pc.line(x, 3, x + 1, 5, ropeD);
+    }
+    pc.rect(0, 7, S, 1, hex('#422006'));
+    add(`t_fuse_${f}`, pc);
+  }
+  // FUSE_LIT x2 (R-17): la mecha ardiendo: brasas rojas y llamitas encima
+  for (let f = 0; f < 2; f++) {
+    const pc = canvas();
+    pc.rect(0, 2, S, 5, hex('#7c2d12'));
+    for (let x = 0; x < S; x++) {
+      const hot = (x * 5 + f * 3) % 7;
+      pc.set(x, 3, hot < 3 ? hex('#fde047') : hex('#f97316'));
+      pc.set(x, 4, hot < 2 ? hex('#fb923c') : hex('#dc2626'));
+      if (hot === 0) pc.set(x, 5, hex('#facc15'));
+    }
+    for (let x = f; x < S; x += 4) {
+      pc.set(x, 1, hex('#fb923c'));
+      pc.set(x + 1, 0, hex('#fde047'));
+      pc.set(x + 1, 1, hex('#fef9c3'));
+    }
+    pc.rect(0, 7, S, 1, hex('#1c1917'));
+    add(`t_fuse_lit_${f}`, pc);
+  }
+  // FUSE vertical x2 y FUSE_LIT vertical x2 (R-17): la mecha que sube por las torres
+  for (let f = 0; f < 2; f++) {
+    const pc = canvas();
+    pc.rect(6, 0, 4, S, hex('#a16207'));
+    for (let y = 0; y < S; y++) {
+      const k = (y + f * 2) % 4;
+      pc.set(6 + (k < 2 ? 0 : 1), y, hex('#eab308'));
+      pc.set(9 - (k < 2 ? 0 : 1), y, hex('#713f12'));
+    }
+    add(`t_fuse_v_${f}`, pc);
+  }
+  for (let f = 0; f < 2; f++) {
+    const pc = canvas();
+    pc.rect(6, 0, 4, S, hex('#7c2d12'));
+    for (let y = 0; y < S; y++) {
+      const hot = (y * 5 + f * 3) % 7;
+      pc.set(7, y, hot < 3 ? hex('#fde047') : hex('#f97316'));
+      pc.set(8, y, hot < 2 ? hex('#fb923c') : hex('#dc2626'));
+    }
+    for (let y = f; y < S; y += 4) {
+      pc.set(5, y, hex('#fb923c'));
+      pc.set(10, y + 1, hex('#fde047'));
+    }
+    add(`t_fuse_lit_v_${f}`, pc);
+  }
+  // POWDER (R-17): caja de madera con la calavera de pólvora pintada
+  {
+    const pc = canvas();
+    const wood = hex('#b45309');
+    const woodL = hex('#d97706');
+    const woodD = hex('#78350f');
+    pc.rect(0, 0, S, S, wood);
+    pc.rect(0, 0, S, 1, woodL);
+    pc.rect(0, S - 1, S, 1, woodD);
+    pc.rect(0, 0, 1, S, woodD);
+    pc.rect(S - 1, 0, 1, S, woodD);
+    pc.rect(1, 5, S - 2, 1, woodD);
+    pc.rect(1, 10, S - 2, 1, woodD);
+    // Etiqueta con la llamita de "¡peligro!"
+    pc.rect(4, 3, 8, 10, hex('#fef3c7'));
+    pc.rect(7, 5, 2, 6, hex('#dc2626'));
+    pc.set(6, 7, hex('#dc2626'));
+    pc.set(9, 6, hex('#dc2626'));
+    pc.rect(7, 8, 2, 2, hex('#facc15'));
+    pc.rect(4, 3, 8, 1, hex('#fde68a'));
+    add('t_powder', pc);
+  }
+  // MORTAR (R-17): tubo de hierro con boca abierta y aros de latón
+  {
+    const pc = canvas();
+    const iron = hex('#475569');
+    const ironL = hex('#94a3b8');
+    const ironD = hex('#1e293b');
+    pc.rect(2, 2, 12, 14, iron);
+    pc.rect(3, 2, 2, 14, ironL);
+    pc.rect(12, 2, 2, 14, ironD);
+    pc.rect(1, 0, 14, 3, ironD);
+    pc.rect(3, 1, 10, 1, hex('#0f172a'));
+    pc.rect(1, 0, 14, 1, ironL);
+    for (const y of [6, 11]) pc.rect(2, y, 12, 1, hex('#ca8a04'));
+    pc.rect(0, S - 2, S, 2, hex('#334155'));
+    add('t_mortar', pc);
+  }
+  // EMBER x2 (R-17): brasa de palmera: carbón encendido que se puede pisar
+  // (la segunda variante es más oscura: se está apagando)
+  for (let f = 0; f < 2; f++) {
+    const pc = canvas();
+    const hot = f ? hex('#7f1d1d') : hex('#f97316');
+    const core = f ? hex('#b91c1c') : hex('#fde047');
+    for (let x = 0; x < S; x++) {
+      const top = 1 + ((x * 7) % 3 === 0 ? 1 : 0);
+      for (let y = top; y < 7; y++) pc.set(x, y, y < 3 ? core : y < 5 ? hot : hex('#44403c'));
+    }
+    for (const x of [2, 7, 12]) pc.set(x, 0, f ? hex('#ef4444', 160) : hex('#fef9c3'));
+    add(`t_ember_${f}`, pc);
+  }
+  // TENT x2 (R-17): lona de carpa a rayas rojas y crema (con costura)
+  for (let f = 0; f < 2; f++) {
+    const pc = canvas();
+    const a = f ? hex('#fff7ed') : hex('#dc2626');
+    const b = f ? hex('#fed7aa') : hex('#991b1b');
+    pc.rect(0, 0, S, S, a);
+    pc.rect(S - 3, 0, 3, S, b);
+    for (let y = 1; y < S; y += 4) pc.set(1, y, f ? hex('#fdba74') : hex('#fca5a5'));
+    add(`t_tent_${f}`, pc);
+  }
   // CLOUD_SEA (2 cuadros) + superficie: mar de nubes espesas
   for (let f = 0; f < 2; f++) {
     const pc = canvas();
@@ -1599,6 +1720,7 @@ export function buildTileArt(): TileArt[] {
     ['workshop', '#e8d9c4', '#b8a48a', '#ffffff', '#f472b6'],
     ['dunes', '#e9c48f', '#c99a5f', '#fff0c8', '#f59e0b'],
     ['dreams', '#a5a0c8', '#6e6a96', '#e0e7ff', '#f472b6'],
+    ['fireworks', '#8b7a6a', '#4a3d33', '#c9b8a6', '#fb923c'],
   ];
   const gemAt = (pc: PixelCanvas, cx: number, cy: number, gem: RGBA) => {
     for (let dy = -2; dy <= 2; dy++) {

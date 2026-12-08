@@ -83,6 +83,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'despegue', title: 'Despegue onírico', desc: 'Sal volando 10 veces desde un bicho dormido' },
   { id: 'jardin_suenos', title: 'Jardín de sueños', desc: 'Vuelve flores 40 espinas de pesadilla' },
   { id: 'insomne', title: 'Dulces sueños', desc: 'Derrota a El Insomne' },
+  { id: 'bala_humana', title: 'Bala de cañón humana', desc: 'Vuela 5 veces sobre un mortero' },
+  { id: 'polvorin', title: 'Polvorín', desc: 'Revienta 40 cajas de pólvora' },
+  { id: 'palmeras', title: 'Cielo de palmeras', desc: 'Lanza 30 cohetes' },
+  { id: 'fenix', title: 'Fénix apagado', desc: 'Derrota al Fénix de Pólvora' },
   { id: 'prisma', title: 'Arcoíris imparable', desc: 'Arrolla 10 enemigos con la Estrella Prisma' },
   { id: 'fiebre_oro', title: 'Fiebre del oro', desc: 'Derrota 10 enemigos dorados' },
   { id: 'gladiador', title: 'Gladiador', desc: 'Supera un Desafío de Combate' },
@@ -148,6 +152,9 @@ interface Snapshot {
   buried: number;
   sleeps: number;
   launches: number;
+  powder: number;
+  cannonLaunches: number;
+  rockets: number;
 }
 
 /** R-11: ¿el jugador está parado sobre un puente de luz encendido? */
@@ -210,6 +217,9 @@ function snap(w: RealmView): Snapshot {
     buried: w.sandBuried ?? 0,
     sleeps: w.dreamSleeps ?? 0,
     launches: w.dreamLaunches ?? 0,
+    powder: w.powderBlown ?? 0,
+    cannonLaunches: w.mortarLaunches ?? 0,
+    rockets: w.rocketsFired ?? 0,
   };
 }
 
@@ -291,6 +301,8 @@ export class AchievementTracker {
     add('buried', now.buried - b.buried);
     add('sleeps', now.sleeps - b.sleeps);
     add('launches', now.launches - b.launches);
+    add('powder', now.powder - b.powder);
+    add('cannonLaunches', now.cannonLaunches - b.cannonLaunches);
     if (now.questDone && !b.questDone) add('quests', 1);
     if (now.bossDown && !b.bossDown) add('bosses', 1);
     this.base = now;
@@ -393,6 +405,10 @@ export class AchievementTracker {
       despegue: stats.launches >= 10,
       jardin_suenos: w.realm === 'dreams' && w.dreamFlowers >= 40,
       insomne: w.realm === 'dreams' && w.guardian?.defeated === true,
+      bala_humana: stats.cannonLaunches >= 5,
+      polvorin: stats.powder >= 40,
+      palmeras: w.realm === 'fireworks' && w.rocketsFired >= 30,
+      fenix: w.realm === 'fireworks' && w.guardian?.defeated === true,
       arlequin: w.realm === 'mirror' && w.guardian?.defeated === true,
       prisma: stats.starKills >= 10,
       fiebre_oro: stats.goldenKills >= 10,

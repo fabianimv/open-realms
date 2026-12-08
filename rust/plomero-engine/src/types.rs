@@ -25,10 +25,11 @@ pub enum RealmId {
     Workshop = 13,
     Dunes = 14,
     Dreams = 15,
+    Fireworks = 16,
 }
 
-/// Cantidad de reinos (R-1 a R-16)
-pub const REALM_COUNT: usize = 16;
+/// Cantidad de reinos (R-1 a R-17)
+pub const REALM_COUNT: usize = 17;
 
 impl RealmId {
     pub fn from_index(idx: usize) -> Self {
@@ -48,7 +49,8 @@ impl RealmId {
             12 => RealmId::Observatory,
             13 => RealmId::Workshop,
             14 => RealmId::Dunes,
-            _ => RealmId::Dreams,
+            15 => RealmId::Dreams,
+            _ => RealmId::Fireworks,
         }
     }
 
@@ -70,6 +72,7 @@ impl RealmId {
             RealmId::Workshop => "workshop",
             RealmId::Dunes => "dunes",
             RealmId::Dreams => "dreams",
+            RealmId::Fireworks => "fireworks",
         }
     }
 }
@@ -218,7 +221,24 @@ pub mod tile {
     /// Sueño (R-16): la nube donde duerme un bicho arrullado. Es sólida mientras
     /// duerme; al despertar desaparece
     pub const DOZE: u8 = 80;
-    pub const COUNT: u8 = 81;
+    // 81: libre
+    /// Mecha (R-17): cordón trenzado que se pisa desde arriba (plataforma).
+    /// Una chispa (X) la enciende y el fuego corre por toda la mecha
+    pub const FUSE: u8 = 82;
+    /// Mecha encendida (R-17): quema al tocarla y al rato se consume
+    pub const FUSE_LIT: u8 = 83;
+    /// Caja de pólvora (R-17): sólida; explota con el fuego, una chispa o un
+    /// cohete, y hace explotar a las cajas vecinas
+    pub const POWDER: u8 = 84;
+    /// Mortero (R-17): sólido e indestructible. Cuando el fuego de una mecha lo
+    /// alcanza, dispara: si estás parado encima te lanza por los aires
+    pub const MORTAR: u8 = 85;
+    /// Brasa de cohete (R-17): plataforma que deja la palmera de un cohete (Y)
+    /// y se apaga a los pocos segundos
+    pub const EMBER: u8 = 86;
+    /// Lona de carpa (R-17): sólida, a rayas
+    pub const TENT: u8 = 87;
+    pub const COUNT: u8 = 88;
 }
 
 pub fn is_solid(t: u8) -> bool {
@@ -249,6 +269,9 @@ pub fn is_solid(t: u8) -> bool {
             | tile::FOLD_BENT
             | tile::QUICKSAND
             | tile::DREAM_FLOWER
+            | tile::FUSE
+            | tile::FUSE_LIT
+            | tile::EMBER
     )
 }
 
@@ -283,6 +306,7 @@ pub fn is_stable_ground(t: u8) -> bool {
             | tile::VENT
             | tile::CARDBOARD
             | tile::SANDSTONE
+            | tile::TENT
     )
 }
 
@@ -302,6 +326,9 @@ pub fn is_one_way(t: u8, is_night: bool) -> bool {
         || t == tile::LEAVES
         || t == tile::LUMEN
         || t == tile::DREAM_FLOWER
+        || t == tile::FUSE
+        || t == tile::FUSE_LIT
+        || t == tile::EMBER
         || (t == tile::NIGHT_PLAT && is_night)
 }
 
@@ -513,6 +540,14 @@ pub enum EnemyKind {
     /// Despertador Andante (R-16): camina y cada tanto suena, despertando a
     /// los dormidos de alrededor
     AlarmClock,
+    /// Petardito (R-17): camina y, si te ve, enciende su mecha y corre hacia
+    /// ti hasta explotar. Písalo antes
+    Firecracker,
+    /// Chispa Bailarina (R-17): revolotea y enciende las mechas que toca
+    SparkSprite,
+    /// Molinete (R-17): rueda echando chispas (no se pisa) y se marea al
+    /// parar: ahí sí
+    Pinwheel,
 }
 
 impl EnemyKind {
@@ -537,6 +572,7 @@ impl EnemyKind {
                 | EnemyKind::PaperPlane
                 | EnemyKind::Vulture
                 | EnemyKind::Nightmare
+                | EnemyKind::SparkSprite
         )
     }
 
@@ -596,6 +632,9 @@ impl EnemyKind {
             EnemyKind::DreamSheep => "dream_sheep",
             EnemyKind::Nightmare => "nightmare",
             EnemyKind::AlarmClock => "alarm_clock",
+            EnemyKind::Firecracker => "firecracker",
+            EnemyKind::SparkSprite => "spark_sprite",
+            EnemyKind::Pinwheel => "pinwheel",
         }
     }
 
@@ -650,6 +689,9 @@ impl EnemyKind {
             EnemyKind::DreamSheep => (26.0, 20.0, 1),
             EnemyKind::Nightmare => (24.0, 22.0, 1),
             EnemyKind::AlarmClock => (22.0, 26.0, 2),
+            EnemyKind::Firecracker => (20.0, 26.0, 2),
+            EnemyKind::SparkSprite => (20.0, 20.0, 1),
+            EnemyKind::Pinwheel => (26.0, 26.0, 2),
         }
     }
 
@@ -674,6 +716,8 @@ impl EnemyKind {
                 | EnemyKind::RollerBeetle
                 | EnemyKind::DreamSheep
                 | EnemyKind::AlarmClock
+                | EnemyKind::Firecracker
+                | EnemyKind::Pinwheel
         )
     }
 }
@@ -749,6 +793,10 @@ pub enum GuardianKind {
     /// abierta, se duerme y cae al suelo. Dormido se le pisa o se le asusta
     /// con el despertador (Y)
     Insomniac,
+    /// Fénix de Pólvora (R-17): se posa sobre los morteros de su feria y
+    /// ningún golpe lo toca. Si el fuego de una mecha llega al mortero donde
+    /// está posado, el disparo lo derriba: aturdido en el suelo se le pisa
+    PowderPhoenix,
 }
 
 impl GuardianKind {
@@ -770,6 +818,7 @@ impl GuardianKind {
             GuardianKind::PaperMonarch => "paper_monarch",
             GuardianKind::HourglassScorpion => "hourglass_scorpion",
             GuardianKind::Insomniac => "insomniac",
+            GuardianKind::PowderPhoenix => "powder_phoenix",
         }
     }
 }
@@ -1166,6 +1215,10 @@ pub enum DecorKind {
     Bed,
     ToyBlocks,
     NightLamp,
+    /// Carrusel, puesto de feria y estante de cohetes de la Feria de Fuegos (R-17)
+    Carousel,
+    FairStall,
+    RocketRack,
 }
 
 impl DecorKind {
@@ -1218,6 +1271,9 @@ impl DecorKind {
             DecorKind::Bed => "bed",
             DecorKind::ToyBlocks => "toy_blocks",
             DecorKind::NightLamp => "night_lamp",
+            DecorKind::Carousel => "carousel",
+            DecorKind::FairStall => "fair_stall",
+            DecorKind::RocketRack => "rocket_rack",
         }
     }
 }
@@ -1270,6 +1326,8 @@ pub enum ProjectileKind {
     Stinger,
     /// Pesadilla que lanza El Insomne (R-16)
     NightmareOrb,
+    /// Brasa que escupe el Fénix de Pólvora (R-17)
+    Ember,
 }
 
 impl ProjectileKind {
@@ -1296,6 +1354,7 @@ impl ProjectileKind {
             ProjectileKind::SandClump => "sand_clump",
             ProjectileKind::Stinger => "stinger",
             ProjectileKind::NightmareOrb => "nightmare_orb",
+            ProjectileKind::Ember => "ember",
         }
     }
 }
@@ -1580,6 +1639,20 @@ pub struct Lullaby {
     pub vx: f32,
     pub vy: f32,
     pub life: i32,
+}
+
+/// R-17: chispa (X, `kind` 0) o cohete (Y, `kind` 1) en vuelo
+#[derive(Clone, Copy, Debug)]
+pub struct FwShot {
+    pub id: u32,
+    pub kind: u8,
+    pub x: f32,
+    pub y: f32,
+    pub vx: f32,
+    pub vy: f32,
+    pub life: i32,
+    /// Altura (y) donde el cohete abre su palmera
+    pub burst_y: f32,
 }
 
 /// R-10: burbujero (casilla VENT) y su temporizador
@@ -1874,6 +1947,31 @@ pub struct RealmWorld {
     pub insomniac_scares: i32,
     /// R-16: rebotes en almohadas
     pub pillow_bounces: i32,
+    /// R-17: chispas y cohetes en vuelo y su enfriamiento; casillas de mecha
+    /// ardiendo [c, r, edad], consumidas [c, r, espera para reponerse], cajas
+    /// de pólvora por estallar [c, r, espera], brasas [c, r, vida] y morteros
+    /// que acaban de disparar [c, r, espera]
+    pub fw_shots: Vec<FwShot>,
+    pub spark_cool: i32,
+    pub rocket_cool: i32,
+    pub fuse_fire: Vec<(i32, i32, i32)>,
+    pub fuse_burnt: Vec<(i32, i32, i32)>,
+    pub powder_queue: Vec<(i32, i32, i32)>,
+    pub embers: Vec<(i32, i32, i32)>,
+    pub mortar_lock: Vec<(i32, i32, i32)>,
+    pub fw_hint_cool: i32,
+    /// R-17: morteros donde se posa el Fénix (c, r), en cuál está y su vuelo
+    /// (desde x, y, hacia x, y, y la x donde barre el suelo en picada)
+    pub phoenix_perches: Vec<(i32, i32)>,
+    pub phoenix_perch: i32,
+    pub phoenix_path: [f32; 5],
+    /// R-17: mechas encendidas, cajas de pólvora reventadas, viajes en
+    /// mortero, cohetes lanzados y veces que derribaste al Fénix
+    pub fuses_lit: i32,
+    pub powder_blown: i32,
+    pub mortar_launches: i32,
+    pub rockets_fired: i32,
+    pub phoenix_falls: i32,
     /// Enemigos arrollados con la Estrella Prisma
     pub star_kills: i32,
     /// Enemigos dorados derrotados

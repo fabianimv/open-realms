@@ -754,6 +754,79 @@ export function buildBackgrounds(): BgLayer[] {
     out.push({ name: 'bg_dreams_far', pc: far });
     out.push({ name: 'bg_dreams_clouds', pc: cloudStrip(W, 56, 616, hex('#e0e7ff', 170), hex('#c4b5fd', 150)) });
   }
+  // R-17: la feria de noche a lo lejos: colinas oscuras, carpas a rayas con su
+  // banderín, una noria iluminada, una montaña rusa y guirnaldas de bombillas
+  {
+    const far = new PixelCanvas(W, 120);
+    const hill = hex('#1e1b4b');
+    const hillL = hex('#312e81');
+    for (let x = 0; x < W; x++) {
+      const h = 84 + Math.round(Math.sin(x * 0.021) * 6 + Math.sin(x * 0.057 + 0.7) * 3);
+      for (let y = h; y < 120; y++) far.set(x, y, y < h + 1 ? hillL : hill);
+    }
+    // Montaña rusa: una curva de rieles con sus pilares
+    {
+      const x0 = Math.floor((150 / 256) * W);
+      const rail = hex('#4c1d95');
+      for (let x = 0; x < 70; x++) {
+        const y = 66 + Math.round(Math.sin(x * 0.09) * 12);
+        far.set(x0 + x, y, hex('#a78bfa'));
+        far.set(x0 + x, y + 1, rail);
+        if (x % 8 === 0) far.line(x0 + x, y + 2, x0 + x, 90, rail);
+      }
+    }
+    // Noria iluminada con sus góndolas
+    {
+      const cx = Math.floor((70 / 256) * W);
+      const cy = 52;
+      const R = 22;
+      const spoke = hex('#64748b');
+      for (let k = 0; k < 12; k++) {
+        const ang = (k * Math.PI) / 6;
+        far.line(cx, cy, cx + Math.round(Math.cos(ang) * R), cy + Math.round(Math.sin(ang) * R), spoke);
+      }
+      for (let a = 0; a < 120; a++) {
+        const ang = (a * Math.PI * 2) / 120;
+        far.set(cx + Math.round(Math.cos(ang) * R), cy + Math.round(Math.sin(ang) * R), a % 4 === 0 ? hex('#fde047') : hex('#94a3b8'));
+      }
+      const gond = [hex('#f472b6'), hex('#38bdf8'), hex('#facc15'), hex('#4ade80')];
+      for (let k = 0; k < 8; k++) {
+        const ang = (k * Math.PI) / 4 + 0.2;
+        const gx = cx + Math.round(Math.cos(ang) * R);
+        const gy = cy + Math.round(Math.sin(ang) * R);
+        far.rect(gx - 2, gy + 1, 4, 3, gond[k % 4]);
+      }
+      far.line(cx, cy, cx - 10, 92, spoke);
+      far.line(cx, cy, cx + 10, 92, spoke);
+    }
+    // Carpas a rayas con banderín
+    for (const [fx, wdt, a, b] of [[20, 26, '#dc2626', '#fef3c7'], [118, 34, '#7c3aed', '#fde68a'], [215, 24, '#0891b2', '#f0f9ff']] as Array<[number, number, string, string]>) {
+      const x = Math.floor((fx / 256) * W);
+      const base = 88 + Math.round(Math.sin(x * 0.021) * 4);
+      const hgt = Math.floor(wdt * 0.8);
+      for (let y = 0; y < hgt; y++) {
+        const half = Math.round((y / hgt) * (wdt / 2));
+        for (let xx = x - half; xx <= x + half; xx++) far.set(xx, base - hgt + y, Math.floor((xx - x + 40) / 3) % 2 ? hex(a) : hex(b));
+      }
+      far.line(x, base - hgt - 6, x, base - hgt, hex('#94a3b8'));
+      far.rect(x + 1, base - hgt - 6, 4, 2, hex('#facc15'));
+    }
+    // Guirnaldas de bombillas de colores
+    const bulbs = [hex('#fde047'), hex('#f472b6'), hex('#38bdf8'), hex('#4ade80')];
+    for (let seg = 0; seg < 6; seg++) {
+      const xa = Math.floor((seg / 6) * W);
+      const xb = Math.floor(((seg + 1) / 6) * W);
+      for (let x = xa; x < xb; x++) {
+        const k = (x - xa) / (xb - xa);
+        const y = 78 + Math.round(Math.sin(k * Math.PI) * 6);
+        far.set(x, y, hex('#334155'));
+        if ((x - xa) % 6 === 3) far.set(x, y + 1, bulbs[((x / 6) | 0) % 4]);
+      }
+    }
+    far.rect(0, 112, W, 8, hex('#14532d'));
+    out.push({ name: 'bg_fireworks_far', pc: far });
+    out.push({ name: 'bg_fireworks_smoke', pc: cloudStrip(W, 56, 517, hex('#64748b', 90), hex('#94a3b8', 70)) });
+  }
   // Estrellas (para cielos nocturnos)
   {
     const stars = new PixelCanvas(W, 128);

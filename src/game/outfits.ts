@@ -149,6 +149,13 @@ export const OUTFITS: Outfit[] = [
     colors: { r: '#c4b5fd', R: '#7c3aed', w: '#fef9c3', y: '#fde047', Y: '#ca8a04', b: '#312e81', B: '#1e1b4b', u: '#4c1d95' },
   },
   {
+    id: 'artificiero',
+    name: 'Artificiero',
+    realm: 16,
+    how: 'Vence al Fénix de Pólvora (R-17)',
+    colors: { r: '#1e1b4b', R: '#0f0a2e', w: '#fde047', y: '#fb923c', Y: '#c2410c', b: '#b91c1c', B: '#7f1d1d', u: '#292524' },
+  },
+  {
     id: 'dorado',
     name: 'Traje Dorado',
     realm: -1,

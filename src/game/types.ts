@@ -2,7 +2,7 @@
 // REINOS ABIERTOS 3.0 — Tipos compartidos (vista del mundo que simula Rust)
 // ============================================================================
 
-export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano' | 'mirror' | 'bubble' | 'lantern' | 'garden' | 'observatory' | 'workshop' | 'dunes' | 'dreams';
+export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano' | 'mirror' | 'bubble' | 'lantern' | 'garden' | 'observatory' | 'workshop' | 'dunes' | 'dreams' | 'fireworks';
 
 export const LOGICAL_HEIGHT = 360;
 export const REALM_TILE = 32;
@@ -42,6 +42,7 @@ export type BgmTrackId =
   | 'workshop'
   | 'dunes'
   | 'dreams'
+  | 'fireworks'
   | 'power'
   | 'boss';
 
@@ -67,6 +68,7 @@ export const ALL_BGM: BgmTrackId[] = [
   'workshop',
   'dunes',
   'dreams',
+  'fireworks',
   'power',
   'boss',
 ];
@@ -149,6 +151,14 @@ export const ALL_SFX = [
   'nightmare_orb',
   'pillow',
   'yawn',
+  'fw_spark',
+  'fuse_hiss',
+  'crate_boom',
+  'mortar_boom',
+  'rocket_launch',
+  'rocket_bloom',
+  'phoenix_cry',
+  'phoenix_fall',
   'grow',
   'gargoyle',
   'gate_close',
@@ -358,8 +368,21 @@ export const T = {
   DREAM_FLOWER: 79,
   /** Nube de un bicho dormido (R-16): sólida mientras duerme */
   DOZE: 80,
+  // 74 a 81: reservadas para R-15 y R-16
+  /** Mecha (R-17): se pisa desde arriba; una chispa (X) la enciende y el fuego corre por ella */
+  FUSE: 82,
+  /** Mecha encendida (R-17): quema al tocarla y al rato se consume */
+  FUSE_LIT: 83,
+  /** Caja de pólvora (R-17): estalla con el fuego y revienta a sus vecinas */
+  POWDER: 84,
+  /** Mortero (R-17): dispara cuando le llega el fuego; si estás encima, te lanza */
+  MORTAR: 85,
+  /** Brasa de cohete (R-17): plataforma de la palmera (Y) que se apaga sola */
+  EMBER: 86,
+  /** Lona de carpa (R-17): sólida, a rayas */
+  TENT: 87,
 } as const;
-export const TILE_COUNT = 81;
+export const TILE_COUNT = 88;
 
 export function isSolidTile(t: number): boolean {
   return !(
@@ -387,7 +410,10 @@ export function isSolidTile(t: number): boolean {
     t === T.QUARTZ ||
     t === T.FOLD_BENT ||
     t === T.QUICKSAND ||
-    t === T.DREAM_FLOWER
+    t === T.DREAM_FLOWER ||
+    t === T.FUSE ||
+    t === T.FUSE_LIT ||
+    t === T.EMBER
   );
 }
 
@@ -468,9 +494,12 @@ export type EnemyKind =
   | 'dream_sheep'
   | 'nightmare'
   | 'alarm_clock'
+  | 'firecracker'
+  | 'spark_sprite'
+  | 'pinwheel'
   | 'hawk';
 
-export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus' | 'glass_harlequin' | 'foam_whale' | 'eclipse_owl' | 'armored_beetle' | 'wandering_comet' | 'paper_monarch' | 'hourglass_scorpion' | 'insomniac';
+export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus' | 'glass_harlequin' | 'foam_whale' | 'eclipse_owl' | 'armored_beetle' | 'wandering_comet' | 'paper_monarch' | 'hourglass_scorpion' | 'insomniac' | 'powder_phoenix';
 
 export type PickupKind =
   | 'orb'
@@ -542,9 +571,12 @@ export type DecorKind =
   | 'hourglass'
   | 'bed'
   | 'toy_blocks'
-  | 'night_lamp';
+  | 'night_lamp'
+  | 'carousel'
+  | 'fair_stall'
+  | 'rocket_rack';
 
-export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball' | 'magma' | 'light' | 'foam' | 'feather' | 'shard' | 'paper_dart' | 'sand_clump' | 'stinger' | 'nightmare_orb';
+export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball' | 'magma' | 'light' | 'foam' | 'feather' | 'shard' | 'paper_dart' | 'sand_clump' | 'stinger' | 'nightmare_orb' | 'ember';
 
 export interface PlayerView {
   x: number;
@@ -815,6 +847,8 @@ export type AstroStarView = [number, number, number, number, number];
 export type LullabyView = [number, number, number];
 /** R-16: bicho dormido [índice del enemigo, col, fila de su nube (-1 sin nube), fotogramas que le quedan] */
 export type SleeperView = [number, number, number, number];
+/** R-17: chispa (tipo 0) o cohete (tipo 1) en vuelo: [id, tipo, x, y, vx, vy] */
+export type FwShotView = [number, number, number, number, number, number];
 /** R-11: radio de la luz de un farol y del destello (px), como en `sim/lantern.rs` */
 export const LIGHT_RADIUS = 3.5 * 32;
 
@@ -1023,6 +1057,19 @@ export interface RealmView {
   dreamLaunches: number;
   insomniacScares: number;
   pillowBounces: number;
+  /** R-17: enfriamiento de la chispa y del cohete, chispas y cohetes en vuelo,
+   * brasas que ya se apagan ([col, fila, col, fila, ...]) y torre del Fénix */
+  sparkCool: number;
+  rocketCool: number;
+  fwShots: FwShotView[];
+  embersFading: number[];
+  phoenixPerch: number;
+  /** R-17: mechas encendidas, cajas de pólvora, vuelos en mortero, cohetes y derribos del Fénix */
+  fusesLit: number;
+  powderBlown: number;
+  mortarLaunches: number;
+  rocketsFired: number;
+  phoenixFalls: number;
   /** 3.11: vetas y vetas de gemas rotas en este reino */
   veinsBroken: number;
   gemsBroken: number;
@@ -1217,6 +1264,16 @@ export const REALM_METAS: RealmMeta[] = [
     toolY: 'DESPERTADOR',
     accent: '#a78bfa',
   },
+  {
+    id: 'fireworks',
+    code: 'R-17',
+    name: 'FERIA DE FUEGOS',
+    tagline: 'Enciende mechas con tu chispa: el fuego corre, la pólvora estalla y los morteros te lanzan al cielo',
+    guardianName: 'FÉNIX DE PÓLVORA',
+    toolX: 'CHISPA',
+    toolY: 'COHETE',
+    accent: '#fb923c',
+  },
 ];
 
 export const REALM_COUNT = REALM_METAS.length;
@@ -1281,6 +1338,9 @@ export interface PlayerStats {
   /** 3.21: bichos dormidos y despegues en R-16 */
   sleeps: number;
   launches: number;
+  /** 3.22: cajas de pólvora reventadas y vuelos en mortero en R-17 */
+  powder: number;
+  cannonLaunches: number;
 }
 
 /** 3.19: ficha del Bestiario (la especie está descubierta si tiene ficha) */

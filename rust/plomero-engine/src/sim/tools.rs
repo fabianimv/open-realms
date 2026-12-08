@@ -182,6 +182,14 @@ impl RealmWorld {
                     self.alarm_tool(events);
                 }
             }
+            RealmId::Fireworks => {
+                // X: chispa (enciende mechas); Y: cohete (palmera de brasas)
+                if fire_pressed {
+                    self.spark_tool(events, input);
+                } else if spin_pressed {
+                    self.rocket_tool(events, input);
+                }
+            }
         }
     }
 
@@ -736,6 +744,10 @@ impl RealmWorld {
             RealmId::Dreams => {
                 self.fx(fxk::RING, cx, fy, fxc::PURPLE, 18);
                 self.fx(fxk::SPARKLE, cx, fy, fxc::PINK, 14);
+            }
+            RealmId::Fireworks => {
+                self.fx(fxk::RING, cx, fy, fxc::ORANGE, 18);
+                self.fx(fxk::SPARKLE, cx, fy, fxc::YELLOW, 12);
             }
         }
 

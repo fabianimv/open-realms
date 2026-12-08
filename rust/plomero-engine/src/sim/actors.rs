@@ -1047,6 +1047,79 @@ impl RealmWorld {
                     EnemyKind::DreamSheep => self.sheep_step(idx, dx, dy),
                     EnemyKind::Nightmare => self.nightmare_step(idx, dx, dy),
                     EnemyKind::AlarmClock => self.alarm_clock_step(events, idx),
+                    // R-17: la feria de fuegos
+                    EnemyKind::SparkSprite => self.sprite_step(events, idx, dx, dy),
+                    EnemyKind::Firecracker => {
+                        // Petardito: pasea; si te ve, enciende su mecha y corre
+                        // hacia ti hasta explotar; después queda tiznado y mareado un rato
+                        let (lit, sooty) = {
+                            let e = &mut self.enemies[idx];
+                            if e.state == 0 && e.timer < 0 {
+                                e.timer += 1;
+                            }
+                            if e.state == 0 && e.timer >= 0 && e.hurt_timer == 0 && dx.abs() < 200.0 && dy.abs() < 90.0 {
+                                e.state = 1;
+                                e.timer = super::fireworks::CRACKER_FUSE;
+                            }
+                            if e.state == 1 {
+                                e.timer -= 1;
+                                if dx.abs() > 8.0 {
+                                    e.dir = if dx > 0.0 { 1.0 } else { -1.0 };
+                                }
+                            } else if e.state == 2 {
+                                e.timer -= 1;
+                                if e.timer <= 0 {
+                                    e.state = 0;
+                                    e.timer = -150;
+                                }
+                            }
+                            (e.state == 1, e.state == 2)
+                        };
+                        if lit && self.enemies[idx].tick % 6 == 0 {
+                            let e = &self.enemies[idx];
+                            let (x, y) = (e.x + e.w * 0.5 - e.dir * 6.0, e.y - 4.0);
+                            self.fx(fxk::SPARKLE, x, y, fxc::YELLOW, 1);
+                        }
+                        let speed = if lit {
+                            2.3
+                        } else if sooty {
+                            0.0
+                        } else {
+                            0.8
+                        };
+                        self.walker_step(idx, speed);
+                        if lit && self.enemies[idx].timer <= 0 && self.enemies[idx].alive {
+                            self.firecracker_blast(events, idx);
+                        }
+                    }
+                    EnemyKind::Pinwheel => {
+                        // Molinete: rueda echando chispas y, al parar, se marea
+                        let rolling = {
+                            let e = &mut self.enemies[idx];
+                            e.timer += 1;
+                            if e.state == 0 && e.timer >= 200 {
+                                e.state = 1;
+                                e.timer = 0;
+                            } else if e.state == 1 && e.timer >= 110 {
+                                e.state = 0;
+                                e.timer = 0;
+                                if dx.abs() < 300.0 {
+                                    e.dir = if dx > 0.0 { 1.0 } else { -1.0 };
+                                }
+                            }
+                            e.state == 0
+                        };
+                        self.walker_step(idx, if rolling { 2.1 } else { 0.0 });
+                        if rolling && self.enemies[idx].tick % 8 == 0 {
+                            let e = &self.enemies[idx];
+                            let (x, y) = (e.x + e.w * 0.5, e.y + e.h * 0.5);
+                            self.fx(fxk::SPARKLE, x, y, fxc::PINK, 1);
+                            let (c, r) = ((x / TS).floor() as i32, (y / TS).floor() as i32);
+                            if self.tile_at(c, r) == tile::FUSE {
+                                self.ignite(events, c, r);
+                            }
+                        }
+                    }
                     EnemyKind::PaperFrog => {
                         // Rana de Papel: se agacha y salta hacia ti cada tanto
                         {
@@ -1173,7 +1246,8 @@ impl RealmWorld {
                 let spiky = (e.kind == EnemyKind::Puffer && e.state == 1)
                     || (e.kind == EnemyKind::Eel && e.state == 2)
                     || e.kind == EnemyKind::Pendulum
-                    || e.kind == EnemyKind::Urchin;
+                    || e.kind == EnemyKind::Urchin
+                    || (e.kind == EnemyKind::Pinwheel && e.state == 0);
                 let stomp = p.vy > 0.0 && p.y + p.h - p.vy <= e.y + e.h * 0.55 && !spiky;
                 let ex = e.x + e.w * 0.5;
                 let shade_dark = e.kind == EnemyKind::Shadeling && e.state == 0;
@@ -1354,6 +1428,13 @@ impl RealmWorld {
                 return;
             }
             g.stun = (g.stun - 70).max(1);
+        } else if g.kind == GuardianKind::PowderPhoenix {
+            if g.stun <= 0 {
+                self.text(gx, gy - 14.0, "¡ENCIENDE LA MECHA DE SU TORRE!", fxc::ORANGE);
+                events.push(RealmEvent::Sfx("goal_locked"));
+                return;
+            }
+            g.stun = (g.stun - 60).max(1);
         }
         if end_freeze {
             self.time_freeze = self.time_freeze.min(24);
@@ -1994,6 +2075,9 @@ impl RealmWorld {
                 GuardianKind::Insomniac => {
                     // R-16: se mueve en update_dreams (flota, bosteza y duerme)
                 }
+                GuardianKind::PowderPhoenix => {
+                    // R-17: se mueve en update_fireworks (torres y morteros)
+                }
                 GuardianKind::ArmoredBeetle => {
                     // Camina hacia ti, escarba y embiste de lado a lado; en la
                     // fase 2 también salta (temblor al caer). Sólo un gigante lo
@@ -2201,7 +2285,8 @@ impl RealmWorld {
                 || (g.kind == GuardianKind::WanderingComet && g.stun > 0)
                 || (g.kind == GuardianKind::PaperMonarch && g.stun > 0)
                 || (g.kind == GuardianKind::HourglassScorpion && g.stun > 0)
-                || (g.kind == GuardianKind::Insomniac && g.stun > 0);
+                || (g.kind == GuardianKind::Insomniac && g.stun > 0)
+                || (g.kind == GuardianKind::PowderPhoenix && g.stun > 0);
             let whale = g.kind == GuardianKind::FoamWhale;
             let beetle = g.kind == GuardianKind::ArmoredBeetle;
             let charging = g.state == 2;
@@ -2297,6 +2382,12 @@ impl RealmWorld {
                 ProjectileKind::PaperDart => pr.vy = (pr.vy + 0.05).min(5.0),
                 ProjectileKind::SandClump => pr.vy = (pr.vy + 0.22).min(8.0),
                 ProjectileKind::Stinger => pr.vy = (pr.vy + 0.2).min(8.0),
+                ProjectileKind::Ember => {
+                    pr.vy = (pr.vy + 0.12).min(6.0);
+                    if pr.life % 4 == 0 {
+                        self.fx(fxk::DUST, pr.x, pr.y, fxc::ORANGE, 1);
+                    }
+                }
                 ProjectileKind::Feather => {
                     pr.vy = (pr.vy + 0.06).min(2.2);
                     pr.vx = (pr.life as f32 * 0.09).sin() * 1.3;
@@ -2347,6 +2438,7 @@ impl RealmWorld {
                         | ProjectileKind::SandClump
                         | ProjectileKind::Stinger
                         | ProjectileKind::NightmareOrb
+                        | ProjectileKind::Ember
                 ) {
                     let c = (pr.x / TS).floor() as i32;
                     let r = (pr.y / TS).floor() as i32;
