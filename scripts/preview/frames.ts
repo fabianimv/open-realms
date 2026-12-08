@@ -78,6 +78,8 @@ const plan: Array<{
   sand?: number;
   /** 3.26 (R-19): nivel de la marea al instante (pe_debug 13), antes de colocarse */
   tide?: number;
+  /** 3.27 (R-20): estación al instante (pe_debug 14), antes de colocarse */
+  season?: number;
   /** 3.18: entrada para cada fotograma de `until` */
   auto?: (w: RealmView) => Partial<InputState>;
 }> = [
@@ -260,6 +262,13 @@ const plan: Array<{
   { realm: 18, name: 'frame_tides_pier', frames: 40, pos: [212, 77], input: { right: true } },
   { realm: 18, name: 'frame_tides_boss', frames: 90, boss: true, pos: [280, 90] },
   { realm: 18, name: 'frame_tides_stranded', frames: 20, boss: true, pos: [281, 90], actions: [[{}, 60], [{ spin: true }, 1]], until: (w) => (w.guardian?.state ?? 0) === 1 },
+  { realm: 19, name: 'frame_seasons_village', frames: 60, input: { right: true } },
+  { realm: 19, name: 'frame_seasons_terraces', frames: 30, pos: [62, 66] },
+  { realm: 19, name: 'frame_seasons_summer', frames: 30, season: 1, pos: [131, 66] },
+  { realm: 19, name: 'frame_seasons_autumn', frames: 30, season: 2, pos: [180, 90] },
+  { realm: 19, name: 'frame_seasons_winter', frames: 30, season: 3, pos: [218, 79], input: { right: true } },
+  { realm: 19, name: 'frame_seasons_boss', frames: 120, boss: true, pos: [278, 70] },
+  { realm: 19, name: 'frame_seasons_slip', frames: 12, boss: true, season: 3, pos: [270, 70], until: (w) => (w.guardian?.state ?? 0) === 3 },
   { realm: 17, name: 'frame_railway_village', frames: 60, input: { right: true } },
   { realm: 17, name: 'frame_railway_cart', frames: 1, pos: [38, 80], actions: [[{ right: true }, 1], [{}, 10], [{ spin: true }, 1], [{}, 16]] },
   { realm: 17, name: 'frame_railway_viaduct', frames: 1, pos: [125, 74], actions: [[{ left: true }, 1], [{}, 14], [{ fire: true }, 1], [{}, 24]] },
@@ -355,6 +364,7 @@ for (const p of plan) {
   }
   if (p.walk) for (let f = 0; f < p.walk; f++) stepRealmSession(s, blank({ right: true }), VW, VH);
   if (p.tide != null) Engine.pe_debug(s.handle, 13, p.tide);
+  if (p.season != null) Engine.pe_debug(s.handle, 14, p.season);
   if (p.pos) {
     Engine.pe_debug(s.handle, 5, (p.pos[0] << 16) | p.pos[1]);
     for (let f = 0; f < 20; f++) stepRealmSession(s, blank(), VW, VH);

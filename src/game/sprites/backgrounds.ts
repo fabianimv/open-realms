@@ -920,6 +920,68 @@ export function buildBackgrounds(): BgLayer[] {
     out.push({ name: 'bg_tides_far', pc: far });
     out.push({ name: 'bg_tides_clouds', pc: cloudStrip(W, 56, 727, hex('#c4b5fd', 150), hex('#818cf8', 120)) });
   }
+  // R-20 Bosque de las Estaciones: colinas con un bosque redondo y un molino
+  // lejano. Hay una capa por estación (los árboles florecen, se ponen verdes,
+  // se doran y se pelan bajo la nieve)
+  {
+    const SEASONS: { hill: string; hillD: string; crown: string; crownL: string; bare: boolean; snow: boolean }[] = [
+      { hill: '#86c46a', hillD: '#5f9e4b', crown: '#f9a8d4', crownL: '#fce7f3', bare: false, snow: false },
+      { hill: '#4d9a3c', hillD: '#3a7a2e', crown: '#2f7d32', crownL: '#55a84a', bare: false, snow: false },
+      { hill: '#b5a256', hillD: '#93803c', crown: '#ea7a1c', crownL: '#fbbf24', bare: false, snow: false },
+      { hill: '#e8eef6', hillD: '#c3cfdf', crown: '#5b4636', crownL: '#f8fafc', bare: true, snow: true },
+    ];
+    const back = ridge(W, 120, 5.3, 58, 9, 2);
+    const front = ridge(W, 120, 12.9, 84, 6, 3);
+    SEASONS.forEach((s, k) => {
+      const far = new PixelCanvas(W, 120);
+      // Colina de atrás, más pálida
+      fillRidge(far, back, mix(hex(s.hill), hex('#dbeafe'), 0.45), mix(hex(s.hillD), hex('#dbeafe'), 0.45));
+      // Molino de viento sobre la colina de atrás
+      {
+        const mx = Math.floor((70 / 256) * W);
+        const my = back[mx] - 1;
+        far.rect(mx - 3, my - 16, 7, 16, hex('#e7e5e4'));
+        far.rect(mx - 3, my - 18, 7, 2, hex('#9a3412'));
+        far.rect(mx - 1, my - 6, 3, 5, hex('#57534e'));
+        for (let i = -9; i <= 9; i++) {
+          far.set(mx + i, my - 14 + i, hex('#78716c'));
+          far.set(mx + i, my - 14 - i, hex('#78716c'));
+        }
+      }
+      // Árboles redondos en la colina de delante
+      for (let i = 0; i < 18; i++) {
+        const x = Math.floor((i / 18) * W + hash2(i, 1, 511) * 8);
+        const base = front[Math.min(W - 1, x)] + 2;
+        const hgt = 10 + Math.floor(hash2(i, 2, 511) * 8);
+        const r = 5 + Math.floor(hash2(i, 3, 511) * 3);
+        far.rect(x, base - hgt, 2, hgt, hex('#5b4636'));
+        if (s.bare) {
+          // Ramas peladas con nieve encima
+          for (let b = 0; b < 3; b++) {
+            const by = base - hgt + 2 + b * 3;
+            const dir = b % 2 ? 1 : -1;
+            for (let j = 1; j <= r - b; j++) far.set(x + (dir > 0 ? 1 + j : -j), by - (j >> 1), hex(s.crown));
+            far.set(x + (dir > 0 ? 2 : -1), by - 1, hex(s.crownL));
+          }
+          far.set(x, base - hgt - 1, hex(s.crownL));
+          far.set(x + 1, base - hgt - 1, hex(s.crownL));
+        } else {
+          far.disc(x + 1, base - hgt, r, hex(s.crown));
+          far.disc(x - 1, base - hgt - 2, r - 2, hex(s.crownL));
+          far.disc(x + 1, base - hgt, r - 3, hex(s.crown));
+        }
+      }
+      fillRidge(far, front, hex(s.hill), hex(s.hillD), s.snow ? hex('#ffffff') : undefined);
+      // Senderos y cercas en la ladera
+      for (let x = 0; x < W; x += 9) {
+        const y = front[x] + 5;
+        far.rect(x, y, 1, 3, hex('#78350f'));
+        if (x + 9 < W) far.rect(x, y + 1, 9, 1, hex('#a16207'));
+      }
+      out.push({ name: `bg_seasons_far_${k}`, pc: far });
+    });
+    out.push({ name: 'bg_seasons_clouds', pc: cloudStrip(W, 56, 811, hex('#ffffff', 220), hex('#e2e8f0', 190)) });
+  }
   // Estrellas (para cielos nocturnos)
   {
     const stars = new PixelCanvas(W, 128);

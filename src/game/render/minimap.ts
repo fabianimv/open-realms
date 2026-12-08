@@ -98,6 +98,12 @@ const TILE_RGB: Record<number, [number, number, number]> = {
   [T.CLAM]: [167, 139, 250],
   [T.CLAM_OPEN]: [196, 181, 253],
   [T.HULL]: [68, 64, 60],
+  [T.BUD]: [74, 160, 90],
+  [T.BLOOM]: [244, 114, 182],
+  [T.CANOPY]: [34, 140, 60],
+  [T.BOUGH]: [120, 90, 60],
+  [T.LEAF_PILE]: [234, 120, 30],
+  [T.BARK]: [100, 70, 40],
 };
 
 /** Con el Detector de Vetas (3.11) las vetas brillan aunque la zona no esté explorada. */

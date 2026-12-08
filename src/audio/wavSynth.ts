@@ -1469,6 +1469,86 @@ export function synthesizeSfxWav(id: SfxId): Uint8Array {
         ],
         1.05
       );
+    case 'season_spring':
+      // R-20: llega la primavera: un trino de pajarito que sube y unas campanitas
+      return renderToneEvents(
+        [
+          ...[0, 0.07, 0.14].map((t, i) => ({ wave: 'pulse12' as WaveKind, startSec: t, durSec: 0.06, freqStart: midiFreq(84 + i * 2), freqEnd: midiFreq(91 + i * 2), gain: 0.05, decay: true })),
+          ...[72, 76, 79, 84].map((n, i) => ({ wave: 'pulse25' as WaveKind, startSec: 0.22 + i * 0.07, durSec: 0.3, freqStart: midiFreq(n), gain: 0.06, decay: true })),
+        ],
+        0.75
+      );
+    case 'season_summer':
+      // R-20: llega el verano: un acorde cálido que se abre y el zumbido de las cigarras
+      return renderToneEvents(
+        [
+          ...[60, 64, 67, 71].map((n, i) => ({ wave: 'pulse50' as WaveKind, startSec: i * 0.05, durSec: 0.6, freqStart: midiFreq(n), gain: 0.045, decay: true })),
+          { wave: 'triangle', startSec: 0, durSec: 0.6, freqStart: midiFreq(48), gain: 0.2, decay: true },
+          { wave: 'noise', startSec: 0.1, durSec: 0.5, freqStart: 6000, freqEnd: 7000, gain: 0.03 },
+        ],
+        0.75
+      );
+    case 'season_autumn':
+      // R-20: llega el otoño: notas que caen como hojas y un susurro de viento
+      return renderToneEvents(
+        [
+          ...[76, 74, 71, 67, 64].map((n, i) => ({ wave: 'pulse25' as WaveKind, startSec: i * 0.08, durSec: 0.14, freqStart: midiFreq(n), freqEnd: midiFreq(n - 1), gain: 0.06, decay: true })),
+          { wave: 'noise', startSec: 0, durSec: 0.6, freqStart: 1800, freqEnd: 500, gain: 0.05, decay: true },
+        ],
+        0.75
+      );
+    case 'season_winter':
+      // R-20: llega el invierno: cristales de hielo que tintinean y un silencio frío
+      return renderToneEvents(
+        [
+          ...[88, 83, 91, 86, 95].map((n, i) => ({ wave: 'pulse12' as WaveKind, startSec: i * 0.06, durSec: 0.35, freqStart: midiFreq(n), gain: 0.035, decay: true })),
+          { wave: 'triangle', startSec: 0, durSec: 0.7, freqStart: midiFreq(52), freqEnd: midiFreq(50), gain: 0.16, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.25, freqStart: 8000, gain: 0.03, decay: true },
+        ],
+        0.8
+      );
+    case 'leaf_bounce':
+      // R-20: caes en un montón de hojas y sales disparado: un crujido seco y un resorte
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.14, freqStart: 3500, freqEnd: 1200, gain: 0.12, decay: true },
+          { wave: 'pulse25', startSec: 0.02, durSec: 0.22, freqStart: midiFreq(55), freqEnd: midiFreq(79), gain: 0.07 },
+          { wave: 'triangle', startSec: 0.02, durSec: 0.2, freqStart: midiFreq(43), freqEnd: midiFreq(62), gain: 0.18, decay: true },
+        ],
+        0.28
+      );
+    case 'stag_charge':
+      // R-20: el Ciervo Anciano escarba y embiste: dos pisotones y un resoplido
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.1, freqStart: midiFreq(36), freqEnd: midiFreq(30), gain: 0.32, decay: true },
+          { wave: 'triangle', startSec: 0.14, durSec: 0.1, freqStart: midiFreq(36), freqEnd: midiFreq(30), gain: 0.32, decay: true },
+          { wave: 'noise', startSec: 0.26, durSec: 0.3, freqStart: 900, freqEnd: 2400, gain: 0.12, decay: true },
+        ],
+        0.6
+      );
+    case 'stag_slip':
+      // R-20: el Ciervo resbala en el hielo: un patinazo agudo y el golpe al caer de lado
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.35, freqStart: 7000, freqEnd: 2500, gain: 0.08 },
+          { wave: 'pulse12', startSec: 0, durSec: 0.35, freqStart: midiFreq(84), freqEnd: midiFreq(72), gain: 0.04 },
+          { wave: 'triangle', startSec: 0.35, durSec: 0.22, freqStart: midiFreq(40), freqEnd: midiFreq(26), gain: 0.36, decay: true },
+          { wave: 'noise', startSec: 0.35, durSec: 0.15, freqStart: 1500, freqEnd: 300, gain: 0.14, decay: true },
+        ],
+        0.65
+      );
+    case 'stag_bellow':
+      // R-20: el Ciervo brama y llama al verano: un bramido hondo que sube
+      return renderToneEvents(
+        [
+          { wave: 'pulse50', startSec: 0, durSec: 0.9, freqStart: midiFreq(41), freqEnd: midiFreq(48), gain: 0.1 },
+          { wave: 'triangle', startSec: 0, durSec: 0.9, freqStart: midiFreq(29), freqEnd: midiFreq(36), gain: 0.28 },
+          { wave: 'noise', startSec: 0, durSec: 0.8, freqStart: 400, freqEnd: 900, gain: 0.05 },
+          { wave: 'pulse25', startSec: 0.55, durSec: 0.4, freqStart: midiFreq(67), freqEnd: midiFreq(72), gain: 0.04, decay: true },
+        ],
+        1.0
+      );
     case 'paper_snip':
       // Tijeretazo: dos chasquidos metálicos cortos y el roce del papel
       return renderToneEvents(

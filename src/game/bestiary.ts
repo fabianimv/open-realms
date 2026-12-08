@@ -96,6 +96,9 @@ export const BEASTS: BeastInfo[] = [
   { kind: 'mudskipper', name: 'Mudskipper', realms: [18], tip: 'Hops toward you on the sand and darts after you in the water. Easier to stomp on dry land.' },
   { kind: 'tidestar', name: 'Tide Star', realms: [18], tip: 'Underwater it spins with its spikes out. Lower the tide (Y) and it crawls on the sand: stomp it then.' },
   { kind: 'sawfish', name: 'Sawfish', realms: [18], tip: 'Patrols the water and lunges when it sees you ahead. With low tide it flops on the sand, stranded.' },
+  { kind: 'bumblebee', name: 'Bumblebee', realms: [19], tip: 'In spring and summer it buzzes around and dives at you. In autumn it flies slowly, and in winter it sleeps on the ground.' },
+  { kind: 'hedgehog', name: 'Hedgehog', realms: [19], tip: 'In autumn it curls into a spiky ball and rolls at you: don\'t stomp it then. In winter it hibernates.' },
+  { kind: 'frostling', name: 'Frostling', realms: [19], tip: 'Half melted most of the year. In winter it skates fast and throws snowballs: bring back the spring.' },
 ];
 
 export const GUARDIANS: GuardianInfo[] = [
@@ -118,6 +121,7 @@ export const GUARDIANS: GuardianInfo[] = [
   { kind: 'powder_phoenix', name: 'POWDER PHOENIX', realm: 16, sprite: 'b_powder_phoenix0', tip: 'Light the fuse of the tower where it perches: the mortar knocks it down.' },
   { kind: 'iron_express', name: 'IRON EXPRESS', realm: 17, sprite: 'b_iron_express0', tip: 'Set the switch uphill (X) right before it passes: it derails and you stomp its boiler.' },
   { kind: 'bellshell_king', name: 'BELLSHELL KING', realm: 18, sprite: 'b_bellshell_king0', tip: 'In the water it is untouchable. Lower the tide (Y): stranded on its back, stomp its belly before it rings its bell.' },
+  { kind: 'elder_stag', name: 'ELDER STAG', realm: 19, sprite: 'b_elder_stag0', tip: 'It leaps over the water of its pond. Bring the winter and wait across the frozen pond: it slips and falls on its side. Stomp its back!' },
 ];
 
 const BY_KIND = new Map<string, BeastInfo>(BEASTS.map((b) => [b.kind, b]));

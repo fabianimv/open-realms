@@ -213,6 +213,8 @@ function tileFrameName(w: RealmView, t: number, c: number, r: number, frame: num
     case T.DIRT:
       return `t_dirt_${v}`;
     case T.GRASS:
+      // R-20: el pasto se dora en otoño y se cubre de nieve en invierno
+      if (w.realm === 'seasons' && w.season >= 2) return `t_grass_${w.season === 2 ? 'autumn' : 'winter'}_${v % 2}`;
       return `t_grass_${v % 2}`;
     case T.STONE:
       return w.realm === 'volcano' ? `t_basalt_${v % 2}` : `t_stone_${v % 2}`;
@@ -434,6 +436,18 @@ function tileFrameName(w: RealmView, t: number, c: number, r: number, frame: num
       const up = r > 0 ? w.tiles[(r - 1) * w.cols + c] : T.AIR;
       return isSolidTile(up) ? 't_hull' : 't_hull_top';
     }
+    case T.BUD:
+      return `t_bud_${Math.max(1, w.season & 3)}`;
+    case T.BLOOM:
+      return 't_bloom';
+    case T.CANOPY:
+      return 't_canopy';
+    case T.BOUGH:
+      return `t_bough_${w.season === 1 ? 0 : w.season & 3}`;
+    case T.LEAF_PILE:
+      return above === T.LEAF_PILE ? 't_leaf_pile' : 't_leaf_pile_top';
+    case T.BARK:
+      return 't_bark';
     case T.SOAP:
       return `t_soap_${v % 2}`;
     case T.VENT:
@@ -1131,6 +1145,49 @@ function drawBackground(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: numbe
     rect(c, 0, farY + 238, viewW, viewH, '#1e3a5f');
     return;
   }
+  if (w.realm === 'seasons') {
+    const parY = Math.max(-220, Math.min(80, -(w.cameraY - 60 * TS) * 0.3));
+    if (depth > 12 && w.cameraY > 84 * TS) {
+      skyBands(c, viewW, viewH, ['#1c1917', '#211c18', '#27201b', '#2c241e']);
+      return;
+    }
+    const s = w.season & 3;
+    // Cada estación pinta su cielo: rosado, azul intenso, dorado y gris perla
+    const SKY = [
+      ['#7dd3fc', '#8fd6f8', '#a5dcf5', '#bde3f2', '#d6e7ee', '#f0e4ec', '#fbd5e6'],
+      ['#2b8ee0', '#3b9ae4', '#4ea7e8', '#64b4ec', '#7fc2ef', '#9dcff0', '#bfe0f0'],
+      ['#5b7fb8', '#7a8fbc', '#9b9fb8', '#bca9a8', '#d6ae8d', '#e8b070', '#f3b45c'],
+      ['#94a3b8', '#a3b1c4', '#b3bfcf', '#c3ccd9', '#d3d9e3', '#e2e7ee', '#eef2f7'],
+    ][s];
+    skyBands(c, viewW, viewH, SKY);
+    const sunX = viewW * (s === 2 ? 0.3 : 0.8);
+    const sunY = (s === 1 ? 56 : s === 2 ? 110 : 76) + parY * 0.2;
+    const sunCol = ['#fef9c3', '#fef08a', '#fdba74', '#f8fafc'][s];
+    fill.setColor(col(sunCol));
+    fill.setAlphaf(s === 3 ? 0.35 : 0.28);
+    c.drawCircle(sunX, sunY, s === 1 ? 50 : 42, fill);
+    fill.setAlphaf(1);
+    circle(c, sunX, sunY, s === 1 ? 28 : 24, sunCol);
+    layer(c, a, 'bg_seasons_clouds', w.cameraX + t * (s === 3 ? 0.4 : 0.8), 0.05, 30 + parY * 0.2, 112, viewW, SC, s === 1 ? 0.6 : 0.85);
+    // Bandada de aves que cruza en primavera y vuelve al sur en otoño
+    if (s === 0 || s === 2) {
+      stroke.setColor(col('#475569'));
+      stroke.setStrokeWidth(1.5);
+      for (let i = 0; i < 5; i++) {
+        const dir = s === 0 ? 1 : -1;
+        const span = viewW + 200;
+        const base = ((t * 0.6 * dir) % span + span) % span - 100;
+        const bx = base - dir * Math.abs(i - 2) * 14;
+        const by = 70 + Math.abs(i - 2) * 8 + parY * 0.25 + Math.sin(t * 0.1 + i) * 2;
+        const flap = Math.sin(t * 0.25 + i) * 2;
+        c.drawLine(bx - 5, by - 2 - flap, bx, by, stroke);
+        c.drawLine(bx, by, bx + 5, by - 2 - flap, stroke);
+      }
+    }
+    layer(c, a, `bg_seasons_far_${s}`, w.cameraX, 0.18, 140 + parY, 240, viewW);
+    rect(c, 0, 140 + parY + 236, viewW, viewH, ['#5f9e4b', '#3a7a2e', '#93803c', '#c3cfdf'][s]);
+    return;
+  }
   if (w.realm === 'railway') {
     const parY = Math.max(-220, Math.min(80, -(w.cameraY - 60 * TS) * 0.3));
     if (depth > 12 && w.cameraY > 80 * TS) {
@@ -1547,6 +1604,18 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         rect(c, cc * TS, r * TS, TS, TS, deep ? '#1b3b63' : '#2b5c8a');
         continue;
       }
+      // R-20: las charcas y el lago se oscurecen hacia el fondo (más bajo el hielo)
+      if (w.realm === 'seasons' && tt === T.WATER) {
+        let d = 0;
+        while (d < 6 && r - d - 1 >= 0) {
+          const u = w.tiles[(r - d - 1) * w.cols + cc];
+          if (u !== T.WATER && u !== T.FROZEN) break;
+          d++;
+        }
+        const shades = w.season === 3 ? ['#2f6690', '#285a80', '#214d70', '#1b4060'] : ['#3a8cc0', '#2f7cb0', '#276c9c', '#205c88'];
+        rect(c, cc * TS, r * TS, TS, TS, shades[Math.min(3, d >> 1)]);
+        continue;
+      }
       // R-19: bajo la marea, el mar se oscurece con la profundidad
       if (w.realm === 'tides' && (tt === T.WATER || tt === T.CLAM_OPEN)) {
         const d = r - w.tideRow;
@@ -1960,7 +2029,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         break;
       case 'quest_item':
         batch.center(
-          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : w.realm === 'clock' ? 'o_quest_key' : w.realm === 'music' ? 'o_quest_baton' : w.realm === 'ice' ? 'o_quest_scarf' : w.realm === 'volcano' ? 'o_quest_hammer' : w.realm === 'mirror' ? 'o_quest_lens' : w.realm === 'bubble' ? 'o_quest_blower' : w.realm === 'lantern' ? 'o_quest_paper_lantern' : w.realm === 'garden' ? 'o_quest_watering_can' : w.realm === 'observatory' ? 'o_quest_star_chart' : w.realm === 'workshop' ? 'o_quest_crane_mold' : w.realm === 'dunes' ? 'o_quest_sand_compass' : w.realm === 'dreams' ? 'o_quest_teddy' : w.realm === 'fireworks' ? 'o_quest_sparkler' : w.realm === 'railway' ? 'o_quest_whistle' : w.realm === 'tides' ? 'o_quest_bottle' : 'o_quest_gear',
+          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : w.realm === 'clock' ? 'o_quest_key' : w.realm === 'music' ? 'o_quest_baton' : w.realm === 'ice' ? 'o_quest_scarf' : w.realm === 'volcano' ? 'o_quest_hammer' : w.realm === 'mirror' ? 'o_quest_lens' : w.realm === 'bubble' ? 'o_quest_blower' : w.realm === 'lantern' ? 'o_quest_paper_lantern' : w.realm === 'garden' ? 'o_quest_watering_can' : w.realm === 'observatory' ? 'o_quest_star_chart' : w.realm === 'workshop' ? 'o_quest_crane_mold' : w.realm === 'dunes' ? 'o_quest_sand_compass' : w.realm === 'dreams' ? 'o_quest_teddy' : w.realm === 'fireworks' ? 'o_quest_sparkler' : w.realm === 'railway' ? 'o_quest_whistle' : w.realm === 'tides' ? 'o_quest_bottle' : w.realm === 'seasons' ? 'o_quest_leaf_kite' : 'o_quest_gear',
           pk.x,
           pk.y + bob
         );
@@ -2213,6 +2282,18 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         // Nada, embiste o queda varado coleteando
         fr = e.state === 3 ? 3 : e.state === 2 ? 2 : flap(10);
         break;
+      case 'bumblebee':
+        // Revolotea, se lanza en picada o duerme en invierno
+        fr = e.state === 2 ? 2 : e.state === 1 ? 3 : flap(3);
+        break;
+      case 'hedgehog':
+        // Camina; en otoño rueda hecho bola; en invierno hiberna
+        fr = e.state === 1 ? 2 : e.state === 2 ? 3 : flap(10);
+        break;
+      case 'frostling':
+        // Medio derretido fuera del invierno; en invierno patina o lanza
+        fr = e.state === 1 ? 2 : e.state === 2 ? 3 : flap(18);
+        break;
       case 'orbiter':
         // Se enoja (y gira más rápido) cuando estás cerca
         fr = (e.state === 1 ? 2 : 0) + flap(e.state === 1 ? 4 : 8);
@@ -2262,7 +2343,10 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       e.kind === 'firecracker' ||
       e.kind === 'pinwheel' ||
       e.kind === 'rail_runner' ||
-      e.kind === 'coal_imp'
+      e.kind === 'coal_imp' ||
+      e.kind === 'hedgehog' ||
+      e.kind === 'frostling' ||
+      (e.kind === 'bumblebee' && e.state === 2)
     ) {
       batch.foot(name, cx, e.y + e.h + 2);
     } else {
@@ -2691,6 +2775,44 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         fill.setAlphaf(1);
       }
     }
+    if (g.kind === 'elder_stag') {
+      if (g.stun > 0 || g.state === 3) {
+        // Caído sobre el hielo: estrellitas y el tiempo que le queda
+        for (let i = 0; i < 3; i++) {
+          const ang = t * 0.14 + i * 2.1;
+          diamond(c, gx + Math.cos(ang) * 30, g.y + 10 + Math.sin(ang) * 6, 3, '#fde047');
+        }
+        arc(c, gx, g.y - 6, 12, '#a3e635', 3, Math.min(1, g.stun / 230) * 360);
+      } else if (g.state === 2) {
+        // Resbala: esquirlas de hielo bajo las pezuñas
+        for (let i = 0; i < 5; i++) {
+          const k = ((t * 2 + i * 7) % 18) / 18;
+          fill.setColor(col(i % 2 ? '#e0f2fe' : '#bae6fd'));
+          fill.setAlphaf(1 - k);
+          c.drawRect(Skia.XYWHRect(Math.round(gx - w.stagDir * (18 + k * 34) + i * 5 - 10), Math.round(g.y + g.h - 3 - k * 12), 3, 3), fill);
+        }
+        fill.setAlphaf(1);
+      } else if (g.state === 1) {
+        // Embiste: polvo y hojas que levanta
+        for (let i = 0; i < 4; i++) {
+          const k = ((t + i * 9) % 26) / 26;
+          fill.setColor(col('#a8a29e'));
+          fill.setAlphaf(0.6 * (1 - k));
+          c.drawCircle(gx - w.stagDir * (26 + k * 28), g.y + g.h - 6 - k * 14, 4 + k * 5, fill);
+        }
+        fill.setAlphaf(1);
+      } else if (g.state === 4) {
+        // Brama: el aliento y ondas que cambian la estación
+        for (let i = 0; i < 3; i++) {
+          const k = ((t + i * 10) % 30) / 30;
+          stroke.setColor(col('#fde68a'));
+          stroke.setAlphaf(1 - k);
+          stroke.setStrokeWidth(2);
+          c.drawCircle(gx + w.stagDir * 30, g.y + 18, 12 + k * 60, stroke);
+        }
+        stroke.setAlphaf(1);
+      }
+    }
     if (g.kind === 'powder_phoenix') {
       if (g.stun > 0) {
         // Derribado en el suelo: estrellitas, humo y el tiempo que le queda
@@ -2860,6 +2982,8 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
                                     ? `b_iron_express${g.state === 4 ? 3 : g.state === 1 || g.state === 3 ? 2 : Math.floor(t / 14) % 2}${w.expressDir < 0 ? '_l' : ''}`
                                     : g.kind === 'bellshell_king'
                                     ? `b_bellshell_king${g.stun > 0 || g.state === 1 ? 2 : g.state === 2 ? 3 : Math.floor(t / 12) % 2}${w.kingDir < 0 ? '_l' : ''}`
+                                    : g.kind === 'elder_stag'
+                                    ? `b_elder_stag${g.stun > 0 || g.state === 3 ? 2 : g.state === 4 ? 3 : g.state === 1 || g.state === 5 ? 1 : Math.floor(t / 20) % 2}${w.stagDir < 0 ? '_l' : ''}`
                                     : 'b_leviathan0';
       if (g.kind === 'magnet_leviathan') {
         c.save();
@@ -3242,6 +3366,18 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       circle(c, pr.x, pr.y, 6, '#ff7a12');
       circle(c, pr.x - 1, pr.y - 1, 3.2, '#ffd34d');
       circle(c, pr.x - 2, pr.y - 2, 1.2, '#ffffff');
+    } else if (pr.kind === 'acorn') {
+      // Bellota que cae girando de las copas
+      c.save();
+      c.translate(pr.x, pr.y);
+      c.rotate((t * 9 + pr.id * 40) % 360, 0, 0);
+      fill.setColor(col('#92400e'));
+      c.drawOval(Skia.XYWHRect(-5, -3, 10, 10), fill);
+      fill.setColor(col('#b45309'));
+      c.drawOval(Skia.XYWHRect(-4, -2, 7, 8), fill);
+      rect(c, -6, -5, 12, 4, '#78350f');
+      rect(c, -1, -8, 2, 3, '#422006');
+      c.restore();
     } else if (pr.kind === 'snowball') {
       circle(c, pr.x + 1, pr.y + 2, 8, '#94a3b8');
       circle(c, pr.x, pr.y, 8, '#f8fafc');
@@ -3748,6 +3884,14 @@ function drawFish(c: SkCanvas, batch: Batch, w: RealmView, viewW: number, viewH:
     y0 = 80 * TS;
     y1 = 89.5 * TS;
     n = 46;
+  } else if (w.realm === 'seasons') {
+    // R-20: peces en el estanque del campamento (bajo el hielo en invierno no se ven)
+    if (w.season === 3) return;
+    x0 = 343.3 * TS;
+    x1 = 350.7 * TS;
+    y0 = 70.4 * TS;
+    y1 = 73.6 * TS;
+    n = 5;
   } else if (w.realm === 'roots') {
     x0 = 216 * TS;
     x1 = 256 * TS;
@@ -4031,6 +4175,43 @@ function drawAtmosphere(c: SkCanvas, w: RealmView, viewW: number, viewH: number)
       c.drawRect(Skia.XYWHRect(0, 0, viewW, viewH), fill);
       fill.setAlphaf(1);
     }
+    return;
+  }
+  if (w.realm === 'seasons') {
+    if (below > 3) return;
+    const s = w.season & 3;
+    if (s === 1) {
+      // Verano: luciérnagas y semillas de diente de león que flotan
+      for (let i = 0; i < 10; i++) {
+        const x = ((i * 151 + Math.sin(t * 0.02 + i) * 30 - w.cameraX * (0.3 + (i % 3) * 0.15)) % (viewW + 40) + viewW + 40) % (viewW + 40) - 20;
+        const y = ((i * 83 - t * 0.15 + Math.sin(t * 0.04 + i * 2) * 14 - w.cameraY * 0.15) % viewH + viewH) % viewH;
+        fill.setColor(col(i % 3 === 0 ? '#fef08a' : '#f8fafc'));
+        fill.setAlphaf(i % 3 === 0 ? 0.4 + 0.4 * Math.sin(t * 0.12 + i) : 0.5);
+        c.drawCircle(x, y, i % 3 === 0 ? 1.8 : 1.2, fill);
+      }
+      fill.setAlphaf(1);
+      return;
+    }
+    // Primavera: pétalos rosados; otoño: hojas que giran; invierno: nieve
+    const n = s === 3 ? 34 : 16;
+    const leafCols = ['#ea580c', '#f59e0b', '#dc2626', '#b45309'];
+    for (let i = 0; i < n; i++) {
+      const fall = s === 3 ? 0.6 + (i % 4) * 0.25 : 0.45 + (i % 3) * 0.15;
+      const drift = s === 3 ? 0.2 : 0.7 + (i % 3) * 0.2;
+      const x = ((i * 137 + t * drift + Math.sin(t * 0.03 + i * 1.3) * 18 - w.cameraX * (0.3 + (i % 3) * 0.15)) % (viewW + 40) + viewW + 40) % (viewW + 40) - 20;
+      const y = ((i * 71 + t * fall - w.cameraY * 0.15) % (viewH + 20) + viewH + 20) % (viewH + 20) - 10;
+      if (s === 3) {
+        fill.setColor(col('#ffffff'));
+        fill.setAlphaf(0.55 + (i % 3) * 0.15);
+        c.drawCircle(x, y, 1 + (i % 3) * 0.7, fill);
+      } else {
+        const spin = Math.sin(t * 0.08 + i);
+        fill.setColor(col(s === 0 ? (i % 3 === 0 ? '#fce7f3' : '#f9a8d4') : leafCols[i % leafCols.length]));
+        fill.setAlphaf(0.85);
+        c.drawOval(Skia.XYWHRect(x - 2.5 * Math.abs(spin) - 0.5, y - 1.5, 5 * Math.abs(spin) + 1, 3), fill);
+      }
+    }
+    fill.setAlphaf(1);
     return;
   }
   if (w.realm === 'tides') {
@@ -4408,6 +4589,29 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
       c.drawCircle(sx0 - 3, 23, 3.5, fill);
     }
     text(c, font, w.sandCarry >= 5 ? 'FULL' : 'SAND', tx + 60, 24, w.sandCarry >= 5 ? '#fcd34d' : w.sandCarry > 0 ? '#fef3c7' : '#94a3b8', 0.36);
+  } else if (w.realm === 'seasons') {
+    // Rueda del año (X adelanta, Y retrocede): cuatro cuartos, el de la
+    // estación actual encendido, y el enfriamiento alrededor
+    const sx0 = tx + 14;
+    const cols = ['#f472b6', '#22c55e', '#f97316', '#e0f2fe'];
+    const dim = ['#4a2236', '#163a22', '#4a2a12', '#334155'];
+    for (let q = 0; q < 4; q++) {
+      const pb = Skia.PathBuilder.Make();
+      pb.moveTo(sx0, 19);
+      for (let k = 0; k <= 6; k++) {
+        const ang = ((-90 + q * 90 + k * 15) * Math.PI) / 180;
+        pb.lineTo(sx0 + Math.cos(ang) * 8, 19 + Math.sin(ang) * 8);
+      }
+      pb.close();
+      fill.setColor(col(q === w.season ? cols[q] : dim[q]));
+      fill.setAntiAlias(true);
+      c.drawPath(pb.build(), fill);
+      fill.setAntiAlias(false);
+    }
+    circle(c, sx0, 19, 2.2, '#fef3c7');
+    if (w.seasonCool > 0) arc(c, sx0, 19, 10, '#94a3b8', 2, (1 - w.seasonCool / 24) * 360);
+    const label = ['SPRING', 'SUMMER', 'AUTUMN', 'WINTER'][w.season & 3];
+    text(c, font, label, tx + 28, 24, cols[w.season & 3], 0.36);
   } else if (w.realm === 'tides') {
     // Caracola (X sube, Y baja): enfriamiento y el nivel de la marea (baja, media, alta)
     const sx0 = tx + 10;

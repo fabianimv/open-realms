@@ -52,11 +52,11 @@ function input(p: Partial<InputState> = {}): InputState {
 const SFX = new Set<string>(ALL_SFX);
 const BGM = new Set<string>(ALL_BGM);
 
-console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.26 (${jsEngine.version()}) ===`);
+console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.27 (${jsEngine.version()}) ===`);
 
 check(jsEngine.version().startsWith('reinos-abiertos-rust '), `el motor se llama reinos-abiertos-rust (${jsEngine.version()})`);
 
-check(REALM_COUNT === 19, '19 reinos');
+check(REALM_COUNT === 20, '20 reinos');
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
   const w = s.world;
@@ -1582,6 +1582,119 @@ for (let i = 0; i < REALM_COUNT; i++) {
   destroyRealmSession(s);
 }
 
+// R-20 Bosque de las Estaciones (3.27): X adelanta la estación y Y la
+// atrasa; cada estación cambia el bosque (flores en primavera, copas en
+// verano, hojarasca en otoño, nieve y hielo en invierno), los bichos
+// cambian con ella y el Ciervo Anciano resbala si la charca está helada
+{
+  const SEASONS = 19;
+  const s = createRealmSession(SEASONS, jsEngine);
+  const w = s.world;
+  check(w.realm === 'seasons' && w.name === 'SEASON GROVE' && w.code === 'R-20', 'R-20: Bosque de las Estaciones');
+  const count = (t: number) => w.tiles.filter((v) => v === t).length;
+  check(w.season === 0, `R-20: empieza en primavera (${w.season})`);
+  check(count(T.BLOOM) >= 12, `R-20: flores abiertas (${count(T.BLOOM)})`);
+  check(count(T.BOUGH) >= 40 && count(T.CANOPY) === 0, `R-20: ramas peladas fuera del verano (${count(T.BOUGH)})`);
+  check(count(T.BARK) >= 20, `R-20: troncos de los robles (${count(T.BARK)})`);
+  check(count(T.LEAF_PILE) === 0, 'R-20: sin hojarasca en primavera');
+  for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 12000, 4000);
+  check(w.guardian?.kind === 'elder_stag' && w.guardian.name === 'ELDER STAG', 'R-20: guardián Ciervo Anciano');
+  check(w.enemies.filter((e) => e.kind === 'bumblebee').length >= 4, 'R-20: abejorros');
+  check(w.enemies.filter((e) => e.kind === 'hedgehog').length >= 4, 'R-20: erizos');
+  check(w.enemies.filter((e) => e.kind === 'frostling').length >= 4, 'R-20: escarchines');
+  check(w.music === 'seasons' && BGM.has('seasons'), `R-20: suena la rueda del año (${w.music})`);
+  const tileAt = (c: number, r: number) => w.tiles[r * w.cols + c];
+  const feet = () => (w.player.y + w.player.h) / REALM_TILE;
+  const put = (c: number, r: number) => Engine.pe_debug(s.handle, 5, (c << 16) | r);
+  const idle = (n: number) => {
+    const evs: GameEvent[] = [];
+    for (let f = 0; f < n; f++) {
+      w.player.invuln = 99;
+      evs.push(...stepRealmSession(s, input(), 700, 360));
+    }
+    return evs;
+  };
+  const press = (next: boolean) => {
+    const evs = stepRealmSession(s, input(next ? { fire: true } : { spin: true }), 700, 360);
+    evs.push(...idle(2));
+    return evs;
+  };
+  const sfx = (evs: GameEvent[], id: string) => evs.some((e) => e.type === 'sfx' && e.id === id);
+  // X gira el año: verano, otoño, invierno
+  put(8, 78);
+  idle(4);
+  check(tileAt(50, 75) === T.BLOOM, 'R-20: la flor de la terraza está abierta');
+  let evs = press(true);
+  check(sfx(evs, 'season_summer') && w.season === 1 && w.seasonShifts === 1, 'R-20: X trae el verano');
+  check(tileAt(113, 72) === T.CANOPY && tileAt(50, 75) === T.BUD, 'R-20: en verano las copas se pisan y la flor se cierra');
+  evs = press(true);
+  check(w.season === 1, 'R-20: la rueda necesita enfriarse');
+  idle(26);
+  evs = press(true);
+  check(sfx(evs, 'season_autumn') && w.season === 2, 'R-20: X trae el otoño');
+  check(tileAt(173, 89) === T.LEAF_PILE && tileAt(113, 72) === T.BOUGH, 'R-20: en otoño cae la hojarasca y se pelan las copas');
+  idle(26);
+  evs = press(true);
+  check(sfx(evs, 'season_winter') && w.season === 3, 'R-20: X trae el invierno');
+  check(tileAt(251, 75) === T.SNOW && tileAt(215, 79) === T.FROZEN && tileAt(173, 89) === T.AIR, 'R-20: en invierno nieva y el lago se congela');
+  idle(26);
+  evs = press(false);
+  check(sfx(evs, 'season_autumn') && w.season === 2 && w.seasonShifts === 4, 'R-20: Y vuelve al otoño');
+  // La hojarasca te lanza muy alto
+  put(173, 86);
+  let top = feet();
+  const bounces0 = w.leafBounces;
+  for (let f = 0; f < 70; f++) {
+    idle(1);
+    top = Math.min(top, feet());
+  }
+  check(w.leafBounces > bounces0 && top < 84, `R-20: rebotas en la hojarasca (${w.leafBounces}, hasta la fila ${top.toFixed(1)})`);
+  // Patinar sobre el lago helado
+  Engine.pe_debug(s.handle, 14, 3);
+  idle(2);
+  check(w.season === 3 && tileAt(215, 79) === T.FROZEN, 'R-20: debug 14 pone el invierno');
+  put(212, 79);
+  idle(4);
+  for (let f = 0; f < 90; f++) {
+    w.player.invuln = 99;
+    stepRealmSession(s, input({ right: true }), 700, 360);
+  }
+  check(w.iceSteps >= 2, `R-20: patinas sobre el lago (${w.iceSteps})`);
+  // El Ciervo Anciano: salta el agua en primavera y resbala en el hielo
+  Engine.pe_debug(s.handle, 14, 0);
+  Engine.pe_debug(s.handle, 3, 0);
+  const calm = (n: number) => {
+    const out: GameEvent[] = [];
+    for (let f = 0; f < n; f++) {
+      put(268, 70);
+      out.push(...idle(1));
+    }
+    return out;
+  };
+  let leapt = false;
+  for (let f = 0; f < 400 && !leapt; f++) {
+    calm(1);
+    leapt = w.guardian!.state === 5;
+  }
+  check(leapt && w.stagSlips === 0, 'R-20: con la charca de agua el Ciervo la salta');
+  calm(120);
+  Engine.pe_debug(s.handle, 14, 3);
+  evs = [];
+  let down = false;
+  for (let f = 0; f < 600 && !down; f++) {
+    evs.push(...calm(1));
+    down = w.guardian!.state === 3;
+  }
+  check(down && w.stagSlips >= 1 && sfx(evs, 'stag_slip'), `R-20: en invierno el Ciervo resbala en el hielo (${w.stagSlips})`);
+  const g = w.guardian!;
+  const hp0 = g.hp;
+  check(g.stun > 0, 'R-20: el Ciervo queda caído');
+  put(Math.floor((g.x + g.w / 2) / REALM_TILE), 66);
+  idle(30);
+  check(w.guardian!.hp < hp0, `R-20: le pisas el lomo al Ciervo (${w.guardian!.hp}/${hp0})`);
+  destroyRealmSession(s);
+}
+
 // Pesca en todos los reinos
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
@@ -2249,4 +2362,4 @@ if (failures > 0) {
   console.error(`\n✗ Fallaron ${failures} comprobaciones.`);
   process.exit(1);
 }
-console.log('\n✔ REINOS ABIERTOS 3.26: TODAS LAS PRUEBAS PASARON 🦀🌍');
+console.log('\n✔ REINOS ABIERTOS 3.27: TODAS LAS PRUEBAS PASARON 🦀🌍');

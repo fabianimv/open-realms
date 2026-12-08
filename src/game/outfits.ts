@@ -171,6 +171,13 @@ export const OUTFITS: Outfit[] = [
     colors: { r: '#facc15', R: '#a16207', w: '#fef9c3', y: '#f8fafc', Y: '#dc2626', b: '#eab308', B: '#1e3a8a', u: '#3f3f46' },
   },
   {
+    id: 'guardabosques',
+    name: 'Grove Warden',
+    realm: 19,
+    how: 'Beat the Elder Stag (R-20)',
+    colors: { r: '#4d7c0f', R: '#365314', w: '#ea580c', y: '#fef3c7', Y: '#facc15', b: '#a16207', B: '#78350f', u: '#3f2a14' },
+  },
+  {
     id: 'dorado',
     name: 'Golden Suit',
     realm: -1,
