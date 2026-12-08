@@ -1263,6 +1263,81 @@ export function synthesizeSfxWav(id: SfxId): Uint8Array {
         ],
         0.5
       );
+    case 'sand_dig':
+      // Palada: el filo que entra en la arena y el puñado que se levanta
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.09, freqStart: 2500, freqEnd: 900, gain: 0.12, decay: true },
+          { wave: 'triangle', startSec: 0, durSec: 0.06, freqStart: midiFreq(50), freqEnd: midiFreq(45), gain: 0.18, decay: true },
+          { wave: 'pulse25', startSec: 0.05, durSec: 0.07, freqStart: midiFreq(74), freqEnd: midiFreq(79), gain: 0.04, decay: true },
+        ],
+        0.16
+      );
+    case 'sand_pour':
+      // Verter: un chorro de arena que cae y se asienta
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.22, freqStart: 5000, freqEnd: 1500, gain: 0.09, decay: true },
+          ...[0.03, 0.08, 0.13].map((t) => ({ wave: 'noise' as WaveKind, startSec: t, durSec: 0.025, freqStart: 7000, gain: 0.04, decay: true })),
+          { wave: 'triangle', startSec: 0.16, durSec: 0.07, freqStart: midiFreq(47), freqEnd: midiFreq(43), gain: 0.16, decay: true },
+        ],
+        0.26
+      );
+    case 'sand_whoosh':
+      // Un soplo de arena (la pala al aire, el pez que salta)
+      return renderToneEvents(
+        [{ wave: 'noise', startSec: 0, durSec: 0.16, freqStart: 1200, freqEnd: 4200, gain: 0.07, decay: true }],
+        0.18
+      );
+    case 'quicksand':
+      // La arena se traga algo: un borboteo grave y espeso
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.25, freqStart: 700, freqEnd: 300, gain: 0.08, decay: true },
+          ...[0, 0.08, 0.15].map((t, i) => ({ wave: 'triangle' as WaveKind, startSec: t, durSec: 0.07, freqStart: midiFreq(43 - i * 2), freqEnd: midiFreq(38 - i * 2), gain: 0.14, decay: true })),
+        ],
+        0.3
+      );
+    case 'beetle_roll':
+      // El escarabajo se hace bola: un clic de caparazón y un rodar que sube
+      return renderToneEvents(
+        [
+          { wave: 'pulse12', startSec: 0, durSec: 0.03, freqStart: midiFreq(84), gain: 0.05, decay: true },
+          { wave: 'triangle', startSec: 0.03, durSec: 0.3, freqStart: midiFreq(36), freqEnd: midiFreq(48), gain: 0.18, decay: false },
+          { wave: 'noise', startSec: 0.03, durSec: 0.3, freqStart: 600, freqEnd: 1200, gain: 0.04, decay: true },
+        ],
+        0.36
+      );
+    case 'vulture_cry':
+      // Graznido del buitre: dos notas ásperas que caen
+      return renderToneEvents(
+        [
+          { wave: 'pulse12', startSec: 0, durSec: 0.12, freqStart: midiFreq(81), freqEnd: midiFreq(74), gain: 0.06, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.12, freqStart: 2500, gain: 0.03, decay: true },
+          { wave: 'pulse12', startSec: 0.14, durSec: 0.16, freqStart: midiFreq(77), freqEnd: midiFreq(68), gain: 0.06, decay: true },
+        ],
+        0.34
+      );
+    case 'scorpion_burst':
+      // El Escorpión sale de la arena: un estallido grave y la arena que vuela
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.25, freqStart: midiFreq(31), freqEnd: midiFreq(43), gain: 0.32, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.35, freqStart: 3000, freqEnd: 800, gain: 0.14, decay: true },
+          { wave: 'pulse25', startSec: 0.05, durSec: 0.18, freqStart: midiFreq(62), freqEnd: midiFreq(74), gain: 0.05, decay: true },
+        ],
+        0.42
+      );
+    case 'scorpion_stuck':
+      // ¡Atascado! Un golpe seco, la arena que lo tapa y unas campanitas
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.16, freqStart: midiFreq(40), freqEnd: midiFreq(28), gain: 0.32, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.25, freqStart: 2000, freqEnd: 500, gain: 0.12, decay: true },
+          ...[86, 89, 93].map((m, i) => ({ wave: 'pulse25' as WaveKind, startSec: 0.14 + i * 0.07, durSec: 0.1, freqStart: midiFreq(m), gain: 0.05, decay: true })),
+        ],
+        0.42
+      );
     case 'gong':
       // 3.16: gong de la revancha: golpe grave de bronce con parciales
       // inarmónicos que vibran y se apagan despacio

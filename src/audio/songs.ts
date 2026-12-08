@@ -752,6 +752,42 @@ function workshopSong(): Song {
   };
 }
 
+/**
+ * R-15 Dunas del Reloj de Arena: "Caravana de Arena", re menor armónica a
+ * 104 bpm. Una melodía que se mece como el paso de un camello, con la sexta
+ * menor y la sensible (si bemol y do sostenido) que le dan aire de desierto,
+ * un bajo que camina sin apuro y cascabeles de caravana en la percusión.
+ */
+function dunesSong(): Song {
+  const ch = ['Dm', 'Dm', 'Bb', 'A', 'Dm', 'Gm', 'A7', 'Dm', 'F', 'C', 'Bb', 'A', 'Gm', 'Dm', 'A7', 'Dm'];
+  const lead = bars(
+    'D5 . . E5 F5 . E5 D5 C#5 . D5 . A4 . . .',
+    'D5 . . E5 F5 . G5 F5 E5 . F5 . D5 . . .',
+    'F5 . . G5 A5 . Bb5 A5 G5 . F5 . D5 . . .',
+    'E5 . F5 E5 C#5 . E5 . A4 . . . - . . .',
+    'A5 . . G5 F5 . E5 F5 D5 . . . A4 . D5 .',
+    'G5 . . F5 E5 . D5 E5 Bb4 . . . G4 . Bb4 .',
+    'A4 . C#5 . E5 . G5 . F5 . E5 . C#5 . . .',
+    'D5 . . . . . A4 . D5 . - . . . . .',
+    'C6 . . A5 F5 . A5 . C6 . D6 . C6 . A5 .',
+    'G5 . . E5 C5 . E5 . G5 . A5 . G5 . E5 .',
+    'F5 . . D5 Bb4 . D5 . F5 . G5 . A5 . Bb5 .',
+    'A5 . . . C#6 . . . E6 . . . - . . .',
+    'D6 . . C6 Bb5 . A5 Bb5 G5 . . . D5 . G5 .',
+    'F5 . . E5 D5 . E5 F5 A5 . . . F5 . D5 .',
+    'E5 . F5 E5 D5 . C#5 . E5 . A5 . G5 . E5 .',
+    'D5 . . . . . . . - . . . . . . .'
+  );
+  return {
+    bpm: 104,
+    stepsPerBeat: 4,
+    lead: { inst: { ...LEAD_SOFT, gain: 0.16, vibrato: 0.45, vibratoRate: 5 }, steps: lead },
+    harmony: { inst: ARP_ECHO, steps: arp(ch, '0 . . 2 . . 1+ . 0 . . 2 . 1 . .', 4) },
+    bass: { inst: BASS_LONG, steps: bassLine(ch, 'R . . . 5 . . R . . 8 . 5 . . .') },
+    drums: { steps: drumLoop('K . . H . H S . K . . H . H S H', 16, 'K . . H S . S . K . S . S S S S'), gain: 0.05 },
+  };
+}
+
 // ---------------------------------------------------------------------------
 // ESTRELLA PRISMA — "Carrera Prisma" (la menor, 168 bpm: diez segundos a toda
 // velocidad; el arpegio sube como un arcoíris y el bajo salta de octava)
@@ -798,6 +834,7 @@ const BUILDERS: Record<BgmTrackId, () => Song> = {
   garden: gardenSong,
   observatory: observatorySong,
   workshop: workshopSong,
+  dunes: dunesSong,
   power: powerSong,
   boss: bossSong,
 };

@@ -518,7 +518,8 @@ impl EnemyKind {
 
     /// Puede aparecer en versión dorada (no los péndulos ni los carámbanos)
     pub fn can_be_golden(&self) -> bool {
-        !matches!(self, EnemyKind::Pendulum | EnemyKind::Icicle | EnemyKind::Turret)
+        // R-15: el pez de arena nada enterrado, así que no se lo puede arrollar
+        !matches!(self, EnemyKind::Pendulum | EnemyKind::Icicle | EnemyKind::Turret | EnemyKind::SandFish)
     }
 
     pub fn as_str(&self) -> &'static str {
