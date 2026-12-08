@@ -615,6 +615,12 @@ impl RealmWorld {
             j.close(']');
             j.ch(',');
         }
+        if self.realm == RealmId::Dunes {
+            j.kint("sandCarry", self.sand_carry as i64);
+            j.kint("digCool", self.dig_cool as i64);
+            j.kint("pourCool", self.pour_cool as i64);
+            j.kint("quickSink", self.quick_sink as i64);
+        }
         if self.realm == RealmId::Workshop {
             j.kint("paperCarry", self.paper_carry as i64);
             j.kint("snipCool", self.snip_cool as i64);
@@ -698,6 +704,10 @@ impl RealmWorld {
         j.kint("papersPasted", self.papers_pasted as i64);
         j.kint("origamiCut", self.origami_cut as i64);
         j.kint("monarchCrashes", self.monarch_crashes as i64);
+        j.kint("sandDug", self.sand_dug as i64);
+        j.kint("sandPoured", self.sand_poured as i64);
+        j.kint("sandBuried", self.sand_buried as i64);
+        j.kint("scorpionStucks", self.scorpion_stucks as i64);
         j.kint("veinsBroken", self.veins_broken as i64);
         j.kint("gemsBroken", self.gems_broken as i64);
         j.kint("starKills", self.star_kills as i64);
