@@ -74,6 +74,8 @@ const plan: Array<{
   outfitToast?: boolean;
   /** 3.18 (R-14): hojas de papel que llevas (pe_debug 11) */
   paper?: number;
+  /** R-15: puñados de arena que llevas (pe_debug 12), antes de las acciones */
+  sand?: number;
   /** 3.18: entrada para cada fotograma de `until` */
   auto?: (w: RealmView) => Partial<InputState>;
 }> = [
@@ -179,6 +181,33 @@ const plan: Array<{
       return {};
     },
     until: (w) => (w.guardian?.state ?? 0) === 5,
+  },
+  { realm: 14, name: 'frame_dunes_village', frames: 60, input: { right: true } },
+  { realm: 14, name: 'frame_dunes_dig', frames: 1, pos: [54, 80], actions: [[{ right: true }, 1], [{}, 12], [{ fire: true }, 1], [{}, 12], [{ fire: true }, 1], [{}, 12], [{ fire: true }, 1], [{}, 6]] },
+  { realm: 14, name: 'frame_dunes_quicksand', frames: 1, sand: 5, pos: [69, 80], actions: [[{ right: true }, 1], [{}, 12], [{ spin: true }, 1], [{}, 10], [{ spin: true }, 1], [{}, 10], [{ spin: true }, 1], [{}, 4]] },
+  { realm: 14, name: 'frame_dunes_tomb', frames: 30, pos: [91, 86] },
+  { realm: 14, name: 'frame_dunes_canyon', frames: 40, pos: [112, 80] },
+  { realm: 14, name: 'frame_dunes_temple', frames: 30, pos: [160, 75] },
+  { realm: 14, name: 'frame_dunes_oasis', frames: 30, pos: [190, 80] },
+  { realm: 14, name: 'frame_dunes_ruins', frames: 30, pos: [232, 80] },
+  { realm: 14, name: 'frame_dunes_boss', frames: 70, boss: true, pos: [310, 80] },
+  { realm: 14, name: 'frame_dunes_mound', frames: 1, boss: true, pos: [312, 80], until: (w) => (w.guardian?.state ?? 0) === 2 && w.frame % 40 === 0 },
+  {
+    realm: 14,
+    name: 'frame_dunes_stuck',
+    frames: 24,
+    boss: true,
+    sand: 5,
+    pos: [314, 80],
+    auto: (w) => {
+      const g = w.guardian;
+      if (!g) return {};
+      const right = g.x + g.w / 2 > w.player.x + w.player.w / 2;
+      if (g.state === 1 && (w.player.facing > 0) !== right) return right ? { right: true } : { left: true };
+      if (g.state === 2 && w.frame % 10 === 0) return { spin: true };
+      return {};
+    },
+    until: (w) => (w.guardian?.stun ?? 0) > 0,
   },
   { realm: 0, name: 'frame_star_pickup', shrine: 2, frames: 20 },
   { realm: 0, name: 'frame_star_power', shrine: 2, frames: 2, actions: [[{ jump: true }, 14], [{}, 20], [{ right: true, run: true }, 40]] },
@@ -287,6 +316,7 @@ for (const p of plan) {
     Engine.pe_debug(s.handle, 5, (Math.floor(s.world.gongX / 32) << 16) | Math.round(s.world.gongY / 32));
     for (let f = 0; f < 20; f++) stepRealmSession(s, blank(), VW, VH);
   }
+  if (p.sand != null) Engine.pe_debug(s.handle, 12, p.sand);
   for (const [inp, n] of p.actions ?? []) for (let f = 0; f < n; f++) stepRealmSession(s, blank(inp), VW, VH);
   if (p.paper != null) Engine.pe_debug(s.handle, 11, p.paper);
   if (p.until) for (let f = 0; f < 900 && !p.until(s.world); f++) {

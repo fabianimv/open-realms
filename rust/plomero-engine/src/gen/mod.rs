@@ -18,6 +18,7 @@ mod lantern;
 mod garden;
 mod observatory;
 mod workshop;
+mod dunes;
 
 use crate::types::*;
 
@@ -285,6 +286,15 @@ pub fn empty_world(realm: RealmId, cols: usize, rows: usize) -> RealmWorld {
         papers_pasted: 0,
         origami_cut: 0,
         monarch_crashes: 0,
+        sand_carry: 0,
+        dig_cool: 0,
+        pour_cool: 0,
+        quick_sink: 0,
+        sand_hint_cool: 0,
+        sand_dug: 0,
+        sand_poured: 0,
+        sand_buried: 0,
+        scorpion_stucks: 0,
         star_kills: 0,
         golden_kills: 0,
         drill_breaks: 0,
@@ -1115,7 +1125,8 @@ pub fn build_realm_world(level_index: usize) -> RealmWorld {
         10 => lantern::build(),
         11 => garden::build(),
         12 => observatory::build(),
-        _ => workshop::build(),
+        13 => workshop::build(),
+        _ => dunes::build(),
     };
     w.level_index = level_index;
     // Vetas, Minera y Cueva de Vetas (3.11): se agregan al final para que los

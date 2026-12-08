@@ -628,6 +628,72 @@ export function buildBackgrounds(): BgLayer[] {
     out.push({ name: 'bg_workshop_far', pc: far });
     out.push({ name: 'bg_workshop_clouds', pc: cloudStrip(W, 56, 414, hex('#ffffff', 235), hex('#fbcfe8', 220)) });
   }
+  // R-15: dunas onduladas en capas, mesetas de arenisca, una caravana de
+  // camellos en fila sobre la cresta y un reloj de arena gigante a lo lejos
+  {
+    const far = new PixelCanvas(W, 120);
+    // Mesetas de arenisca al fondo
+    for (const [cx, wd, ht] of [[30, 26, 30], [120, 18, 22], [196, 34, 36]]) {
+      const x0 = Math.floor((cx / 256) * W);
+      const ww = Math.floor((wd / 256) * W);
+      for (let x = x0; x < x0 + ww; x++) {
+        const edge = Math.min(x - x0, x0 + ww - 1 - x);
+        const top = 70 - ht + (edge < 3 ? 3 - edge : 0);
+        for (let y = top; y < 90; y++) far.set(x, y, y < top + 2 ? hex('#f0b47c') : (y - top) % 7 === 3 ? hex('#b86c3a') : hex('#d08a52'));
+      }
+    }
+    // Reloj de arena gigante semienterrado
+    {
+      const x = Math.floor((84 / 256) * W);
+      const base = 78;
+      far.rect(x - 7, base - 34, 15, 2, hex('#92400e'));
+      far.rect(x - 7, base - 2, 15, 2, hex('#92400e'));
+      far.rect(x - 7, base - 34, 1, 34, hex('#b45309'));
+      far.rect(x + 7, base - 34, 1, 34, hex('#b45309'));
+      for (let y = base - 32; y < base - 2; y++) {
+        const mid = base - 17;
+        const half = Math.max(1, Math.round(Math.abs(y - mid) * 0.38));
+        far.rect(x - half, y, half * 2 + 1, 1, hex('#e0f2fe', 200));
+      }
+      for (let y = base - 24; y < base - 18; y++) far.rect(x - Math.round(Math.abs(y - (base - 17)) * 0.38) + 1, y, Math.max(1, Math.round(Math.abs(y - (base - 17)) * 0.76) - 1), 1, hex('#fbbf24'));
+      far.rect(x, base - 17, 1, 12, hex('#fbbf24'));
+      for (let y = base - 7; y < base - 2; y++) far.rect(x - (y - (base - 8)), y, (y - (base - 8)) * 2 + 1, 1, hex('#fbbf24'));
+    }
+    const layers: Array<[number, number, number, string, string]> = [
+      [74, 8, 0.022, '#f2b866', '#fcd9a0'],
+      [88, 7, 0.034, '#e9a24e', '#f7c97f'],
+      [100, 6, 0.05, '#d98b3a', '#f0b462'],
+    ];
+    let li = 0;
+    for (const [base, amp, fq, body, top] of layers) {
+      const bodyC = hex(body);
+      const topC = hex(top);
+      const shadeC = mix(bodyC, hex('#7c2d12'), 0.25);
+      for (let x = 0; x < W; x++) {
+        const h = base + Math.round(Math.sin(x * fq + li) * amp + Math.sin(x * fq * 2.3 + 0.7) * amp * 0.4);
+        const slope = Math.cos(x * fq + li);
+        // La cara que no da al sol queda en sombra
+        for (let y = h; y < 120; y++) far.set(x, y, y < h + 1 ? topC : slope < -0.3 && y < h + 6 ? shadeC : bodyC);
+      }
+      li++;
+    }
+    // Caravana de camellos sobre la cresta del medio
+    for (let i = 0; i < 4; i++) {
+      const x = Math.floor((150 / 256) * W) + i * 11;
+      const ground = 88 + Math.round(Math.sin(x * 0.034 + 1) * 7 + Math.sin(x * 0.034 * 2.3 + 0.7) * 2.8);
+      const camel = hex('#7c3f12');
+      far.rect(x, ground - 6, 7, 3, camel);
+      far.rect(x + 1, ground - 8, 2, 2, camel);
+      far.rect(x + 4, ground - 7, 2, 1, camel);
+      far.rect(x + 7, ground - 9, 1, 4, camel);
+      far.rect(x + 7, ground - 9, 2, 1, camel);
+      for (const lx of [x + 1, x + 5]) far.rect(lx, ground - 3, 1, 3, camel);
+      if (i === 0) far.rect(x + 2, ground - 10, 1, 2, hex('#38bdf8'));
+    }
+    far.rect(0, 112, W, 8, hex('#d98b3a'));
+    out.push({ name: 'bg_dunes_far', pc: far });
+    out.push({ name: 'bg_dunes_clouds', pc: cloudStrip(W, 56, 515, hex('#fff7ed', 220), hex('#fed7aa', 200)) });
+  }
   // Estrellas (para cielos nocturnos)
   {
     const stars = new PixelCanvas(W, 128);

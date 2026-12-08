@@ -81,6 +81,9 @@ export const BEASTS: BeastInfo[] = [
   { kind: 'paper_crane', name: 'Grulla de Papel', realms: [13], tip: 'Flota quieta y se lanza en picada si pasas debajo.' },
   { kind: 'paper_frog', name: 'Rana de Papel', realms: [13], tip: 'Cada tanto da un salto hacia ti: espera a que aterrice.' },
   { kind: 'paper_plane', name: 'Avión de Papel', realms: [13], tip: 'Planea de lado a lado. Písalo en el aire.' },
+  { kind: 'sand_fish', name: 'Pez de Arena', realms: [14], tip: 'Nada bajo la arena suelta y salta si pasas cerca. Cávale encima para sacarlo.' },
+  { kind: 'roller_beetle', name: 'Escarabajo Rodador', realms: [14], tip: 'Se hace bola y rueda hacia ti. Después queda mareado: písalo.' },
+  { kind: 'vulture', name: 'Buitre de las Dunas', realms: [14], tip: 'Vuela en círculos y suelta terrones que se vuelven arena.' },
 ];
 
 export const GUARDIANS: GuardianInfo[] = [
@@ -98,6 +101,7 @@ export const GUARDIANS: GuardianInfo[] = [
   { kind: 'armored_beetle', name: 'ESCARABAJO ACORAZADO', realm: 11, sprite: 'b_armored_beetle0', tip: 'Hazte gigante y frena su embestida.' },
   { kind: 'wandering_comet', name: 'COMETA ERRANTE', realm: 12, sprite: 'b_wandering_comet0', tip: 'Derríbalo con una estrella fugaz.' },
   { kind: 'paper_monarch', name: 'GRULLA MONARCA', realm: 13, sprite: 'b_paper_monarch0', tip: 'Pega una hoja en su camino: se estrella y cae arrugada.' },
+  { kind: 'hourglass_scorpion', name: 'ESCORPIÓN DEL RELOJ', realm: 14, sprite: 'b_hourglass_scorpion0', tip: 'Échale arena al montículo cuando va bajo tierra: se atasca y sale aturdido.' },
 ];
 
 const BY_KIND = new Map<string, BeastInfo>(BEASTS.map((b) => [b.kind, b]));
