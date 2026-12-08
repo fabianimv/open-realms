@@ -296,8 +296,8 @@ pub fn build() -> RealmWorld {
     g.w.player.blocks = 10;
 
     // ------------------------------------------------------------------
-    // Enemigos (todos derrotables; el primer dorado es un pez de arena, que
-    // se pisa cuando salta)
+    // Enemigos (todos derrotables; los peces de arena nadan enterrados, así
+    // que nunca son dorados: el primer dorado es un escarabajo rodador)
     // ------------------------------------------------------------------
     for (c, r) in [(60, GROUND), (80, GROUND), (88, GROUND), (101, GROUND), (229, 79), (233, 79)] {
         g.enemy(EnemyKind::SandFish, c, r, -1.0);
