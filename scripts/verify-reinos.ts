@@ -3,6 +3,7 @@
 // (compilado a JS con wasm2js). Ejecutar: npm run verify
 // ============================================================================
 
+import { readFileSync } from 'node:fs';
 import * as Engine from '../src/engine/generated/reinosEngine';
 import { jsEngine } from '../src/engine/jsEngine';
 import { AchievementTracker } from '../src/game/achievements';
@@ -1807,6 +1808,19 @@ for (let i = 0; i < REALM_COUNT; i++) {
   const all = { ...base, realms: Object.fromEntries(Array.from({ length: REALM_COUNT }, (_, i) => [i, rec(true)])) };
   check(outfitUnlocked(outfitById('leyenda'), all) && !outfitUnlocked(outfitById('leyenda'), r1) && unlockedOutfits(all).length === REALM_COUNT + 2, 'Vestuario: vencer a todos los guardianes da sus trajes y el de Leyenda');
   check(ALL_SFX.includes('wardrobe'), 'Vestuario: tiene su sonido');
+}
+
+// Arranque: nada caro se crea en cada render. useRef(crear()) evalúa crear()
+// en CADA render; en GameView eso generaba un mundo entero de R-1 cada vez y
+// la portada se pegaba al abrir el juego.
+console.log('\n[Arranque]');
+{
+  const view = readFileSync('src/GameView.tsx', 'utf8');
+  check(!/use(Ref|SharedValue)\s*(<[^>]*>)?\(\s*(new\s|create|build|render)/.test(view), 'GameView: no crea mundos ni objetos caros en cada render');
+  const audio = readFileSync('src/audio/soundManager.ts', 'utf8');
+  const init = audio.slice(audio.indexOf('async init('), audio.indexOf('private attachBgm('));
+  check(init.length > 0 && !init.includes('createAudioPlayer'), 'Audio: al abrir el juego no se crean de golpe los reproductores de sonido');
+  check(audio.includes('warmSfx') && audio.includes('private bgmPlayer('), 'Audio: los efectos se preparan de a poco y la música al tocarla');
 }
 
 // 3.8: Super Taladro (B + ▲ hacia arriba, el dash a los lados)

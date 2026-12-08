@@ -90,7 +90,7 @@ export const TitleScreen: React.FC<Props> = ({
         </View>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cardsRow}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.cardsScroll} contentContainerStyle={styles.cardsRow}>
         {REALM_METAS.map((meta, idx) => {
           const rec = progress.realms[idx];
           return (
@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   newBtn: {
-    marginTop: 6,
+    marginTop: 5,
     alignSelf: 'flex-start',
     paddingHorizontal: 8,
     paddingVertical: 3,
@@ -206,17 +206,20 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     overflow: 'hidden',
   },
+  // Las tarjetas miden lo que su contenido: el ScrollView no se estira hasta
+  // abajo (antes repartía los datos de cada reino con mucho espacio vacío)
+  cardsScroll: { flexGrow: 0, flexShrink: 0 },
   cardsRow: { flexGrow: 1, flexDirection: 'row', gap: 6, justifyContent: 'center', alignItems: 'stretch' },
   card: {
     width: 150,
     backgroundColor: 'rgba(15, 23, 42, 0.93)',
-    borderRadius: 14,
+    borderRadius: 12,
     borderWidth: 2,
-    padding: 8,
-    justifyContent: 'space-between',
+    paddingHorizontal: 8,
+    paddingVertical: 6,
   },
   cardPressed: { transform: [{ scale: 0.97 }], opacity: 0.9 },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 },
+  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
   cardCode: {
     color: '#ffffff',
     fontSize: 11,
@@ -228,7 +231,7 @@ const styles = StyleSheet.create({
   },
   cardClear: { color: '#fde047', fontSize: 10, fontWeight: '900' },
   cardTitle: { color: '#f8fafc', fontSize: 12, fontWeight: '900', marginBottom: 2 },
-  cardTagline: { color: '#94a3b8', fontSize: 10, lineHeight: 13, marginBottom: 6 },
+  cardTagline: { color: '#94a3b8', fontSize: 10, lineHeight: 13, marginBottom: 4 },
   cardFooter: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', rowGap: 2 },
   metaPill: { color: '#e2e8f0', fontSize: 9.5, fontWeight: '800' },
 });
