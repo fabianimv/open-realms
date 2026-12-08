@@ -119,6 +119,15 @@ impl RealmWorld {
         for &(c, r, _) in &self.bent_folds {
             tiles[r as usize * self.cols + c as usize] = tile::FOLD;
         }
+        // R-16: los bichos dormidos se despiertan al cargar: su nube no se guarda
+        for s in &self.sleepers {
+            if s.c >= 0 {
+                let idx = s.r as usize * self.cols + s.c as usize;
+                if idx < tiles.len() && tiles[idx] == tile::DOZE {
+                    tiles[idx] = tile::AIR;
+                }
+            }
+        }
         kv("tiles", diff(&tiles, &self.pristine_tiles));
         kv("paint", diff(&self.paint, &self.pristine_paint));
         kv("explored", flags(self.explored.iter().map(|&e| e > 0)));
@@ -204,6 +213,15 @@ impl RealmWorld {
             format!(
                 "{},{},{},{},{}",
                 self.sand_carry, self.sand_dug, self.sand_poured, self.sand_buried, self.scorpion_stucks
+            ),
+        );
+        // R-16 (3.21): bichos dormidos, espinas vueltas flores, despegues,
+        // sustos al Insomne y rebotes en almohadas
+        kv(
+            "sue",
+            format!(
+                "{},{},{},{},{}",
+                self.dream_sleeps, self.dream_flowers, self.dream_launches, self.insomniac_scares, self.pillow_bounces
             ),
         );
         kv(
@@ -484,6 +502,17 @@ impl RealmWorld {
                 self.sand_poured = f[2].max(0);
                 self.sand_buried = f[3].max(0);
                 self.scorpion_stucks = f[4].max(0);
+            }
+        }
+        // Sueños (3.21): opcional, las partidas viejas no lo traen
+        if let Some(v) = map.get("sue") {
+            let f: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+            if f.len() == 5 {
+                self.dream_sleeps = f[0].max(0);
+                self.dream_flowers = f[1].max(0);
+                self.dream_launches = f[2].max(0);
+                self.insomniac_scares = f[3].max(0);
+                self.pillow_bounces = f[4].max(0);
             }
         }
         // Vetas (3.11): opcional, las partidas viejas no la tienen

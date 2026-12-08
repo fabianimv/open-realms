@@ -19,6 +19,7 @@ mod garden;
 mod observatory;
 mod workshop;
 mod dunes;
+mod dreams;
 
 use crate::types::*;
 
@@ -295,6 +296,16 @@ pub fn empty_world(realm: RealmId, cols: usize, rows: usize) -> RealmWorld {
         sand_poured: 0,
         sand_buried: 0,
         scorpion_stucks: 0,
+        lullabies: Vec::new(),
+        sleepers: Vec::new(),
+        lullaby_cool: 0,
+        alarm_cool: 0,
+        dream_hint_cool: 0,
+        dream_sleeps: 0,
+        dream_flowers: 0,
+        dream_launches: 0,
+        insomniac_scares: 0,
+        pillow_bounces: 0,
         star_kills: 0,
         golden_kills: 0,
         drill_breaks: 0,
@@ -1126,7 +1137,8 @@ pub fn build_realm_world(level_index: usize) -> RealmWorld {
         11 => garden::build(),
         12 => observatory::build(),
         13 => workshop::build(),
-        _ => dunes::build(),
+        14 => dunes::build(),
+        _ => dreams::build(),
     };
     w.level_index = level_index;
     // Vetas, Minera y Cueva de Vetas (3.11): se agregan al final para que los

@@ -621,6 +621,40 @@ impl RealmWorld {
             j.kint("pourCool", self.pour_cool as i64);
             j.kint("quickSink", self.quick_sink as i64);
         }
+        if self.realm == RealmId::Dreams {
+            j.kint("lullabyCool", self.lullaby_cool as i64);
+            j.kint("alarmCool", self.alarm_cool as i64);
+            // [id, x, y] de las notas de la canción de cuna
+            j.key("lullabies");
+            j.ch('[');
+            for l in self.lullabies.iter() {
+                j.ch('[');
+                j.int(l.id as i64);
+                j.ch(',');
+                j.f1(l.x);
+                j.ch(',');
+                j.f1(l.y);
+                j.raw("],");
+            }
+            j.close(']');
+            j.ch(',');
+            // [enemigo, col, fila, fotogramas] de los bichos dormidos
+            j.key("sleepers");
+            j.ch('[');
+            for s in self.sleepers.iter() {
+                j.ch('[');
+                j.int(s.enemy as i64);
+                j.ch(',');
+                j.int(s.c as i64);
+                j.ch(',');
+                j.int(s.r as i64);
+                j.ch(',');
+                j.int(s.timer as i64);
+                j.raw("],");
+            }
+            j.close(']');
+            j.ch(',');
+        }
         if self.realm == RealmId::Workshop {
             j.kint("paperCarry", self.paper_carry as i64);
             j.kint("snipCool", self.snip_cool as i64);
@@ -708,6 +742,11 @@ impl RealmWorld {
         j.kint("sandPoured", self.sand_poured as i64);
         j.kint("sandBuried", self.sand_buried as i64);
         j.kint("scorpionStucks", self.scorpion_stucks as i64);
+        j.kint("dreamSleeps", self.dream_sleeps as i64);
+        j.kint("dreamFlowers", self.dream_flowers as i64);
+        j.kint("dreamLaunches", self.dream_launches as i64);
+        j.kint("insomniacScares", self.insomniac_scares as i64);
+        j.kint("pillowBounces", self.pillow_bounces as i64);
         j.kint("veinsBroken", self.veins_broken as i64);
         j.kint("gemsBroken", self.gems_broken as i64);
         j.kint("starKills", self.star_kills as i64);

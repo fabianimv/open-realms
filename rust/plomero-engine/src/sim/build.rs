@@ -31,7 +31,8 @@ impl RealmWorld {
             | RealmId::Garden
             | RealmId::Observatory
             | RealmId::Workshop
-            | RealmId::Dunes => tile::BUILT,
+            | RealmId::Dunes
+            | RealmId::Dreams => tile::BUILT,
             RealmId::Magnet => {
                 if self.player.polarity == 1 {
                     tile::MAGNET_BLUE
@@ -125,7 +126,8 @@ impl RealmWorld {
             | RealmId::Garden
             | RealmId::Observatory
             | RealmId::Workshop
-            | RealmId::Dunes => fxc::ORANGE,
+            | RealmId::Dunes
+            | RealmId::Dreams => fxc::ORANGE,
             RealmId::Magnet => {
                 if t == tile::MAGNET_RED {
                     fxc::RED
@@ -174,6 +176,9 @@ impl RealmWorld {
                 }
                 RealmId::Dunes => {
                     "¡Caja de caravana! La arena se apila encima • B (Dash) la recupera"
+                }
+                RealmId::Dreams => {
+                    "¡Caja de juguetes! Un escalón entre almohadas • B (Dash) la recupera"
                 }
             };
             self.show_hint(tip, 300);
