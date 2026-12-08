@@ -23,10 +23,11 @@ pub enum RealmId {
     Garden = 11,
     Observatory = 12,
     Workshop = 13,
+    Fireworks = 14,
 }
 
-/// Cantidad de reinos (R-1 a R-14)
-pub const REALM_COUNT: usize = 14;
+/// Cantidad de reinos (R-1 a R-17)
+pub const REALM_COUNT: usize = 15;
 
 impl RealmId {
     pub fn from_index(idx: usize) -> Self {
@@ -44,7 +45,8 @@ impl RealmId {
             10 => RealmId::Lantern,
             11 => RealmId::Garden,
             12 => RealmId::Observatory,
-            _ => RealmId::Workshop,
+            13 => RealmId::Workshop,
+            _ => RealmId::Fireworks,
         }
     }
 
@@ -64,6 +66,7 @@ impl RealmId {
             RealmId::Garden => "garden",
             RealmId::Observatory => "observatory",
             RealmId::Workshop => "workshop",
+            RealmId::Fireworks => "fireworks",
         }
     }
 }
@@ -193,7 +196,24 @@ pub mod tile {
     pub const FOLD: u8 = 72;
     /// Pliegue doblado (R-14): se atraviesa; al rato se vuelve a estirar
     pub const FOLD_BENT: u8 = 73;
-    pub const COUNT: u8 = 74;
+    // 74 a 81: reservadas para R-15 y R-16
+    /// Mecha (R-17): cordón trenzado que se pisa desde arriba (plataforma).
+    /// Una chispa (X) la enciende y el fuego corre por toda la mecha
+    pub const FUSE: u8 = 82;
+    /// Mecha encendida (R-17): quema al tocarla y al rato se consume
+    pub const FUSE_LIT: u8 = 83;
+    /// Caja de pólvora (R-17): sólida; explota con el fuego, una chispa o un
+    /// cohete, y hace explotar a las cajas vecinas
+    pub const POWDER: u8 = 84;
+    /// Mortero (R-17): sólido e indestructible. Cuando el fuego de una mecha lo
+    /// alcanza, dispara: si estás parado encima te lanza por los aires
+    pub const MORTAR: u8 = 85;
+    /// Brasa de cohete (R-17): plataforma que deja la palmera de un cohete (Y)
+    /// y se apaga a los pocos segundos
+    pub const EMBER: u8 = 86;
+    /// Lona de carpa (R-17): sólida, a rayas
+    pub const TENT: u8 = 87;
+    pub const COUNT: u8 = 88;
 }
 
 pub fn is_solid(t: u8) -> bool {
@@ -222,6 +242,9 @@ pub fn is_solid(t: u8) -> bool {
             | tile::ZARZA
             | tile::QUARTZ
             | tile::FOLD_BENT
+            | tile::FUSE
+            | tile::FUSE_LIT
+            | tile::EMBER
     )
 }
 
@@ -255,6 +278,7 @@ pub fn is_stable_ground(t: u8) -> bool {
             | tile::SOAP
             | tile::VENT
             | tile::CARDBOARD
+            | tile::TENT
     )
 }
 
@@ -273,6 +297,9 @@ pub fn is_one_way(t: u8, is_night: bool) -> bool {
         || t == tile::PLANK
         || t == tile::LEAVES
         || t == tile::LUMEN
+        || t == tile::FUSE
+        || t == tile::FUSE_LIT
+        || t == tile::EMBER
         || (t == tile::NIGHT_PLAT && is_night)
 }
 
@@ -470,6 +497,14 @@ pub enum EnemyKind {
     PaperFrog,
     /// Avión de Papel (R-14): planea de lado a lado
     PaperPlane,
+    /// Petardito (R-17): camina y, si te ve, enciende su mecha y corre hacia
+    /// ti hasta explotar. Písalo antes
+    Firecracker,
+    /// Chispa Bailarina (R-17): revolotea y enciende las mechas que toca
+    SparkSprite,
+    /// Molinete (R-17): rueda echando chispas (no se pisa) y se marea al
+    /// parar: ahí sí
+    Pinwheel,
 }
 
 impl EnemyKind {
@@ -492,6 +527,7 @@ impl EnemyKind {
                 | EnemyKind::Orbiter
                 | EnemyKind::PaperCrane
                 | EnemyKind::PaperPlane
+                | EnemyKind::SparkSprite
         )
     }
 
@@ -544,6 +580,9 @@ impl EnemyKind {
             EnemyKind::PaperCrane => "paper_crane",
             EnemyKind::PaperFrog => "paper_frog",
             EnemyKind::PaperPlane => "paper_plane",
+            EnemyKind::Firecracker => "firecracker",
+            EnemyKind::SparkSprite => "spark_sprite",
+            EnemyKind::Pinwheel => "pinwheel",
         }
     }
 
@@ -592,6 +631,9 @@ impl EnemyKind {
             EnemyKind::PaperCrane => (26.0, 20.0, 1),
             EnemyKind::PaperFrog => (22.0, 18.0, 2),
             EnemyKind::PaperPlane => (26.0, 12.0, 1),
+            EnemyKind::Firecracker => (20.0, 26.0, 2),
+            EnemyKind::SparkSprite => (20.0, 20.0, 1),
+            EnemyKind::Pinwheel => (26.0, 26.0, 2),
         }
     }
 
@@ -613,6 +655,8 @@ impl EnemyKind {
                 | EnemyKind::Snail
                 | EnemyKind::Meteorin
                 | EnemyKind::PaperFrog
+                | EnemyKind::Firecracker
+                | EnemyKind::Pinwheel
         )
     }
 }
@@ -679,6 +723,10 @@ pub enum GuardianKind {
     /// Si en su camino hay papel pegado (Y), choca, se arruga y cae: ahí se
     /// la pisa o se la recorta
     PaperMonarch,
+    /// Fénix de Pólvora (R-17): se posa sobre los morteros de su feria y
+    /// ningún golpe lo toca. Si el fuego de una mecha llega al mortero donde
+    /// está posado, el disparo lo derriba: aturdido en el suelo se le pisa
+    PowderPhoenix,
 }
 
 impl GuardianKind {
@@ -698,6 +746,7 @@ impl GuardianKind {
             GuardianKind::ArmoredBeetle => "armored_beetle",
             GuardianKind::WanderingComet => "wandering_comet",
             GuardianKind::PaperMonarch => "paper_monarch",
+            GuardianKind::PowderPhoenix => "powder_phoenix",
         }
     }
 }
@@ -1086,6 +1135,10 @@ pub enum DecorKind {
     GiantScissors,
     Pencils,
     PaperBoat,
+    /// Carrusel, puesto de feria y estante de cohetes de la Feria de Fuegos (R-17)
+    Carousel,
+    FairStall,
+    RocketRack,
 }
 
 impl DecorKind {
@@ -1132,6 +1185,9 @@ impl DecorKind {
             DecorKind::GiantScissors => "giant_scissors",
             DecorKind::Pencils => "pencils",
             DecorKind::PaperBoat => "paper_boat",
+            DecorKind::Carousel => "carousel",
+            DecorKind::FairStall => "fair_stall",
+            DecorKind::RocketRack => "rocket_rack",
         }
     }
 }
@@ -1178,6 +1234,8 @@ pub enum ProjectileKind {
     Shard,
     /// Dardo de papel que suelta la Grulla Monarca (R-14)
     PaperDart,
+    /// Brasa que escupe el Fénix de Pólvora (R-17)
+    Ember,
 }
 
 impl ProjectileKind {
@@ -1201,6 +1259,7 @@ impl ProjectileKind {
             ProjectileKind::Feather => "feather",
             ProjectileKind::Shard => "shard",
             ProjectileKind::PaperDart => "paper_dart",
+            ProjectileKind::Ember => "ember",
         }
     }
 }
@@ -1467,6 +1526,20 @@ pub struct AstroStar {
     pub life: i32,
 }
 
+/// R-17: chispa (X, `kind` 0) o cohete (Y, `kind` 1) en vuelo
+#[derive(Clone, Copy, Debug)]
+pub struct FwShot {
+    pub id: u32,
+    pub kind: u8,
+    pub x: f32,
+    pub y: f32,
+    pub vx: f32,
+    pub vy: f32,
+    pub life: i32,
+    /// Altura (y) donde el cohete abre su palmera
+    pub burst_y: f32,
+}
+
 /// R-10: burbujero (casilla VENT) y su temporizador
 #[derive(Clone, Copy, Debug)]
 pub struct Vent {
@@ -1731,6 +1804,31 @@ pub struct RealmWorld {
     pub papers_pasted: i32,
     pub origami_cut: i32,
     pub monarch_crashes: i32,
+    /// R-17: chispas y cohetes en vuelo y su enfriamiento; casillas de mecha
+    /// ardiendo [c, r, edad], consumidas [c, r, espera para reponerse], cajas
+    /// de pólvora por estallar [c, r, espera], brasas [c, r, vida] y morteros
+    /// que acaban de disparar [c, r, espera]
+    pub fw_shots: Vec<FwShot>,
+    pub spark_cool: i32,
+    pub rocket_cool: i32,
+    pub fuse_fire: Vec<(i32, i32, i32)>,
+    pub fuse_burnt: Vec<(i32, i32, i32)>,
+    pub powder_queue: Vec<(i32, i32, i32)>,
+    pub embers: Vec<(i32, i32, i32)>,
+    pub mortar_lock: Vec<(i32, i32, i32)>,
+    pub fw_hint_cool: i32,
+    /// R-17: morteros donde se posa el Fénix (c, r), en cuál está y su vuelo
+    /// (desde x, y, hacia x, y, y la x donde barre el suelo en picada)
+    pub phoenix_perches: Vec<(i32, i32)>,
+    pub phoenix_perch: i32,
+    pub phoenix_path: [f32; 5],
+    /// R-17: mechas encendidas, cajas de pólvora reventadas, viajes en
+    /// mortero, cohetes lanzados y veces que derribaste al Fénix
+    pub fuses_lit: i32,
+    pub powder_blown: i32,
+    pub mortar_launches: i32,
+    pub rockets_fired: i32,
+    pub phoenix_falls: i32,
     /// Enemigos arrollados con la Estrella Prisma
     pub star_kills: i32,
     /// Enemigos dorados derrotados

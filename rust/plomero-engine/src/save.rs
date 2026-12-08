@@ -119,6 +119,21 @@ impl RealmWorld {
         for &(c, r, _) in &self.bent_folds {
             tiles[r as usize * self.cols + c as usize] = tile::FOLD;
         }
+        // R-17: las mechas encendidas o consumidas se guardan enteras y las
+        // brasas de la palmera, apagadas
+        for (i, t) in tiles.iter_mut().enumerate() {
+            if *t == tile::FUSE_LIT {
+                *t = tile::FUSE;
+            } else if *t == tile::EMBER {
+                *t = self.pristine_tiles.get(i).copied().unwrap_or(tile::AIR);
+            }
+        }
+        for &(c, r, _) in &self.fuse_burnt {
+            let i = r as usize * self.cols + c as usize;
+            if i < tiles.len() && tiles[i] == tile::AIR {
+                tiles[i] = tile::FUSE;
+            }
+        }
         kv("tiles", diff(&tiles, &self.pristine_tiles));
         kv("paint", diff(&self.paint, &self.pristine_paint));
         kv("explored", flags(self.explored.iter().map(|&e| e > 0)));
@@ -195,6 +210,15 @@ impl RealmWorld {
             format!(
                 "{},{},{},{},{}",
                 self.paper_carry, self.papers_cut, self.papers_pasted, self.origami_cut, self.monarch_crashes
+            ),
+        );
+        // R-17 (3.20): mechas encendidas, cajas de pólvora, vuelos en el
+        // mortero, cohetes y derribos del Fénix
+        kv(
+            "fer",
+            format!(
+                "{},{},{},{},{}",
+                self.fuses_lit, self.powder_blown, self.mortar_launches, self.rockets_fired, self.phoenix_falls
             ),
         );
         kv(
@@ -464,6 +488,17 @@ impl RealmWorld {
                 self.papers_pasted = f[2].max(0);
                 self.origami_cut = f[3].max(0);
                 self.monarch_crashes = f[4].max(0);
+            }
+        }
+        // Feria de fuegos (3.20): opcional, las partidas viejas no la traen
+        if let Some(v) = map.get("fer") {
+            let f: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+            if f.len() == 5 {
+                self.fuses_lit = f[0].max(0);
+                self.powder_blown = f[1].max(0);
+                self.mortar_launches = f[2].max(0);
+                self.rockets_fired = f[3].max(0);
+                self.phoenix_falls = f[4].max(0);
             }
         }
         // Vetas (3.11): opcional, las partidas viejas no la tienen

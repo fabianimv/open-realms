@@ -18,6 +18,7 @@ mod lantern;
 mod garden;
 mod observatory;
 mod workshop;
+mod fireworks;
 
 use crate::types::*;
 
@@ -285,6 +286,23 @@ pub fn empty_world(realm: RealmId, cols: usize, rows: usize) -> RealmWorld {
         papers_pasted: 0,
         origami_cut: 0,
         monarch_crashes: 0,
+        fw_shots: Vec::new(),
+        spark_cool: 0,
+        rocket_cool: 0,
+        fuse_fire: Vec::new(),
+        fuse_burnt: Vec::new(),
+        powder_queue: Vec::new(),
+        embers: Vec::new(),
+        mortar_lock: Vec::new(),
+        fw_hint_cool: 0,
+        phoenix_perches: Vec::new(),
+        phoenix_perch: 0,
+        phoenix_path: [0.0; 5],
+        fuses_lit: 0,
+        powder_blown: 0,
+        mortar_launches: 0,
+        rockets_fired: 0,
+        phoenix_falls: 0,
         star_kills: 0,
         golden_kills: 0,
         drill_breaks: 0,
@@ -1115,7 +1133,8 @@ pub fn build_realm_world(level_index: usize) -> RealmWorld {
         10 => lantern::build(),
         11 => garden::build(),
         12 => observatory::build(),
-        _ => workshop::build(),
+        13 => workshop::build(),
+        _ => fireworks::build(),
     };
     w.level_index = level_index;
     // Vetas, Minera y Cueva de Vetas (3.11): se agregan al final para que los

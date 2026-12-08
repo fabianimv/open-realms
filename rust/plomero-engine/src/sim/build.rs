@@ -30,7 +30,8 @@ impl RealmWorld {
             | RealmId::Lantern
             | RealmId::Garden
             | RealmId::Observatory
-            | RealmId::Workshop => tile::BUILT,
+            | RealmId::Workshop
+            | RealmId::Fireworks => tile::BUILT,
             RealmId::Magnet => {
                 if self.player.polarity == 1 {
                     tile::MAGNET_BLUE
@@ -123,7 +124,8 @@ impl RealmWorld {
             | RealmId::Lantern
             | RealmId::Garden
             | RealmId::Observatory
-            | RealmId::Workshop => fxc::ORANGE,
+            | RealmId::Workshop
+            | RealmId::Fireworks => fxc::ORANGE,
             RealmId::Magnet => {
                 if t == tile::MAGNET_RED {
                     fxc::RED
@@ -169,6 +171,9 @@ impl RealmWorld {
                 }
                 RealmId::Workshop => {
                     "¡Caja de cartón! Las tijeras no la cortan • B (Dash) la recupera"
+                }
+                RealmId::Fireworks => {
+                    "¡Caja a prueba de fuego! Las explosiones no la rompen • B (Dash) la recupera"
                 }
             };
             self.show_hint(tip, 300);

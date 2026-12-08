@@ -58,6 +58,7 @@ fn realm_veins(realm: RealmId) -> RealmVeins {
         RealmId::Garden => ("MINERA PERLITA", "Soy Perlita, minera. Bajo el jardín hay vetas de terrones de azúcar."),
         RealmId::Observatory => ("MINERA SELENE", "Soy Selene, minera. Bajo el observatorio hay vetas de polvo de luna."),
         RealmId::Workshop => ("MINERA CARTULINA", "Soy Cartulina, minera. Bajo el taller hay vetas de tiza que se deshacen al tocarlas."),
+        RealmId::Fireworks => ("MINERA AZUFRE", "Soy Azufre, minera. Bajo la feria hay vetas de carbón suave: ¡ni se te ocurra acercarles una chispa!"),
     };
     RealmVeins {
         miner,
@@ -100,6 +101,7 @@ fn walkable_eventually(t: u8) -> bool {
                 | tile::GALLETA
                 | tile::RATONERA
                 | tile::METEOR
+                | tile::POWDER
                 | tile::GATE
                 | tile::BEAT_RED
                 | tile::BEAT_BLUE
@@ -243,6 +245,21 @@ impl Clearance {
                     let (x, y) = (c as f32 * TS, r as f32 * TS);
                     match w.tiles[r * w.cols + c] {
                         tile::GRAV_PAD | tile::METEOR | tile::QUARTZ => {
+                            rects.push((x - 2.0 * TS, y - 2.0 * TS, x + 3.0 * TS, y + 3.0 * TS))
+                        }
+                        tile::VINE => rects.push((x - 2.0 * TS, y - TS, x + 3.0 * TS, y + 2.0 * TS)),
+                        _ => {}
+                    }
+                }
+            }
+        }
+        // R-17: lejos de las mechas, la pólvora, los morteros y las enredaderas
+        if w.realm == RealmId::Fireworks {
+            for r in 0..w.rows {
+                for c in 0..w.cols {
+                    let (x, y) = (c as f32 * TS, r as f32 * TS);
+                    match w.tiles[r * w.cols + c] {
+                        tile::FUSE | tile::POWDER | tile::MORTAR => {
                             rects.push((x - 2.0 * TS, y - 2.0 * TS, x + 3.0 * TS, y + 3.0 * TS))
                         }
                         tile::VINE => rects.push((x - 2.0 * TS, y - TS, x + 3.0 * TS, y + 2.0 * TS)),

@@ -18,6 +18,7 @@ pub(crate) mod garden;
 pub(crate) mod observatory;
 pub(crate) mod rematch;
 pub(crate) mod workshop;
+pub(crate) mod fireworks;
 mod fishing;
 mod interact;
 mod storm;
@@ -149,6 +150,13 @@ pub fn music_for(w: &RealmWorld) -> &'static str {
                 "caves"
             } else {
                 "workshop"
+            }
+        }
+        RealmId::Fireworks => {
+            if pr > 84 {
+                "caves"
+            } else {
+                "fireworks"
             }
         }
     }
@@ -562,6 +570,7 @@ impl RealmWorld {
         self.update_garden(&mut events);
         self.update_observatory(&mut events);
         self.update_workshop(&mut events);
+        self.update_fireworks(&mut events);
         self.update_storm(&mut events, view_w);
         self.update_clock(&mut events);
         self.update_symphony(&mut events);

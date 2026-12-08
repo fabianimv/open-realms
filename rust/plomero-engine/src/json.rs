@@ -621,6 +621,42 @@ impl RealmWorld {
             j.kint("pasteCool", self.paste_cool as i64);
             j.kint("foldPress", self.fold_press as i64);
         }
+        if self.realm == RealmId::Fireworks {
+            j.kint("sparkCool", self.spark_cool as i64);
+            j.kint("rocketCool", self.rocket_cool as i64);
+            // [id, tipo (0 chispa, 1 cohete), x, y, vx, vy] en vuelo
+            j.key("fwShots");
+            j.ch('[');
+            for s in self.fw_shots.iter() {
+                j.ch('[');
+                j.int(s.id as i64);
+                j.ch(',');
+                j.int(s.kind as i64);
+                j.ch(',');
+                j.f1(s.x);
+                j.ch(',');
+                j.f1(s.y);
+                j.ch(',');
+                j.f1(s.vx);
+                j.ch(',');
+                j.f1(s.vy);
+                j.raw("],");
+            }
+            j.close(']');
+            j.ch(',');
+            // Brasas que ya se apagan: [col, fila] (parpadean)
+            j.key("embersFading");
+            j.ch('[');
+            for e in self.embers.iter().filter(|e| e.2 <= crate::sim::fireworks::EMBER_FADE) {
+                j.int(e.0 as i64);
+                j.ch(',');
+                j.int(e.1 as i64);
+                j.ch(',');
+            }
+            j.close(']');
+            j.ch(',');
+            j.kint("phoenixPerch", self.phoenix_perch as i64);
+        }
         if self.realm == RealmId::Lantern {
             // [id, x, y, apoyo] de los faroles encendidos
             j.key("faroles");
@@ -698,6 +734,11 @@ impl RealmWorld {
         j.kint("papersPasted", self.papers_pasted as i64);
         j.kint("origamiCut", self.origami_cut as i64);
         j.kint("monarchCrashes", self.monarch_crashes as i64);
+        j.kint("fusesLit", self.fuses_lit as i64);
+        j.kint("powderBlown", self.powder_blown as i64);
+        j.kint("mortarLaunches", self.mortar_launches as i64);
+        j.kint("rocketsFired", self.rockets_fired as i64);
+        j.kint("phoenixFalls", self.phoenix_falls as i64);
         j.kint("veinsBroken", self.veins_broken as i64);
         j.kint("gemsBroken", self.gems_broken as i64);
         j.kint("starKills", self.star_kills as i64);
