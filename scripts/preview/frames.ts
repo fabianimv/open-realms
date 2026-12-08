@@ -209,6 +209,39 @@ const plan: Array<{
     },
     until: (w) => (w.guardian?.stun ?? 0) > 0,
   },
+  { realm: 15, name: 'frame_dreams_village', frames: 60, input: { right: true } },
+  { realm: 15, name: 'frame_dreams_thorns', frames: 1, pos: [109, 80], actions: [[{ right: true }, 1], [{}, 12], [{ fire: true }, 1], [{}, 9]] },
+  {
+    realm: 15,
+    name: 'frame_dreams_sleep',
+    frames: 30,
+    pos: [51, 80],
+    actions: [[{ right: true }, 1], [{}, 12]],
+    auto: (w) => (w.sleepers.length === 0 && w.frame % 26 === 0 ? { fire: true } : {}),
+    until: (w) => w.sleepers.length > 0,
+  },
+  { realm: 15, name: 'frame_dreams_meadow', frames: 30, pos: [64, 80], actions: [[{ jump: true }, 10], [{ jump: true }, 40]] },
+  { realm: 15, name: 'frame_dreams_grotto', frames: 30, pos: [124, 87] },
+  { realm: 15, name: 'frame_dreams_castle', frames: 30, pos: [170, 75] },
+  { realm: 15, name: 'frame_dreams_lake', frames: 30, pos: [204, 80] },
+  { realm: 15, name: 'frame_dreams_garden', frames: 30, pos: [246, 80] },
+  { realm: 15, name: 'frame_dreams_boss', frames: 70, boss: true, pos: [310, 80] },
+  { realm: 15, name: 'frame_dreams_yawn', frames: 1, boss: true, pos: [312, 80], until: (w) => (w.guardian?.state ?? 0) === 2 && w.frame % 30 === 0 },
+  {
+    realm: 15,
+    name: 'frame_dreams_asleep',
+    frames: 40,
+    boss: true,
+    pos: [312, 80],
+    auto: (w) => {
+      const g = w.guardian;
+      if (!g || g.state !== 2) return {};
+      const right = g.x + g.w / 2 > w.player.x + w.player.w / 2;
+      if ((w.player.facing > 0) !== right) return right ? { right: true } : { left: true };
+      return w.frame % 4 === 0 ? { fire: true } : {};
+    },
+    until: (w) => (w.guardian?.state ?? 0) === 4,
+  },
   { realm: 0, name: 'frame_star_pickup', shrine: 2, frames: 20 },
   { realm: 0, name: 'frame_star_power', shrine: 2, frames: 2, actions: [[{ jump: true }, 14], [{}, 20], [{ right: true, run: true }, 40]] },
   { realm: 0, name: 'frame_golden', frames: 4, pos: [107, 39] },

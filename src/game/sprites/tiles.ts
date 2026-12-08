@@ -1159,6 +1159,83 @@ export function buildTileArt(): TileArt[] {
     for (let x = 0; x < S; x++) pc.set(x, 0, hex('#f0b47c'));
     add('t_sandstone', pc);
   }
+  // PILLOW x2 + superficie (R-16): almohada lila mullida con costuras en
+  // rombo y un botón; la de arriba se infla y brilla (t_pillow_top)
+  for (let f = 0; f < 3; f++) {
+    const pc = canvas();
+    const base = hex('#ddd6fe');
+    const dark = hex('#a78bfa');
+    const light = hex('#f5f3ff');
+    const off = f === 1 ? 8 : 0;
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) pc.set(x, y, hash2(x, y, 190) < 0.06 ? light : base);
+    for (let k = 0; k < S; k += 2) {
+      pc.set(k, (k + off) % S, dark);
+      pc.set(k, (S - 1 - k + off) % S, dark);
+    }
+    pc.disc(f === 1 ? 4 : 11, f === 1 ? 11 : 6, 1.2, hex('#8b5cf6'));
+    for (let x = 0; x < S; x++) pc.set(x, S - 1, dark);
+    if (f === 2) {
+      for (let x = 0; x < S; x++) {
+        pc.set(x, 0, light);
+        pc.set(x, 1, x % 5 === 2 ? base : light);
+      }
+    }
+    add(f === 2 ? 't_pillow_top' : `t_pillow_${f}`, pc);
+  }
+  // NIGHTMARE x2 (R-16): zarzas de pesadilla: ramas violetas gruesas con
+  // púas claras sobre un fondo oscuro, y ojitos rojos que parpadean
+  for (let f = 0; f < 2; f++) {
+    const pc = canvas();
+    const base = hex('#1e0b3a');
+    const vine = hex('#9333ea');
+    const vineD = hex('#581c87');
+    const thorn = hex('#f5d0fe');
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) pc.set(x, y, hash2(x, y, 195) < 0.08 ? hex('#2e1065') : base);
+    for (let k = 0; k < 3; k++) {
+      for (let x = 0; x < S; x++) {
+        const y = Math.round(2 + k * 5 + Math.sin(x * 0.6 + k * 2.3) * 1.6);
+        if (y < 0 || y >= S) continue;
+        pc.set(x, y, vine);
+        if (y + 1 < S) pc.set(x, y + 1, vineD);
+        if ((x + k * 2) % 5 === 0 && y - 1 >= 0) pc.set(x, y - 1, thorn);
+        if ((x + k * 2) % 5 === 2 && y + 2 < S) pc.set(x, y + 2, thorn);
+      }
+    }
+    const blink = f === 1;
+    for (const [ex, ey] of [[4, 9], [11, 4]]) {
+      pc.set(ex, ey, blink ? vineD : hex('#ef4444'));
+      pc.set(ex + 2, ey, blink ? vineD : hex('#ef4444'));
+    }
+    add(`t_nightmare_${f}`, pc);
+  }
+  // DREAM_FLOWER (R-16): un tallo con hojas y flores de sueño rosadas que
+  // brillan; se pisa por arriba y se cruza desde abajo
+  {
+    const pc = canvas();
+    const stem = hex('#7c3aed');
+    const leaf = hex('#a78bfa');
+    for (let x = 0; x < S; x++) {
+      pc.set(x, 4, stem);
+      pc.set(x, 5, x % 3 === 0 ? leaf : stem);
+    }
+    for (const fx of [2, 8, 13]) {
+      pc.disc(fx, 2, 2, hex('#f472b6'));
+      pc.set(fx, 2, hex('#fde047'));
+      pc.set(fx - 1, 1, hex('#fbcfe8'));
+    }
+    for (const [x, y] of [[5, 7], [11, 8], [3, 10]]) pc.set(x, y, hex('#f9a8d4'));
+    add('t_dream_flower', pc);
+  }
+  // DOZE (R-16): la nube donde duerme un bicho (el bicho se dibuja encima)
+  {
+    const pc = canvas();
+    const cloud = hex('#e0e7ff');
+    const shadow = hex('#a5b4fc');
+    for (const [cx, cy, r] of [[4, 9, 4], [8, 7, 5], [12, 9, 4]]) pc.disc(cx, cy, r, cloud);
+    for (let x = 1; x < S - 1; x++) pc.set(x, 13, shadow);
+    for (const [x, y] of [[6, 4], [9, 3]]) pc.set(x, y, hex('#ffffff'));
+    add('t_doze', pc);
+  }
   // CLOUD_SEA (2 cuadros) + superficie: mar de nubes espesas
   for (let f = 0; f < 2; f++) {
     const pc = canvas();
@@ -1521,6 +1598,7 @@ export function buildTileArt(): TileArt[] {
     ['observatory', '#8b8fb8', '#4c4f7a', '#d4d7f5', '#a78bfa'],
     ['workshop', '#e8d9c4', '#b8a48a', '#ffffff', '#f472b6'],
     ['dunes', '#e9c48f', '#c99a5f', '#fff0c8', '#f59e0b'],
+    ['dreams', '#a5a0c8', '#6e6a96', '#e0e7ff', '#f472b6'],
   ];
   const gemAt = (pc: PixelCanvas, cx: number, cy: number, gem: RGBA) => {
     for (let dy = -2; dy <= 2; dy++) {

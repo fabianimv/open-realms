@@ -174,6 +174,14 @@ impl RealmWorld {
                     self.pour_tool(events, input);
                 }
             }
+            RealmId::Dreams => {
+                // X: canción de cuna (duerme bichos, calma espinas); Y: despertador
+                if fire_pressed {
+                    self.lullaby_tool(events, input);
+                } else if spin_pressed {
+                    self.alarm_tool(events);
+                }
+            }
         }
     }
 
@@ -724,6 +732,10 @@ impl RealmWorld {
             RealmId::Dunes => {
                 self.fx(fxk::RING, cx, fy, fxc::GOLD, 18);
                 self.fx(fxk::DUST, cx, fy, fxc::CREAM, 14);
+            }
+            RealmId::Dreams => {
+                self.fx(fxk::RING, cx, fy, fxc::PURPLE, 18);
+                self.fx(fxk::SPARKLE, cx, fy, fxc::PINK, 14);
             }
         }
 

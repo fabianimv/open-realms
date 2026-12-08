@@ -182,11 +182,13 @@ impl RealmWorld {
         let py = self.pcy();
         let frozen = self.time_freeze > 0;
         // R-10: los enemigos encerrados en una pompa no actúan ni dañan
-        let trapped = if self.pompas.is_empty() {
+        let mut trapped = if self.pompas.is_empty() {
             Vec::new()
         } else {
             self.trapped_enemies()
         };
+        // R-16: los bichos dormidos tampoco actúan ni dañan
+        trapped.extend(self.sleepers.iter().map(|s| s.enemy));
         for idx in 0..self.enemies.len() {
             if !self.enemies[idx].alive {
                 // Reaparición lejos de la cámara para que el mundo siga vivo
@@ -1041,6 +1043,10 @@ impl RealmWorld {
                     EnemyKind::SandFish => self.sandfish_step(events, idx, dx, dy),
                     EnemyKind::RollerBeetle => self.roller_step(events, idx, dx, dy),
                     EnemyKind::Vulture => self.vulture_step(events, idx, dx, dy),
+                    // R-16: criaturas del Valle de los Sueños
+                    EnemyKind::DreamSheep => self.sheep_step(idx, dx, dy),
+                    EnemyKind::Nightmare => self.nightmare_step(idx, dx, dy),
+                    EnemyKind::AlarmClock => self.alarm_clock_step(events, idx),
                     EnemyKind::PaperFrog => {
                         // Rana de Papel: se agacha y salta hacia ti cada tanto
                         {
@@ -1337,6 +1343,13 @@ impl RealmWorld {
         } else if g.kind == GuardianKind::HourglassScorpion {
             if g.stun <= 0 {
                 self.text(gx, gy - 14.0, "¡ÉCHALE ARENA AL MONTÍCULO (Y)!", fxc::ORANGE);
+                events.push(RealmEvent::Sfx("goal_locked"));
+                return;
+            }
+            g.stun = (g.stun - 70).max(1);
+        } else if g.kind == GuardianKind::Insomniac {
+            if g.stun <= 0 {
+                self.text(gx, gy - 14.0, "¡CÁNTALE CUANDO BOSTECE (X)!", fxc::PURPLE);
                 events.push(RealmEvent::Sfx("goal_locked"));
                 return;
             }
@@ -1978,6 +1991,9 @@ impl RealmWorld {
                 GuardianKind::HourglassScorpion => {
                     // R-15: se mueve en update_dunes (bajo la arena)
                 }
+                GuardianKind::Insomniac => {
+                    // R-16: se mueve en update_dreams (flota, bosteza y duerme)
+                }
                 GuardianKind::ArmoredBeetle => {
                     // Camina hacia ti, escarba y embiste de lado a lado; en la
                     // fase 2 también salta (temblor al caer). Sólo un gigante lo
@@ -2184,7 +2200,8 @@ impl RealmWorld {
                 || (g.kind == GuardianKind::ArmoredBeetle && g.stun > 0)
                 || (g.kind == GuardianKind::WanderingComet && g.stun > 0)
                 || (g.kind == GuardianKind::PaperMonarch && g.stun > 0)
-                || (g.kind == GuardianKind::HourglassScorpion && g.stun > 0);
+                || (g.kind == GuardianKind::HourglassScorpion && g.stun > 0)
+                || (g.kind == GuardianKind::Insomniac && g.stun > 0);
             let whale = g.kind == GuardianKind::FoamWhale;
             let beetle = g.kind == GuardianKind::ArmoredBeetle;
             let charging = g.state == 2;
@@ -2329,6 +2346,7 @@ impl RealmWorld {
                         | ProjectileKind::PaperDart
                         | ProjectileKind::SandClump
                         | ProjectileKind::Stinger
+                        | ProjectileKind::NightmareOrb
                 ) {
                     let c = (pr.x / TS).floor() as i32;
                     let r = (pr.y / TS).floor() as i32;

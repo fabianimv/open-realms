@@ -59,6 +59,7 @@ fn realm_veins(realm: RealmId) -> RealmVeins {
         RealmId::Observatory => ("MINERA SELENE", "Soy Selene, minera. Bajo el observatorio hay vetas de polvo de luna."),
         RealmId::Workshop => ("MINERA CARTULINA", "Soy Cartulina, minera. Bajo el taller hay vetas de tiza que se deshacen al tocarlas."),
         RealmId::Dunes => ("MINERA AMBARINA", "Soy Ambarina, minera. Bajo las dunas hay vetas de ámbar con bichos de hace mil años."),
+        RealmId::Dreams => ("MINERA MODORRA", "Soy Modorra, minera. Bajo el valle hay vetas de polvo de estrellas que dan sueño."),
     };
     RealmVeins {
         miner,

@@ -142,6 +142,13 @@ export const OUTFITS: Outfit[] = [
     colors: { r: '#fef3c7', R: '#d6b26e', w: '#fffbeb', y: '#38bdf8', Y: '#0369a1', b: '#c2410c', B: '#7c2d12', u: '#78350f' },
   },
   {
+    id: 'pijama',
+    name: 'Pijama de Estrellas',
+    realm: 15,
+    how: 'Vence a El Insomne (R-16)',
+    colors: { r: '#c4b5fd', R: '#7c3aed', w: '#fef9c3', y: '#fde047', Y: '#ca8a04', b: '#312e81', B: '#1e1b4b', u: '#4c1d95' },
+  },
+  {
     id: 'dorado',
     name: 'Traje Dorado',
     realm: -1,

@@ -17,6 +17,8 @@ import {
   type MirrorPortalView,
   type FarolView,
   type AstroStarView,
+  type LullabyView,
+  type SleeperView,
   type PompaView,
   type NpcKind,
   type PaintColor,
@@ -192,6 +194,15 @@ interface StepDelta {
   sandPoured?: number;
   sandBuried?: number;
   scorpionStucks?: number;
+  lullabyCool?: number;
+  alarmCool?: number;
+  lullabies?: LullabyView[];
+  sleepers?: SleeperView[];
+  dreamSleeps?: number;
+  dreamFlowers?: number;
+  dreamLaunches?: number;
+  insomniacScares?: number;
+  pillowBounces?: number;
   veinsBroken?: number;
   gemsBroken?: number;
   cold?: number;
@@ -404,6 +415,15 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
     sandPoured: 0,
     sandBuried: 0,
     scorpionStucks: 0,
+    lullabyCool: 0,
+    alarmCool: 0,
+    lullabies: [],
+    sleepers: [],
+    dreamSleeps: 0,
+    dreamFlowers: 0,
+    dreamLaunches: 0,
+    insomniacScares: 0,
+    pillowBounces: 0,
     veinsBroken: 0,
     gemsBroken: 0,
     cold: 0,
@@ -589,6 +609,15 @@ export function applyDelta(w: RealmView, d: StepDelta): void {
   w.sandPoured = d.sandPoured ?? 0;
   w.sandBuried = d.sandBuried ?? 0;
   w.scorpionStucks = d.scorpionStucks ?? 0;
+  w.lullabyCool = d.lullabyCool ?? 0;
+  w.alarmCool = d.alarmCool ?? 0;
+  w.lullabies = d.lullabies ?? [];
+  w.sleepers = d.sleepers ?? [];
+  w.dreamSleeps = d.dreamSleeps ?? 0;
+  w.dreamFlowers = d.dreamFlowers ?? 0;
+  w.dreamLaunches = d.dreamLaunches ?? 0;
+  w.insomniacScares = d.insomniacScares ?? 0;
+  w.pillowBounces = d.pillowBounces ?? 0;
   w.veinsBroken = d.veinsBroken ?? 0;
   w.gemsBroken = d.gemsBroken ?? 0;
   w.cold = d.cold ?? 0;
