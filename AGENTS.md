@@ -99,3 +99,7 @@ npm run verify
 ## Trabajo en paralelo
 
 Cada agente trabaja en su propia rama (Claude usa ramas `fmv/…`). Antes de empezar una tarea, crea la rama desde el último `main`. Un PR por tema, con una descripción de qué cambia y cómo se probó.
+
+## Planes a futuro
+
+[`FUTURE.md`](FUTURE.md) (en inglés) guarda dos tareas pendientes: renombrar el proyecto de Expo a `open-realms` en el próximo build nativo y pasar todo el proyecto a inglés. Mientras no se hagan, siguen valiendo las reglas de arriba (textos, comentarios y commits en español neutro).

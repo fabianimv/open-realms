@@ -14,6 +14,8 @@ Plataformas 2D de mundo abierto en pixel-art protagonizadas por **Rumbo**, un ex
 
 > 🤖 **¿Eres un agente de IA (Gemini, Claude u otro)?** Lee primero [`AGENTS.md`](AGENTS.md). No necesitas compilar nada: editas, abres un PR y GitHub Actions compila el motor Rust, lo prueba y publica con EAS Update.
 
+> 🔮 **Plans for later** (Expo rename to `open-realms` and moving the whole game to English): [`FUTURE.md`](FUTURE.md).
+
 ## 📸 Galería
 
 ### Los dieciocho reinos
