@@ -278,7 +278,7 @@ impl RealmWorld {
                 && !self.upgrades.diamond_drill
                 && self.frame % 4 == 0
             {
-                self.text(hx, trow as f32 * TS, "¡NECESITA DIAMANTE!", fxc::STONE);
+                self.text(hx, trow as f32 * TS, "NEEDS DIAMOND!", fxc::STONE);
                 events.push(RealmEvent::Sfx("bump"));
             }
             return;
@@ -337,7 +337,7 @@ impl RealmWorld {
     fn plant_seed(&mut self, events: &mut Vec<RealmEvent>) {
         if self.player.seeds <= 0 {
             self.show_hint(
-                "Sin semillas • recoge brotes verdes o compra una Bolsa de Semillas",
+                "No seeds • pick up green sprouts or buy a Seed Bag",
                 150,
             );
             events.push(RealmEvent::Sfx("goal_locked"));
@@ -480,7 +480,7 @@ impl RealmWorld {
         }
         if avail.len() <= 1 {
             self.show_hint(
-                "Sólo tienes tinta AZUL • busca las mejoras naranja y verde",
+                "You only have BLUE ink • look for the orange and green upgrades",
                 160,
             );
             events.push(RealmEvent::Sfx("bump"));
@@ -493,9 +493,9 @@ impl RealmWorld {
         let next = avail[(pos + 1) % avail.len()];
         self.player.paint_color = next;
         let name = match next {
-            paint::BLUE => "AZUL",
-            paint::ORANGE => "NARANJA",
-            _ => "VERDE",
+            paint::BLUE => "BLUE",
+            paint::ORANGE => "ORANGE",
+            _ => "GREEN",
         };
         let (x, y) = (self.pcx(), self.player.y - 10.0);
         self.text(x, y, name, paint_fx(next));

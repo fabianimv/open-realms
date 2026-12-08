@@ -13,7 +13,7 @@ function bars(...src: string[]): string[] {
   const out: string[] = [];
   src.forEach((b, i) => {
     const t = seq(b);
-    if (t.length !== STEPS) throw new Error(`compás ${i} con ${t.length} pasos: ${b}`);
+    if (t.length !== STEPS) throw new Error(`bar ${i} has ${t.length} steps: ${b}`);
     out.push(...t);
   });
   return out;
@@ -45,7 +45,7 @@ function chord(name: string, octave: number): number[] {
 /** Bajo: R raíz, 5 quinta, 8 octava, 3 tercera, b7 séptima; '.' y '-' como siempre. */
 function bassLine(chords: string[], pattern: string, octave = 2): string[] {
   const pat = seq(pattern);
-  if (pat.length !== STEPS) throw new Error('patrón de bajo debe tener 16 pasos');
+  if (pat.length !== STEPS) throw new Error('bass pattern must have 16 steps');
   const out: string[] = [];
   for (const ch of chords) {
     const notes = chord(ch, octave);
@@ -66,7 +66,7 @@ function bassLine(chords: string[], pattern: string, octave = 2): string[] {
 /** Arpegio: los dígitos indexan notas del acorde (0 = grave); '+' sube una octava. */
 function arp(chords: string[], pattern: string, octave = 4): string[] {
   const pat = seq(pattern);
-  if (pat.length !== STEPS) throw new Error('patrón de arpegio debe tener 16 pasos');
+  if (pat.length !== STEPS) throw new Error('arpeggio pattern must have 16 steps');
   const out: string[] = [];
   for (const ch of chords) {
     const notes = chord(ch, octave);

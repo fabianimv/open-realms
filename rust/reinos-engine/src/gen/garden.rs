@@ -20,7 +20,7 @@ const GROUND: i32 = 80;
 pub fn build() -> RealmWorld {
     let mut g = Gen::new(RealmId::Garden, COLS, ROWS, 1_212_121);
     g.w.hint =
-        "Aldea Semilla • X te ENCOGE, Y te hace GIGANTE • ¡Cada tamaño abre caminos distintos!"
+        "Seed Village • X SHRINKS you, Y makes you GIANT • Each size opens different paths!"
             .to_string();
 
     // Pasto, tierra, piedra y marco de roca madre
@@ -134,21 +134,21 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // Santuarios, portal, Desafío de Combate y guardián
     // ------------------------------------------------------------------
-    g.shrine(10, GROUND, "ALDEA SEMILLA", tile::GRASS);
-    g.shrine(341, GROUND, "CLARO DEL ESCARABAJO", tile::GRASS);
-    g.shrine(84, GROUND, "PRADERA DE ZARZAS", tile::GRASS);
-    g.shrine(112, GROUND, "HORMIGUERO", tile::GRASS);
-    g.shrine(162, GROUND, "MESA DEL PICNIC", tile::GRASS);
-    g.shrine(230, GROUND, "CHARCO DE LA RANA", tile::GRASS);
+    g.shrine(10, GROUND, "SEED VILLAGE", tile::GRASS);
+    g.shrine(341, GROUND, "BEETLE CLEARING", tile::GRASS);
+    g.shrine(84, GROUND, "BRAMBLE MEADOW", tile::GRASS);
+    g.shrine(112, GROUND, "ANTHILL", tile::GRASS);
+    g.shrine(162, GROUND, "PICNIC TABLE", tile::GRASS);
+    g.shrine(230, GROUND, "FROG POND", tile::GRASS);
     g.portal_at_shrine(1);
     // Desafío de Combate: suelo firme en 269..=283 con aire libre encima
     g.brawl(
-        "RUEDO DEL JARDÍN",
+        "GARDEN RING",
         276,
         GROUND,
         &[EnemyKind::Ant, EnemyKind::Ladybug, EnemyKind::Beetle, EnemyKind::Bat],
     );
-    g.guardian(GuardianKind::ArmoredBeetle, "ESCARABAJO ACORAZADO", 322, GROUND, 64.0, 8);
+    g.guardian(GuardianKind::ArmoredBeetle, "ARMORED BEETLE", 322, GROUND, 64.0, 8);
     if let Some(b) = g.w.guardian.as_mut() {
         b.h = 44.0;
         b.y = GROUND as f32 * TS - b.h;
@@ -158,12 +158,12 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // 6 Semillas de Oro (objetivos)
     // ------------------------------------------------------------------
-    g.fragment(64, 73, "Sobre las hojas de la Pradera de Zarzas");
-    g.fragment(106, 83, "En la Despensa, bajo el suelo de galleta");
-    g.fragment(145, 85, "En la Cámara de la Reina del Hormiguero");
-    g.fragment(190, 66, "En la caja de galletas de la Mesa del Picnic");
-    g.fragment(217, 49, "En la flor de la Maceta Gigante");
-    g.fragment(264, 84, "En la gruta del Charco de la Rana");
+    g.fragment(64, 73, "On the leaves of the Bramble Meadow");
+    g.fragment(106, 83, "In the Pantry, under the cookie floor");
+    g.fragment(145, 85, "In the Anthill Queen's Chamber");
+    g.fragment(190, 66, "In the cookie box on the Picnic Table");
+    g.fragment(217, 49, "In the flower of the Giant Flowerpot");
+    g.fragment(264, 84, "In the grotto of the Frog Pond");
     g.w.fragments_needed = 6;
 
     // ------------------------------------------------------------------
@@ -171,25 +171,25 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     g.npc(
         NpcKind::Elder,
-        "ABUELA MARGARITA",
+        "GRANNY DAISY",
         20,
         GROUND,
         &[
-            "¡Bienvenido al Jardín del Gigante, viajero! Aquí hasta las hormigas son grandes.",
-            "X te ENCOGE. Diminuto pasas por las ratoneras y te paras sobre las hojas.",
-            "Y te hace GIGANTE unos segundos: rompes galletas y aplastas zarzas y bichos.",
-            "Para crecer necesitas espacio. Si no cabes, sal a un lugar más amplio.",
-            "La concha de los caracoles sólo cede bajo el pie de un gigante.",
-            "El Escarabajo Acorazado embiste muy fuerte. Sólo un gigante lo frena... y lo da vuelta.",
+            "Welcome to the Giant's Garden, traveler! Even the ants are big here.",
+            "X SHRINKS you. Tiny, you slip through mouse holes and can stand on leaves.",
+            "Y makes you GIANT for a few seconds: you smash cookies and crush brambles and bugs.",
+            "To grow you need room. If you don't fit, step out to a wider place.",
+            "Snail shells only give way under a giant's foot.",
+            "The Armored Beetle charges very hard. Only a giant can stop it... and flip it over.",
         ],
         &[],
     );
     g.npc(
         NpcKind::Merchant,
-        "JARDINERO TRÉBOL",
+        "GARDENER CLOVER",
         26,
         GROUND,
-        &["¡Semillas, abono y herramientas! ▲ para comprar equipo."],
+        &["Seeds, fertilizer and tools! ▲ to buy gear."],
         &[
             (ShopKind::TreasureMap, 25),
             (ShopKind::BlockPack, 20),
@@ -200,25 +200,25 @@ pub fn build() -> RealmWorld {
     );
     g.npc(
         NpcKind::Kid,
-        "BROTE",
+        "SPROUT",
         32,
         GROUND,
         &[
-            "¿Viste la rejilla en el suelo de la aldea? Si fueras diminuto, cabrías...",
-            "Siendo gigante, si caes con fuerza sobre una galleta, ¡la haces migas!",
-            "Las hojas de la Maceta Gigante llegan hasta la flor. Pero hay que ser chiquito.",
-            "En el Charco hay una ratonera bajo el agua. ¿Qué habrá al otro lado?",
+            "Did you see the grate on the village floor? If you were tiny, you'd fit...",
+            "As a giant, if you land hard on a cookie, you smash it to crumbs!",
+            "The Giant Flowerpot's leaves reach the flower. But you have to be tiny.",
+            "There's a mouse hole underwater in the Pond. What could be on the other side?",
         ],
         &[],
     );
     g.quest(
         2,
-        "LA REGADERA",
+        "THE WATERING CAN",
         133,
         91,
-        "BROTE: ¡Las hormigas se llevaron mi regadera al Hormiguero! ¿Me la traes?",
-        "BROTE: La entrada del Hormiguero es una ratonera en el suelo. Sólo cabe alguien diminuto.",
-        "BROTE: ¡Mi regadera! Ahora las semillas crecerán enormes. ¡Gracias!",
+        "SPROUT: The ants took my watering can to the Anthill! Can you bring it to me?",
+        "SPROUT: The Anthill entrance is a mouse hole in the ground. Only someone tiny fits.",
+        "SPROUT: My watering can! Now the seeds will grow huge. Thank you!",
     );
 
     // Decoración del mundo (>= 12)
@@ -241,14 +241,14 @@ pub fn build() -> RealmWorld {
 
     // 2 Desafíos de anillos
     g.trial(
-        "CARRERA DEL TRÉBOL",
+        "CLOVER RACE",
         3,
         GROUND,
         &[(8, 76), (14, 75), (20, 76), (26, 74), (32, 75), (38, 76)],
         20,
     );
     g.trial(
-        "SALTOS DEL CHARCO",
+        "POND HOPS",
         226,
         GROUND,
         &[(238, 77), (242, 76), (246, 77), (250, 76), (254, 77), (258, 77)],

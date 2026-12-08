@@ -28,7 +28,7 @@ fn ceil_enemy(g: &mut Gen, kind: EnemyKind, c: i32, ceil_row: i32, dir: f32) {
 pub fn build() -> RealmWorld {
     let mut g = Gen::new(RealmId::Observatory, COLS, ROWS, 1_313_131);
     g.w.hint =
-        "Aldea Lunar • X invierte tu GRAVEDAD, Y lanza una ESTRELLA FUGAZ • ¡Los techos también son caminos!"
+        "Moon Village • X flips your GRAVITY, Y throws a SHOOTING STAR • Ceilings are paths too!"
             .to_string();
 
     // Pasto, tierra, piedra y marco de roca madre
@@ -123,21 +123,21 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // Santuarios, portal, Desafío de Combate y guardián
     // ------------------------------------------------------------------
-    g.shrine(10, GROUND, "ALDEA LUNAR", tile::GRASS);
-    g.shrine(341, GROUND, "CÚPULA DEL COMETA", tile::GRASS);
-    g.shrine(93, GROUND, "TORRE DEL TELESCOPIO", tile::GRASS);
-    g.shrine(134, GROUND, "CRÁTER DE METEORITOS", tile::GRASS);
-    g.shrine(178, GROUND, "CÚPULA ESTELAR", tile::GRASS);
-    g.shrine(236, GROUND, "ESTANQUE DE LA LUNA", tile::GRASS);
+    g.shrine(10, GROUND, "MOON VILLAGE", tile::GRASS);
+    g.shrine(341, GROUND, "COMET DOME", tile::GRASS);
+    g.shrine(93, GROUND, "TELESCOPE TOWER", tile::GRASS);
+    g.shrine(134, GROUND, "METEOR CRATER", tile::GRASS);
+    g.shrine(178, GROUND, "STAR DOME", tile::GRASS);
+    g.shrine(236, GROUND, "MOON POND", tile::GRASS);
     g.portal_at_shrine(1);
     // Desafío de Combate: suelo firme en 271..=285 con aire libre encima
     g.brawl(
-        "RUEDO ORBITAL",
+        "ORBITAL RING",
         278,
         GROUND,
         &[EnemyKind::Orbiter, EnemyKind::Meteorin, EnemyKind::Bat, EnemyKind::Beetle],
     );
-    g.guardian(GuardianKind::WanderingComet, "COMETA ERRANTE", 322, 74, 56.0, 8);
+    g.guardian(GuardianKind::WanderingComet, "WANDERING COMET", 322, 74, 56.0, 8);
     if let Some(b) = g.w.guardian.as_mut() {
         b.h = 40.0;
         b.y = COMET_ROW * TS - b.h * 0.5;
@@ -147,12 +147,12 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // 6 Astrolabios (objetivos)
     // ------------------------------------------------------------------
-    g.fragment(78, 70, "Colgado del techo de la Galería de Cuarzo");
-    g.fragment(105, 54, "En la plataforma alta de la Torre del Telescopio");
-    g.fragment(153, 94, "En la Gruta del Meteorito, bajo el cráter");
-    g.fragment(207, 63, "Bajo la cúpula de la Cúpula Estelar");
-    g.fragment(250, 68, "Bajo la Roca Flotante del Estanque de la Luna");
-    g.fragment(210, 60, "En el tejado de la Cúpula Estelar");
+    g.fragment(78, 70, "Hanging from the ceiling of the Quartz Gallery");
+    g.fragment(105, 54, "On the high platform of the Telescope Tower");
+    g.fragment(153, 94, "In the Meteor Grotto, under the crater");
+    g.fragment(207, 63, "Under the dome of the Star Dome");
+    g.fragment(250, 68, "Under the Floating Rock of the Moon Pond");
+    g.fragment(210, 60, "On the roof of the Star Dome");
     g.w.fragments_needed = 6;
 
     // ------------------------------------------------------------------
@@ -160,25 +160,25 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     g.npc(
         NpcKind::Elder,
-        "ASTRÓNOMA NÉBULA",
+        "ASTRONOMER NEBULA",
         20,
         GROUND,
         &[
-            "¡Bienvenido al Observatorio Invertido, viajero! Aquí el cielo también es suelo.",
-            "X invierte tu gravedad: caes hacia el techo y caminas por él. Toca algo para volver a usarla.",
-            "Y lanza una estrella fugaz. A las selenitas y a los meteorines les da vuelta la gravedad.",
-            "Las placas de gravedad te dan vuelta al pisarlas, estés en el suelo o en el techo.",
-            "La roca de meteorito sólo se rompe si caes sobre ella desde muy lejos... hacia abajo o hacia arriba.",
-            "El Cometa Errante arde. Derríbalo con una estrella y písalo mientras está aturdido.",
+            "Welcome to the Upside-Down Observatory, traveler! Here the sky is ground too.",
+            "X flips your gravity: you fall toward the ceiling and walk on it. Touch something to use it again.",
+            "Y throws a shooting star. It flips the gravity of selenites and meteorlings.",
+            "Gravity plates flip you when you step on them, whether you're on the floor or the ceiling.",
+            "Meteor rock only breaks if you fall on it from very far... downward or upward.",
+            "The Wandering Comet burns. Knock it down with a star and stomp it while it's stunned.",
         ],
         &[],
     );
     g.npc(
         NpcKind::Merchant,
-        "ÓPTICO LUPA",
+        "OPTICIAN LENS",
         26,
         GROUND,
-        &["¡Lentes, mapas y botas antigravedad! Bueno, botas no. ▲ para comprar equipo."],
+        &["Lenses, maps and anti-gravity boots! Well, no boots. ▲ to buy gear."],
         &[
             (ShopKind::TreasureMap, 25),
             (ShopKind::BlockPack, 20),
@@ -189,25 +189,25 @@ pub fn build() -> RealmWorld {
     );
     g.npc(
         NpcKind::Kid,
-        "COMETINA",
+        "COMETTE",
         32,
         GROUND,
         &[
-            "¿Sabías que en la Galería de Cuarzo se cruza caminando por el techo?",
-            "Dicen que en la Torre hay un cuarto sobre la cúpula. ¿Cómo se entrará?",
-            "Si caes desde muy alto sobre una roca de meteorito, ¡crac!",
-            "Desde la Roca Flotante del estanque se ve el fondo del agua al revés.",
+            "Did you know you cross the Quartz Gallery by walking on the ceiling?",
+            "They say there's a room above the dome in the Tower. How do you get in?",
+            "If you fall from very high onto a meteor rock, crack!",
+            "From the pond's Floating Rock you can see the bottom of the water upside down.",
         ],
         &[],
     );
     g.quest(
         2,
-        "EL MAPA ESTELAR",
+        "THE STAR MAP",
         226,
         63,
-        "COMETINA: ¡Se me voló el mapa estelar y quedó pegado al techo de la Cúpula Estelar! ¿Me lo traes?",
-        "COMETINA: Está colgado del techo de la Cúpula Estelar. Las placas del piso te suben.",
-        "COMETINA: ¡Mi mapa! Ahora sé dónde buscar al Cometa. ¡Gracias!",
+        "COMETTE: My star map blew away and got stuck to the ceiling of the Star Dome! Can you bring it to me?",
+        "COMETTE: It's hanging from the ceiling of the Star Dome. The floor plates take you up.",
+        "COMETTE: My map! Now I know where to look for the Comet. Thank you!",
     );
 
     // Decoración del mundo (>= 12)
@@ -227,14 +227,14 @@ pub fn build() -> RealmWorld {
 
     // 2 Desafíos de anillos
     g.trial(
-        "CARRERA DE LAS ESTRELLAS",
+        "STAR RACE",
         3,
         GROUND,
         &[(8, 76), (14, 75), (20, 76), (26, 74), (32, 75), (38, 76)],
         20,
     );
     g.trial(
-        "ÓRBITA DE LA CÚPULA",
+        "DOME ORBIT",
         189,
         GROUND,
         &[(194, 76), (199, 72), (204, 67), (209, 64), (215, 67), (221, 72)],

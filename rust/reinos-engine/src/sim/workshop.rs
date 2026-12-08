@@ -127,7 +127,7 @@ impl RealmWorld {
             let (x, y) = (e.x + e.w * 0.5, e.y + e.h * 0.5);
             if origami && !e.alive {
                 self.origami_cut += 1;
-                self.text(x, y - 18.0, "¡RECORTADO!", fxc::WHITE);
+                self.text(x, y - 18.0, "SNIPPED!", fxc::WHITE);
             }
             self.fx(fxk::DEBRIS, x, y, fxc::CREAM, 8);
             return;
@@ -161,20 +161,20 @@ impl RealmWorld {
             if self.paper_hint_cool == 0 {
                 self.paper_hint_cool = 300;
                 let msg = if t == tile::CARDBOARD {
-                    "El cartón es demasiado grueso: las tijeras sólo cortan papel"
+                    "Cardboard is too thick: the scissors only cut paper"
                 } else {
-                    "Las tijeras sólo cortan papel (las hojas blancas con líneas)"
+                    "The scissors only cut paper (the white sheets with lines)"
                 };
                 self.show_hint(msg, 200);
             }
             return;
         }
         if self.paper_carry >= PAPER_MAX {
-            self.text(x, y - 16.0, "¡LLEVAS 3 HOJAS!", fxc::ORANGE);
+            self.text(x, y - 16.0, "CARRYING 3 SHEETS!", fxc::ORANGE);
             events.push(RealmEvent::Sfx("goal_locked"));
             if self.paper_hint_cool == 0 {
                 self.paper_hint_cool = 300;
-                self.show_hint("Ya llevas 3 hojas: pega alguna con Y antes de recortar otra", 220);
+                self.show_hint("You already carry 3 sheets: glue one with Y before cutting another", 220);
             }
             return;
         }
@@ -182,9 +182,9 @@ impl RealmWorld {
         self.paper_carry += 1;
         self.papers_cut += 1;
         self.fx(fxk::DEBRIS, x, y, fxc::WHITE, 10);
-        self.text(x, y - 16.0, &format!("HOJA {}/{}", self.paper_carry, PAPER_MAX), fxc::WHITE);
+        self.text(x, y - 16.0, &format!("SHEET {}/{}", self.paper_carry, PAPER_MAX), fxc::WHITE);
         if self.papers_cut == 1 {
-            self.show_hint("¡Una hoja de papel! Pulsa Y para pegarla donde apuntes (▲ ▼ o delante)", 260);
+            self.show_hint("A sheet of paper! Press Y to glue it where you aim (▲ ▼ or ahead)", 260);
         }
     }
 
@@ -234,11 +234,11 @@ impl RealmWorld {
         self.paste_cool = PASTE_COOL;
         if self.paper_carry <= 0 {
             let (x, y) = (self.pcx(), self.pcy());
-            self.text(x, y - 30.0, "SIN PAPEL", fxc::ORANGE);
+            self.text(x, y - 30.0, "NO PAPER", fxc::ORANGE);
             events.push(RealmEvent::Sfx("goal_locked"));
             if self.paper_hint_cool == 0 {
                 self.paper_hint_cool = 300;
-                self.show_hint("No llevas papel: recorta una hoja con las tijeras (X)", 220);
+                self.show_hint("You have no paper: cut a sheet with the scissors (X)", 220);
             }
             return;
         }
@@ -262,7 +262,7 @@ impl RealmWorld {
         }
         let Some((c, r)) = placed else {
             let (x, y) = (self.pcx(), self.pcy());
-            self.text(x, y - 30.0, "¡NO CABE!", fxc::ORANGE);
+            self.text(x, y - 30.0, "IT DOESN'T FIT!", fxc::ORANGE);
             events.push(RealmEvent::Sfx("goal_locked"));
             return;
         };
@@ -449,8 +449,8 @@ impl RealmWorld {
         self.shake = self.shake.max(8.0);
         self.fx(fxk::DEBRIS, x, y, fxc::WHITE, 16);
         self.fx(fxk::BURST, x, y, fxc::CREAM, 12);
-        self.text(x, y - 30.0, "¡SE ARRUGÓ!", fxc::YELLOW);
-        self.show_hint("¡Chocó contra tu papel! Písala o recórtala (X) antes de que se alise", 220);
+        self.text(x, y - 30.0, "CRUMPLED!", fxc::YELLOW);
+        self.show_hint("It crashed into your paper! Stomp it or snip it (X) before it smooths out", 220);
         events.extend([RealmEvent::Sfx("monarch_crash"), RealmEvent::Haptic("heavy")]);
     }
 
@@ -578,7 +578,7 @@ impl RealmWorld {
             events.push(RealmEvent::Sfx("monarch_swoop"));
             if self.paper_hint_cool == 0 && self.monarch_crashes == 0 {
                 self.paper_hint_cool = 400;
-                self.show_hint("¡Vuelo rasante! Pega una hoja (Y) delante de ti para que choque, o salta", 240);
+                self.show_hint("Low swoop! Glue a sheet (Y) in front of you so it crashes, or jump", 240);
             }
         }
         if let Some((c, r)) = crash {
@@ -696,7 +696,7 @@ mod tests {
         assert!(w.fishing_spots.len() >= 2);
         assert!(w.paper_refill.len() >= 4);
         for (c, r) in w.paper_refill.iter() {
-            assert_eq!(w.tile_at(*c, *r), tile::PAPER, "resma en ({}, {})", c, r);
+            assert_eq!(w.tile_at(*c, *r), tile::PAPER, "ream at ({}, {})", c, r);
         }
         let count = |t: u8| w.tiles.iter().filter(|&&x| x == t).count();
         assert!(count(tile::PAPER) > 40 && count(tile::CARDBOARD) > 40 && count(tile::FOLD) >= 8);
@@ -722,15 +722,15 @@ mod tests {
         w.player.facing = 1.0;
         snip(&mut w, false, false);
         assert_eq!(w.paper_carry, 1);
-        assert_eq!(w.tile_at(30, 79), tile::AIR, "recorta la hoja de delante");
+        assert_eq!(w.tile_at(30, 79), tile::AIR, "cuts the sheet in front");
         snip(&mut w, false, false);
         assert_eq!(w.paper_carry, 2);
-        assert_eq!(w.tile_at(31, 79), tile::AIR, "alcanza la siguiente (3 casillas)");
+        assert_eq!(w.tile_at(31, 79), tile::AIR, "reaches the next one (3 tiles)");
         put(&mut w, 30.5, 80);
         w.player.facing = 1.0;
         snip(&mut w, false, false);
         snip(&mut w, false, false);
-        assert_eq!(w.paper_carry, PAPER_MAX, "no lleva más de 3");
+        assert_eq!(w.paper_carry, PAPER_MAX, "carries no more than 3");
         assert_eq!(w.tile_at(33, 79), tile::PAPER);
         assert_eq!(w.papers_cut, 3);
         // El cartón no se corta
@@ -750,16 +750,16 @@ mod tests {
         w.player.facing = 1.0;
         w.paper_carry = 0;
         paste(&mut w, false, false);
-        assert_eq!(w.tile_at(29, 79), tile::AIR, "sin papel no pega");
+        assert_eq!(w.tile_at(29, 79), tile::AIR, "without paper it doesn't glue");
         w.paper_carry = 3;
         paste(&mut w, false, false);
-        assert_eq!(w.tile_at(29, 79), tile::PAPER, "muro delante");
+        assert_eq!(w.tile_at(29, 79), tile::PAPER, "wall ahead");
         // Puente: hueco en el suelo de delante
         put(&mut w, 26.5, 80);
         w.player.facing = -1.0;
         w.set_tile(25, 80, tile::AIR);
         paste(&mut w, false, true);
-        assert_eq!(w.tile_at(25, 80), tile::PAPER, "puente con ▼");
+        assert_eq!(w.tile_at(25, 80), tile::PAPER, "bridge with ▼");
         // Escalón en el aire: salta y pega bajo los pies
         put(&mut w, 22.5, 80);
         hold(&mut w, RealmInput { jump: true, ..Default::default() }, 1);
@@ -776,7 +776,7 @@ mod tests {
         idle(&mut w, 30);
         assert_eq!(w.paper_carry, 0);
         assert!(w.player.on_ground);
-        assert!(w.player.y + w.player.h <= 78.0 * TS + 0.5, "quedó parado sobre su escalón");
+        assert!(w.player.y + w.player.h <= 78.0 * TS + 0.5, "stood on its step");
         assert_eq!(w.papers_pasted, 3);
     }
 
@@ -790,7 +790,7 @@ mod tests {
         put(&mut w, 22.5, 80);
         w.paper_carry = 0;
         snip(&mut w, true, false);
-        assert_eq!(w.tile_at(22, 76), tile::AIR, "▲ recorta el techo de papel");
+        assert_eq!(w.tile_at(22, 76), tile::AIR, "▲ cuts the paper ceiling");
         assert_eq!(w.paper_carry, 1);
     }
 
@@ -804,12 +804,12 @@ mod tests {
             .unwrap();
         put(&mut w, c as f32 + 0.5, r);
         idle(&mut w, 10);
-        assert_eq!(w.tile_at(c, r), tile::FOLD, "aguanta un momento");
+        assert_eq!(w.tile_at(c, r), tile::FOLD, "holds for a moment");
         idle(&mut w, FOLD_HOLD as usize);
-        assert_eq!(w.tile_at(c, r), tile::FOLD_BENT, "se dobla");
-        assert!(w.player.y + w.player.h > r as f32 * TS + 4.0, "y caes");
+        assert_eq!(w.tile_at(c, r), tile::FOLD_BENT, "it folds");
+        assert!(w.player.y + w.player.h > r as f32 * TS + 4.0, "and you fall");
         idle(&mut w, FOLD_BACK as usize + 60);
-        assert_eq!(w.tile_at(c, r), tile::FOLD, "se vuelve a estirar");
+        assert_eq!(w.tile_at(c, r), tile::FOLD, "it straightens again");
     }
 
     #[test]
@@ -823,7 +823,7 @@ mod tests {
         put(&mut w, c as f32 - 1.5, r);
         let right = RealmInput { right: true, ..Default::default() };
         hold(&mut w, right, 60);
-        assert_eq!(w.tile_at(c, r), tile::FOLD, "corriendo no se dobla");
+        assert_eq!(w.tile_at(c, r), tile::FOLD, "running, it doesn't fold");
     }
 
     #[test]
@@ -853,7 +853,7 @@ mod tests {
             w.player.invuln = 9999;
             let mut ev = Vec::new();
             w.snip_tool(&mut ev, RealmInput::default());
-            assert!(!w.enemies[i].alive, "{:?} recortado", k);
+            assert!(!w.enemies[i].alive, "{:?} snipped", k);
             assert_eq!(w.origami_cut, 1);
         }
     }
@@ -880,7 +880,7 @@ mod tests {
                 }
                 idle(&mut w, 20);
             }
-            assert!(ok, "{:?} se derrota pisándolo", k);
+            assert!(ok, "{:?} is defeated by stomping", k);
         }
     }
 
@@ -899,7 +899,7 @@ mod tests {
                 break;
             }
         }
-        assert!(hopped, "la rana salta");
+        assert!(hopped, "the frog jumps");
         let mut w = workshop();
         let c = first(&w, EnemyKind::PaperCrane);
         let e = w.enemies[c].clone();
@@ -918,7 +918,7 @@ mod tests {
                 break;
             }
         }
-        assert!(dove, "la grulla se lanza en picada");
+        assert!(dove, "the crane dives");
     }
 
     fn wake_monarch(w: &mut RealmWorld) {
@@ -943,7 +943,7 @@ mod tests {
         idle(&mut w, 2);
         let mut ev = Vec::new();
         w.damage_guardian(&mut ev, 2, None);
-        assert_eq!(w.guardian.as_ref().unwrap().hp, g0.hp, "volando no se le puede pegar");
+        assert_eq!(w.guardian.as_ref().unwrap().hp, g0.hp, "while flying it can't be hit");
         // Espera su vuelo rasante y pega una hoja delante
         w.paper_carry = 3;
         let mut crashed = false;
@@ -960,11 +960,11 @@ mod tests {
                 break;
             }
         }
-        assert!(crashed, "choca contra la hoja pegada");
+        assert!(crashed, "crashes into the glued sheet");
         assert_eq!(w.monarch_crashes, 1);
         idle(&mut w, 60);
         let g = w.guardian.clone().unwrap();
-        assert_eq!(g.state, 5, "cayó arrugada");
+        assert_eq!(g.state, 5, "fell crumpled");
         assert!(((g.y + g.h) / TS - ARENA_FLOOR as f32).abs() < 0.05);
         // Recortarla le duele
         w.player.x = g.x - w.player.w - 6.0;
@@ -973,11 +973,11 @@ mod tests {
         let mut ev = Vec::new();
         w.snip_cool = 0;
         w.snip_tool(&mut ev, RealmInput::default());
-        assert!(w.guardian.as_ref().unwrap().hp < g0.hp, "las tijeras la cortan");
+        assert!(w.guardian.as_ref().unwrap().hp < g0.hp, "the scissors cut it");
         idle(&mut w, MONARCH_STUN as usize + 80);
         let g = w.guardian.clone().unwrap();
         assert_eq!(g.stun, 0);
-        assert!(g.y + g.h < ARENA_FLOOR as f32 * TS - 40.0, "vuelve a volar");
+        assert!(g.y + g.h < ARENA_FLOOR as f32 * TS - 40.0, "flies again");
     }
 
     #[test]
@@ -996,7 +996,7 @@ mod tests {
                 break;
             }
         }
-        assert!(hurt, "el vuelo rasante golpea");
+        assert!(hurt, "the low swoop hits");
     }
 
     #[test]
@@ -1017,10 +1017,10 @@ mod tests {
                 continue;
             }
             seen += 1;
-            assert!(g.y >= w.camera_y + 64.0, "cuadro {}: el HUD la tapa ({} vs {})", i, g.y, w.camera_y);
+            assert!(g.y >= w.camera_y + 64.0, "frame {}: the HUD covers it ({} vs {})", i, g.y, w.camera_y);
             assert!(g.y + g.h <= w.camera_y + 360.0);
         }
-        assert!(seen > 100, "se la ve casi siempre");
+        assert!(seen > 100, "it's visible almost all the time");
     }
 
     #[test]
@@ -1043,7 +1043,7 @@ mod tests {
                 break;
             }
         }
-        assert!(darts, "fase 2: dardos de papel");
+        assert!(darts, "phase 2: paper darts");
         // Pelea completa: hoja en su camino, y pisotón cuando cae
         let mut won = false;
         for _ in 0..12_000 {
@@ -1069,7 +1069,7 @@ mod tests {
                 idle(&mut w, 1);
             }
         }
-        assert!(won, "la Grulla Monarca se puede vencer");
+        assert!(won, "the Monarch Crane can be beaten");
         assert!(w.portal_open);
     }
 

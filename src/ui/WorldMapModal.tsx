@@ -88,10 +88,10 @@ export const WorldMapModal: React.FC<Props> = ({ visible, world, onTeleport, onC
       <View style={styles.card}>
         <View style={styles.header}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.title}>MAPA • {world.name}</Text>
+            <Text style={styles.title}>MAP • {world.name}</Text>
             <Text style={styles.sub}>
-              ★ {got}/{world.fragmentsNeeded} • Reliquias {world.relics}/{world.relicsTotal} • Secretos {world.secretsFound}/
-              {world.secrets.length} • Cofres {world.chestsOpened}/{world.chests.length} • Explorado {explored}%
+              ★ {got}/{world.fragmentsNeeded} • Relics {world.relics}/{world.relicsTotal} • Secrets {world.secretsFound}/
+              {world.secrets.length} • Chests {world.chestsOpened}/{world.chests.length} • Explored {explored}%
             </Text>
           </View>
           <Pressable style={styles.closeBtn} onPress={onClose}>
@@ -120,7 +120,7 @@ export const WorldMapModal: React.FC<Props> = ({ visible, world, onTeleport, onC
             ))}
           </View>
           <ScrollView style={styles.shrineList} showsVerticalScrollIndicator={false}>
-            <Text style={styles.listHeader}>VIAJE RÁPIDO</Text>
+            <Text style={styles.listHeader}>FAST TRAVEL</Text>
             {world.shrines.map((s) => (
               <Pressable
                 key={s.id}
@@ -132,12 +132,12 @@ export const WorldMapModal: React.FC<Props> = ({ visible, world, onTeleport, onC
                   {s.active ? '✦ ' : '🔒 '}
                   {s.id + 1}. {s.name}
                 </Text>
-                <Text style={styles.shrineRowAction}>{s.active ? 'IR ▶' : '—'}</Text>
+                <Text style={styles.shrineRowAction}>{s.active ? 'GO ▶' : '—'}</Text>
               </Pressable>
             ))}
-            <Text style={styles.legend}>● rosa: fragmento • ● color: faro • ● verde: tú • ● lima: desafío • ● lila: Estrella Prisma • ● rojo: Desafío de Combate</Text>
-            {world.quest && world.questState === 1 && <Text style={styles.legend}>● naranja: {world.quest.item.toLowerCase()} (misión)</Text>}
-            {world.upgrades.treasureMap && <Text style={styles.legend}>● ámbar: cofre • ● oro: reliquia</Text>}
+            <Text style={styles.legend}>● pink: fragment • ● color: beacon • ● green: you • ● lime: challenge • ● lilac: Prism Star • ● red: Combat Challenge</Text>
+            {world.quest && world.questState === 1 && <Text style={styles.legend}>● orange: {world.quest.item.toLowerCase()} (quest)</Text>}
+            {world.upgrades.treasureMap && <Text style={styles.legend}>● amber: chest • ● gold: relic</Text>}
           </ScrollView>
         </View>
       </View>

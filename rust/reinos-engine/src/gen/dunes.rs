@@ -30,7 +30,7 @@ fn dune_hill(g: &mut Gen, c: i32, h: i32, base: i32) {
 
 pub fn build() -> RealmWorld {
     let mut g = Gen::new(RealmId::Dunes, COLS, ROWS, 1_515_151);
-    g.w.hint = "Oasis de la Caravana • X cava arena con la PALA, Y la VIERTE: cae y se apila • ¡Llevas hasta 5 puñados!"
+    g.w.hint = "Caravan Oasis • X digs sand with the SHOVEL, Y POURS it: it falls and piles up • You can carry up to 5 handfuls!"
         .to_string();
 
     // Arena firme, piedra y marco de roca madre (la arenisca es de las
@@ -127,21 +127,21 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // Santuarios, portal, Desafío de Combate y guardián
     // ------------------------------------------------------------------
-    g.shrine(10, GROUND, "OASIS DE LA CARAVANA", tile::SAND);
-    g.shrine(341, GROUND, "GUARIDA DEL ESCORPIÓN", tile::SAND);
-    g.shrine(51, GROUND, "MAR DE DUNAS", tile::SAND);
-    g.shrine(104, GROUND, "CAÑÓN SECO", tile::SAND);
-    g.shrine(140, GROUND, "TEMPLO DEL RELOJ", tile::SAND);
-    g.shrine(214, GROUND, "RUINAS DE LA CARAVANA", tile::SAND);
+    g.shrine(10, GROUND, "CARAVAN OASIS", tile::SAND);
+    g.shrine(341, GROUND, "SCORPION'S LAIR", tile::SAND);
+    g.shrine(51, GROUND, "SEA OF DUNES", tile::SAND);
+    g.shrine(104, GROUND, "DRY CANYON", tile::SAND);
+    g.shrine(140, GROUND, "CLOCK TEMPLE", tile::SAND);
+    g.shrine(214, GROUND, "CARAVAN RUINS", tile::SAND);
     g.portal_at_shrine(1);
     // Desafío de Combate: suelo firme en 271..=285 con aire libre encima
     g.brawl(
-        "PISTA DE LA CARAVANA",
+        "CARAVAN TRACK",
         278,
         GROUND,
         &[EnemyKind::RollerBeetle, EnemyKind::Vulture, EnemyKind::Beetle, EnemyKind::Bat],
     );
-    g.guardian(GuardianKind::HourglassScorpion, "ESCORPIÓN DEL RELOJ", 322, GROUND, 64.0, 8);
+    g.guardian(GuardianKind::HourglassScorpion, "HOURGLASS SCORPION", 322, GROUND, 64.0, 8);
     if let Some(b) = g.w.guardian.as_mut() {
         b.h = 32.0;
         b.y = GROUND as f32 * TS - b.h;
@@ -151,12 +151,12 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // 6 Escarabajos de Ámbar (objetivos)
     // ------------------------------------------------------------------
-    g.fragment(65, 75, "En la cima de la Gran Duna del Mar de Dunas");
-    g.fragment(94, 86, "En la Tumba de la Caravana, bajo el Mar de Dunas");
-    g.fragment(126, 78, "En la Cueva del Cañón, bajo la meseta");
-    g.fragment(162, 73, "En el piso de arriba del Templo del Reloj");
-    g.fragment(179, 72, "En la Cámara del Reloj, tras el tapón de arena");
-    g.fragment(236, 73, "Sobre la columna más alta de las Ruinas");
+    g.fragment(65, 75, "At the top of the Great Dune in the Sea of Dunes");
+    g.fragment(94, 86, "In the Caravan Tomb, under the Sea of Dunes");
+    g.fragment(126, 78, "In the Canyon Cave, under the mesa");
+    g.fragment(162, 73, "On the upper floor of the Clock Temple");
+    g.fragment(179, 72, "In the Clock Chamber, behind the sand plug");
+    g.fragment(236, 73, "On the tallest column of the Ruins");
     g.w.fragments_needed = 6;
 
     // ------------------------------------------------------------------
@@ -164,25 +164,25 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     g.npc(
         NpcKind::Elder,
-        "ABUELA DUNA",
+        "GRANNY DUNE",
         16,
         GROUND,
         &[
-            "¡Bienvenido a las Dunas del Reloj de Arena, viajero! Aquí el tiempo se mide en arena.",
-            "X es tu pala: cava la arena suelta (la dorada) que tengas delante. Con ▲ cavas arriba y con ▼, abajo.",
-            "Y vierte un puñado: la arena cae, se desliza y se apila. Así se arman rampas para subir.",
-            "Las arenas movedizas te hunden despacio. Salta para salir, o échales arena para rellenarlas.",
-            "La arenisca es dura: la pala no le hace nada. Y la arena que cae entierra a los bichos.",
-            "El Escorpión del Reloj viaja bajo la arena. Si le echas arena al montículo, se atasca.",
+            "Welcome to the Hourglass Dunes, traveler! Here time is measured in sand.",
+            "X is your shovel: it digs the loose (golden) sand in front of you. With ▲ you dig up and with ▼, down.",
+            "Y pours a handful: the sand falls, slides and piles up. That's how you build ramps to climb.",
+            "Quicksand sinks you slowly. Jump to get out, or pour sand on it to fill it.",
+            "Sandstone is hard: the shovel does nothing to it. And falling sand buries bugs.",
+            "The Hourglass Scorpion travels under the sand. If you pour sand on its mound, it gets stuck.",
         ],
         &[],
     );
     g.npc(
         NpcKind::Merchant,
-        "MERCADER SIROCO",
+        "MERCHANT SIROCCO",
         22,
         GROUND,
-        &["¡Dátiles, telas y equipo para la travesía! Bueno, hoy sólo equipo. ▲ para comprar."],
+        &["Dates, cloth and gear for the journey! Well, only gear today. ▲ to buy."],
         &[
             (ShopKind::TreasureMap, 25),
             (ShopKind::BlockPack, 20),
@@ -193,25 +193,25 @@ pub fn build() -> RealmWorld {
     );
     g.npc(
         NpcKind::Kid,
-        "ARENITA",
+        "SANDY",
         28,
         GROUND,
         &[
-            "¿Sabías que la arena se apila sola? Échala junto a una pared y sube por la rampa.",
-            "Dicen que bajo el Mar de Dunas hay un pozo con una enredadera. ¡Cava donde no hay dunas!",
-            "En la meseta del Cañón hay arena tapando un agujero. ¿Qué habrá abajo?",
-            "¡Cuidado con los peces de arena! Si cavas justo donde nadan, saltan afuera.",
+            "Did you know sand piles up on its own? Pour it next to a wall and climb the ramp.",
+            "They say there's a well with a vine under the Sea of Dunes. Dig where there are no dunes!",
+            "On the Canyon mesa there's sand plugging a hole. What could be below?",
+            "Watch out for sandfish! If you dig right where they swim, they leap out.",
         ],
         &[],
     );
     g.quest(
         2,
-        "LA BRÚJULA DE ARENA",
+        "THE SAND COMPASS",
         128,
         74,
-        "ARENITA: ¡Se me cayó la brújula de la caravana! Quedó sobre la meseta del Cañón Seco. ¿Me la traes?",
-        "ARENITA: Está arriba de la meseta del Cañón. Arma una rampa de arena junto a la pared.",
-        "ARENITA: ¡Mi brújula! Ahora la caravana nunca se va a perder. ¡Gracias!",
+        "SANDY: I dropped the caravan's compass! It's on top of the Dry Canyon mesa. Can you bring it to me?",
+        "SANDY: It's up on the Canyon mesa. Build a sand ramp next to the wall.",
+        "SANDY: My compass! Now the caravan will never get lost. Thank you!",
     );
 
     // Decoración del mundo (>= 12)
@@ -233,14 +233,14 @@ pub fn build() -> RealmWorld {
 
     // 2 Desafíos de anillos
     g.trial(
-        "CARRERA DE LA CARAVANA",
+        "CARAVAN RACE",
         3,
         GROUND,
         &[(8, 76), (14, 75), (20, 76), (26, 74), (31, 75), (35, 76)],
         20,
     );
     g.trial(
-        "VUELO DEL OASIS",
+        "OASIS FLIGHT",
         190,
         GROUND,
         &[(194, 76), (198, 74), (201, 75), (204, 73), (207, 75), (211, 76)],

@@ -31,7 +31,7 @@ impl RealmWorld {
         }
         let (x, y) = (self.pcx(), self.pcy());
         if self.freeze_cool > 0 {
-            self.text(x, self.player.y - 12.0, "RELOJ RECARGANDO", fxc::STONE);
+            self.text(x, self.player.y - 12.0, "CLOCK RECHARGING", fxc::STONE);
             events.push(RealmEvent::Sfx("bump"));
             return;
         }
@@ -43,7 +43,7 @@ impl RealmWorld {
         events.extend([RealmEvent::Sfx("time_stop"), RealmEvent::Haptic("medium")]);
         if self.freezes_used == 1 {
             self.show_hint(
-                "¡TIEMPO DETENIDO! Los enemigos congelados no hacen daño y los péndulos se paran",
+                "TIME STOPPED! Frozen enemies can't hurt you and pendulums stop",
                 260,
             );
         }
@@ -53,7 +53,7 @@ impl RealmWorld {
     pub(super) fn time_echo(&mut self, events: &mut Vec<RealmEvent>) {
         let (x, y) = (self.pcx(), self.pcy());
         if self.echo_cool > 0 {
-            self.text(x, self.player.y - 12.0, "ECO RECARGANDO", fxc::STONE);
+            self.text(x, self.player.y - 12.0, "ECHO RECHARGING", fxc::STONE);
             events.push(RealmEvent::Sfx("bump"));
             return;
         }
@@ -62,7 +62,7 @@ impl RealmWorld {
             return;
         };
         if (ox - self.player.x).abs() < 6.0 && (oy - self.player.y).abs() < 6.0 {
-            self.text(x, self.player.y - 12.0, "¡MUÉVETE PRIMERO!", fxc::STONE);
+            self.text(x, self.player.y - 12.0, "MOVE FIRST!", fxc::STONE);
             events.push(RealmEvent::Sfx("bump"));
             return;
         }
@@ -70,7 +70,7 @@ impl RealmWorld {
             self.text(
                 x,
                 self.player.y - 12.0,
-                "¡EL PASADO ESTÁ BLOQUEADO!",
+                "THE PAST IS BLOCKED!",
                 fxc::RED,
             );
             events.push(RealmEvent::Sfx("goal_locked"));
@@ -108,7 +108,7 @@ impl RealmWorld {
         events.extend([RealmEvent::Sfx("echo"), RealmEvent::Haptic("light")]);
         if self.echoes_used == 1 {
             self.show_hint(
-                "¡ECO! Volviste 2 s atrás y tu eco se quedó donde estabas: ¡pisa placas por ti!",
+                "ECHO! You went back 2 s and your echo stayed where you were: it steps on plates for you!",
                 300,
             );
         }
@@ -259,7 +259,7 @@ impl RealmWorld {
                     self.text(
                         c as f32 * TS + 16.0,
                         r as f32 * TS - 10.0,
-                        "¡TU ECO LA SOSTIENE!",
+                        "YOUR ECHO HOLDS IT!",
                         fxc::PURPLE,
                     );
                     events.push(RealmEvent::Sfx("echo_open"));

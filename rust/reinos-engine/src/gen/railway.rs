@@ -37,7 +37,7 @@ fn trestle(g: &mut Gen, c: i32, r0: i32, r1: i32) {
 pub fn build() -> RealmWorld {
     let mut g = Gen::new(RealmId::Railway, COLS, ROWS, 1_818_181);
     g.w.hint =
-        "Estación del Valle • Y sube a la VAGONETA sobre los rieles • X tiende RIELES o cambia una AGUJA"
+        "Valley Station • Y boards the MINE CART on the rails • X lays RAILS or flips a SWITCH"
             .to_string();
 
     // Pasto, tierra, piedra y marco de roca madre
@@ -159,23 +159,23 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // Santuarios, portal, Desafío de Combate y guardián
     // ------------------------------------------------------------------
-    g.shrine(7, GROUND, "ESTACIÓN DEL VALLE", tile::GRASS);
-    g.shrine(292, GROUND, "COCHERA DEL EXPRESO", tile::GRASS);
-    g.shrine(52, GROUND, "PATIO DE MANIOBRAS", tile::GRASS);
-    g.shrine(91, GROUND, "VIADUCTO DEL BARRANCO", tile::GRASS);
-    g.shrine(150, GROUND, "MINA DE CARBÓN", tile::GRASS);
-    g.shrine(220, GROUND, "LA CREMALLERA", tile::GRASS);
-    g.shrine(250, GROUND, "LAGO DEL ANDÉN", tile::GRASS);
+    g.shrine(7, GROUND, "VALLEY STATION", tile::GRASS);
+    g.shrine(292, GROUND, "EXPRESS DEPOT", tile::GRASS);
+    g.shrine(52, GROUND, "SWITCHYARD", tile::GRASS);
+    g.shrine(91, GROUND, "RAVINE VIADUCT", tile::GRASS);
+    g.shrine(150, GROUND, "COAL MINE", tile::GRASS);
+    g.shrine(220, GROUND, "THE RACK RAILWAY", tile::GRASS);
+    g.shrine(250, GROUND, "PLATFORM LAKE", tile::GRASS);
     g.portal_at_shrine(1);
     // Desafío de Combate: suelo firme en 273..=287 con aire libre encima
     g.brawl(
-        "PLAYA DE VÍAS",
+        "TRACK YARD",
         280,
         GROUND,
         &[EnemyKind::RailRunner, EnemyKind::CoalImp, EnemyKind::SmokePuff, EnemyKind::Bat],
     );
     // Duerme junto al tope izquierdo de su cochera
-    g.guardian(GuardianKind::IronExpress, "EXPRESO DE HIERRO", ARENA_L + 6, GROUND, EXPRESS_W, 8);
+    g.guardian(GuardianKind::IronExpress, "IRON EXPRESS", ARENA_L + 6, GROUND, EXPRESS_W, 8);
     if let Some(gd) = g.w.guardian.as_mut() {
         gd.h = EXPRESS_H;
         gd.y = GROUND as f32 * TS - EXPRESS_H;
@@ -185,12 +185,12 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // 6 Silbatos de Plata (objetivos)
     // ------------------------------------------------------------------
-    g.fragment(92, 70, "En la cornisa de la vía alta del Patio de Maniobras");
-    g.fragment(116, 72, "En el aire, sobre el tramo caído del Viaducto");
-    g.fragment(147, 87, "En la Cueva del Barranco, bajo los escalones");
-    g.fragment(195, 72, "En la Galería del Minero, sobre el túnel");
-    g.fragment(234, 62, "Sobre la vía alta de la Cremallera");
-    g.fragment(244, 62, "En el Depósito de Agua, tras su puerta de carbón");
+    g.fragment(92, 70, "On the ledge of the Switchyard's high track");
+    g.fragment(116, 72, "In the air, above the Viaduct's collapsed section");
+    g.fragment(147, 87, "In the Ravine Cave, under the steps");
+    g.fragment(195, 72, "In the Miner's Gallery, above the tunnel");
+    g.fragment(234, 62, "Above the Rack Railway's high track");
+    g.fragment(244, 62, "In the Water Tank, behind its coal door");
     g.w.fragments_needed = 6;
 
     // ------------------------------------------------------------------
@@ -198,25 +198,25 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     g.npc(
         NpcKind::Elder,
-        "JEFA DE ESTACIÓN ANDENIA",
+        "STATIONMASTER PLATFORMA",
         20,
         GROUND,
         &[
-            "¡Bienvenido a los Rieles del Expreso, viajero! Aquí todo va sobre rieles.",
-            "Párate sobre una vía y pulsa Y: subes a una vagoneta que corre sola. ◀ ▶ cambia el sentido y A salta con ella.",
-            "X tiende rieles desde el final de una vía. Úsalos para cruzar huecos... los más viejos se recogen solos.",
-            "Junto a una aguja, X la cambia. En subida, la vagoneta sale disparada hacia la vía de arriba.",
-            "La vagoneta lanzada rompe el carbón que tapa la mina. A pie, ni lo intentes.",
-            "El Expreso de Hierro no frena por nada. Pero si pasa por la aguja en subida... ¡descarrila!",
+            "Welcome to the Express Rails, traveler! Everything here runs on rails.",
+            "Stand on a track and press Y: you board a mine cart that runs on its own. ◀ ▶ changes direction and A jumps with it.",
+            "X lays rails from the end of a track. Use them to cross gaps... the oldest ones get picked up on their own.",
+            "Next to a switch, X flips it. Set uphill, the mine cart shoots off toward the track above.",
+            "A launched mine cart breaks the coal blocking the mine. On foot, don't even try.",
+            "The Iron Express doesn't stop for anything. But if it hits the switch set uphill... it derails!",
         ],
         &[],
     );
     g.npc(
         NpcKind::Merchant,
-        "MAQUINISTA BIELO",
+        "ENGINEER PISTON",
         26,
         GROUND,
-        &["¡Todos a bordo! Repuestos para viajeros. ▲ para comprar."],
+        &["All aboard! Spare parts for travelers. ▲ to buy."],
         &[
             (ShopKind::TreasureMap, 25),
             (ShopKind::BlockPack, 20),
@@ -227,25 +227,25 @@ pub fn build() -> RealmWorld {
     );
     g.npc(
         NpcKind::Kid,
-        "TUERQUITA",
+        "LITTLE NUT",
         32,
         GROUND,
         &[
-            "¡La vía de la estación tiene un tope al final! La vagoneta rebota y vuelve.",
-            "En el Patio hay una aguja. Si la pones en subida, la vagoneta vuela a la vía alta.",
-            "Al viaducto le falta un pedazo. Mi abuela dice que los rieles se tienden mirando al hueco.",
-            "Los Correvías van y vienen por los rieles. ¡Arróllalos con tu vagoneta!",
+            "The station track has a buffer at the end! The mine cart bounces and comes back.",
+            "There's a switch in the Yard. If you set it uphill, the mine cart flies to the high track.",
+            "The viaduct is missing a piece. My granny says rails are laid facing the gap.",
+            "Track Runners go back and forth on the rails. Run them over with your mine cart!",
         ],
         &[],
     );
     g.quest(
         2,
-        "EL SILBATO DE PLATA",
+        "THE SILVER WHISTLE",
         227,
         71,
-        "TUERQUITA: ¡Se me cayó el silbato del maquinista en la Cremallera! ¿Me lo traes?",
-        "TUERQUITA: Está al final de la vía del medio de la Cremallera. ¡Sube con la aguja!",
-        "TUERQUITA: ¡Mi silbato! ¡Piiiii! Ya puedo despedir al Expreso. ¡Gracias!",
+        "LITTLE NUT: I dropped the engineer's whistle in the Rack Railway! Can you bring it to me?",
+        "LITTLE NUT: It's at the end of the middle track of the Rack Railway. Go up with the switch!",
+        "LITTLE NUT: My whistle! Wheeeee! Now I can see the Express off. Thank you!",
     );
 
     // Decoración del mundo (>= 12)
@@ -266,14 +266,14 @@ pub fn build() -> RealmWorld {
 
     // 2 Desafíos de anillos
     g.trial(
-        "CARRERA DE LA ESTACIÓN",
+        "STATION RACE",
         3,
         GROUND,
         &[(8, 76), (13, 75), (18, 76), (23, 74), (28, 75), (33, 76)],
         20,
     );
     g.trial(
-        "VUELTA AL LAGO",
+        "LAP AROUND THE LAKE",
         271,
         GROUND,
         &[(268, 76), (264, 77), (260, 76), (256, 77), (252, 76), (247, 75)],

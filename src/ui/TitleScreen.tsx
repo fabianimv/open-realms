@@ -28,7 +28,7 @@ function formatTime(frames: number | null): string {
   return `${m}:${s < 10 ? '0' : ''}${s}`;
 }
 
-const FEATURES = ['Aldeas y NPCs', 'Tienda', 'Cofres', 'Secretos', 'Pesca', 'Gancho', 'Tormentas', 'Detener el tiempo', 'Ritmo', 'Volcanes', 'Espejos', 'Pompas', 'Faroles', 'Gigante', 'Gravedad', 'Tijeras', 'Arena', 'Sueños', 'Fuegos artificiales', 'Vagonetas', 'Jefes', 'Día/noche'];
+const FEATURES = ['Villages & NPCs', 'Shop', 'Chests', 'Secrets', 'Fishing', 'Hook', 'Storms', 'Stopping time', 'Rhythm', 'Volcanoes', 'Mirrors', 'Bubbles', 'Lanterns', 'Giant', 'Gravity', 'Scissors', 'Sand', 'Dreams', 'Fireworks', 'Mine carts', 'Bosses', 'Day/night'];
 
 export const TitleScreen: React.FC<Props> = ({
   visible,
@@ -48,13 +48,13 @@ export const TitleScreen: React.FC<Props> = ({
     <View style={styles.overlay}>
       <View style={styles.topRow}>
         <View style={styles.badge}>
-          <Text style={styles.badgeText}>{engineKind === 'native' ? '🦀 MOTOR RUST NATIVO' : '🦀 MOTOR RUST (JS) • EXPO GO'}</Text>
+          <Text style={styles.badgeText}>{engineKind === 'native' ? '🦀 NATIVE RUST ENGINE' : '🦀 RUST ENGINE (JS) • EXPO GO'}</Text>
         </View>
         <View style={styles.topRight}>
           <Text style={styles.statText}>★ {progress.highScore.toLocaleString()}</Text>
           <Text style={styles.statText}>● {progress.totalOrbs}</Text>
           <Pressable style={styles.trophyBtn} onPress={onOpenMusic}>
-            <Text style={styles.gearText}>🎵 MÚSICA</Text>
+            <Text style={styles.gearText}>🎵 MUSIC</Text>
           </Pressable>
           <Pressable style={[styles.trophyBtn, styles.wardrobeBtn]} onPress={onOpenWardrobe}>
             <Text style={styles.gearText}>
@@ -72,15 +72,15 @@ export const TitleScreen: React.FC<Props> = ({
             </Text>
           </Pressable>
           <Pressable style={styles.gearBtn} onPress={onOpenSettings}>
-            <Text style={styles.gearText}>⚙ AJUSTES</Text>
+            <Text style={styles.gearText}>⚙ SETTINGS</Text>
           </Pressable>
         </View>
       </View>
 
       <View style={styles.heroBox}>
-        <Text style={styles.kicker}>UNA AVENTURA DE RUMBO</Text>
-        <Text style={styles.titleShadow}>REINOS ABIERTOS</Text>
-        <Text style={styles.title}>REINOS ABIERTOS</Text>
+        <Text style={styles.kicker}>A RUMBO ADVENTURE</Text>
+        <Text style={styles.titleShadow}>OPEN REALMS</Text>
+        <Text style={styles.title}>OPEN REALMS</Text>
         <View style={styles.chips}>
           {FEATURES.map((f) => (
             <Text key={f} style={styles.chip}>
@@ -100,7 +100,7 @@ export const TitleScreen: React.FC<Props> = ({
                 <Text style={styles.cardClear}>
                   {(rec?.medal ?? 0) > 0 ? `${MEDAL_ICON[rec!.medal]} ` : ''}
                   {rec?.fury ? '🔥 ' : ''}
-                  {saves[idx] ? '▶ CONTINUAR' : rec?.cleared ? '👑 VENCIDO' : '▶ JUGAR'}
+                  {saves[idx] ? '▶ CONTINUE' : rec?.cleared ? '👑 BEATEN' : '▶ PLAY'}
                 </Text>
               </View>
               <Text style={styles.cardTitle}>{meta.name}</Text>
@@ -118,13 +118,13 @@ export const TitleScreen: React.FC<Props> = ({
                   hitSlop={6}
                   style={styles.newBtn}
                   onPress={() =>
-                    Alert.alert('Nueva partida', `¿Empezar ${meta.name} desde cero? Se borra la partida guardada de este reino.`, [
-                      { text: 'Cancelar', style: 'cancel' },
-                      { text: 'Empezar de nuevo', style: 'destructive', onPress: () => onNewRealm(idx) },
+                    Alert.alert('New game', `Start ${meta.name} from scratch? This realm's saved game will be deleted.`, [
+                      { text: 'Cancel', style: 'cancel' },
+                      { text: 'Start over', style: 'destructive', onPress: () => onNewRealm(idx) },
                     ])
                   }
                 >
-                  <Text style={styles.newBtnTxt}>↺ NUEVA PARTIDA</Text>
+                  <Text style={styles.newBtnTxt}>↺ NEW GAME</Text>
                 </Pressable>
               )}
             </Pressable>

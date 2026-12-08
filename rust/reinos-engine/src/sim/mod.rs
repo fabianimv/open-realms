@@ -312,7 +312,7 @@ impl RealmWorld {
         self.camera_x = self.pcx() - 320.0;
         self.camera_y = self.pcy() - 190.0;
         let name = self.shrines[idx].name;
-        self.show_hint(&format!("Viaje rápido: {}", name), 180);
+        self.show_hint(&format!("Fast travel: {}", name), 180);
         self.fx(fxk::SPARKLE, sx, sy - 24.0, fxc::YELLOW, 20);
         self.fail_trial();
         true
@@ -342,7 +342,7 @@ impl RealmWorld {
         if lost > 0 {
             self.orbs -= lost;
             self.show_hint(
-                &format!("Despiertas en el santuario • perdiste {} orbes", lost),
+                &format!("You wake up at the shrine • you lost {} orbs", lost),
                 200,
             );
         }
@@ -375,7 +375,7 @@ impl RealmWorld {
             self.deaths += 1;
             self.fail_trial();
             if self.fury {
-                self.end_fury(events, "¡Caíste! La furia se calmó: toca el gong para la revancha");
+                self.end_fury(events, "You fell! The fury calmed down: ring the gong for a rematch");
             }
             events.push(RealmEvent::Sfx("die"));
         } else {
@@ -437,9 +437,9 @@ impl RealmWorld {
                 self.is_night = night;
                 self.show_hint(
                     if night {
-                        "CAE LA NOCHE: brillan las escaleras de luciérnagas y salen las sombras"
+                        "NIGHT FALLS: the firefly stairs glow and the shades come out"
                     } else {
-                        "AMANECE: los girasoles vuelven a impulsarte"
+                        "DAWN: the sunflowers boost you again"
                     },
                     240,
                 );
@@ -693,7 +693,7 @@ impl RealmWorld {
                 let px = self.pcx();
                 self.hurt_player(events, px);
                 self.show_hint(
-                    "¡SIN AIRE! Busca columnas de burbujas o sal a la superficie",
+                    "OUT OF AIR! Look for bubble columns or swim to the surface",
                     140,
                 );
             }
@@ -1178,7 +1178,7 @@ impl RealmWorld {
                 };
                 if center_t == tile::LAVA {
                     self.fx(fxk::BURST, x, y, fxc::RED, 10);
-                    self.show_hint("¡La lava quema! Crúzala saltando, con cajas o con la Erupción (Y)", 240);
+                    self.show_hint("Lava burns! Cross it by jumping, with crates or with the Eruption (Y)", 240);
                 }
                 self.fx(fxk::SPLASH, x, y, col, 14);
                 self.player.hooked = false;
@@ -1229,7 +1229,7 @@ impl RealmWorld {
                     self.shrines[idx].active = true;
                     let name = self.shrines[idx].name;
                     self.show_hint(
-                        &format!("Santuario {} activado • abre el MAPA para viajar", name),
+                        &format!("Shrine {} activated • open the MAP to travel", name),
                         240,
                     );
                     self.fx(fxk::SPARKLE, sx, sy - 30.0, fxc::YELLOW, 22);

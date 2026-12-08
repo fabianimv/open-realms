@@ -712,7 +712,7 @@ impl RealmWorld {
         self.dirty_pickups.clear();
         let place = self.shrines[self.respawn_shrine].name;
         self.show_hint(
-            &format!("Partida cargada • último santuario: {}", place),
+            &format!("Game loaded • last shrine: {}", place),
             220,
         );
         self.music = crate::sim::music_for(self);

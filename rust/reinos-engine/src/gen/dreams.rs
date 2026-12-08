@@ -20,7 +20,7 @@ const GROUND: i32 = ARENA_FLOOR;
 
 pub fn build() -> RealmWorld {
     let mut g = Gen::new(RealmId::Dreams, COLS, ROWS, 1_616_161);
-    g.w.hint = "Aldea de la Almohada • X canta una CANCIÓN DE CUNA (duerme bichos) • Y suena el DESPERTADOR • ¡Las almohadas rebotan!"
+    g.w.hint = "Pillow Village • X sings a LULLABY (puts bugs to sleep) • Y rings the ALARM • Pillows bounce!"
         .to_string();
 
     // Pasto, tierra, piedra y marco de roca madre
@@ -116,21 +116,21 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // Santuarios, portal, Desafío de Combate y guardián
     // ------------------------------------------------------------------
-    g.shrine(10, GROUND, "ALDEA DE LA ALMOHADA", tile::GRASS);
-    g.shrine(341, GROUND, "ALCOBA DEL INSOMNE", tile::GRASS);
-    g.shrine(50, GROUND, "PRADO DE LAS OVEJAS", tile::GRASS);
-    g.shrine(104, GROUND, "BOSQUE DE PESADILLAS", tile::GRASS);
-    g.shrine(145, GROUND, "CASTILLO DE ALMOHADAS", tile::GRASS);
-    g.shrine(226, GROUND, "LAGO DE LA LUNA", tile::GRASS);
+    g.shrine(10, GROUND, "PILLOW VILLAGE", tile::GRASS);
+    g.shrine(341, GROUND, "INSOMNIAC'S BEDROOM", tile::GRASS);
+    g.shrine(50, GROUND, "SHEEP MEADOW", tile::GRASS);
+    g.shrine(104, GROUND, "NIGHTMARE WOODS", tile::GRASS);
+    g.shrine(145, GROUND, "PILLOW CASTLE", tile::GRASS);
+    g.shrine(226, GROUND, "MOON LAKE", tile::GRASS);
     g.portal_at_shrine(1);
     // Desafío de Combate: suelo firme en 271..=285 con aire libre encima
     g.brawl(
-        "CUNA DEL COMBATE",
+        "BATTLE CRADLE",
         278,
         GROUND,
         &[EnemyKind::DreamSheep, EnemyKind::Nightmare, EnemyKind::AlarmClock, EnemyKind::Bat],
     );
-    g.guardian(GuardianKind::Insomniac, "EL INSOMNE", 322, GROUND, 72.0, 8);
+    g.guardian(GuardianKind::Insomniac, "THE INSOMNIAC", 322, GROUND, 72.0, 8);
     if let Some(b) = g.w.guardian.as_mut() {
         b.h = 64.0;
         b.y = INSOMNIAC_ROW as f32 * TS;
@@ -140,12 +140,12 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // 6 Estrellas de Sueño (objetivos)
     // ------------------------------------------------------------------
-    g.fragment(71, 73, "Sobre la columna del Prado de las Ovejas (¡rebota!)");
-    g.fragment(125, 86, "En la Gruta de las Pesadillas, bajo el foso de espinas");
-    g.fragment(173, 67, "En el techo del Castillo de Almohadas");
-    g.fragment(190, 74, "En la Alcoba de los Juguetes, tras las espinas del castillo");
-    g.fragment(212, 73, "En la nube que flota sobre el Lago de la Luna");
-    g.fragment(248, 73, "En la repisa alta del Jardín Dormido");
+    g.fragment(71, 73, "On the column in the Sheep Meadow (bounce!)");
+    g.fragment(125, 86, "In the Nightmare Grotto, under the thorn pit");
+    g.fragment(173, 67, "On the roof of the Pillow Castle");
+    g.fragment(190, 74, "In the Toy Bedroom, behind the castle's thorns");
+    g.fragment(212, 73, "On the cloud floating over Moon Lake");
+    g.fragment(248, 73, "On the high shelf of the Sleeping Garden");
     g.w.fragments_needed = 6;
 
     // ------------------------------------------------------------------
@@ -153,25 +153,25 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     g.npc(
         NpcKind::Elder,
-        "ABUELO SOPOR",
+        "GRANDPA DOZE",
         16,
         GROUND,
         &[
-            "¡Bienvenido al Valle de los Sueños! Aquí todo tiene sueño... menos las pesadillas.",
-            "X canta una canción de cuna: la nota vuela y el bicho que toca se duerme sobre una nube. ¡Súbete encima!",
-            "Con ▲ o ▼ la nota sale en diagonal. Así duermes a los que vuelan, y su nube queda flotando.",
-            "Y hace sonar el despertador: despierta de un susto a los dormidos. Si estás encima de uno, ¡te lanza por los aires!",
-            "Las almohadas te devuelven la caída: cuanto más alto caes, más alto rebotas. Con ▼ no rebotas.",
-            "Las espinas de pesadilla pinchan. Cántales y se vuelven flores. Y El Insomne sólo se duerme cuando bosteza.",
+            "Welcome to the Valley of Dreams! Everything here is sleepy... except the nightmares.",
+            "X sings a lullaby: the note flies and the bug it touches falls asleep on a cloud. Hop on top!",
+            "With ▲ or ▼ the note goes out diagonally. That's how you put flyers to sleep, and their cloud stays floating.",
+            "Y rings the alarm: it wakes sleepers with a fright. If you're standing on one, it launches you into the air!",
+            "Pillows give your fall back: the higher you fall, the higher you bounce. Hold ▼ to not bounce.",
+            "Nightmare thorns prick. Sing to them and they turn into flowers. And the Insomniac only falls asleep when it yawns.",
         ],
         &[],
     );
     g.npc(
         NpcKind::Merchant,
-        "MERCADERA LUNITA",
+        "MERCHANT MOONIE",
         22,
         GROUND,
-        &["¡Leche tibia, gorros de dormir y equipo para soñar! Bueno, hoy sólo equipo. ▲ para comprar."],
+        &["Warm milk, nightcaps and gear for dreaming! Well, only gear today. ▲ to buy."],
         &[
             (ShopKind::TreasureMap, 25),
             (ShopKind::BlockPack, 20),
@@ -182,25 +182,25 @@ pub fn build() -> RealmWorld {
     );
     g.npc(
         NpcKind::Kid,
-        "PIJAMÍN",
+        "PAJAMITO",
         28,
         GROUND,
         &[
-            "¿Sabías que las ovejas dormidas son mullidas? ¡Y si suena un despertador, salen volando!",
-            "Los Despertadores Andantes suenan solos. Si estás sobre un dormido cerca de uno... ¡despegas!",
-            "Bajo el foso de espinas del Bosque hay una gruta. Las flores de sueño se cruzan con ▼.",
-            "En el Castillo de Almohadas hay una pared con espinas. ¿Qué habrá detrás?",
+            "Did you know sleeping sheep are fluffy? And if an alarm rings, they fly off!",
+            "Walking Alarm Clocks ring on their own. If you're on a sleeper near one... liftoff!",
+            "There's a grotto under the Woods' thorn pit. You cross dream flowers with ▼.",
+            "There's a wall with thorns in the Pillow Castle. What could be behind it?",
         ],
         &[],
     );
     g.quest(
         2,
-        "EL OSITO DE PELUCHE",
+        "THE TEDDY BEAR",
         170,
         74,
-        "PIJAMÍN: ¡No puedo dormir sin mi osito! Lo dejé en el piso de arriba del Castillo de Almohadas. ¿Me lo traes?",
-        "PIJAMÍN: Está en el piso de arriba del castillo. La almohada de adentro te sube por el hueco.",
-        "PIJAMÍN: ¡Mi osito! Ahora sí voy a tener dulces sueños. ¡Gracias!",
+        "PAJAMITO: I can't sleep without my teddy! I left it on the top floor of the Pillow Castle. Can you bring it to me?",
+        "PAJAMITO: It's on the top floor of the castle. The pillow inside takes you up through the gap.",
+        "PAJAMITO: My teddy! Now I'll have sweet dreams for sure. Thank you!",
     );
 
     // Decoración del mundo (>= 12)
@@ -222,14 +222,14 @@ pub fn build() -> RealmWorld {
 
     // 2 Desafíos de anillos
     g.trial(
-        "CARRERA DE LA ALMOHADA",
+        "PILLOW RACE",
         3,
         GROUND,
         &[(8, 76), (14, 75), (20, 76), (26, 74), (31, 75), (35, 76)],
         20,
     );
     g.trial(
-        "VUELO DE LAS OVEJAS",
+        "SHEEP FLIGHT",
         53,
         GROUND,
         &[(56, 76), (59, 73), (63, 75), (67, 72), (75, 73), (80, 76)],

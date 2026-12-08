@@ -1269,7 +1269,7 @@ impl RealmWorld {
                     e.timer = 150;
                     let golden = e.golden;
                     if !golden && self.hint_timer == 0 {
-                        self.show_hint("¡Concha de caracol! Sólo un GIGANTE (Y) la aplasta", 220);
+                        self.show_hint("Snail shell! Only a GIANT (Y) can crush it", 220);
                     }
                 } else if hidden {
                     // Metido en su concha no muerde
@@ -1281,7 +1281,7 @@ impl RealmWorld {
                     self.fx(fxk::DUST, x, y, fxc::PURPLE, 6);
                     events.push(RealmEvent::Sfx("bump"));
                     if !self.enemies[idx].golden && self.hint_timer == 0 {
-                        self.show_hint("¡Es pura sombra! Alúmbralo con un farol (X) o un destello (Y)", 220);
+                        self.show_hint("It's pure shadow! Light it up with a lantern (X) or a flash (Y)", 220);
                     }
                 } else if stomp || p.dash_timer > 0 || p.slamming || p.drill_up > 0 {
                     let dir = self.player.facing;
@@ -1338,26 +1338,26 @@ impl RealmWorld {
             if let Some(ch) = color_hit {
                 if ch != g.needed_color {
                     let need = g.needed_color;
-                    self.text(gx, gy - 14.0, "¡USA EL COLOR DEL AURA!", paint_fx(need));
+                    self.text(gx, gy - 14.0, "USE THE AURA'S COLOR!", paint_fx(need));
                     events.push(RealmEvent::Sfx("goal_locked"));
                     return;
                 }
                 g.needed_color = (g.needed_color % 3) + 1;
             }
         } else if g.kind == GuardianKind::MagnetLeviathan && g.polarity == pol {
-            self.text(gx, gy - 14.0, "¡INVIERTE TU POLO (Y)!", fxc::SKY);
+            self.text(gx, gy - 14.0, "FLIP YOUR POLE (Y)!", fxc::SKY);
             events.push(RealmEvent::Sfx("goal_locked"));
             return;
         } else if g.kind == GuardianKind::StormTitan {
             if g.stun <= 0 {
-                self.text(gx, gy - 14.0, "¡ESCUDO DE TRUENO!", fxc::YELLOW);
+                self.text(gx, gy - 14.0, "THUNDER SHIELD!", fxc::YELLOW);
                 events.push(RealmEvent::Sfx("goal_locked"));
                 return;
             }
             g.stun = (g.stun - 70).max(1);
         } else if g.kind == GuardianKind::ClockMaster {
             if !frozen {
-                self.text(gx, gy - 14.0, "¡EL TIEMPO LO PROTEGE! (X)", fxc::GOLD);
+                self.text(gx, gy - 14.0, "TIME PROTECTS IT! (X)", fxc::GOLD);
                 events.push(RealmEvent::Sfx("goal_locked"));
                 return;
             }
@@ -1365,28 +1365,28 @@ impl RealmWorld {
             end_freeze = true;
         } else if g.kind == GuardianKind::Maestro {
             if g.stun <= 0 {
-                self.text(gx, gy - 14.0, "¡HAZ SONAR LAS 3 CAMPANAS! (X)", fxc::GOLD);
+                self.text(gx, gy - 14.0, "RING THE 3 BELLS! (X)", fxc::GOLD);
                 events.push(RealmEvent::Sfx("goal_locked"));
                 return;
             }
             g.stun = (g.stun - 70).max(1);
         } else if g.kind == GuardianKind::Yeti {
             if g.stun <= 0 {
-                self.text(gx, gy - 14.0, "¡ENCIENDE LOS 3 BRASEROS! (Y)", fxc::ICE);
+                self.text(gx, gy - 14.0, "LIGHT THE 3 BRAZIERS! (Y)", fxc::ICE);
                 events.push(RealmEvent::Sfx("goal_locked"));
                 return;
             }
             g.stun = (g.stun - 80).max(1);
         } else if g.kind == GuardianKind::MagmaColossus {
             if g.stun <= 0 {
-                self.text(gx, gy - 14.0, "¡DERRÍBALO EN EL AIRE! (Y)", fxc::ORANGE);
+                self.text(gx, gy - 14.0, "TOPPLE IT IN THE AIR! (Y)", fxc::ORANGE);
                 events.push(RealmEvent::Sfx("goal_locked"));
                 return;
             }
             g.stun = (g.stun - 70).max(1);
         } else if g.kind == GuardianKind::GlassHarlequin {
             if g.stun <= 0 {
-                self.text(gx, gy - 14.0, "¡DEVUÉLVELE SU LUZ! (X/Y)", fxc::CYAN);
+                self.text(gx, gy - 14.0, "SEND ITS LIGHT BACK! (X/Y)", fxc::CYAN);
                 events.push(RealmEvent::Sfx("goal_locked"));
                 return;
             }
@@ -1394,63 +1394,63 @@ impl RealmWorld {
         } else if g.kind == GuardianKind::FoamWhale {
             // `stun` = 1 solo durante el pisotón sobre su lomo (ver el contacto)
             if g.stun <= 0 {
-                self.text(gx, gy - 14.0, "¡PISA SU LOMO! Sube en una pompa", fxc::SKY);
+                self.text(gx, gy - 14.0, "STOMP ITS BACK! Ride up on a bubble", fxc::SKY);
                 events.push(RealmEvent::Sfx("goal_locked"));
                 return;
             }
             g.stun = 0;
         } else if g.kind == GuardianKind::EclipseOwl {
             if g.stun <= 0 {
-                self.text(gx, gy - 14.0, "¡ENCANDÍLALO CON UN FAROL! (X/Y)", fxc::YELLOW);
+                self.text(gx, gy - 14.0, "DAZZLE IT WITH A LANTERN! (X/Y)", fxc::YELLOW);
                 events.push(RealmEvent::Sfx("goal_locked"));
                 return;
             }
             g.stun = (g.stun - 70).max(1);
         } else if g.kind == GuardianKind::ArmoredBeetle {
             if g.stun <= 0 {
-                self.text(gx, gy - 14.0, "¡CAPARAZÓN! HAZTE GIGANTE (Y)", fxc::ORANGE);
+                self.text(gx, gy - 14.0, "SHELL! GROW GIANT (Y)", fxc::ORANGE);
                 events.push(RealmEvent::Sfx("goal_locked"));
                 return;
             }
             g.stun = (g.stun - 90).max(1);
         } else if g.kind == GuardianKind::WanderingComet {
             if g.stun <= 0 {
-                self.text(gx, gy - 14.0, "¡ARDE! LÁNZALE UNA ESTRELLA (Y)", fxc::ORANGE);
+                self.text(gx, gy - 14.0, "IT BURNS! THROW A STAR AT IT (Y)", fxc::ORANGE);
                 events.push(RealmEvent::Sfx("goal_locked"));
                 return;
             }
             g.stun = (g.stun - 60).max(1);
         } else if g.kind == GuardianKind::PaperMonarch {
             if g.stun <= 0 {
-                self.text(gx, gy - 14.0, "¡PEGA PAPEL EN SU CAMINO (Y)!", fxc::ORANGE);
+                self.text(gx, gy - 14.0, "GLUE PAPER IN ITS PATH (Y)!", fxc::ORANGE);
                 events.push(RealmEvent::Sfx("goal_locked"));
                 return;
             }
             g.stun = (g.stun - 70).max(1);
         } else if g.kind == GuardianKind::HourglassScorpion {
             if g.stun <= 0 {
-                self.text(gx, gy - 14.0, "¡ÉCHALE ARENA AL MONTÍCULO (Y)!", fxc::ORANGE);
+                self.text(gx, gy - 14.0, "POUR SAND ON THE MOUND (Y)!", fxc::ORANGE);
                 events.push(RealmEvent::Sfx("goal_locked"));
                 return;
             }
             g.stun = (g.stun - 70).max(1);
         } else if g.kind == GuardianKind::Insomniac {
             if g.stun <= 0 {
-                self.text(gx, gy - 14.0, "¡CÁNTALE CUANDO BOSTECE (X)!", fxc::PURPLE);
+                self.text(gx, gy - 14.0, "SING TO IT WHEN IT YAWNS (X)!", fxc::PURPLE);
                 events.push(RealmEvent::Sfx("goal_locked"));
                 return;
             }
             g.stun = (g.stun - 70).max(1);
         } else if g.kind == GuardianKind::PowderPhoenix {
             if g.stun <= 0 {
-                self.text(gx, gy - 14.0, "¡ENCIENDE LA MECHA DE SU TORRE!", fxc::ORANGE);
+                self.text(gx, gy - 14.0, "LIGHT ITS TOWER'S FUSE!", fxc::ORANGE);
                 events.push(RealmEvent::Sfx("goal_locked"));
                 return;
             }
             g.stun = (g.stun - 60).max(1);
         } else if g.kind == GuardianKind::IronExpress {
             if g.stun <= 0 {
-                self.text(gx, gy - 14.0, "¡PON LA AGUJA EN SUBIDA (X)!", fxc::ORANGE);
+                self.text(gx, gy - 14.0, "SET THE SWITCH UPHILL (X)!", fxc::ORANGE);
                 events.push(RealmEvent::Sfx("goal_locked"));
                 return;
             }
@@ -1476,7 +1476,7 @@ impl RealmWorld {
         self.fx(fxk::BURST, gx, gy, fxc::YELLOW, 18);
         events.extend([RealmEvent::Sfx("boss_hit"), RealmEvent::Haptic("heavy")]);
         if entered_phase2 && hp_left > 0 {
-            self.show_hint("¡El guardián se enfurece! (FASE 2)", 200);
+            self.show_hint("The guardian is enraged! (PHASE 2)", 200);
             events.push(RealmEvent::Sfx("boss_roar"));
         }
 
@@ -1494,7 +1494,7 @@ impl RealmWorld {
             if self.fury {
                 self.win_fury(events, gx, gy);
             } else {
-                self.show_hint("¡GUARDIÁN DERROTADO! Entra al portal del santuario", 400);
+                self.show_hint("GUARDIAN DEFEATED! Enter the shrine's portal", 400);
             }
             events.extend([
                 RealmEvent::Sfx("boss_defeat"),
@@ -2516,7 +2516,7 @@ impl RealmWorld {
                         events.extend([RealmEvent::Sfx("fragment"), RealmEvent::Haptic("success")]);
                         hit_beacon = true;
                     } else {
-                        self.text(bx, by - 70.0, "OTRO COLOR", paint_fx(bcol));
+                        self.text(bx, by - 70.0, "WRONG COLOR", paint_fx(bcol));
                         events.push(RealmEvent::Sfx("goal_locked"));
                     }
                     break;

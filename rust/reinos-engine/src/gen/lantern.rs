@@ -20,7 +20,7 @@ const GROUND: i32 = 80;
 pub fn build() -> RealmWorld {
     let mut g = Gen::new(RealmId::Lantern, COLS, ROWS, 1_111_111);
     g.w.hint =
-        "Aldea de los Faroleros • X lanza un FAROL, Y es el DESTELLO • ¡La luz hace aparecer caminos!"
+        "Lamplighters' Village • X throws a LANTERN, Y is the FLASH • Light makes paths appear!"
             .to_string();
 
     // Pasto, tierra, piedra y marco de roca madre
@@ -143,23 +143,23 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // Santuarios, portal, Desafío de Combate y guardián
     // ------------------------------------------------------------------
-    g.shrine(10, GROUND, "ALDEA DE LOS FAROLEROS", tile::GRASS);
-    g.shrine(341, GROUND, "CLARO DEL ECLIPSE", tile::GRASS);
-    g.shrine(67, GROUND, "PUENTE DE LUZ", tile::GRASS);
-    g.shrine(116, GROUND, "BOSQUE DE SOMBRAS", tile::GRASS);
-    g.shrine(147, GROUND, "HONDONADA DE LOS SOMBRÍOS", tile::GRASS);
-    g.shrine(216, GROUND, "LAGO DE LA LUNA", tile::GRASS);
+    g.shrine(10, GROUND, "LAMPLIGHTERS' VILLAGE", tile::GRASS);
+    g.shrine(341, GROUND, "ECLIPSE CLEARING", tile::GRASS);
+    g.shrine(67, GROUND, "BRIDGE OF LIGHT", tile::GRASS);
+    g.shrine(116, GROUND, "SHADOW WOODS", tile::GRASS);
+    g.shrine(147, GROUND, "GLOOMLING HOLLOW", tile::GRASS);
+    g.shrine(216, GROUND, "MOON LAKE", tile::GRASS);
     g.portal_at_shrine(1);
     // Desafío de Combate: suelo firme en 225..=239 con aire libre encima
     g.brawl(
-        "CÍRCULO DE LOS FAROLES",
+        "LANTERN CIRCLE",
         232,
         GROUND,
         &[EnemyKind::Moth, EnemyKind::Shadeling, EnemyKind::Beetle, EnemyKind::Bat],
     );
     // El Búho planea 7 casillas sobre el claro: fuera del alcance de tus saltos
     // y a la vista bajo el HUD
-    g.guardian(GuardianKind::EclipseOwl, "BÚHO ECLIPSE", 322, GROUND, 56.0, 6);
+    g.guardian(GuardianKind::EclipseOwl, "ECLIPSE OWL", 322, GROUND, 56.0, 6);
     if let Some(o) = g.w.guardian.as_mut() {
         o.h = 44.0;
         o.y = (GROUND - 7) as f32 * TS;
@@ -169,12 +169,12 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // 6 Plumas de Luna (objetivos)
     // ------------------------------------------------------------------
-    g.fragment(56, 77, "Sobre el Puente de Luz");
-    g.fragment(96, 58, "En la copa del Gran Árbol");
-    g.fragment(157, 89, "Tras el muro de sombra de la Cueva de las Sombras");
-    g.fragment(171, 52, "En la sala del farol, en lo alto de la Torre del Faro");
-    g.fragment(198, 75, "En la isla del Lago de la Luna");
-    g.fragment(266, 58, "En el Nido de las Polillas");
+    g.fragment(56, 77, "On the Bridge of Light");
+    g.fragment(96, 58, "In the crown of the Great Tree");
+    g.fragment(157, 89, "Behind the shadow wall of the Shadow Cave");
+    g.fragment(171, 52, "In the lamp room, at the top of the Lighthouse Tower");
+    g.fragment(198, 75, "On the Moon Lake island");
+    g.fragment(266, 58, "In the Moth Nest");
     g.w.fragments_needed = 6;
 
     // ------------------------------------------------------------------
@@ -182,25 +182,25 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     g.npc(
         NpcKind::Elder,
-        "ABUELA CANDELA",
+        "GRANNY CANDLE",
         20,
         GROUND,
         &[
-            "¡Bienvenido al Bosque de Faroles, viajero! Aquí la noche no se acaba nunca.",
-            "X lanza un FAROL. ▲+X lo lanza alto y ▼+X, corto. Tienes dos encendidos a la vez.",
-            "Cerca de un farol aparecen los bloques de luz... y se disuelven los bloques de sombra.",
-            "Y es el DESTELLO: un fogonazo de luz alrededor tuyo. Una vez por salto.",
-            "Los sombríos son pura sombra: solo se les puede pisar cuando están alumbrados.",
-            "El Búho Eclipse odia la luz. Si un farol o un destello lo encandila, cae al suelo.",
+            "Welcome to the Lantern Woods, traveler! Here the night never ends.",
+            "X throws a LANTERN. ▲+X throws it high and ▼+X, short. You can have two lit at once.",
+            "Near a lantern, light blocks appear... and shadow blocks melt away.",
+            "Y is the FLASH: a burst of light all around you. Once per jump.",
+            "Gloomlings are pure shadow: you can only stomp them when they're lit.",
+            "The Eclipse Owl hates light. If a lantern or a flash dazzles it, it falls to the ground.",
         ],
         &[],
     );
     g.npc(
         NpcKind::Merchant,
-        "FAROLERO TILO",
+        "LAMPLIGHTER LINDEN",
         26,
         GROUND,
-        &["¡Mechas, aceite y faroles de papel! ▲ para comprar equipo."],
+        &["Wicks, oil and paper lanterns! ▲ to buy gear."],
         &[
             (ShopKind::TreasureMap, 25),
             (ShopKind::BlockPack, 20),
@@ -211,25 +211,25 @@ pub fn build() -> RealmWorld {
     );
     g.npc(
         NpcKind::Kid,
-        "CHISPA",
+        "FLICKER",
         32,
         GROUND,
         &[
-            "Si lanzas el farol desde donde está el otro, el puente de luz no se corta.",
-            "Si un farol choca con una pared, se queda colgado. ¡Sirve para alumbrar hacia arriba!",
-            "Las polillas buscan tus faroles para apagarlos. ¡Un destello (Y) las espanta!",
-            "¿Viste la sombra en el suelo de la aldea? Alúmbrala y verás lo que esconde...",
+            "If you throw a lantern from where the other one is, the bridge of light doesn't break.",
+            "If a lantern hits a wall, it stays hanging there. Handy for lighting upward!",
+            "Moths look for your lanterns to put them out. A flash (Y) scares them off!",
+            "Did you see the shadow on the village floor? Light it up and you'll see what it hides...",
         ],
         &[],
     );
     g.quest(
         2,
-        "EL FAROL DE PAPEL",
+        "THE PAPER LANTERN",
         153,
         90,
-        "CHISPA: ¡Se me cayó mi farol de papel en la Cueva de las Sombras! ¿Me lo traes?",
-        "CHISPA: Mi farol está al otro lado del puente de luz de la cueva. Se baja por la trampilla de la Hondonada.",
-        "CHISPA: ¡Mi farol de papel! Ahora puedo jugar a las sombras chinescas. ¡Gracias!",
+        "FLICKER: I dropped my paper lantern in the Shadow Cave! Can you bring it to me?",
+        "FLICKER: My lantern is across the cave's bridge of light. You go down through the Hollow's trapdoor.",
+        "FLICKER: My paper lantern! Now I can play shadow puppets. Thank you!",
     );
 
     // Decoración del mundo (>= 12)
@@ -255,14 +255,14 @@ pub fn build() -> RealmWorld {
 
     // 2 Desafíos de anillos
     g.trial(
-        "RONDA DE LOS FAROLES",
+        "LANTERN ROUND",
         3,
         GROUND,
         &[(8, 76), (14, 75), (20, 76), (26, 74), (32, 75), (38, 76)],
         20,
     );
     g.trial(
-        "SENDA DE LA HONDONADA",
+        "HOLLOW TRAIL",
         120,
         GROUND,
         &[(124, 77), (129, 75), (134, 76), (139, 74), (144, 76), (149, 77)],

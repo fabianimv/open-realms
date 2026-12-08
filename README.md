@@ -2,7 +2,7 @@
 
 # Reinos Abiertos 🦀
 
-**Open Realms** · versión 3.24.0
+**Open Realms** · versión 3.25.0
 
 Plataformas 2D de mundo abierto en pixel-art protagonizadas por **Rumbo**, un explorador con gorra de aviador, gafas y bufanda al viento: **18 reinos** para explorar, **18 guardianes**, taladros, gancho, tiempo detenido, portales de espejo, pompas para montar, faroles que encienden puentes de luz, un jardín donde te encoges o te haces gigante, un observatorio donde caminas por el techo, un taller de papel donde recortas y pegas el mundo con tijeras, unas dunas donde cavas y viertes arena con una pala, un valle de sueños donde duermes a los bichos con una canción de cuna para usarlos de nube, una feria nocturna donde enciendes mechas con chispas y vuelas en morteros, un ferrocarril de montaña donde corres en vagoneta y tiendes tus propios rieles, música chiptune original y un motor propio escrito en **Rust**.
 
@@ -366,6 +366,7 @@ Botones de acción: cada dedo pulsa **un solo botón** (el más cercano), salvo 
 
 ## Arte y sonido
 
+- **🌍 El juego, en inglés (nuevo en 3.25):** todos los textos que ve el jugador están en inglés: la portada (**OPEN REALMS**), el HUD, los diálogos de los aldeanos, las pistas, la tienda, los nombres de los reinos, de los guardianes y de los bichos, los logros, las medallas, el Bestiario, el Vestuario y la Sala de Música. Las partidas no cambian: las claves de guardado y los ids de trajes, logros y especies siguen iguales, y `npm run verify` carga partidas reales de 3.24 para comprobarlo.
 - **🧭 Rumbo (nuevo en 3.24):** el protagonista es **Rumbo**, un explorador original con gorra de aviador verde azulado, gafas en la frente, bufanda coral al viento, chaqueta mostaza con cinturón y botas de cuero. Los trajes del Vestuario cambian los colores de su gorra, su bufanda, su chaqueta, su pantalón y sus botas. El ícono de la app lo muestra saltando frente a un portal de reino, con su brújula (`npx tsx scripts/build-icons.ts`).
 - **Pixel-art real**: atlas de 512×256 generado al iniciar (personaje con 18 animaciones, enemigos, jefes, aldeanos, objetos, íconos) + texturas de tiles procedurales (piedra tipo Voronoi, vetas de madera, agua y tinta animadas) y decoración (casas, faro, grúa, mástil, árboles, estatuas). Todo se dibuja por lotes con `drawAtlas` a 2x con filtrado Nearest.
 - **Fondos parallax** por reino, iluminación con linterna en cuevas/noche/abismo, lluvia, luciérnagas, aurora, volcanes con ríos de lava, ceniza, chispas, un palacio de cristal reflejado de cabeza en su lago, polvo prismático, una laguna turquesa con islotes de coral y pompas gigantes que suben por el cielo, un bosque de noche cerrada donde sólo ves lo que alumbran tus faroles, y partículas.

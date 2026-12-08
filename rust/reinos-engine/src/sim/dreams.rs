@@ -107,7 +107,7 @@ impl RealmWorld {
         self.fx(fxk::SPARKLE, cx, cy, fxc::PURPLE, 10);
         events.push(RealmEvent::Sfx("doze"));
         if self.dream_sleeps == 1 {
-            self.show_hint("¡Se durmió sobre una nube! Súbete encima • Y (despertador) te lanza por los aires", 260);
+            self.show_hint("It fell asleep on a cloud! Hop on top • Y (alarm) launches you into the air", 260);
         }
     }
 
@@ -152,7 +152,7 @@ impl RealmWorld {
         }
         if launched {
             let (x, y) = (self.pcx(), self.player.y + self.player.h);
-            self.text(x, y - 46.0, "¡DESPEGUE!", fxc::PINK);
+            self.text(x, y - 46.0, "LIFTOFF!", fxc::PINK);
             self.fx(fxk::BURST, x, y, fxc::PINK, 14);
             events.extend([RealmEvent::Sfx("launch"), RealmEvent::Haptic("medium")]);
         }
@@ -183,10 +183,10 @@ impl RealmWorld {
         if done > 0 {
             self.dream_flowers += done as i32;
             let (x, y) = (c as f32 * TS + 16.0, r as f32 * TS);
-            self.text(x, y - 10.0, "¡FLORES!", fxc::PINK);
+            self.text(x, y - 10.0, "FLOWERS!", fxc::PINK);
             events.push(RealmEvent::Sfx("bloom"));
             if self.dream_flowers == done as i32 {
-                self.show_hint("Las espinas se calmaron: las flores de sueño se cruzan desde abajo", 220);
+                self.show_hint("The thorns calmed down: you can cross the dream flowers from below", 220);
             }
         }
     }
@@ -258,14 +258,14 @@ impl RealmWorld {
                 g.stun = if g.phase == 2 { INSOMNIAC_SLEEP - 40 } else { INSOMNIAC_SLEEP };
                 g.vy = 0.0;
                 g.vx = 0.0;
-                self.text(gx, gy - 14.0, "¡SE DURMIÓ!", fxc::SKY);
+                self.text(gx, gy - 14.0, "FELL ASLEEP!", fxc::SKY);
                 self.fx(fxk::SPARKLE, gx, gy + 20.0, fxc::PURPLE, 18);
                 events.extend([RealmEvent::Sfx("doze"), RealmEvent::Haptic("success")]);
-                self.show_hint("¡Está dormido! Písalo o dale un susto con el despertador (Y)", 240);
+                self.show_hint("It's asleep! Stomp it or give it a scare with the alarm (Y)", 240);
             }
             4 => {}
             _ => {
-                self.text(gx, gy - 14.0, "¡NO TIENE SUEÑO! Espera que bostece", fxc::PURPLE);
+                self.text(gx, gy - 14.0, "IT'S NOT SLEEPY! Wait for it to yawn", fxc::PURPLE);
                 events.push(RealmEvent::Sfx("goal_locked"));
             }
         }
@@ -312,7 +312,7 @@ impl RealmWorld {
                 let g = self.guardian.as_ref().unwrap();
                 (g.x + g.w * 0.5, g.y)
             };
-            self.text(gx, gy - 30.0, "¡SUSTO!", fxc::YELLOW);
+            self.text(gx, gy - 30.0, "BOO!", fxc::YELLOW);
             self.shake = self.shake.max(6.0);
             self.damage_guardian(events, 3, None);
             if let Some(g) = self.guardian.as_mut() {
@@ -324,7 +324,7 @@ impl RealmWorld {
                 }
             }
         } else if woke == 0 {
-            self.text(px, py - 30.0, "¡RIIING!", fxc::YELLOW);
+            self.text(px, py - 30.0, "RIIING!", fxc::YELLOW);
         }
     }
 
@@ -396,7 +396,7 @@ impl RealmWorld {
             self.hurt_player(events, x);
             if fresh && self.dream_hint_cool == 0 {
                 self.dream_hint_cool = 600;
-                self.show_hint("¡Espinas de pesadilla! Cántales una canción de cuna (X) para calmarlas", 240);
+                self.show_hint("Nightmare thorns! Sing them a lullaby (X) to calm them", 240);
             }
         }
     }
@@ -606,10 +606,10 @@ impl RealmWorld {
         let cx = g.x + g.w * 0.5;
         if yawn {
             events.push(RealmEvent::Sfx("yawn"));
-            self.text(cx, g.y - 12.0, "¡BOSTEZO!", fxc::SKY);
+            self.text(cx, g.y - 12.0, "YAWN!", fxc::SKY);
             if self.dream_hint_cool == 0 {
                 self.dream_hint_cool = 420;
-                self.show_hint("¡Está bostezando! Cántale una canción de cuna (X) ahora", 200);
+                self.show_hint("It's yawning! Sing it a lullaby (X) now", 200);
             }
         }
         if thud {
@@ -752,8 +752,8 @@ mod tests {
         assert_eq!(w.brawls.len(), 1);
         assert!(w.fishing_spots.len() >= 2);
         let count = |t: u8| w.tiles.iter().filter(|&&x| x == t).count();
-        assert!(count(tile::PILLOW) >= 40, "almohadas: {}", count(tile::PILLOW));
-        assert!(count(tile::NIGHTMARE) >= 30, "espinas: {}", count(tile::NIGHTMARE));
+        assert!(count(tile::PILLOW) >= 40, "pillows: {}", count(tile::PILLOW));
+        assert!(count(tile::NIGHTMARE) >= 30, "thorns: {}", count(tile::NIGHTMARE));
         assert!(count(tile::DREAM_FLOWER) >= 8);
         assert_eq!(count(tile::DOZE), 0);
         let kinds = |k: EnemyKind| w.enemies.iter().filter(|e| e.kind == k && !e.arena).count();
@@ -763,7 +763,7 @@ mod tests {
         // Los objetivos no quedan enterrados
         for f in &w.fragments {
             let (c, r) = ((f.x / TS).floor() as i32, (f.y / TS).floor() as i32);
-            assert!(!is_solid(w.tile_at(c, r)), "estrella dentro de un bloque en ({}, {})", c, r);
+            assert!(!is_solid(w.tile_at(c, r)), "star inside a block at ({}, {})", c, r);
         }
     }
 
@@ -782,23 +782,23 @@ mod tests {
                 break;
             }
         }
-        assert!(w.is_sleeping(idx), "la nota la duerme");
-        assert_eq!(w.tile_at(47, 79), tile::DOZE, "duerme sobre una nube");
+        assert!(w.is_sleeping(idx), "the note puts it to sleep");
+        assert_eq!(w.tile_at(47, 79), tile::DOZE, "sleeps on a cloud");
         assert_eq!(w.dream_sleeps, 1);
-        assert!(w.lullabies.is_empty(), "la nota se gasta");
+        assert!(w.lullabies.is_empty(), "the note gets used up");
         // Dormida no muerde y no se mueve
         let (x0, hp0) = (w.enemies[idx].x, w.player.hp);
         w.player.invuln = 0;
         put(&mut w, 46.5, 80);
         idle(&mut w, 60);
-        assert_eq!(w.player.hp, hp0, "dormida no hace daño");
+        assert_eq!(w.player.hp, hp0, "asleep it doesn't hurt");
         assert_eq!(w.enemies[idx].x, x0);
         // Se puede subir encima
         put(&mut w, 47.5, 76);
         w.player.on_ground = false;
         idle(&mut w, 40);
         assert!(w.player.on_ground);
-        assert!(((w.player.y + w.player.h) / TS - 79.0).abs() < 0.05, "parado sobre la nube");
+        assert!(((w.player.y + w.player.h) / TS - 79.0).abs() < 0.05, "standing on the cloud");
         // Al rato se despierta sola y la nube desaparece
         idle(&mut w, SLEEP as usize);
         assert!(!w.is_sleeping(idx));
@@ -820,8 +820,8 @@ mod tests {
         w.player.on_ground = false;
         idle(&mut w, 40);
         assert!(w.player.on_ground);
-        assert!(((w.player.y + w.player.h) / TS - 74.0).abs() < 0.05, "la nube flota en el aire");
-        assert_eq!((w.enemies[idx].x, w.enemies[idx].y), x0, "dormido no vuela");
+        assert!(((w.player.y + w.player.h) / TS - 74.0).abs() < 0.05, "the cloud floats in the air");
+        assert_eq!((w.enemies[idx].x, w.enemies[idx].y), x0, "asleep it doesn't fly");
     }
 
     #[test]
@@ -837,7 +837,7 @@ mod tests {
         assert!(w.player.on_ground);
         let foot0 = w.player.y + w.player.h;
         ring(&mut w);
-        assert!(!w.is_sleeping(idx), "el despertador la despierta");
+        assert!(!w.is_sleeping(idx), "the alarm wakes it up");
         assert_eq!(w.tile_at(46, 79), tile::AIR);
         assert_eq!(w.dream_launches, 1);
         let mut top = foot0;
@@ -845,7 +845,7 @@ mod tests {
             idle(&mut w, 1);
             top = top.min(w.player.y + w.player.h);
         }
-        assert!(foot0 - top > 5.0 * TS, "¡despegue! subió {} px", foot0 - top);
+        assert!(foot0 - top > 5.0 * TS, "liftoff! went up {} px", foot0 - top);
         // Sin nadie dormido no pasa nada
         put(&mut w, 46.5, 80);
         idle(&mut w, 60);
@@ -866,8 +866,8 @@ mod tests {
         put(&mut w, 40.5, 80);
         w.enemies[clock].timer = CLOCK_RING_EVERY - 2;
         idle(&mut w, 4);
-        assert_eq!(w.enemies[clock].state, 1, "suena");
-        assert!(!w.is_sleeping(sheep), "despierta a la oveja");
+        assert_eq!(w.enemies[clock].state, 1, "rings");
+        assert!(!w.is_sleeping(sheep), "wakes up the sheep");
         // Al despertador andante la canción le dura menos
         w.put_to_sleep(&mut ev, clock);
         let s = w.sleepers.iter().find(|s| s.enemy == clock as i32).unwrap();
@@ -885,7 +885,7 @@ mod tests {
         w.player.invuln = 0;
         let hp0 = w.player.hp;
         idle(&mut w, 2);
-        assert!(w.player.hp < hp0, "las espinas pinchan");
+        assert!(w.player.hp < hp0, "the thorns prick");
         // La canción las calma: el muro entero se vuelve flores
         put(&mut w, 109.5, 80);
         w.player.facing = 1.0;
@@ -893,13 +893,13 @@ mod tests {
         idle(&mut w, 30);
         let flowers = (73..80).flat_map(|r| (112..114).map(move |c| (c, r)));
         for (c, r) in flowers {
-            assert_eq!(w.tile_at(c, r), tile::DREAM_FLOWER, "flor en ({}, {})", c, r);
+            assert_eq!(w.tile_at(c, r), tile::DREAM_FLOWER, "flower at ({}, {})", c, r);
         }
         assert_eq!(w.dream_flowers, 14);
         // Las flores se cruzan caminando
         w.player.invuln = 0;
         hold(&mut w, RealmInput { right: true, ..Default::default() }, 60);
-        assert!(w.pcx() > 114.0 * TS, "pasa por las flores");
+        assert!(w.pcx() > 114.0 * TS, "goes through the flowers");
         // El foso: calmado se pisa, y con ▼ se baja a la gruta
         put(&mut w, 118.5, 80);
         w.player.facing = 1.0;
@@ -910,9 +910,9 @@ mod tests {
         assert_eq!(w.tile_at(125, 81), tile::DREAM_FLOWER);
         put(&mut w, 125.5, 80);
         idle(&mut w, 20);
-        assert!(((w.player.y + w.player.h) / TS - 80.0).abs() < 0.05, "se camina sobre las flores");
+        assert!(((w.player.y + w.player.h) / TS - 80.0).abs() < 0.05, "you can walk on the flowers");
         hold(&mut w, RealmInput { down: true, ..Default::default() }, 40);
-        assert!(w.player.y > 82.0 * TS, "con ▼ bajas a la gruta");
+        assert!(w.player.y > 82.0 * TS, "with ▼ you go down to the grotto");
     }
 
     #[test]
@@ -939,8 +939,8 @@ mod tests {
                 break;
             }
         }
-        assert!(apexes.len() >= 3, "rebota: {:?}", apexes);
-        assert!(apexes[1] > apexes[0] && apexes[2] >= apexes[1] - 2.0, "cada vez más alto: {:?}", apexes);
+        assert!(apexes.len() >= 3, "bounces: {:?}", apexes);
+        assert!(apexes[1] > apexes[0] && apexes[2] >= apexes[1] - 2.0, "higher each time: {:?}", apexes);
         assert!(w.pillow_bounces >= 3);
         // Con salto, todavía más alto (llega a la columna de 6 casillas)
         let mut best = 0.0_f32;
@@ -948,12 +948,12 @@ mod tests {
             hold(&mut w, RealmInput { jump: true, ..Default::default() }, 1);
             best = best.max(floor - (w.player.y + w.player.h));
         }
-        assert!(best > 6.0 * TS, "con salto sube {} px", best);
+        assert!(best > 6.0 * TS, "with a jump it goes up {} px", best);
         // Con ▼ se queda quieto
         put(&mut w, 67.5, 77);
         w.player.on_ground = false;
         hold(&mut w, RealmInput { down: true, ..Default::default() }, 60);
-        assert!(w.player.on_ground && w.player.vy == 0.0, "con ▼ no rebota");
+        assert!(w.player.on_ground && w.player.vy == 0.0, "with ▼ it doesn't bounce");
     }
 
     fn wake_insomniac(w: &mut RealmWorld) {
@@ -978,7 +978,7 @@ mod tests {
         idle(&mut w, 2);
         let mut ev = Vec::new();
         w.damage_guardian(&mut ev, 2, None);
-        assert_eq!(w.guardian.as_ref().unwrap().hp, g0.hp, "despierto no le duele");
+        assert_eq!(w.guardian.as_ref().unwrap().hp, g0.hp, "awake it doesn't hurt");
         // Una nota sin bostezo no lo duerme
         let g = w.guardian.clone().unwrap();
         assert!(w.lullaby_hits_insomniac(&mut ev, g.x + g.w * 0.5, g.y + g.h * 0.5));
@@ -989,7 +989,7 @@ mod tests {
             idle(&mut w, 1);
             orbs |= w.projectiles.iter().any(|p| p.kind == ProjectileKind::NightmareOrb);
         }
-        assert!(orbs, "lanza pesadillas");
+        assert!(orbs, "throws nightmares");
         // Espera el bostezo y cántale
         let mut slept = false;
         for _ in 0..600 {
@@ -1005,17 +1005,17 @@ mod tests {
                 break;
             }
         }
-        assert!(slept, "se duerme al bostezar");
+        assert!(slept, "falls asleep when it yawns");
         idle(&mut w, 40);
         let g = w.guardian.clone().unwrap();
-        assert!(((g.y + g.h) / TS - ARENA_FLOOR as f32).abs() < 0.05, "dormido cae al suelo");
+        assert!(((g.y + g.h) / TS - ARENA_FLOOR as f32).abs() < 0.05, "asleep it falls to the ground");
         // El despertador le da un susto
         put(&mut w, (g.x + g.w * 0.5) / TS - 3.0, ARENA_FLOOR);
         ring(&mut w);
         let g2 = w.guardian.clone().unwrap();
-        assert!(g2.hp < g0.hp, "¡susto!");
+        assert!(g2.hp < g0.hp, "boo!");
         assert_eq!(w.insomniac_scares, 1);
-        assert_eq!(g2.state, 3, "se despierta y sube");
+        assert_eq!(g2.state, 3, "wakes up and rises");
     }
 
     #[test]
@@ -1035,7 +1035,7 @@ mod tests {
             idle(&mut w, 1);
             most = most.max(w.projectiles.iter().filter(|p| p.kind == ProjectileKind::NightmareOrb).count());
         }
-        assert!(most >= 3, "fase 2: tres pesadillas a la vez");
+        assert!(most >= 3, "phase 2: three nightmares at once");
         let mut won = false;
         for _ in 0..20_000 {
             let g = w.guardian.clone().unwrap();
@@ -1064,7 +1064,7 @@ mod tests {
                 idle(&mut w, 1);
             }
         }
-        assert!(won, "El Insomne se puede vencer");
+        assert!(won, "The Insomniac can be beaten");
         assert!(w.portal_open);
     }
 
@@ -1089,8 +1089,8 @@ mod tests {
             (w2.dream_sleeps, w2.dream_flowers, w2.dream_launches, w2.insomniac_scares, w2.pillow_bounces),
             (9, 14, 3, 2, 21)
         );
-        assert_eq!(w2.tile_at(112, 76), tile::DREAM_FLOWER, "las flores se guardan");
-        assert_eq!(w2.tile_at(46, 79), tile::AIR, "la nube del dormido no se guarda");
+        assert_eq!(w2.tile_at(112, 76), tile::DREAM_FLOWER, "the flowers are saved");
+        assert_eq!(w2.tile_at(46, 79), tile::AIR, "the sleeper's cloud isn't saved");
         let old: String = s.split('\n').filter(|l| !l.starts_with("sue=")).collect::<Vec<_>>().join("\n");
         let mut w3 = build_realm_world(DREAMS_LEVEL);
         assert!(w3.apply_save(&old));

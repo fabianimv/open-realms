@@ -48,8 +48,8 @@ impl RealmWorld {
     pub(super) fn try_build(&mut self, events: &mut Vec<RealmEvent>, input: RealmInput) {
         if self.player.blocks <= 0 {
             let how = match self.realm {
-                RealmId::Roots => "Sin bloques • taladra tierra con X para juntar más",
-                _ => "Sin bloques • busca cajas naranjas o espera: se recargan solos",
+                RealmId::Roots => "No blocks • drill dirt with X to gather more",
+                _ => "No blocks • look for orange crates or wait: they recharge on their own",
             };
             self.show_hint(how, 160);
             events.push(RealmEvent::Sfx("goal_locked"));
@@ -145,50 +145,50 @@ impl RealmWorld {
         if self.blocks_placed == 1 {
             let tip = match self.realm {
                 RealmId::Roots => {
-                    "¡Bloque de tierra! Construye escaleras y puentes con lo que taladras"
+                    "Dirt block! Build stairs and bridges with what you drill"
                 }
                 RealmId::Ink => {
-                    "¡Caja construida! Píntala de azul para rebotar • B (Dash) la recupera"
+                    "Crate built! Paint it blue to bounce • B (Dash) takes it back"
                 }
-                RealmId::Magnet => "¡Imán construido! Párate encima y pulsa Y para salir disparado",
+                RealmId::Magnet => "Magnet built! Stand on it and press Y to shoot off",
                 RealmId::Storm => {
-                    "¡Caja sobre las nubes! Puentes entre islas • B (Dash) la recupera"
+                    "Crate over the clouds! Bridges between islands • B (Dash) takes it back"
                 }
-                RealmId::Clock => "¡Caja de engranajes! Escalones y puentes • B (Dash) la recupera",
-                RealmId::Music => "¡Caja de música! Escalones y puentes • B (Dash) la recupera",
-                RealmId::Ice => "¡Caja sobre el hielo! Escalones y puentes • B (Dash) la recupera",
+                RealmId::Clock => "Gear crate! Steps and bridges • B (Dash) takes it back",
+                RealmId::Music => "Music crate! Steps and bridges • B (Dash) takes it back",
+                RealmId::Ice => "Crate on the ice! Steps and bridges • B (Dash) takes it back",
                 RealmId::Volcano => {
-                    "¡Caja de basalto! Escalones y puentes sobre la forja • B (Dash) la recupera"
+                    "Basalt crate! Steps and bridges over the forge • B (Dash) takes it back"
                 }
                 RealmId::Mirror => {
-                    "¡Caja de cristal! Ojo: tapa los espejos si la pones enfrente • B (Dash) la recupera"
+                    "Glass crate! Careful: it blocks mirrors if you put it in front • B (Dash) takes it back"
                 }
                 RealmId::Bubble => {
-                    "¡Caja de jabón! Ojo: frena las pompas del burbujero • B (Dash) la recupera"
+                    "Soap crate! Careful: it stops the bubble vent's bubbles • B (Dash) takes it back"
                 }
                 RealmId::Lantern => {
-                    "¡Caja de cera! Escalones y puentes en la oscuridad • B (Dash) la recupera"
+                    "Wax crate! Steps and bridges in the dark • B (Dash) takes it back"
                 }
                 RealmId::Garden => {
-                    "¡Caja de cartón! Un escalón para cualquier tamaño • B (Dash) la recupera"
+                    "Cardboard crate! A step for any size • B (Dash) takes it back"
                 }
                 RealmId::Observatory => {
-                    "¡Caja de instrumentos! Un apoyo para recargar la gravedad • B (Dash) la recupera"
+                    "Instrument crate! A foothold to recharge gravity • B (Dash) takes it back"
                 }
                 RealmId::Workshop => {
-                    "¡Caja de cartón! Las tijeras no la cortan • B (Dash) la recupera"
+                    "Cardboard crate! The scissors can't cut it • B (Dash) takes it back"
                 }
                 RealmId::Dunes => {
-                    "¡Caja de caravana! La arena se apila encima • B (Dash) la recupera"
+                    "Caravan crate! Sand piles up on top • B (Dash) takes it back"
                 }
                 RealmId::Dreams => {
-                    "¡Caja de juguetes! Un escalón entre almohadas • B (Dash) la recupera"
+                    "Toy crate! A step between pillows • B (Dash) takes it back"
                 }
                 RealmId::Fireworks => {
-                    "¡Caja a prueba de fuego! Las explosiones no la rompen • B (Dash) la recupera"
+                    "Fireproof crate! Explosions don't break it • B (Dash) takes it back"
                 }
                 RealmId::Railway => {
-                    "¡Caja de carga! Sirve de tope para la vagoneta • B (Dash) la recupera"
+                    "Cargo crate! It works as a buffer for the mine cart • B (Dash) takes it back"
                 }
             };
             self.show_hint(tip, 300);

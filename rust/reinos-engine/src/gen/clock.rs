@@ -21,7 +21,7 @@ fn gate_wall(g: &mut Gen, c: i32, top: i32, floor: i32, plates: &[(i32, i32)], n
 pub fn build() -> RealmWorld {
     let mut g = Gen::new(RealmId::Clock, COLS, ROWS, 918_273);
     g.w.hint =
-        "Plaza del Reloj • X DETIENE el tiempo • Y crea un ECO: vuelves 2 s atrás".to_string();
+        "Clock Square • X STOPS time • Y makes an ECHO: you go back 2 s".to_string();
 
     // Suelo de la ciudad: latón arriba, ladrillo debajo, roca madre en los bordes
     g.rect(1, GROUND, COLS as i32 - 2, 1, tile::BRASS);
@@ -123,18 +123,18 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // Santuarios, portal y guardián
     // ------------------------------------------------------------------
-    g.shrine(10, GROUND, "PLAZA DEL RELOJ", tile::BRASS);
-    g.shrine(329, GROUND, "CAMPANARIO", tile::BRASS);
-    g.shrine(140, GROUND, "TORRE DEL PÉNDULO", tile::BRASS);
-    g.shrine(186, 96, "SALÓN DE LOS ECOS", tile::BRASS);
-    g.shrine(258, GROUND, "JARDÍN DE ARENA", tile::SAND);
-    g.shrine(67, GROUND, "TALLER DE ENGRANAJES", tile::BRASS);
+    g.shrine(10, GROUND, "CLOCK SQUARE", tile::BRASS);
+    g.shrine(329, GROUND, "BELL TOWER", tile::BRASS);
+    g.shrine(140, GROUND, "PENDULUM TOWER", tile::BRASS);
+    g.shrine(186, 96, "HALL OF ECHOES", tile::BRASS);
+    g.shrine(258, GROUND, "SAND GARDEN", tile::SAND);
+    g.shrine(67, GROUND, "GEAR WORKSHOP", tile::BRASS);
     g.portal_at_shrine(1);
     // Desafío de Combate (3.7): tres oleadas de enemigos del reino
-    g.brawl("RING DE ENGRANAJES", 216, 80, &[EnemyKind::Windup, EnemyKind::Bat, EnemyKind::Windup]);
+    g.brawl("GEAR RING", 216, 80, &[EnemyKind::Windup, EnemyKind::Bat, EnemyKind::Windup]);
     g.guardian(
         GuardianKind::ClockMaster,
-        "GRAN RELOJERO",
+        "GRAND CLOCKMAKER",
         329,
         74,
         56.0,
@@ -142,12 +142,12 @@ pub fn build() -> RealmWorld {
     );
 
     // Engranajes dorados (objetivos)
-    g.fragment(86, 73, "Sobre la cinta del Taller");
-    g.fragment(117, 78, "Al final del pasillo de péndulos");
-    g.fragment(150, 33, "En la cima de la Torre del Péndulo");
-    g.fragment(207, 94, "Tras la compuerta del eco");
-    g.fragment(240, 94, "Tras la compuerta de las dos placas");
-    g.fragment(290, 64, "En lo alto del Jardín de Arena");
+    g.fragment(86, 73, "On the Workshop's conveyor belt");
+    g.fragment(117, 78, "At the end of the pendulum hallway");
+    g.fragment(150, 33, "At the top of the Pendulum Tower");
+    g.fragment(207, 94, "Behind the echo gate");
+    g.fragment(240, 94, "Behind the two-plate gate");
+    g.fragment(290, 64, "High up in the Sand Garden");
     g.w.fragments_needed = 6;
 
     // ------------------------------------------------------------------
@@ -155,24 +155,24 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     g.npc(
         NpcKind::Sage,
-        "RELOJERA ANCIANA",
+        "OLD CLOCKMAKER",
         19,
         GROUND,
         &[
-            "Aquí el tiempo obedece. Pulsa X y todo se detiene unos segundos.",
-            "Congelados, los enemigos no hacen daño y los péndulos se quedan quietos.",
-            "Pulsa Y y volverás a donde estabas hace 2 segundos... ¡pero tu eco se queda!",
-            "Tu eco sigue pisando las placas doradas. Úsalo para abrir compuertas lejanas.",
-            "El Gran Relojero sólo cae al suelo cuando el tiempo está detenido.",
+            "Here, time obeys. Press X and everything stops for a few seconds.",
+            "Frozen, enemies can't hurt you and the pendulums stand still.",
+            "Press Y and you'll go back to where you were 2 seconds ago... but your echo stays!",
+            "Your echo keeps standing on the golden plates. Use it to open faraway gates.",
+            "The Grand Clockmaker only falls to the ground when time is stopped.",
         ],
         &[],
     );
     g.npc(
         NpcKind::Merchant,
-        "BÚHO RELOJERO",
+        "CLOCKMAKER OWL",
         27,
         GROUND,
-        &["¡Tic-tac! ▲ para comprar."],
+        &["Tick-tock! ▲ to buy."],
         &[
             (ShopKind::TreasureMap, 25),
             (ShopKind::BlockPack, 20),
@@ -183,24 +183,24 @@ pub fn build() -> RealmWorld {
     );
     g.npc(
         NpcKind::Kid,
-        "TIC",
+        "TICK",
         37,
         GROUND,
         &[
-            "¡Pisa la placa dorada y la compuerta se abre un ratito!",
-            "Si la placa está lejos: espera junto a la compuerta, corre a la placa y pulsa Y.",
-            "La silueta morada te muestra adónde te llevará el eco.",
+            "Step on the golden plate and the gate opens for a little while!",
+            "If the plate is far: wait by the gate, run to the plate and press Y.",
+            "The purple silhouette shows you where the echo will take you.",
         ],
         &[],
     );
     g.quest(
         2,
-        "LA LLAVE DE CUERDA",
+        "THE WIND-UP KEY",
         293,
         64,
-        "TIC: ¡Perdí la llave de cuerda de mi soldadito! Creo que quedó en lo alto del Jardín de Arena.",
-        "TIC: La llave está arriba de todo, en el Jardín de Arena. ¡Las cintas te ayudan a subir!",
-        "TIC: ¡Mi llave! ¡Mi soldadito vuelve a marchar! Toma, para ti.",
+        "TICK: I lost my soldier's wind-up key! I think it's up high in the Sand Garden.",
+        "TICK: The key is at the very top of the Sand Garden. The belts help you climb!",
+        "TICK: My key! My little soldier marches again! Here, this is for you.",
     );
     g.decor(DecorKind::Lamp, 14, GROUND);
     g.decor(DecorKind::Clock, 31, GROUND);
@@ -222,14 +222,14 @@ pub fn build() -> RealmWorld {
     g.decor(DecorKind::Pillar, 354, GROUND);
 
     g.trial(
-        "RELOJ DE LA PLAZA",
+        "SQUARE CLOCK",
         4,
         GROUND,
         &[(24, 74), (33, 71), (42, 73), (50, 72), (54, 74), (58, 77)],
         20,
     );
     g.trial(
-        "ESCALERA DEL PÉNDULO",
+        "PENDULUM STAIRS",
         164,
         GROUND,
         &[

@@ -149,9 +149,9 @@ impl RealmWorld {
         self.shake = self.shake.max(8.0);
         self.fx(fxk::BURST, gx, gy, fxc::ORANGE, 24);
         self.fx(fxk::RING, gx, gy, fxc::GOLD, 22);
-        self.text(gx, gy - 30.0, "¡COLOSO DERRIBADO!", fxc::GOLD);
+        self.text(gx, gy - 30.0, "COLOSSUS TOPPLED!", fxc::GOLD);
         if self.knockdowns == 1 {
-            self.show_hint("¡Está aturdido! Pisotéalo o lánzale MAGMA (X)", 260);
+            self.show_hint("It's stunned! Stomp it or throw MAGMA at it (X)", 260);
         }
         events.extend([RealmEvent::Sfx("slam"), RealmEvent::Haptic("heavy")]);
     }
@@ -182,11 +182,11 @@ mod tests {
         for _ in 0..60 {
             w.step(RealmInput::default(), 640.0, 360.0);
         }
-        assert!(w.player.on_ground, "R-8 aterriza en suelo firme");
-        assert_eq!(w.brawls.len(), 1, "R-8 tiene Desafío de Combate");
-        assert!(w.fragments.len() == 6, "R-8 tiene 6 núcleos de magma");
-        assert!(w.secrets.len() >= 3, "R-8 tiene al menos 3 salas secretas");
-        assert!(w.relics_total >= 5, "R-8 tiene al menos 5 reliquias");
+        assert!(w.player.on_ground, "R-8 lands on solid ground");
+        assert_eq!(w.brawls.len(), 1, "R-8 has a Combat Challenge");
+        assert!(w.fragments.len() == 6, "R-8 has 6 magma cores");
+        assert!(w.secrets.len() >= 3, "R-8 has at least 3 secret rooms");
+        assert!(w.relics_total >= 5, "R-8 has at least 5 relics");
     }
 
     #[test]
@@ -200,13 +200,13 @@ mod tests {
         let evs = w.step(RealmInput { spin: true, ..Default::default() }, 640.0, 360.0);
         assert!(
             evs.iter().any(|e| matches!(e, RealmEvent::Sfx("flame"))),
-            "Y suena a llama en R-8"
+            "Y sounds like a flame in R-8"
         );
-        assert!(w.player.vy < -8.0, "Y impulsa hacia arriba");
+        assert!(w.player.vy < -8.0, "Y boosts upward");
         for _ in 0..8 {
             w.step(RealmInput::default(), 640.0, 360.0);
         }
-        assert!(w.player.y < y0 - 20.0, "el jugador sube con la Erupción");
+        assert!(w.player.y < y0 - 20.0, "the player rises with the Eruption");
 
         // X: Lanza de Magma rompe muros agrietados frente al jugador
         let pc = (w.pcx() / TS).floor() as i32;
@@ -217,8 +217,8 @@ mod tests {
         let evs = w.step(RealmInput { fire: true, ..Default::default() }, 640.0, 360.0);
         assert!(
             evs.iter().any(|e| matches!(e, RealmEvent::Sfx("flame"))),
-            "X dispara magma en R-8"
+            "X shoots magma in R-8"
         );
-        assert_eq!(w.tile_at(pc + 2, pr), tile::AIR, "el magma rompe grietas");
+        assert_eq!(w.tile_at(pc + 2, pr), tile::AIR, "magma breaks cracks");
     }
 }

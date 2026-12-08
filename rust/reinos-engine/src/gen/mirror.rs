@@ -22,7 +22,7 @@ const GROUND: i32 = 80;
 pub fn build() -> RealmWorld {
     let mut g = Gen::new(RealmId::Mirror, COLS, ROWS, 909_091);
     g.w.hint =
-        "Plaza del Caleidoscopio • X abre el espejo SOL, Y el espejo LUNA • ¡Entra por uno y sal por el otro!"
+        "Kaleidoscope Square • X opens the SUN mirror, Y the MOON mirror • Go in through one and come out of the other!"
             .to_string();
 
     // Suelo de mármol, piedra debajo y marco de roca madre
@@ -162,23 +162,23 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // Santuarios, portal, Desafío de Combate y guardián
     // ------------------------------------------------------------------
-    g.shrine(10, GROUND, "PLAZA DEL CALEIDOSCOPIO", tile::MARBLE);
-    g.shrine(337, GROUND, "SALA DEL TRONO", tile::MARBLE);
-    g.shrine(68, GROUND, "LAGO ESPEJO", tile::MARBLE);
-    g.shrine(121, GROUND, "ABISMO DE CRISTAL", tile::MARBLE);
-    g.shrine(191, GROUND, "TORRE DEL CALEIDOSCOPIO", tile::MARBLE);
-    g.shrine(246, GROUND, "SALÓN DE LOS ECOS", tile::MARBLE);
+    g.shrine(10, GROUND, "KALEIDOSCOPE SQUARE", tile::MARBLE);
+    g.shrine(337, GROUND, "THRONE ROOM", tile::MARBLE);
+    g.shrine(68, GROUND, "MIRROR LAKE", tile::MARBLE);
+    g.shrine(121, GROUND, "CRYSTAL ABYSS", tile::MARBLE);
+    g.shrine(191, GROUND, "KALEIDOSCOPE TOWER", tile::MARBLE);
+    g.shrine(246, GROUND, "HALL OF ECHOES", tile::MARBLE);
     g.portal_at_shrine(1);
     // Desafío de Combate: suelo firme en 225..=239 con aire libre encima
     g.brawl(
-        "SALÓN DE LOS ECOS",
+        "HALL OF ECHOES",
         232,
         GROUND,
         &[EnemyKind::Mimic, EnemyKind::Prism, EnemyKind::Crab, EnemyKind::Bat],
     );
     g.guardian(
         GuardianKind::GlassHarlequin,
-        "ARLEQUÍN DE CRISTAL",
+        "GLASS HARLEQUIN",
         326,
         GROUND - 6,
         56.0,
@@ -188,12 +188,12 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // 6 Lágrimas de Azogue (objetivos)
     // ------------------------------------------------------------------
-    g.fragment(52, 72, "En el balcón de la Torre del Primer Reflejo");
-    g.fragment(88, 74, "En la isla del Lago Espejo");
-    g.fragment(147, 77, "Al otro lado del Abismo de Cristal");
-    g.fragment(178, 53, "En lo alto de la Torre del Caleidoscopio");
-    g.fragment(213, 73, "Sobre el acantilado del Pozo del Rebote");
-    g.fragment(282, 93, "Dentro de la Bóveda de Cristal del Sótano");
+    g.fragment(52, 72, "On the balcony of the Tower of the First Reflection");
+    g.fragment(88, 74, "On the Mirror Lake island");
+    g.fragment(147, 77, "Across the Crystal Abyss");
+    g.fragment(178, 53, "At the top of the Kaleidoscope Tower");
+    g.fragment(213, 73, "Above the cliff of the Bounce Well");
+    g.fragment(282, 93, "Inside the Basement's Glass Vault");
     g.w.fragments_needed = 6;
 
     // ------------------------------------------------------------------
@@ -201,25 +201,25 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     g.npc(
         NpcKind::Elder,
-        "REINA LUNETA",
+        "QUEEN LUNETTE",
         18,
         GROUND,
         &[
-            "¡Bienvenido al Palacio de los Espejos, viajero!",
-            "X abre el espejo SOL y Y el espejo LUNA, pero sólo sobre paneles de AZOGUE.",
-            "Entra por un espejo y saldrás por el otro, con todo tu impulso.",
-            "Con ▲ o ▼ apuntas arriba o abajo; si además pulsas ◀ ▶, en diagonal.",
-            "Párate junto al farol, apunta en diagonal (▲ ▶) a la columna de la torre y entra por el espejo de la plaza.",
-            "El Arlequín de Cristal refleja todo... salvo su propia luz. Devuélvesela con tus espejos.",
+            "Welcome to the Palace of Mirrors, traveler!",
+            "X opens the SUN mirror and Y the MOON mirror, but only on QUICKSILVER panels.",
+            "Go in through one mirror and you'll come out of the other, with all your momentum.",
+            "With ▲ or ▼ you aim up or down; if you also press ◀ ▶, diagonally.",
+            "Stand next to the lantern, aim diagonally (▲ ▶) at the tower column and go in through the square's mirror.",
+            "The Glass Harlequin reflects everything... except its own light. Send it back with your mirrors.",
         ],
         &[],
     );
     g.npc(
         NpcKind::Merchant,
-        "VIDRIERO CUARZO",
+        "GLAZIER QUARTZ",
         26,
         GROUND,
-        &["¡Todo pulido y reluciente! ▲ para comprar equipo."],
+        &["All polished and shiny! ▲ to buy gear."],
         &[
             (ShopKind::TreasureMap, 25),
             (ShopKind::BlockPack, 20),
@@ -230,25 +230,25 @@ pub fn build() -> RealmWorld {
     );
     g.npc(
         NpcKind::Kid,
-        "DESTELLO",
+        "GLINT",
         34,
         GROUND,
         &[
-            "¡Si caes en un espejo del suelo, sales volando por el otro!",
-            "En el Pozo del Rebote, cuanto más alto saltas, más alto sales.",
-            "El rayo de los espejos atraviesa el vidrio. ¡Mira bien en el Sótano!",
-            "Los Reflejos imitan tus pasos al revés: si corres hacia ellos, vienen hacia ti.",
+            "If you fall into a mirror on the floor, you fly out of the other one!",
+            "In the Bounce Well, the higher you jump, the higher you come out.",
+            "The mirrors' beam goes through glass. Look closely in the Basement!",
+            "Reflections mimic your steps in reverse: if you run toward them, they come toward you.",
         ],
         &[],
     );
     g.quest(
         2,
-        "LA LUPA DE CUARZO",
+        "THE QUARTZ LENS",
         268,
         93,
-        "DESTELLO: ¡Perdí mi lupa de cuarzo en el Sótano de Azogue! ¿Me la traes?",
-        "DESTELLO: Mi lupa está en el Sótano de Azogue; se baja por la enredadera del Salón de los Ecos.",
-        "DESTELLO: ¡Mi lupa! Ahora veo cada reflejo del palacio. ¡Gracias!",
+        "GLINT: I lost my quartz lens in the Quicksilver Basement! Can you bring it to me?",
+        "GLINT: My lens is in the Quicksilver Basement; you get there down the vine in the Hall of Echoes.",
+        "GLINT: My lens! Now I can see every reflection in the palace. Thank you!",
     );
 
     // Decoración del mundo (>= 12)
@@ -272,14 +272,14 @@ pub fn build() -> RealmWorld {
 
     // 2 Desafíos de anillos
     g.trial(
-        "RONDA DE LA PLAZA",
+        "SQUARE ROUND",
         3,
         GROUND,
         &[(8, 76), (14, 75), (20, 76), (26, 74), (32, 75), (38, 76)],
         20,
     );
     g.trial(
-        "VUELO DEL LAGO",
+        "LAKE FLIGHT",
         72,
         GROUND,
         &[(79, 75), (82, 74), (88, 73), (95, 74), (99, 75), (104, 76)],

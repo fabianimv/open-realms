@@ -60,10 +60,10 @@ export const WardrobeModal: React.FC<Props> = ({ visible, progress, current, onS
           <OutfitThumb id={worn.id} size={56} locked={false} />
           <View style={{ flex: 1 }}>
             <Text style={styles.title}>
-              👕 VESTUARIO {owned}/{OUTFITS.length}
+              👕 WARDROBE {owned}/{OUTFITS.length}
             </Text>
             <Text style={styles.sub}>
-              Llevas: <Text style={styles.worn}>{worn.name}</Text> • Ganas un traje al vencer al guardián de cada reino, y hay 4 especiales
+              Wearing: <Text style={styles.worn}>{worn.name}</Text> • You earn an outfit by beating each realm's guardian, plus 4 special ones
             </Text>
           </View>
           <Pressable style={styles.closeBtn} onPress={onClose} hitSlop={8}>
@@ -89,9 +89,9 @@ export const WardrobeModal: React.FC<Props> = ({ visible, progress, current, onS
                     {o.name}
                   </Text>
                   <Text style={styles.itemDesc} numberOfLines={2}>
-                    {on ? '✓ Puesto' : open ? 'Toca para ponértelo' : o.how}
+                    {on ? '✓ Worn' : open ? 'Tap to wear it' : o.how}
                   </Text>
-                  <Text style={styles.realmTag}>{meta ? `${meta.code} ${meta.name}` : o.id === 'clasico' ? 'INICIAL' : 'ESPECIAL'}</Text>
+                  <Text style={styles.realmTag}>{meta ? `${meta.code} ${meta.name}` : o.id === 'clasico' ? 'STARTER' : 'SPECIAL'}</Text>
                 </View>
               </Pressable>
             );

@@ -129,7 +129,7 @@ impl RealmWorld {
                 self.damage_enemy(events, idx, 99, 0.0);
                 if !self.enemies[idx].alive {
                     self.sand_buried += 1;
-                    self.text(cx, cy - 18.0, "¡ENTERRADO!", fxc::GOLD);
+                    self.text(cx, cy - 18.0, "BURIED!", fxc::GOLD);
                     self.fx(fxk::DUST, cx, cy, fxc::CREAM, 10);
                 }
             }
@@ -283,11 +283,11 @@ impl RealmWorld {
             let (x, y) = (c as f32 * TS + 16.0, r as f32 * TS + 16.0);
             if t == tile::DUNE {
                 if self.sand_carry >= SAND_MAX {
-                    self.text(px, py - 30.0, "¡LLEVAS 5 PUÑADOS!", fxc::ORANGE);
+                    self.text(px, py - 30.0, "CARRYING 5 HANDFULS!", fxc::ORANGE);
                     events.push(RealmEvent::Sfx("goal_locked"));
                     if self.sand_hint_cool == 0 {
                         self.sand_hint_cool = 300;
-                        self.show_hint("Tu saco va lleno: vierte arena (Y) para cavar más", 200);
+                        self.show_hint("Your sack is full: pour sand (Y) to dig more", 200);
                     }
                     return;
                 }
@@ -295,7 +295,7 @@ impl RealmWorld {
                 self.sand_carry += 1;
                 self.sand_dug += 1;
                 self.fx(fxk::DUST, x, y, fxc::CREAM, 10);
-                self.text(x, y - 20.0, &format!("ARENA {}/{}", self.sand_carry, SAND_MAX), fxc::GOLD);
+                self.text(x, y - 20.0, &format!("SAND {}/{}", self.sand_carry, SAND_MAX), fxc::GOLD);
                 events.push(RealmEvent::Sfx("sand_dig"));
                 // Un pez de arena que nadaba justo ahí salta afuera
                 for e in self.enemies.iter_mut() {
@@ -311,7 +311,7 @@ impl RealmWorld {
                     }
                 }
                 if self.sand_dug == 1 {
-                    self.show_hint("¡Un puñado de arena! Pulsa Y para verterla delante de ti (con ▼, en el hueco)", 260);
+                    self.show_hint("A handful of sand! Press Y to pour it in front of you (with ▼, into the gap)", 260);
                 }
                 return;
             }
@@ -320,7 +320,7 @@ impl RealmWorld {
                 events.push(RealmEvent::Sfx("bump"));
                 if self.sand_hint_cool == 0 {
                     self.sand_hint_cool = 300;
-                    self.show_hint("La arenisca y la arena firme no se cavan: la pala sólo cava arena suelta (la dorada)", 220);
+                    self.show_hint("Sandstone and firm sand can't be dug: the shovel only digs loose (golden) sand", 220);
                 }
                 return;
             }
@@ -346,11 +346,11 @@ impl RealmWorld {
         if self.sand_carry <= 0 {
             self.pour_cool = POUR_COOL;
             let (x, y) = (self.pcx(), self.pcy());
-            self.text(x, y - 30.0, "SIN ARENA", fxc::ORANGE);
+            self.text(x, y - 30.0, "NO SAND", fxc::ORANGE);
             events.push(RealmEvent::Sfx("goal_locked"));
             if self.sand_hint_cool == 0 {
                 self.sand_hint_cool = 300;
-                self.show_hint("Sin arena: cava arena suelta con la pala (X)", 200);
+                self.show_hint("No sand: dig loose sand with the shovel (X)", 200);
             }
             return;
         }
@@ -403,7 +403,7 @@ impl RealmWorld {
         }
         if self.sand_hint_cool == 0 {
             self.sand_hint_cool = 400;
-            self.show_hint("¡Arenas movedizas! Salta (A) para salir • échales arena (Y) y se rellenan", 240);
+            self.show_hint("Quicksand! Jump (A) to get out • pour sand on it (Y) to fill it", 240);
         }
         if self.tile_at(c, head) == tile::QUICKSAND {
             self.quick_sink += 1;
@@ -761,7 +761,7 @@ impl RealmWorld {
             events.push(RealmEvent::Sfx("scorpion_burst"));
             if self.sand_hint_cool == 0 && self.scorpion_stucks == 0 {
                 self.sand_hint_cool = 420;
-                self.show_hint("¡Va bajo la arena! Échale arena (Y) al montículo para que se atasque", 240);
+                self.show_hint("It's under the sand! Pour sand (Y) on the mound to get it stuck", 240);
             }
         }
         if landed {
@@ -775,9 +775,9 @@ impl RealmWorld {
             self.scorpion_stucks += 1;
             self.shake = self.shake.max(7.0);
             self.fx(fxk::BURST, cx, fy, fxc::GOLD, 18);
-            self.text(cx, g.y - 16.0, "¡ATASCADO!", fxc::YELLOW);
+            self.text(cx, g.y - 16.0, "STUCK!", fxc::YELLOW);
             events.push(RealmEvent::Sfx("scorpion_stuck"));
-            self.show_hint("¡Se atascó! Písalo o dale con la pala (X) antes de que se suelte", 220);
+            self.show_hint("It got stuck! Stomp it or hit it with the shovel (X) before it gets loose", 220);
         }
         if !stingers.is_empty() {
             events.push(RealmEvent::Sfx("scorpion_burst"));
@@ -905,7 +905,7 @@ mod tests {
         for r in 1..w.rows as i32 - 2 {
             for c in 1..w.cols as i32 - 1 {
                 if w.tile_at(c, r) == tile::DUNE {
-                    assert_ne!(w.tile_at(c, r + 1), tile::AIR, "arena flotando en ({}, {})", c, r);
+                    assert_ne!(w.tile_at(c, r + 1), tile::AIR, "sand floating at ({}, {})", c, r);
                 }
             }
         }
@@ -913,7 +913,7 @@ mod tests {
         for e in w.enemies.iter().filter(|e| e.kind == EnemyKind::SandFish && !e.arena) {
             let c = ((e.x + e.w * 0.5) / TS).floor() as i32;
             let r = ((e.y - 6.0) / TS).floor() as i32;
-            assert_eq!(w.tile_at(c, r), tile::DUNE, "pez en ({}, {})", c, r);
+            assert_eq!(w.tile_at(c, r), tile::DUNE, "fish at ({}, {})", c, r);
         }
     }
 
@@ -931,7 +931,7 @@ mod tests {
         }
         w.set_tile(39, 79, tile::DUNE);
         dig(&mut w, false, false);
-        assert_eq!(w.tile_at(39, 79), tile::DUNE, "con el saco lleno no cava");
+        assert_eq!(w.tile_at(39, 79), tile::DUNE, "with a full sack it doesn't dig");
         assert_eq!(w.sand_carry, SAND_MAX);
         assert_eq!(w.sand_dug, SAND_MAX);
         // La arena firme y la arenisca no se cavan
@@ -946,10 +946,10 @@ mod tests {
         w.set_tile(39, 79, tile::AIR);
         w.set_tile(38, 77, tile::DUNE);
         dig(&mut w, true, false);
-        assert_eq!(w.tile_at(38, 77), tile::AIR, "▲ cava el techo");
+        assert_eq!(w.tile_at(38, 77), tile::AIR, "▲ digs the ceiling");
         w.set_tile(38, 80, tile::DUNE);
         dig(&mut w, false, true);
-        assert_eq!(w.tile_at(38, 80), tile::AIR, "▼ cava bajo los pies");
+        assert_eq!(w.tile_at(38, 80), tile::AIR, "▼ digs under your feet");
         assert_eq!(w.sand_carry, 2);
     }
 
@@ -961,17 +961,17 @@ mod tests {
         w.player.facing = 1.0;
         w.sand_carry = 0;
         pour(&mut w, false);
-        assert_eq!(w.tile_at(39, 79), tile::AIR, "sin arena no vierte");
+        assert_eq!(w.tile_at(39, 79), tile::AIR, "without sand it doesn't pour");
         w.sand_carry = 3;
         pour(&mut w, false);
         assert_eq!(w.tile_at(39, 79), tile::DUNE);
         pour(&mut w, false);
-        assert_eq!(w.tile_at(39, 78), tile::DUNE, "se apila encima");
+        assert_eq!(w.tile_at(39, 78), tile::DUNE, "it piles up on top");
         w.set_tile(39, 79, tile::AIR);
         w.set_tile(39, 78, tile::AIR);
         w.set_tile(39, 80, tile::AIR);
         pour(&mut w, true);
-        assert_eq!(w.tile_at(39, 80), tile::DUNE, "▼ rellena el hueco");
+        assert_eq!(w.tile_at(39, 80), tile::DUNE, "▼ fills the gap");
         assert_eq!((w.sand_carry, w.sand_poured), (0, 3));
         // Nunca encima del jugador
         w.sand_carry = 5;
@@ -995,10 +995,10 @@ mod tests {
         w.set_tile(45, 72, tile::DUNE);
         idle(&mut w, 40);
         assert_eq!(w.tile_at(45, 72), tile::AIR);
-        assert_eq!(w.tile_at(45, 79), tile::DUNE, "cae hasta el suelo");
+        assert_eq!(w.tile_at(45, 79), tile::DUNE, "falls to the ground");
         w.set_tile(45, 75, tile::DUNE);
         idle(&mut w, 40);
-        assert_eq!(w.tile_at(45, 78), tile::AIR, "no queda en torre: se desliza");
+        assert_eq!(w.tile_at(45, 78), tile::AIR, "doesn't stay as a tower: it slides");
         let row: usize = (44..=46).filter(|&c| w.tile_at(c, 79) == tile::DUNE).count();
         assert_eq!(row, 2);
     }
@@ -1014,12 +1014,12 @@ mod tests {
         put(&mut w, c as f32 - 8.5, 80);
         w.set_tile(c, r - 1, tile::DUNE);
         idle(&mut w, 30);
-        assert_ne!(w.tile_at(c, r), tile::QUICKSAND, "la arena rellena las movedizas");
+        assert_ne!(w.tile_at(c, r), tile::QUICKSAND, "the sand fills the quicksand");
         let mut depth = r;
         while w.tile_at(c, depth + 1) == tile::QUICKSAND || w.tile_at(c, depth + 1) == tile::AIR {
             depth += 1;
         }
-        assert_eq!(w.tile_at(c, depth + 1), tile::DUNE, "y se asienta en el fondo");
+        assert_eq!(w.tile_at(c, depth + 1), tile::DUNE, "and settles at the bottom");
     }
 
     fn quicksand_cell(w: &RealmWorld) -> (i32, i32) {
@@ -1045,8 +1045,8 @@ mod tests {
         w.player.last_safe_y = r as f32 * TS - w.player.h;
         let hp0 = w.player.hp;
         idle(&mut w, QUICK_HOLD as usize + 30);
-        assert!(w.player.hp < hp0, "te ahoga");
-        assert!(w.pcx() < (c - 4) as f32 * TS, "y vuelves a tierra firme");
+        assert!(w.player.hp < hp0, "it drowns you");
+        assert!(w.pcx() < (c - 4) as f32 * TS, "and you're back on firm ground");
     }
 
     #[test]
@@ -1065,7 +1065,7 @@ mod tests {
                 break;
             }
         }
-        assert!(out, "saltando sales");
+        assert!(out, "jumping gets you out");
         assert_eq!(w.player.hp, hp0);
     }
 
@@ -1086,7 +1086,7 @@ mod tests {
         }
         w.sand_carry = 1;
         pour(&mut w, false);
-        assert!(!w.enemies[i].alive, "enterrado");
+        assert!(!w.enemies[i].alive, "buried");
         assert_eq!(w.sand_buried, 1);
     }
 
@@ -1103,7 +1103,7 @@ mod tests {
             w.player.facing = 1.0;
             w.player.invuln = 9999;
             dig(&mut w, false, false);
-            assert!(w.enemies[i].hp < hp || !w.enemies[i].alive, "{:?} golpeado", k);
+            assert!(w.enemies[i].hp < hp || !w.enemies[i].alive, "{:?} hit", k);
         }
     }
 
@@ -1124,7 +1124,7 @@ mod tests {
                 break;
             }
         }
-        assert!(leapt, "el pez salta");
+        assert!(leapt, "the fish leaps");
         // Cavarle la arena encima lo saca de golpe
         let mut w = dunes();
         let f = first(&w, EnemyKind::SandFish);
@@ -1134,7 +1134,7 @@ mod tests {
         put(&mut w, ec as f32 + 0.5, er);
         w.set_tile(ec, er, tile::DUNE);
         dig(&mut w, false, true);
-        assert_eq!(w.enemies[f].state, 1, "lo sacas cavando");
+        assert_eq!(w.enemies[f].state, 1, "you dig it out");
     }
 
     #[test]
@@ -1152,7 +1152,7 @@ mod tests {
                 break;
             }
         }
-        assert!(rolled, "el escarabajo rueda");
+        assert!(rolled, "the beetle rolls");
     }
 
     #[test]
@@ -1182,7 +1182,7 @@ mod tests {
                 break;
             }
         }
-        assert!(dropped, "el buitre suelta un terrón");
+        assert!(dropped, "the vulture drops a clod");
         // Que caiga en el suelo y no en ti
         let px = w.player.x;
         w.player.x = px + 5.0 * TS;
@@ -1193,7 +1193,7 @@ mod tests {
             }
         }
         idle(&mut w, 2);
-        assert_eq!(dune_count(&w), before + 1, "el terrón se vuelve arena");
+        assert_eq!(dune_count(&w), before + 1, "the clod turns into sand");
     }
 
     fn wake_scorpion(w: &mut RealmWorld) {
@@ -1218,7 +1218,7 @@ mod tests {
         idle(&mut w, 2);
         let mut ev = Vec::new();
         w.damage_guardian(&mut ev, 2, None);
-        assert_eq!(w.guardian.as_ref().unwrap().hp, g0.hp, "sin atascarlo no le duele");
+        assert_eq!(w.guardian.as_ref().unwrap().hp, g0.hp, "without getting it stuck it doesn't hurt");
         // Espera a que se entierre y échale arena delante
         let mut stuck = false;
         for _ in 0..900 {
@@ -1235,21 +1235,21 @@ mod tests {
                 break;
             }
         }
-        assert!(stuck, "se atasca bajo la arena");
+        assert!(stuck, "gets stuck under the sand");
         assert_eq!(w.scorpion_stucks, 1);
         idle(&mut w, 40);
         let g = w.guardian.clone().unwrap();
         assert_eq!(g.state, 4);
-        assert!(((g.y + g.h) / TS - ARENA_FLOOR as f32).abs() < 0.05, "aturdido sobre la arena");
+        assert!(((g.y + g.h) / TS - ARENA_FLOOR as f32).abs() < 0.05, "stunned on the sand");
         // La pala le duele
         w.player.x = g.x - w.player.w - 6.0;
         w.player.y = ARENA_FLOOR as f32 * TS - w.player.h;
         w.player.facing = 1.0;
         dig(&mut w, false, false);
-        assert!(w.guardian.as_ref().unwrap().hp < g0.hp, "la pala le pega");
+        assert!(w.guardian.as_ref().unwrap().hp < g0.hp, "the shovel hits it");
         idle(&mut w, SCORPION_STUN as usize + 20);
         let g = w.guardian.clone().unwrap();
-        assert_eq!(g.stun, 0, "se suelta");
+        assert_eq!(g.stun, 0, "it gets loose");
     }
 
     #[test]
@@ -1268,7 +1268,7 @@ mod tests {
                 break;
             }
         }
-        assert!(hurt, "el Escorpión golpea");
+        assert!(hurt, "the Scorpion strikes");
     }
 
     #[test]
@@ -1291,7 +1291,7 @@ mod tests {
                 break;
             }
         }
-        assert!(stingers, "fase 2: aguijones");
+        assert!(stingers, "phase 2: stingers");
         let mut won = false;
         for _ in 0..15_000 {
             let g = w.guardian.clone().unwrap();
@@ -1316,7 +1316,7 @@ mod tests {
                 idle(&mut w, 1);
             }
         }
-        assert!(won, "el Escorpión del Reloj se puede vencer");
+        assert!(won, "the Hourglass Scorpion can be beaten");
         assert!(w.portal_open);
     }
 

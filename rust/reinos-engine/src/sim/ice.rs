@@ -79,7 +79,7 @@ impl RealmWorld {
         events.push(RealmEvent::Sfx("freeze"));
         if self.frozen_made == made {
             self.show_hint(
-                "¡Congelaste el agua! Camina sobre el hielo con cuidado: resbala. Y (fuego) lo derrite",
+                "You froze the water! Walk carefully on the ice: it's slippery. Y (fire) melts it",
                 260,
             );
         }
@@ -172,7 +172,7 @@ impl RealmWorld {
         events.extend([RealmEvent::Sfx("flame"), RealmEvent::Haptic("light")]);
         if self.flames_used == 1 {
             self.show_hint(
-                "¡LLAMARADA! Derrite los muros de hielo, enciende braseros y espanta a los muñecos de nieve",
+                "FLARE! It melts ice walls, lights braziers and scares off snowmen",
                 260,
             );
         }
@@ -197,10 +197,10 @@ impl RealmWorld {
                 self.orbs += 5;
                 self.score += 500;
                 self.player.hp = self.player.max_hp;
-                self.text(x, y - 18.0, "¡CALORCITO! +5", fxc::ORANGE);
+                self.text(x, y - 18.0, "TOASTY! +5", fxc::ORANGE);
                 let (lit, total) = self.bells_rung();
                 if lit == total {
-                    self.show_hint("¡Encendiste todos los braseros del glaciar!", 220);
+                    self.show_hint("You lit every brazier in the glacier!", 220);
                     events.push(RealmEvent::Sfx("chord"));
                 }
             }
@@ -227,7 +227,7 @@ impl RealmWorld {
                 .as_ref()
                 .map(|g| (g.x + g.w * 0.5, g.y))
                 .unwrap_or((x, y));
-            self.text(gx, gy - 14.0, "¡ARMADURA DERRETIDA!", fxc::ORANGE);
+            self.text(gx, gy - 14.0, "ARMOR MELTED!", fxc::ORANGE);
             self.fx(fxk::DUST, gx, gy + 20.0, fxc::WHITE, 24);
             events.extend([RealmEvent::Sfx("melt"), RealmEvent::Haptic("heavy")]);
         } else if ready {
@@ -252,12 +252,12 @@ impl RealmWorld {
         if self.player.swimming && self.player.hp > 0 {
             self.cold += 1;
             if self.cold == 20 && self.player.invuln <= 0 {
-                self.show_hint("¡El agua está helada! Sal pronto o congélala con X", 200);
+                self.show_hint("The water is freezing! Get out quickly or freeze it with X", 200);
             }
             if self.cold >= COLD_HURT {
                 self.cold = 0;
                 let (x, y) = (self.pcx(), self.player.y - 10.0);
-                self.text(x, y, "¡BRRR!", fxc::ICE);
+                self.text(x, y, "BRRR!", fxc::ICE);
                 self.hurt_player(events, x);
             }
         } else {

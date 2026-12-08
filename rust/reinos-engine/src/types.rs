@@ -1114,16 +1114,16 @@ impl ShopKind {
 
     pub fn label(&self) -> &'static str {
         match self {
-            ShopKind::HeartContainer => "CORAZÓN EXTRA",
-            ShopKind::TreasureMap => "MAPA DEL TESORO",
-            ShopKind::OrbMagnet => "IMÁN DE ORBES",
-            ShopKind::DashTurbo => "DASH TURBO",
-            ShopKind::SeedPouch => "BOLSA DE SEMILLAS",
-            ShopKind::RapidInk => "TINTA RÁPIDA",
-            ShopKind::PulseAmp => "PULSO AMPLIFICADO",
-            ShopKind::BlockPack => "CAJA DE 20 BLOQUES",
-            ShopKind::WideDrill => "BROCA ANCHA",
-            ShopKind::VeinSense => "DETECTOR DE VETAS",
+            ShopKind::HeartContainer => "EXTRA HEART",
+            ShopKind::TreasureMap => "TREASURE MAP",
+            ShopKind::OrbMagnet => "ORB MAGNET",
+            ShopKind::DashTurbo => "TURBO DASH",
+            ShopKind::SeedPouch => "SEED BAG",
+            ShopKind::RapidInk => "QUICK INK",
+            ShopKind::PulseAmp => "AMPLIFIED PULSE",
+            ShopKind::BlockPack => "BOX OF 20 BLOCKS",
+            ShopKind::WideDrill => "WIDE BIT",
+            ShopKind::VeinSense => "VEIN SENSE",
         }
     }
 }

@@ -82,7 +82,7 @@ pub fn build() -> RealmWorld {
     g.w.has_day_night = true;
     g.w.day_length = 5400;
     g.w.clock = 300;
-    g.w.hint = "Aldea Raíz • X taladra, Y planta enredaderas, B Dash, ▲ habla con los aldeanos"
+    g.w.hint = "Root Village • X drills, Y plants vines, B Dash, ▲ talks to villagers"
         .to_string();
 
     // ------------------------------------------------------------------
@@ -355,20 +355,20 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // 5. Santuarios, portal y guardián
     // ------------------------------------------------------------------
-    g.shrine(44, 38, "ALDEA RAÍZ", tile::STONE);
-    g.shrine(176, 38, "ALTAR CENTRAL", tile::STONE);
-    g.shrine(130, 6, "COPA DEL ÁRBOL", tile::ROOT);
-    g.shrine(104, 55, "GRUTA DEL ERMITAÑO", tile::DIRT);
-    g.shrine(128, 78, "CAVERNA CRISTAL", tile::DIRT);
-    g.shrine(203, 100, "FONDO CRISTAL", tile::STONE);
-    g.shrine(340, 27, "ACANTILADO ESTE", tile::GRASS);
-    g.shrine(292, surf[292], "BOSQUE ESTE", tile::GRASS);
+    g.shrine(44, 38, "ROOT VILLAGE", tile::STONE);
+    g.shrine(176, 38, "CENTRAL ALTAR", tile::STONE);
+    g.shrine(130, 6, "TREETOP", tile::ROOT);
+    g.shrine(104, 55, "HERMIT'S GROTTO", tile::DIRT);
+    g.shrine(128, 78, "CRYSTAL CAVERN", tile::DIRT);
+    g.shrine(203, 100, "CRYSTAL DEPTHS", tile::STONE);
+    g.shrine(340, 27, "EAST CLIFF", tile::GRASS);
+    g.shrine(292, surf[292], "EAST WOODS", tile::GRASS);
     g.portal_at_shrine(1);
     // Desafío de Combate (3.7): tres oleadas de enemigos del reino
-    g.brawl("ARENA DEL ACANTILADO", 330, 27, &[EnemyKind::Mole, EnemyKind::Beetle, EnemyKind::Bat]);
+    g.brawl("CLIFF ARENA", 330, 27, &[EnemyKind::Mole, EnemyKind::Beetle, EnemyKind::Bat]);
     g.guardian(
         GuardianKind::KingMole,
-        "TOPO REY TALADRO",
+        "DRILL KING MOLE",
         176,
         38,
         56.0,
@@ -380,24 +380,24 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     g.npc(
         NpcKind::Elder,
-        "ABUELO RAÍZ",
+        "GRANDPA ROOT",
         51,
         38,
         &[
-            "¡Bienvenido a Aldea Raíz, Rumbo!",
-            "Seis fragmentos duermen bajo y sobre la tierra.",
-            "Si brillan los seis, el Topo Rey despertará.",
-            "El Altar Central está al este del árbol gigante.",
-            "Toca ▲ cerca de nosotros para seguir charlando.",
+            "Welcome to Root Village, Rumbo!",
+            "Six fragments sleep below and above the ground.",
+            "If all six shine, the King Mole will wake up.",
+            "The Central Altar is east of the giant tree.",
+            "Press ▲ near us to keep chatting.",
         ],
         &[],
     );
     g.npc(
         NpcKind::Merchant,
-        "BÚHO TRUEQUE",
+        "BARTER OWL",
         59,
         38,
-        &["¡Huu-huu! ▲ para comprar con tus orbes."],
+        &["Hoo-hoo! ▲ to buy with your orbs."],
         &[
             (ShopKind::TreasureMap, 25),
             (ShopKind::SeedPouch, 20),
@@ -412,24 +412,24 @@ pub fn build() -> RealmWorld {
         67,
         38,
         &[
-            "¡El árbol gigante toca las nubes!",
-            "El pozo de la aldea suena hueco... ¡pisotéalo!",
-            "Las grietas se rompen con Dash o Pisotón.",
-            "De noche brillan escaleras de luciérnagas.",
+            "The giant tree touches the clouds!",
+            "The village well sounds hollow... stomp it!",
+            "Cracks break with a Dash or a Slam.",
+            "At night, firefly stairs light up.",
         ],
         &[],
     );
     let gruta_floor = g.floor_below(98, 53);
     g.npc(
         NpcKind::Sage,
-        "ERMITAÑO",
+        "HERMIT",
         98,
         gruta_floor,
         &[
-            "La piedra gris sólo cede al Taladro de Diamante.",
-            "Lo hallarás entre cristales, más abajo.",
-            "Bajo esa caverna hay una bóveda sellada...",
-            "El lago subterráneo guarda un fragmento.",
+            "Gray stone only gives way to the Diamond Drill.",
+            "You'll find it among the crystals, further down.",
+            "Under that cavern there's a sealed vault...",
+            "The underground lake hides a fragment.",
         ],
         &[],
     );
@@ -470,7 +470,7 @@ pub fn build() -> RealmWorld {
 
     let meadow = |c: i32| surf[c as usize];
     g.trial(
-        "CARRERA DE LA PRADERA",
+        "MEADOW RACE",
         28,
         meadow(28),
         &[
@@ -488,7 +488,7 @@ pub fn build() -> RealmWorld {
         30,
     );
     g.trial(
-        "ASCENSO DEL ÁRBOL",
+        "TREE CLIMB",
         116,
         meadow(116),
         &[
@@ -506,12 +506,12 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     // 7. Objetivos, mejoras, cofres y tesoros
     // ------------------------------------------------------------------
-    g.fragment(30, 55, "Cueva Oeste");
-    g.fragment(136, 3, "Cima del Árbol Gigante");
-    g.fragment(246, 37, "Sala Secreta de las Ruinas");
-    g.fragment(236, 77, "Fondo del Lago Subterráneo");
-    g.fragment(165, 71, "Cornisa de la Caverna Cristal");
-    g.fragment(357, 10, "Isla del Acantilado");
+    g.fragment(30, 55, "West Cave");
+    g.fragment(136, 3, "Top of the Giant Tree");
+    g.fragment(246, 37, "Secret Room of the Ruins");
+    g.fragment(236, 77, "Bottom of the Underground Lake");
+    g.fragment(165, 71, "Crystal Cavern Ledge");
+    g.fragment(357, 10, "Cliff Island");
 
     g.pickup(PickupKind::UpDoubleJump, 152, 57, 0);
     g.pickup(PickupKind::UpDiamondDrill, 150, 76, 0);
@@ -634,18 +634,18 @@ pub fn build() -> RealmWorld {
     // ------------------------------------------------------------------
     g.w.npcs[0]
         .lines
-        .push("Lo que taladras se vuelve bloques: pulsa el botón de bloques para construir.");
+        .push("What you drill turns into blocks: press the block button to build.");
     g.w.npcs[2]
         .lines
-        .push("¡Puedo hacer escaleras con bloques de tierra!");
+        .push("I can make stairs with dirt blocks!");
     g.quest(
         2,
-        "LA PELOTA DE PIPA",
+        "PIPA'S BALL",
         135,
         77,
-        "PIPA: ¡Perdí mi pelota roja en la Caverna de Cristal, bajo el árbol! ¿Me la traes?",
-        "PIPA: Mi pelota está en la Caverna de Cristal. Baja por el pozo junto al árbol gigante.",
-        "PIPA: ¡Mi pelota! ¡Eres lo máximo!",
+        "PIPA: I lost my red ball in the Crystal Cavern, under the tree! Can you bring it to me?",
+        "PIPA: My ball is in the Crystal Cavern. Go down the well next to the giant tree.",
+        "PIPA: My ball! You're the best!",
     );
     g.pickup(PickupKind::BigOrb, 140, 76, 0);
     // ------------------------------------------------------------------

@@ -80,7 +80,7 @@ impl RealmWorld {
         }
         let Some((_, ax, ay, d)) = best else {
             let (x, y) = (self.pcx(), self.player.y - 12.0);
-            self.text(x, y, "SIN ANILLO CERCA", fxc::STONE);
+            self.text(x, y, "NO RING NEARBY", fxc::STONE);
             events.push(RealmEvent::Sfx("bump"));
             return;
         };
@@ -339,7 +339,7 @@ impl RealmWorld {
             _ => false,
         };
         if shower && self.star_timer == 0 {
-            self.show_hint("¡LLUVIA DE ESTRELLAS! Atrapa las estrellas fugaces", 220);
+            self.show_hint("STAR SHOWER! Catch the shooting stars", 220);
             events.push(RealmEvent::Sfx("star"));
         }
         self.star_timer = if shower { self.star_timer + 1 } else { 0 };
@@ -412,7 +412,7 @@ impl RealmWorld {
                         if g.active && !g.defeated {
                             g.stun = 300;
                             self.show_hint(
-                                "¡EL TITÁN QUEDÓ ATURDIDO! Pisotéalo o golpéalo ahora",
+                                "THE TITAN IS STUNNED! Stomp it or hit it now",
                                 240,
                             );
                             events.push(RealmEvent::Sfx("boss_roar"));
@@ -433,7 +433,7 @@ impl RealmWorld {
             self.player.invuln = 0;
             self.hurt_player(events, target);
             self.show_hint(
-                "¡Rayo! Cuando veas el aviso, muévete... o ponte junto a un pararrayos",
+                "Lightning! When you see the warning, move... or stand next to a lightning rod",
                 200,
             );
         }
