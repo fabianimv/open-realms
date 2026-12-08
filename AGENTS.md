@@ -1,93 +1,93 @@
-# Guía para agentes de IA (Gemini, Claude y otros)
+# Guide for AI agents (Gemini, Claude and others)
 
-Cómo trabajar en este repositorio **sin una máquina local**: tú editas el código y GitHub Actions compila, prueba y publica.
+How to work on this repository **without a local machine**: you edit the code and GitHub Actions builds, tests and publishes it.
 
-## ¿Eres un agente sin terminal? (por ejemplo, Gemini con el conector de GitHub)
+## Are you an agent without a terminal? (for example, Gemini with the GitHub connector)
 
-**No necesitas compilar nada, ni instalar Rust, ni `wasm-pack` (este proyecto no lo usa), ni correr `eas update`.** Solo editas archivos y abres un PR; la nube hace el resto. Así se publica un cambio completo, por ejemplo un poder nuevo:
+**You don't need to build anything, install Rust or `wasm-pack` (this project doesn't use it), or run `eas update`.** You only edit files and open a PR; the cloud does the rest. This is how a complete change gets published, for example a new power:
 
-1. Crea una rama desde el último `main` (por ejemplo, `gemini/super-salto`).
-2. Edita el código Rust y/o TypeScript siguiendo la [receta](#receta-agregar-algo-al-motor). **No toques `src/engine/generated/reinosEngine.js`**: aunque cambies Rust, ese archivo lo regenera la nube.
-3. Si cambiaste algo en Rust, **sube la versión del motor** (paso 6 de la receta). Es obligatorio, mira la regla de oro 3.
-4. Abre un PR hacia `main`. El check **Motor Rust** corre solo: `cargo test`, compila el motor, revisa los tipos y juega los 20 reinos.
-5. Si el check falla, lee el log del job en *Actions* (si tus herramientas no lo muestran, pídele al dueño que te copie el error), corrige en la misma rama y vuelve a subir.
-6. Con el check en verde, haz merge del PR si el dueño te lo pidió (o pídele que lo haga).
-7. Listo: al llegar a `main`, la nube recompila `reinosEngine.js`, lo sube con un commit del bot y publica la actualización con **EAS Update**. No hay que hacer nada más.
+1. Create a branch from the latest `main` (for example, `gemini/super-jump`).
+2. Edit the Rust and/or TypeScript code following the [recipe](#recipe-adding-something-to-the-engine). **Don't touch `src/engine/generated/reinosEngine.js`**: even if you change Rust, the cloud regenerates that file.
+3. If you changed anything in Rust, **bump the engine version** (step 6 of the recipe). It's mandatory, see golden rule 3.
+4. Open a PR against `main`. The **Motor Rust** check runs on its own: `cargo test`, builds the engine, checks the types and plays the 20 realms.
+5. If the check fails, read the job log in *Actions* (if your tools can't show it, ask the owner to copy the error for you), fix it on the same branch and push again.
+6. With the check green, merge the PR if the owner asked you to (or ask them to do it).
+7. Done: when it reaches `main`, the cloud rebuilds `reinosEngine.js`, pushes it in a bot commit and publishes the update with **EAS Update**. Nothing else to do.
 
-## El proyecto en 30 segundos
+## The project in 30 seconds
 
-- **Reinos Abiertos (Open Realms)**: plataformas 2D de mundo abierto en pixel-art para iPhone (Expo SDK 58, React Native, Skia), en horizontal. El protagonista es **Rumbo**, un explorador original con gorra de aviador, gafas y bufanda (arte en `game/sprites/art.ts`, colores en `PLAYER_PAL` de `game/sprites/palette.ts`).
-- **Toda la lógica del juego vive en un motor Rust** (`rust/reinos-engine`). Se compila a JavaScript para Expo Go (`src/engine/generated/reinosEngine.js`) y como librería nativa en los builds de EAS.
-- El cliente TypeScript (`src/`) solo dibuja, hace sonar la música y lee los controles.
-- Es un juego **original**: no uses nombres, personajes, música ni arte de juegos existentes.
+- **Open Realms**: an open-world 2D pixel-art platformer for iPhone (Expo SDK 58, React Native, Skia), in landscape. The hero is **Rumbo**, an original explorer with an aviator cap, goggles and a scarf (art in `game/sprites/art.ts`, colors in `PLAYER_PAL` in `game/sprites/palette.ts`).
+- **All the game logic lives in a Rust engine** (`rust/reinos-engine`). It's compiled to JavaScript for Expo Go (`src/engine/generated/reinosEngine.js`) and as a native library in the EAS builds.
+- The TypeScript client (`src/`) only draws, plays the music and reads the controls.
+- It's an **original** game: don't use names, characters, music or art from existing games.
 
-## Reglas de oro
+## Golden rules
 
-1. **Nunca edites `src/engine/generated/reinosEngine.js`.** Es un archivo generado (1,7 MB); la nube lo regenera sola. Si aparece en un conflicto, quédate con la versión de `main`.
-2. **Trabaja en tu propia rama y abre un PR hacia `main`.** Crea la rama desde el último `main` (sugerencia: `gemini/<tema>`). No hagas commits directos a `main`.
-3. **Si cambias el motor Rust, sube siempre su versión** (`VERSION` y `VERSION_CSTR` en `src/lib.rs`, y `version` en `Cargo.toml`). La app instalada solo usa su motor nativo si tiene exactamente la misma versión que el motor JS que llega por EAS Update; si no, usa el JS. Con la versión subida, los teléfonos siempre corren la lógica nueva.
-4. **Antes del merge, el check «Motor Rust» del PR tiene que estar en verde.** Si falla, abre el log del job en la pestaña *Actions* (el paso que falló dice qué test o qué reino), corrige en la misma rama y vuelve a subir.
-5. **Textos del juego, comentarios y mensajes de commit en español neutro**: usa «tú», nunca voseo («tenés», «vos», «acá»).
-6. **No agregues dependencias al crate Rust.** El motor no usa ninguna en ejecución y todo tiene que compilar a `wasm32` y luego a JavaScript con `wasm2js`.
-7. **No toques `.github/workflows/` ni los secretos** salvo que el dueño del repositorio lo pida.
-8. **Las partidas de los jugadores no se pierden nunca.** No cambies las claves de AsyncStorage (`src/storage/saveStorage.ts`) ni los ids que se guardan (trajes, logros, estadísticas, especies del Bestiario), y `save.rs` tiene que seguir leyendo los guardados viejos. `npm run verify` carga las partidas reales de `scripts/fixtures/saves-3.24.json` y falla si algo se pierde. Ese archivo no se regenera.
+1. **Never edit `src/engine/generated/reinosEngine.js`.** It's a generated file (1.7 MB); the cloud regenerates it on its own. If it shows up in a conflict, keep the `main` version.
+2. **Work on your own branch and open a PR against `main`.** Create the branch from the latest `main` (suggestion: `gemini/<topic>`). Don't commit directly to `main`.
+3. **If you change the Rust engine, always bump its version** (`VERSION` and `VERSION_CSTR` in `src/lib.rs`, and `version` in `Cargo.toml`). The installed app only uses its native engine if it has exactly the same version as the JS engine that arrives through EAS Update; otherwise it uses the JS one. With the version bumped, phones always run the new logic.
+4. **Before merging, the PR's «Motor Rust» check has to be green.** If it fails, open the job log in the *Actions* tab (the failed step says which test or which realm), fix it on the same branch and push again.
+5. **Game texts, code comments and commit messages in English.** Many older code comments and the check labels in `scripts/verify-reinos.ts` are still in Spanish: translate them little by little when you touch a file, never in a PR that also changes logic.
+6. **Don't add dependencies to the Rust crate.** The engine uses none at runtime and everything has to compile to `wasm32` and then to JavaScript with `wasm2js`.
+7. **Don't touch `.github/workflows/` or the secrets** unless the repository owner asks for it.
+8. **Players' saved games are never lost.** Don't change the AsyncStorage keys (`src/storage/saveStorage.ts`) or the ids that get saved (outfits, achievements, stats, Bestiary species), and `save.rs` must keep reading old saves. `npm run verify` loads the real saves in `scripts/fixtures/saves-3.24.json` and fails if anything is lost. That file is never regenerated.
 
-## Qué hace la nube
+## What the cloud does
 
-- **Motor Rust** (`.github/workflows/engine.yml`), en cada PR y en cada push a `main`: `cargo test` → recompila `reinosEngine.js` → `npm run typecheck` → `npm run verify` (juega los 20 reinos con el motor recién compilado). En `main`, si el JS cambió, lo sube en un commit automático de `github-actions[bot]`.
-- **EAS Update** (`.github/workflows/eas-update.yml`): cuando Motor Rust termina bien en `main`, publica la actualización OTA del juego. Si algo falla, no se publica nada.
+- **Motor Rust** (`.github/workflows/engine.yml`), on every PR and every push to `main`: `cargo test` → rebuilds `reinosEngine.js` → `npm run typecheck` → `npm run verify` (plays the 20 realms with the freshly built engine). On `main`, if the JS changed, it pushes it in an automatic commit by `github-actions[bot]`.
+- **EAS Update** (`.github/workflows/eas-update.yml`): when Motor Rust finishes successfully on `main`, it publishes the game's OTA update. If anything fails, nothing is published.
 
-## Mapa del código
+## Code map
 
-**Motor Rust** (`rust/reinos-engine/src/`):
+**Rust engine** (`rust/reinos-engine/src/`):
 
-| Archivo | Qué contiene |
+| File | What it contains |
 |---|---|
-| `lib.rs` | API FFI `pe_*` (crear, avanzar un frame, snapshot, guardar/cargar, viajar, depurar) y `VERSION` |
-| `types.rs` | Mundo, jugador, enemigos, casillas (`tile::*`), dureza (`tile_hardness`), mejoras |
-| `gen/` | Un generador por reino: `roots.rs` R-1, `ink.rs` R-2, `magnet.rs` R-3, `storm.rs` R-4, `clock.rs` R-5, `music.rs` R-6, `ice.rs` R-7, `volcano.rs` R-8, `mirror.rs` R-9, `bubble.rs` R-10, `lantern.rs` R-11, `garden.rs` R-12, `observatory.rs` R-13, `workshop.rs` R-14, `dunes.rs` R-15, `dreams.rs` R-16, `fireworks.rs` R-17, `railway.rs` R-18, `tides.rs` R-19, `seasons.rs` R-20. `veins.rs` agrega a todos las vetas, la Minera y la Cueva de Vetas (3.11). `mod.rs` inicializa el mundo |
-| `sim/mod.rs` | Bucle de 60 Hz: entrada, física, colisiones |
-| `sim/tools.rs`, `sim/drill.rs` | Herramientas X/Y, taladro, pisotón y Super Taladro |
-| `sim/actors.rs` | Enemigos y guardianes |
-| `sim/interact.rs` | Cofres, aldeanos, tienda, santuarios y pistas en pantalla |
-| `sim/build.rs`, `power.rs`, `brawl.rs`, `fishing.rs`, `rematch.rs` | Construcción, Estrella Prisma y dorados, Desafío de Combate, pesca, revancha de guardianes (gong y modo furia, 3.16) |
-| `sim/storm.rs`, `clock.rs`, `music.rs`, `ice.rs`, `volcano.rs`, `mirror.rs`, `bubble.rs`, `lantern.rs`, `garden.rs`, `observatory.rs`, `workshop.rs`, `dunes.rs`, `dreams.rs`, `fireworks.rs`, `railway.rs`, `tides.rs`, `seasons.rs` | Mecánicas propias de R-4 a R-20 (`mirror.rs`: espejos Sol y Luna, cruce y luz reflejada; `bubble.rs`: pompas, burbujeros y burbuja; `lantern.rs`: faroles, destello, bloques de luz y muros de sombra; `garden.rs`: encogerse y crecer, ratoneras, hojas, galletas, zarzas y el Escarabajo; `observatory.rs`: gravedad invertida, placas, meteoritos, cuarzo, estrellas fugaces y el Cometa; `workshop.rs`: tijeras y pegamento de papel, pliegues que se doblan, resmas, origamis y la Grulla Monarca; `dunes.rs`: pala y verter, arena suelta que cae y se desliza, arenas movedizas, peces de arena, escarabajos rodadores, buitres y el Escorpión del Reloj; `dreams.rs`: canción de cuna y despertador, bichos dormidos que son nubes sólidas, despegue, espinas de pesadilla que florecen, almohadas que rebotan, despertadores andantes y El Insomne; `fireworks.rs`: chispa y cohete, mechas por donde corre el fuego, pólvora que estalla en cadena, morteros que te lanzan, brasas que se pisan, petarditos, chispas bailarinas, molinetes y el Fénix de Pólvora; `railway.rs`: vagoneta que corre sola por los rieles, rieles que se tienden, agujas que lanzan la vagoneta, muros de carbón, correvías, carbonillas, humitos y el Expreso de Hierro; `tides.rs`: la marea que sube y baja en tres niveles, balsas que flotan con el agua, almejas gigantes que sólo se abren sumergidas, saltarines del fango, estrellas de marea, peces sierra y el Rey Campanacha; `seasons.rs`: la rueda del año que cambia la estación, flores que se abren en primavera, copas que se pisan en verano, hojarasca que rebota en otoño, nieve y hielo en invierno, abejorros, erizos, escarchines y el Ciervo Anciano) |
-| `json.rs` | Snapshot y cambios por frame en JSON hacia TypeScript (claves en camelCase) |
-| `save.rs` | Guardado compacto. Los campos nuevos deben ser opcionales al leer, para no romper partidas viejas |
-| `tests.rs` | Tests de `cargo test` |
+| `lib.rs` | `pe_*` FFI API (create, step a frame, snapshot, save/load, travel, debug) and `VERSION` |
+| `types.rs` | World, player, enemies, tiles (`tile::*`), hardness (`tile_hardness`), upgrades |
+| `gen/` | One generator per realm: `roots.rs` R-1, `ink.rs` R-2, `magnet.rs` R-3, `storm.rs` R-4, `clock.rs` R-5, `music.rs` R-6, `ice.rs` R-7, `volcano.rs` R-8, `mirror.rs` R-9, `bubble.rs` R-10, `lantern.rs` R-11, `garden.rs` R-12, `observatory.rs` R-13, `workshop.rs` R-14, `dunes.rs` R-15, `dreams.rs` R-16, `fireworks.rs` R-17, `railway.rs` R-18, `tides.rs` R-19, `seasons.rs` R-20. `veins.rs` adds veins, the Miner and the Vein Cave to all of them (3.11). `mod.rs` initializes the world |
+| `sim/mod.rs` | 60 Hz loop: input, physics, collisions |
+| `sim/tools.rs`, `sim/drill.rs` | X/Y tools, drill, stomp and Super Drill |
+| `sim/actors.rs` | Enemies and guardians |
+| `sim/interact.rs` | Chests, villagers, shop, shrines and on-screen hints |
+| `sim/build.rs`, `power.rs`, `brawl.rs`, `fishing.rs`, `rematch.rs` | Building, Prism Star and golden enemies, Combat Challenge, fishing, guardian rematch (gong and fury mode, 3.16) |
+| `sim/storm.rs`, `clock.rs`, `music.rs`, `ice.rs`, `volcano.rs`, `mirror.rs`, `bubble.rs`, `lantern.rs`, `garden.rs`, `observatory.rs`, `workshop.rs`, `dunes.rs`, `dreams.rs`, `fireworks.rs`, `railway.rs`, `tides.rs`, `seasons.rs` | Mechanics of R-4 to R-20 (`mirror.rs`: Sun and Moon mirrors, crossing and reflected light; `bubble.rs`: bubbles, bubblers and the float bubble; `lantern.rs`: lanterns, flash, light blocks and shadow walls; `garden.rs`: shrinking and growing, mouse holes, leaves, cookies, brambles and the Beetle; `observatory.rs`: flipped gravity, plates, meteorites, quartz, shooting stars and the Comet; `workshop.rs`: paper scissors and glue, folds that give way, reams, origami and the Monarch Crane; `dunes.rs`: shovel and pour, loose sand that falls and slides, quicksand, sandfish, roller beetles, vultures and the Hourglass Scorpion; `dreams.rs`: lullaby and alarm clock, sleeping critters that become solid clouds, takeoff, nightmare thorns that bloom, bouncy pillows, walking alarm clocks and The Insomniac; `fireworks.rs`: spark and rocket, fuses the fire runs along, powder that explodes in a chain, mortars that launch you, embers you can stand on, firecrackers, dancing sparks, pinwheels and the Powder Phoenix; `railway.rs`: mine cart that runs on its own along the rails, rails you lay, switches that launch the cart, coal walls, track runners, cinderlings, puffs and the Iron Express; `tides.rs`: the tide rising and falling across three levels, rafts that float with the water, giant clams that only open underwater, mudskippers, tide stars, sawfish and the Bellshell King; `seasons.rs`: the wheel of the year that changes the season, flowers that open in spring, canopies you walk on in summer, leaf piles that bounce in autumn, snow and ice in winter, bumblebees, hedgehogs, frostlings and the Elder Stag) |
+| `json.rs` | Snapshot and per-frame changes as JSON for TypeScript (camelCase keys) |
+| `save.rs` | Compact save format. New fields must be optional when reading, so old saves don't break |
+| `tests.rs` | `cargo test` tests |
 
-**Cliente TypeScript** (`src/`):
+**TypeScript client** (`src/`):
 
-| Archivo | Qué contiene |
+| File | What it contains |
 |---|---|
-| `game/types.ts` | Tipos de la vista: deben coincidir con lo que emite `json.rs` |
-| `game/realmBridge.ts` | Aplica el snapshot y los cambios del motor |
-| `game/render/renderer.ts` | Dibuja el mundo y el HUD con Skia (`minimap.ts`: minimapa) |
-| `game/sprites/` | Pixel-art en ASCII y procedural, un archivo por reino. Los íconos de la app (`assets/`) salen de `scripts/build-icons.ts` |
-| `audio/` | Tracker chiptune (`songs.ts`) y efectos de sonido |
-| `ui/` | Portada, pausa, mapa, logros, Bestiario, Vestuario y sala de música |
-| `controls/ArcadeTouchControls.tsx` | Controles táctiles |
-| `game/achievements.ts`, `game/medals.ts`, `game/bestiary.ts` | Logros, medallas y fichas del Bestiario (cada especie de enemigo nueva necesita su ficha: `npm run verify` lo revisa) |
-| `game/outfits.ts` | Trajes del Vestuario: uno por reino (se gana al vencer a su guardián) y 4 especiales. Si agregas un reino, agrégale su traje: `npm run verify` lo revisa. Un traje sólo cambia las letras `r R w y Y b B u` del arte de Rumbo y se repinta dentro del atlas (`setPlayerOutfit` en `render/assets.ts`) |
+| `game/types.ts` | View types: they must match what `json.rs` emits |
+| `game/realmBridge.ts` | Applies the engine's snapshot and changes |
+| `game/render/renderer.ts` | Draws the world and the HUD with Skia (`minimap.ts`: minimap) |
+| `game/sprites/` | Pixel art in ASCII and procedural, one file per realm. The app icons (`assets/`) come from `scripts/build-icons.ts` |
+| `audio/` | Chiptune tracker (`songs.ts`) and sound effects |
+| `ui/` | Title screen, pause, map, achievements, Bestiary, Wardrobe and music room |
+| `controls/ArcadeTouchControls.tsx` | Touch controls |
+| `game/achievements.ts`, `game/medals.ts`, `game/bestiary.ts` | Achievements, medals and Bestiary pages (every new enemy species needs its page: `npm run verify` checks it) |
+| `game/outfits.ts` | Wardrobe outfits: one per realm (won by beating its guardian) and 4 specials. If you add a realm, add its outfit: `npm run verify` checks it. An outfit only changes the letters `r R w y Y b B u` of Rumbo's art and is repainted inside the atlas (`setPlayerOutfit` in `render/assets.ts`) |
 
-**Scripts**: `scripts/verify-reinos.ts` (la verificación de `npm run verify`), `scripts/build-engine-js.mjs` (Rust → JS) y `scripts/preview/` (capturas y clips del README).
+**Scripts**: `scripts/verify-reinos.ts` (the `npm run verify` check), `scripts/build-engine-js.mjs` (Rust → JS) and `scripts/preview/` (README screenshots and clips).
 
-## Receta: agregar algo al motor
+## Recipe: adding something to the engine
 
-1. Campo nuevo en `types.rs` e inicialízalo en `gen/mod.rs`.
-2. La lógica, en el archivo de `sim/` que corresponda.
-3. Si el cliente debe verlo: `json.rs` → `src/game/types.ts` → `realmBridge.ts` → `renderer.ts`.
-4. Si debe guardarse: `save.rs` (opcional al leer).
-5. Un test en `tests.rs` y, si es una mecánica de un reino, un chequeo en `scripts/verify-reinos.ts`.
-6. Sube la versión: `VERSION` y `VERSION_CSTR` en `src/lib.rs`, `version` en `Cargo.toml` (la nube actualiza `Cargo.lock` sola) y el título del `README.md`.
-7. Cuenta la novedad en el `README.md`.
+1. A new field in `types.rs`, initialized in `gen/mod.rs`.
+2. The logic, in the matching `sim/` file.
+3. If the client needs to see it: `json.rs` → `src/game/types.ts` → `realmBridge.ts` → `renderer.ts`.
+4. If it must be saved: `save.rs` (optional when reading).
+5. A test in `tests.rs` and, if it's a realm mechanic, a check in `scripts/verify-reinos.ts`.
+6. Bump the version: `VERSION` and `VERSION_CSTR` in `src/lib.rs`, `version` in `Cargo.toml` (the cloud updates `Cargo.lock` on its own) and the version in the `README.md` header.
+7. Describe what's new in the `README.md`.
 
-## Depuración
+## Debugging
 
-- `pe_debug(handle, cmd, arg)` en `lib.rs`: 1 activa los santuarios, 2 fija el reloj día/noche, 3 despierta al guardián, 4 fija los orbes, 5 coloca al jugador (`col << 16 | fila del pie`), 6 da imán y mapa, 7 da el Taladro de Diamante, 8 da la Enredadera Relámpago, 9 fija las mejoras del taladro (bits: 1 Broca Ancha, 2 Detector de Vetas, 4 Turbotaladro), 10 vence al guardián al instante (para probar el gong de la revancha), 11 fija las hojas de papel que llevas en R-14 (0 a 3), 12 fija los puñados de arena que llevas en R-15 (0 a 5), 13 fija la marea al instante en R-19 (0 baja, 1 media, 2 alta), 14 fija la estación al instante en R-20 (0 primavera, 1 verano, 2 otoño, 3 invierno). Útil en tests y en `verify-reinos.ts`.
-- Con una máquina: `cargo run -q --example dump -- <reino> c0 r0 c1 r1` imprime un trozo del mapa en ASCII.
+- `pe_debug(handle, cmd, arg)` in `lib.rs`: 1 activates the shrines, 2 sets the day/night clock, 3 wakes up the guardian, 4 sets the orbs, 5 places the player (`col << 16 | foot row`), 6 gives the magnet and the map, 7 gives the Diamond Drill, 8 gives the Lightning Vine, 9 sets the drill upgrades (bits: 1 Wide Bit, 2 Vein Detector, 4 Turbo Drill), 10 beats the guardian instantly (to test the rematch gong), 11 sets the sheets of paper you carry in R-14 (0 to 3), 12 sets the handfuls of sand you carry in R-15 (0 to 5), 13 sets the tide instantly in R-19 (0 low, 1 mid, 2 high), 14 sets the season instantly in R-20 (0 spring, 1 summer, 2 autumn, 3 winter). Useful in tests and in `verify-reinos.ts`.
+- With a machine: `cargo run -q --example dump -- <realm> c0 r0 c1 r1` prints a chunk of the map as ASCII.
 
-## Si tienes una máquina
+## If you have a machine
 
 ```bash
 npm ci
@@ -97,10 +97,10 @@ npm run typecheck
 npm run verify
 ```
 
-## Trabajo en paralelo
+## Working in parallel
 
-Cada agente trabaja en su propia rama (Claude usa ramas `fmv/…`). Antes de empezar una tarea, crea la rama desde el último `main`. Un PR por tema, con una descripción de qué cambia y cómo se probó.
+Each agent works on its own branch (Claude uses `fmv/…` branches). Before starting a task, create the branch from the latest `main`. One PR per topic, with a description of what changes and how it was tested.
 
-## Planes a futuro
+## Plans for later
 
-[`FUTURE.md`](FUTURE.md) (en inglés) guarda dos tareas pendientes: renombrar el proyecto de Expo a `open-realms` en el próximo build nativo y pasar todo el proyecto a inglés. Mientras no se hagan, siguen valiendo las reglas de arriba (textos, comentarios y commits en español neutro).
+[`FUTURE.md`](FUTURE.md) keeps what's left of the move to English: renaming the Expo project to `open-realms` at the next native build, translating the remaining code comments and check labels, and (optionally) renaming the identifiers.

@@ -1,3 +1,3 @@
-# Instrucciones para Gemini
+# Instructions for Gemini
 
-Lee y sigue [`AGENTS.md`](AGENTS.md): tiene las reglas, el mapa del código y el flujo para publicar cambios sin una máquina local (editas, abres un PR y GitHub Actions compila, prueba y publica).
+Read and follow [`AGENTS.md`](AGENTS.md): it has the rules, the code map and the workflow for publishing changes without a local machine (you edit, open a PR, and GitHub Actions builds, tests and publishes).
