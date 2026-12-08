@@ -30,6 +30,7 @@ Cómo trabajar en este repositorio **sin una máquina local**: tú editas el có
 5. **Textos del juego, comentarios y mensajes de commit en español neutro**: usa «tú», nunca voseo («tenés», «vos», «acá»).
 6. **No agregues dependencias al crate Rust.** El motor no usa ninguna en ejecución y todo tiene que compilar a `wasm32` y luego a JavaScript con `wasm2js`.
 7. **No toques `.github/workflows/` ni los secretos** salvo que el dueño del repositorio lo pida.
+8. **Las partidas de los jugadores no se pierden nunca.** No cambies las claves de AsyncStorage (`src/storage/saveStorage.ts`) ni los ids que se guardan (trajes, logros, estadísticas, especies del Bestiario), y `save.rs` tiene que seguir leyendo los guardados viejos. `npm run verify` carga las partidas reales de `scripts/fixtures/saves-3.24.json` y falla si algo se pierde. Ese archivo no se regenera.
 
 ## Qué hace la nube
 
