@@ -2,7 +2,7 @@
 // REINOS ABIERTOS 3.0 — Tipos compartidos (vista del mundo que simula Rust)
 // ============================================================================
 
-export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano' | 'mirror' | 'bubble' | 'lantern' | 'garden' | 'observatory' | 'workshop' | 'dunes' | 'dreams' | 'fireworks' | 'railway';
+export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano' | 'mirror' | 'bubble' | 'lantern' | 'garden' | 'observatory' | 'workshop' | 'dunes' | 'dreams' | 'fireworks' | 'railway' | 'tides';
 
 export const LOGICAL_HEIGHT = 360;
 export const REALM_TILE = 32;
@@ -44,6 +44,7 @@ export type BgmTrackId =
   | 'dreams'
   | 'fireworks'
   | 'railway'
+  | 'tides'
   | 'power'
   | 'boss';
 
@@ -71,6 +72,7 @@ export const ALL_BGM: BgmTrackId[] = [
   'dreams',
   'fireworks',
   'railway',
+  'tides',
   'power',
   'boss',
 ];
@@ -173,6 +175,13 @@ export const ALL_SFX = [
   'express_whistle',
   'express_brake',
   'express_crash',
+  'tide_rise',
+  'tide_fall',
+  'clam_open',
+  'clam_shut',
+  'saw_lunge',
+  'king_stranded',
+  'bell_toll',
   'grow',
   'gargoyle',
   'gate_close',
@@ -409,8 +418,16 @@ export const T = {
   LAID_RAIL: 93,
   /** Caballete (R-18): andamio de madera bajo los viaductos; se atraviesa */
   TRESTLE: 94,
+  /** Balsa (R-19): flota sobre el agua y sube o baja con la marea; se pisa desde arriba */
+  RAFT: 95,
+  /** Almeja gigante cerrada (R-19): sólida; sólo se abre bajo el agua */
+  CLAM: 96,
+  /** Almeja abierta (R-19): agua por donde se nada a la gruta de detrás */
+  CLAM_OPEN: 97,
+  /** Casco de barco (R-19): madera vieja, sólida */
+  HULL: 98,
 } as const;
-export const TILE_COUNT = 95;
+export const TILE_COUNT = 99;
 
 export function isSolidTile(t: number): boolean {
   return !(
@@ -446,7 +463,9 @@ export function isSolidTile(t: number): boolean {
     t === T.SWITCH ||
     t === T.SWITCH_UP ||
     t === T.LAID_RAIL ||
-    t === T.TRESTLE
+    t === T.TRESTLE ||
+    t === T.RAFT ||
+    t === T.CLAM_OPEN
   );
 }
 
@@ -533,9 +552,12 @@ export type EnemyKind =
   | 'rail_runner'
   | 'coal_imp'
   | 'smoke_puff'
+  | 'mudskipper'
+  | 'tidestar'
+  | 'sawfish'
   | 'hawk';
 
-export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus' | 'glass_harlequin' | 'foam_whale' | 'eclipse_owl' | 'armored_beetle' | 'wandering_comet' | 'paper_monarch' | 'hourglass_scorpion' | 'insomniac' | 'powder_phoenix' | 'iron_express';
+export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus' | 'glass_harlequin' | 'foam_whale' | 'eclipse_owl' | 'armored_beetle' | 'wandering_comet' | 'paper_monarch' | 'hourglass_scorpion' | 'insomniac' | 'powder_phoenix' | 'iron_express' | 'bellshell_king';
 
 export type PickupKind =
   | 'orb'
@@ -613,9 +635,11 @@ export type DecorKind =
   | 'rocket_rack'
   | 'signal_post'
   | 'water_tower'
-  | 'coal_wagon';
+  | 'coal_wagon'
+  | 'buoy'
+  | 'net_rack';
 
-export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball' | 'magma' | 'light' | 'foam' | 'feather' | 'shard' | 'paper_dart' | 'sand_clump' | 'stinger' | 'nightmare_orb' | 'ember' | 'coal';
+export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball' | 'magma' | 'light' | 'foam' | 'feather' | 'shard' | 'paper_dart' | 'sand_clump' | 'stinger' | 'nightmare_orb' | 'ember' | 'coal' | 'pearl';
 
 export interface PlayerView {
   x: number;
@@ -1125,6 +1149,18 @@ export interface RealmView {
   coalSmashed: number;
   cartRams: number;
   expressDerails: number;
+  /** R-19: nivel de la marea (0 baja, 1 media, 2 alta), fila de la superficie,
+   * enfriamiento de la caracola y hacia dónde nada el Rey Campanacha */
+  tideLevel: number;
+  tideRow: number;
+  tideCool: number;
+  kingDir: number;
+  /** R-19: cambios de marea, filas subidas en balsa, almejas cruzadas a nado
+   * y veces que el Rey quedó varado */
+  tideShifts: number;
+  raftLifts: number;
+  clamSwims: number;
+  kingStrands: number;
   /** 3.11: vetas y vetas de gemas rotas en este reino */
   veinsBroken: number;
   gemsBroken: number;
@@ -1339,6 +1375,16 @@ export const REALM_METAS: RealmMeta[] = [
     toolY: 'CART',
     accent: '#38bdf8',
   },
+  {
+    id: 'tides',
+    code: 'R-19',
+    name: 'TIDE HARBOR',
+    tagline: 'Blow the moon shell to raise and lower the tide: ride rafts up, walk the dry sea floor and swim through giant clams',
+    guardianName: 'BELLSHELL KING',
+    toolX: 'HIGH TIDE',
+    toolY: 'LOW TIDE',
+    accent: '#2dd4bf',
+  },
 ];
 
 export const REALM_COUNT = REALM_METAS.length;
@@ -1409,6 +1455,9 @@ export interface PlayerStats {
   /** 3.23: carbón roto con la vagoneta y saltos de aguja en R-18 */
   coal: number;
   switches: number;
+  /** 3.26: cambios de marea y filas subidas en balsa en R-19 */
+  tides: number;
+  rafts: number;
 }
 
 /** 3.19: ficha del Bestiario (la especie está descubierta si tiene ficha) */

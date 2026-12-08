@@ -52,11 +52,11 @@ function input(p: Partial<InputState> = {}): InputState {
 const SFX = new Set<string>(ALL_SFX);
 const BGM = new Set<string>(ALL_BGM);
 
-console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.25 (${jsEngine.version()}) ===`);
+console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.26 (${jsEngine.version()}) ===`);
 
 check(jsEngine.version().startsWith('reinos-abiertos-rust '), `el motor se llama reinos-abiertos-rust (${jsEngine.version()})`);
 
-check(REALM_COUNT === 18, '18 reinos');
+check(REALM_COUNT === 19, '19 reinos');
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
   const w = s.world;
@@ -1493,6 +1493,95 @@ for (let i = 0; i < REALM_COUNT; i++) {
   destroyRealmSession(s);
 }
 
+// R-19 Puerto de Mareas (3.26): la caracola sube (X) y baja (Y) la marea fila
+// a fila, las balsas te suben con ella, las almejas sólo se abren bajo el agua
+// y el Rey Campanacha queda varado si lo dejas en seco
+{
+  const TIDES = 18;
+  const s = createRealmSession(TIDES, jsEngine);
+  const w = s.world;
+  check(w.realm === 'tides' && w.name === 'TIDE HARBOR' && w.code === 'R-19', 'R-19: Puerto de Mareas');
+  const count = (t: number) => w.tiles.filter((v) => v === t).length;
+  check(count(T.RAFT) >= 10, `R-19: balsas (${count(T.RAFT)})`);
+  check(count(T.CLAM) + count(T.CLAM_OPEN) >= 4, `R-19: almejas (${count(T.CLAM) + count(T.CLAM_OPEN)})`);
+  check(count(T.HULL) >= 30, `R-19: casco del barco y muelle (${count(T.HULL)})`);
+  check(count(T.WATER) >= 700, `R-19: el mar del puerto (${count(T.WATER)})`);
+  for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 12000, 4000);
+  check(w.guardian?.kind === 'bellshell_king' && w.guardian.name === 'BELLSHELL KING', 'R-19: guardián Rey Campanacha');
+  check(w.enemies.filter((e) => e.kind === 'mudskipper').length >= 4, 'R-19: saltarines del fango');
+  check(w.enemies.filter((e) => e.kind === 'tidestar').length >= 4, 'R-19: estrellas de marea');
+  check(w.enemies.filter((e) => e.kind === 'sawfish').length >= 4, 'R-19: peces sierra');
+  check(w.music === 'tides' && BGM.has('tides'), `R-19: suena la saloma (${w.music})`);
+  const tileAt = (c: number, r: number) => w.tiles[r * w.cols + c];
+  const feet = () => (w.player.y + w.player.h) / REALM_TILE;
+  const put = (c: number, r: number) => Engine.pe_debug(s.handle, 5, (c << 16) | r);
+  const idle = (n: number) => {
+    const evs: GameEvent[] = [];
+    for (let f = 0; f < n; f++) {
+      w.player.invuln = 99;
+      evs.push(...stepRealmSession(s, input(), 700, 360));
+    }
+    return evs;
+  };
+  const press = (up: boolean) => {
+    const evs = stepRealmSession(s, input(up ? { fire: true } : { spin: true }), 700, 360);
+    evs.push(...idle(2));
+    return evs;
+  };
+  const sfx = (evs: GameEvent[], id: string) => evs.some((e) => e.type === 'sfx' && e.id === id);
+  // X sube la marea: el agua crece fila a fila hasta la marea alta
+  put(30, 75);
+  idle(4);
+  check(w.tideLevel === 1 && w.tideRow === 85, `R-19: empieza con marea media (${w.tideLevel}, fila ${w.tideRow})`);
+  let evs = press(true);
+  check(sfx(evs, 'tide_rise') && w.tideLevel === 2 && w.tideShifts === 1, 'R-19: X sopla la caracola y sube la marea');
+  const mid = w.tideRow;
+  check(mid > 79, `R-19: el agua sube de a poco (${mid})`);
+  idle(60);
+  check(w.tideRow === 79 && tileAt(55, 79) === T.WATER, `R-19: marea alta (fila ${w.tideRow})`);
+  check(tileAt(120, 88) === T.CLAM_OPEN, 'R-19: bajo el agua la almeja se abre');
+  // Y dos veces: marea baja, el fondo del mar queda en seco y la almeja se cierra
+  evs = press(false);
+  idle(24);
+  evs.push(...press(false));
+  check(sfx(evs, 'tide_fall') && w.tideLevel === 0, 'R-19: Y baja la marea');
+  idle(90);
+  check(w.tideRow === 91 && tileAt(51, 89) === T.AIR && tileAt(100, 86) === T.AIR, `R-19: con marea baja se camina por el fondo (fila ${w.tideRow})`);
+  check(tileAt(120, 88) === T.CLAM, 'R-19: en seco la almeja se cierra');
+  // La balsa del pozo te sube con la marea
+  put(130, 89);
+  idle(20);
+  const f0 = feet();
+  check(tileAt(130, 89) === T.RAFT && Math.abs(f0 - 89) < 0.1, `R-19: de pie en la balsa con marea baja (${f0.toFixed(2)})`);
+  press(true);
+  idle(30);
+  press(true);
+  idle(90);
+  check(feet() < 79.1 && w.raftLifts >= 8, `R-19: la balsa te sube con la marea (${feet().toFixed(2)}, ${w.raftLifts} filas)`);
+  // El Rey Campanacha: en el agua no se le hace nada; con marea baja queda varado
+  Engine.pe_debug(s.handle, 3, 0);
+  put(300, 75);
+  idle(60);
+  const gd = w.guardian!;
+  check(gd.active && gd.state === 0, 'R-19: el Rey nada en su laguna');
+  Engine.pe_debug(s.handle, 13, 0);
+  let stranded = false;
+  evs = [];
+  for (let f = 0; f < 200 && !stranded; f++) {
+    evs.push(...idle(1));
+    stranded = w.guardian!.state === 1;
+  }
+  check(stranded && w.kingStrands >= 1 && sfx(evs, 'king_stranded'), `R-19: con marea baja el Rey queda varado (${w.kingStrands})`);
+  idle(30);
+  const g2 = w.guardian!;
+  const hp0 = g2.hp;
+  check(g2.stun > 0, 'R-19: el Rey queda patas arriba');
+  put(Math.floor((g2.x + g2.w / 2) / REALM_TILE), 84);
+  idle(30);
+  check(w.guardian!.hp < hp0, `R-19: le pisas la panza al Rey (${w.guardian!.hp}/${hp0})`);
+  destroyRealmSession(s);
+}
+
 // Pesca en todos los reinos
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
@@ -1539,7 +1628,9 @@ for (let i = 0; i < REALM_COUNT; i++) {
         killed = true;
         break;
       }
-      Engine.pe_debug(s.handle, 5, (Math.floor((e.x + e.w / 2) / REALM_TILE) << 16) | Math.floor((e.y + e.h) / REALM_TILE));
+      // Redondeado: un dorado que nada un poco sobre el fondo (R-19) queda
+      // igual al alcance de la estrella
+      Engine.pe_debug(s.handle, 5, (Math.floor((e.x + e.w / 2) / REALM_TILE) << 16) | Math.round((e.y + e.h) / REALM_TILE));
       stepRealmSession(s, input(), 24000, 8000);
       killed = !w.enemies.some((x) => x.idx === gi);
     }
@@ -2158,4 +2249,4 @@ if (failures > 0) {
   console.error(`\n✗ Fallaron ${failures} comprobaciones.`);
   process.exit(1);
 }
-console.log('\n✔ REINOS ABIERTOS 3.25: TODAS LAS PRUEBAS PASARON 🦀🌍');
+console.log('\n✔ REINOS ABIERTOS 3.26: TODAS LAS PRUEBAS PASARON 🦀🌍');

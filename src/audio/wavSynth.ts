@@ -1399,6 +1399,76 @@ export function synthesizeSfxWav(id: SfxId): Uint8Array {
         ],
         0.95
       );
+    case 'tide_rise':
+      // R-19: soplas la caracola y la marea sube: un cuerno que asciende y el agua que crece
+      return renderToneEvents(
+        [
+          { wave: 'pulse50', startSec: 0, durSec: 0.55, freqStart: midiFreq(55), freqEnd: midiFreq(62), gain: 0.08 },
+          { wave: 'triangle', startSec: 0, durSec: 0.55, freqStart: midiFreq(43), freqEnd: midiFreq(50), gain: 0.2 },
+          { wave: 'noise', startSec: 0.1, durSec: 0.6, freqStart: 600, freqEnd: 2600, gain: 0.07 },
+        ],
+        0.75
+      );
+    case 'tide_fall':
+      // R-19: la caracola baja y el agua se retira por la arena
+      return renderToneEvents(
+        [
+          { wave: 'pulse50', startSec: 0, durSec: 0.55, freqStart: midiFreq(62), freqEnd: midiFreq(55), gain: 0.08 },
+          { wave: 'triangle', startSec: 0, durSec: 0.55, freqStart: midiFreq(50), freqEnd: midiFreq(43), gain: 0.2 },
+          { wave: 'noise', startSec: 0.1, durSec: 0.6, freqStart: 2600, freqEnd: 400, gain: 0.07, decay: true },
+        ],
+        0.75
+      );
+    case 'clam_open':
+      // R-19: la almeja gigante se abre: un crujido grave y unas burbujas
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.3, freqStart: midiFreq(33), freqEnd: midiFreq(40), gain: 0.24, decay: true },
+          ...[0.12, 0.2, 0.26, 0.33].map((t, i) => ({ wave: 'pulse12' as WaveKind, startSec: t, durSec: 0.04, freqStart: midiFreq(79 + i * 3), freqEnd: midiFreq(84 + i * 3), gain: 0.04, decay: true })),
+        ],
+        0.42
+      );
+    case 'clam_shut':
+      // R-19: la almeja se cierra de golpe
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.16, freqStart: midiFreq(42), freqEnd: midiFreq(30), gain: 0.32, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.06, freqStart: 2500, freqEnd: 800, gain: 0.12, decay: true },
+        ],
+        0.2
+      );
+    case 'saw_lunge':
+      // R-19: el pez sierra embiste: un zumbido de sierra que corta el agua
+      return renderToneEvents(
+        [
+          { wave: 'pulse12', startSec: 0, durSec: 0.22, freqStart: midiFreq(70), freqEnd: midiFreq(82), gain: 0.05, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.25, freqStart: 1500, freqEnd: 5000, gain: 0.08, decay: true },
+        ],
+        0.28
+      );
+    case 'king_stranded':
+      // R-19: el Rey Campanacha queda varado: un golpe en la arena y un bocinazo triste
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.2, freqStart: midiFreq(40), freqEnd: midiFreq(28), gain: 0.34, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.18, freqStart: 1200, freqEnd: 300, gain: 0.14, decay: true },
+          { wave: 'pulse25', startSec: 0.2, durSec: 0.25, freqStart: midiFreq(64), freqEnd: midiFreq(62), gain: 0.07 },
+          { wave: 'pulse25', startSec: 0.47, durSec: 0.4, freqStart: midiFreq(60), freqEnd: midiFreq(55), gain: 0.07, decay: true },
+        ],
+        0.9
+      );
+    case 'bell_toll':
+      // R-19: la campana del Rey: un tañido hondo con sus armónicos
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 1.0, freqStart: midiFreq(45), gain: 0.3, decay: true },
+          { wave: 'pulse50', startSec: 0, durSec: 0.9, freqStart: midiFreq(69), gain: 0.07, decay: true },
+          { wave: 'pulse12', startSec: 0, durSec: 0.7, freqStart: midiFreq(76), gain: 0.04, decay: true },
+          { wave: 'pulse12', startSec: 0, durSec: 0.5, freqStart: midiFreq(81) * 1.01, gain: 0.03, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.04, freqStart: 6000, gain: 0.06, decay: true },
+        ],
+        1.05
+      );
     case 'paper_snip':
       // Tijeretazo: dos chasquidos metálicos cortos y el roce del papel
       return renderToneEvents(

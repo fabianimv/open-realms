@@ -226,6 +226,14 @@ interface StepDelta {
   coalSmashed?: number;
   cartRams?: number;
   expressDerails?: number;
+  tideLevel?: number;
+  tideRow?: number;
+  tideCool?: number;
+  kingDir?: number;
+  tideShifts?: number;
+  raftLifts?: number;
+  clamSwims?: number;
+  kingStrands?: number;
   veinsBroken?: number;
   gemsBroken?: number;
   cold?: number;
@@ -469,6 +477,14 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
     coalSmashed: 0,
     cartRams: 0,
     expressDerails: 0,
+    tideLevel: 1,
+    tideRow: 0,
+    tideCool: 0,
+    kingDir: -1,
+    tideShifts: 0,
+    raftLifts: 0,
+    clamSwims: 0,
+    kingStrands: 0,
     veinsBroken: 0,
     gemsBroken: 0,
     cold: 0,
@@ -685,6 +701,14 @@ export function applyDelta(w: RealmView, d: StepDelta): void {
   w.coalSmashed = d.coalSmashed ?? 0;
   w.cartRams = d.cartRams ?? 0;
   w.expressDerails = d.expressDerails ?? 0;
+  w.tideLevel = d.tideLevel ?? 1;
+  w.tideRow = d.tideRow ?? 0;
+  w.tideCool = d.tideCool ?? 0;
+  w.kingDir = d.kingDir ?? -1;
+  w.tideShifts = d.tideShifts ?? 0;
+  w.raftLifts = d.raftLifts ?? 0;
+  w.clamSwims = d.clamSwims ?? 0;
+  w.kingStrands = d.kingStrands ?? 0;
   w.veinsBroken = d.veinsBroken ?? 0;
   w.gemsBroken = d.gemsBroken ?? 0;
   w.cold = d.cold ?? 0;

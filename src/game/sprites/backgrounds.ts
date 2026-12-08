@@ -884,6 +884,42 @@ export function buildBackgrounds(): BgLayer[] {
     out.push({ name: 'bg_railway_hills', pc: hills });
     out.push({ name: 'bg_railway_clouds', pc: cloudStrip(W, 56, 619, hex('#ffffff', 220), hex('#cbd5e1', 200)) });
   }
+  // R-19 Puerto de Mareas: el mar abierto al fondo, islotes y un faro en
+  // una roca lejana (su luz gira en el renderer)
+  {
+    const far = new PixelCanvas(W, 120);
+    const HZ = 72;
+    // Islotes en el horizonte
+    const isles = ridge(W, 120, 31.7, 64, 10, 2);
+    for (let x = 0; x < W; x++) {
+      const bump = Math.sin((x / W) * Math.PI * 6 + 1.3);
+      if (bump < 0.35) continue;
+      const top = Math.max(isles[x], HZ - Math.round((bump - 0.35) * 18));
+      for (let y = top; y < HZ; y++) far.set(x, y, y < top + 2 ? hex('#4c5a7a') : hex('#3b4664'));
+    }
+    // La roca del faro y el faro (a rayas)
+    const lx = Math.floor((180 / 256) * W);
+    far.disc(lx, HZ + 2, 9, hex('#334155'));
+    for (let y = 34; y < HZ - 4; y++) {
+      const half = 2 + Math.floor((y - 34) / 14);
+      far.rect(lx - half, y, half * 2 + 1, 1, Math.floor((y - 34) / 5) % 2 ? hex('#f8fafc') : hex('#dc2626'));
+    }
+    far.rect(lx - 3, 30, 7, 4, hex('#1e293b'));
+    far.rect(lx - 2, 31, 5, 2, hex('#fde68a'));
+    far.rect(lx - 2, 28, 5, 2, hex('#7f1d1d'));
+    // El mar: franjas que se oscurecen hacia abajo y brillos de olas
+    for (let y = HZ; y < 120; y++) {
+      const k = (y - HZ) / (120 - HZ);
+      const base = mix(hex('#3b5b8c'), hex('#1e3a5f'), k);
+      for (let x = 0; x < W; x++) {
+        const h = hash2(x >> 2, y, 401);
+        far.set(x, y, h > 0.93 ? mix(base, hex('#c7d2fe'), 0.5) : base);
+      }
+    }
+    far.rect(0, HZ, W, 1, hex('#a5b4fc'));
+    out.push({ name: 'bg_tides_far', pc: far });
+    out.push({ name: 'bg_tides_clouds', pc: cloudStrip(W, 56, 727, hex('#c4b5fd', 150), hex('#818cf8', 120)) });
+  }
   // Estrellas (para cielos nocturnos)
   {
     const stars = new PixelCanvas(W, 128);

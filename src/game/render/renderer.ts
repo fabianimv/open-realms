@@ -421,6 +421,19 @@ function tileFrameName(w: RealmView, t: number, c: number, r: number, frame: num
       return 't_coal';
     case T.TRESTLE:
       return 't_trestle';
+    case T.RAFT:
+      return 't_raft';
+    case T.CLAM:
+    case T.CLAM_OPEN: {
+      // R-19: la almeja ocupa dos casillas; la de abajo tiene otra almeja encima
+      const up = r > 0 ? w.tiles[(r - 1) * w.cols + c] : T.AIR;
+      const low = up === T.CLAM || up === T.CLAM_OPEN;
+      return `t_clam${t === T.CLAM_OPEN ? '_open' : ''}_${low ? 'bot' : 'top'}`;
+    }
+    case T.HULL: {
+      const up = r > 0 ? w.tiles[(r - 1) * w.cols + c] : T.AIR;
+      return isSolidTile(up) ? 't_hull' : 't_hull_top';
+    }
     case T.SOAP:
       return `t_soap_${v % 2}`;
     case T.VENT:
@@ -449,7 +462,7 @@ function inDirt(w: RealmView, c: number, r: number): boolean {
 }
 
 function isLiquid(t: number): boolean {
-  return t === T.WATER || t === T.KELP || t === T.INK_SEA || t === T.CLOUD_SEA || t === T.LAVA;
+  return t === T.WATER || t === T.KELP || t === T.CLAM_OPEN || t === T.INK_SEA || t === T.CLOUD_SEA || t === T.LAVA;
 }
 
 /** Primera fila sólida en la columna de x a partir de la altura y (para rayos). */
@@ -503,6 +516,16 @@ function fireworksInterior(c: number, r: number): boolean {
   if (c > 121 && c < 134 && r > 63 && r < 70) return true;
   if (c > 190 && c < 230) return r > 59 + Math.floor(Math.abs(c - 210) / 2);
   return false;
+}
+
+/** R-19: ¿la casilla está dentro del barco hundido o de una gruta? (como en `gen/tides.rs`) 0 = no, 1 = roca, 2 = madera */
+function tidesInterior(c: number, r: number): number {
+  if (c >= 87 && c <= 111 && r >= 84 && r <= 88) return 2;
+  if (c >= 115 && c <= 119 && r >= 85 && r <= 89) return 1;
+  if (c >= 163 && c <= 200 && r >= 87 && r <= 89) return 1;
+  if (c >= 172 && c <= 180 && r >= 78 && r <= 86) return 1;
+  if (c >= 223 && c <= 231 && r >= 85 && r <= 89) return 1;
+  return 0;
 }
 
 /** R-18: ¿la casilla está dentro de la Mina de Carbón, de su Galería o del Depósito de Agua? (como en `gen/railway.rs`) 0 = no, 1 = roca, 2 = madera */
@@ -1048,6 +1071,66 @@ function drawBackground(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: numbe
     rect(c, 0, 388 + parY, viewW, viewH, '#d98b3a');
     return;
   }
+  if (w.realm === 'tides') {
+    const parY = Math.max(-220, Math.min(80, -(w.cameraY - 60 * TS) * 0.3));
+    if (depth > 12 && w.cameraY > 88 * TS) {
+      skyBands(c, viewW, viewH, ['#1c1917', '#22201c', '#272420', '#2c2823']);
+      return;
+    }
+    // Atardecer violeta con la luna llena que mueve la marea
+    skyBands(c, viewW, viewH, ['#1e1b4b', '#272a5e', '#323a73', '#434c88', '#5f5f9c', '#8a74a8', '#c48aa6']);
+    layer(c, a, 'bg_stars', w.cameraX, 0.02, 0, 256, viewW, SC, 0.6);
+    const mx = viewW * 0.72;
+    const my = 78 + parY * 0.2;
+    fill.setColor(col('#e0e7ff'));
+    fill.setAlphaf(0.18 + Math.sin(t * 0.03) * 0.04);
+    c.drawCircle(mx, my, 62, fill);
+    fill.setAlphaf(0.3);
+    c.drawCircle(mx, my, 46, fill);
+    fill.setAlphaf(1);
+    circle(c, mx, my, 36, '#fefce8');
+    circle(c, mx - 10, my - 8, 7, '#ece9d0');
+    circle(c, mx + 12, my + 6, 9, '#ece9d0');
+    circle(c, mx + 4, my - 16, 4, '#ece9d0');
+    layer(c, a, 'bg_tides_clouds', w.cameraX + t * 0.6, 0.05, 40 + parY * 0.2, 112, viewW, SC, 0.8);
+    const farY = 150 + parY;
+    layer(c, a, 'bg_tides_far', w.cameraX, 0.12, farY, 240, viewW);
+    // El reflejo de la luna en el mar: franjas que titilan bajo ella
+    fill.setColor(col('#fef9c3'));
+    for (let i = 0; i < 9; i++) {
+      const y = farY + (74 + i * 5) * SC;
+      const half = 30 - i * 2.5 + Math.sin(t * 0.07 + i * 1.7) * 6;
+      fill.setAlphaf(0.5 - i * 0.04);
+      c.drawRect(Skia.XYWHRect(mx - half + Math.sin(t * 0.05 + i) * 4, y, half * 2, 2), fill);
+    }
+    fill.setAlphaf(1);
+    // La luz del faro lejano barre el horizonte (el faro está en x = 180 de
+    // la capa, que mide 256 y se repite)
+    {
+      const tile = 256 * SC;
+      const off = ((w.cameraX * 0.12) % tile + tile) % tile;
+      const swing = Math.sin(t * 0.025);
+      for (let rep = -1; rep <= Math.ceil(viewW / tile); rep++) {
+        const lx = rep * tile + 180 * SC - off;
+        if (lx < -260 || lx > viewW + 260) continue;
+        const ly = farY + 32 * SC;
+        const beam = Skia.PathBuilder.Make();
+        const dir = swing >= 0 ? 1 : -1;
+        const reach = 240 * Math.abs(swing);
+        beam.moveTo(lx, ly);
+        beam.lineTo(lx + dir * reach, ly - 22);
+        beam.lineTo(lx + dir * reach, ly + 22);
+        beam.close();
+        fill.setColor(col('#fef08a'));
+        fill.setAlphaf(0.16 + Math.abs(swing) * 0.1);
+        c.drawPath(beam.build(), fill);
+        fill.setAlphaf(1);
+        circle(c, lx, ly, 3, '#fffbeb');
+      }
+    }
+    rect(c, 0, farY + 238, viewW, viewH, '#1e3a5f');
+    return;
+  }
   if (w.realm === 'railway') {
     const parY = Math.max(-220, Math.min(80, -(w.cameraY - 60 * TS) * 0.3));
     if (depth > 12 && w.cameraY > 80 * TS) {
@@ -1464,6 +1547,12 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         rect(c, cc * TS, r * TS, TS, TS, deep ? '#1b3b63' : '#2b5c8a');
         continue;
       }
+      // R-19: bajo la marea, el mar se oscurece con la profundidad
+      if (w.realm === 'tides' && (tt === T.WATER || tt === T.CLAM_OPEN)) {
+        const d = r - w.tideRow;
+        rect(c, cc * TS, r * TS, TS, TS, d < 2 ? '#2a6f9e' : d < 5 ? '#225e8a' : d < 8 ? '#1b4d76' : '#163f63');
+        continue;
+      }
       // Los braseros y campanas son objetos: detrás se ve la pared
       const bgSolid = isSolidTile(tt) && tt !== T.BRAZIER && tt !== T.BELL;
       if (bgSolid || tt === T.WATER || tt === T.KELP || tt === T.INK_SEA || tt === T.LAVA) continue;
@@ -1475,6 +1564,11 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       if (wallMask[r * w.cols + cc] && w.realm === 'dunes') {
         // R-15: tumbas, cuevas y el templo, de piedra
         batch.add(fStone, cc * TS, r * TS);
+        continue;
+      }
+      if (w.realm === 'tides' && tidesInterior(cc, r) > 0) {
+        // R-19: la bodega del barco hundido es de madera; las grutas, de piedra
+        batch.add(tidesInterior(cc, r) === 2 ? fWood : fStone, cc * TS, r * TS);
         continue;
       }
       if (w.realm === 'railway' && r < 80 && railwayInterior(cc, r) > 0) {
@@ -1490,6 +1584,11 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       if (wallMask[r * w.cols + cc] && w.realm === 'workshop') {
         // R-14: dentro de la torre y la biblioteca, cartón; bajo tierra, piedra
         batch.add(r <= 80 ? fWood : fStone, cc * TS, r * TS);
+        continue;
+      }
+      if (wallMask[r * w.cols + cc] && w.realm === 'tides') {
+        // R-19: dentro del barco hundido, madera; grutas y cuevas, piedra
+        batch.add(cc >= 86 && cc <= 112 ? fWood : fStone, cc * TS, r * TS);
         continue;
       }
       if (wallMask[r * w.cols + cc]) {
@@ -1618,7 +1717,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
     for (let cc = c0; cc <= c1; cc++) {
       const idx = r * w.cols + cc;
       const tt = w.tiles[idx];
-      if (tt === T.AIR || isLiquid(tt)) continue;
+      if (tt === T.AIR || (isLiquid(tt) && tt !== T.CLAM_OPEN)) continue;
       const name = tileFrameName(w, tt, cc, r, t);
       if (!name) continue;
       const x = cc * TS;
@@ -1861,7 +1960,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         break;
       case 'quest_item':
         batch.center(
-          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : w.realm === 'clock' ? 'o_quest_key' : w.realm === 'music' ? 'o_quest_baton' : w.realm === 'ice' ? 'o_quest_scarf' : w.realm === 'volcano' ? 'o_quest_hammer' : w.realm === 'mirror' ? 'o_quest_lens' : w.realm === 'bubble' ? 'o_quest_blower' : w.realm === 'lantern' ? 'o_quest_paper_lantern' : w.realm === 'garden' ? 'o_quest_watering_can' : w.realm === 'observatory' ? 'o_quest_star_chart' : w.realm === 'workshop' ? 'o_quest_crane_mold' : w.realm === 'dunes' ? 'o_quest_sand_compass' : w.realm === 'dreams' ? 'o_quest_teddy' : w.realm === 'fireworks' ? 'o_quest_sparkler' : w.realm === 'railway' ? 'o_quest_whistle' : 'o_quest_gear',
+          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : w.realm === 'clock' ? 'o_quest_key' : w.realm === 'music' ? 'o_quest_baton' : w.realm === 'ice' ? 'o_quest_scarf' : w.realm === 'volcano' ? 'o_quest_hammer' : w.realm === 'mirror' ? 'o_quest_lens' : w.realm === 'bubble' ? 'o_quest_blower' : w.realm === 'lantern' ? 'o_quest_paper_lantern' : w.realm === 'garden' ? 'o_quest_watering_can' : w.realm === 'observatory' ? 'o_quest_star_chart' : w.realm === 'workshop' ? 'o_quest_crane_mold' : w.realm === 'dunes' ? 'o_quest_sand_compass' : w.realm === 'dreams' ? 'o_quest_teddy' : w.realm === 'fireworks' ? 'o_quest_sparkler' : w.realm === 'railway' ? 'o_quest_whistle' : w.realm === 'tides' ? 'o_quest_bottle' : 'o_quest_gear',
           pk.x,
           pk.y + bob
         );
@@ -2101,6 +2200,18 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         break;
       case 'smoke_puff':
         fr = flap(14);
+        break;
+      case 'mudskipper':
+        // Se arrastra, salta (en el aire) o nada con las aletas abiertas
+        fr = e.state === 1 ? 3 : e.state === 2 ? 2 : flap(10);
+        break;
+      case 'tidestar':
+        // Bajo el agua gira con las púas afuera; en seco se arrastra
+        fr = e.state === 1 ? 2 + flap(3) : flap(16);
+        break;
+      case 'sawfish':
+        // Nada, embiste o queda varado coleteando
+        fr = e.state === 3 ? 3 : e.state === 2 ? 2 : flap(10);
         break;
       case 'orbiter':
         // Se enoja (y gira más rápido) cuando estás cerca
@@ -2546,6 +2657,40 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         fill.setAlphaf(1);
       }
     }
+    if (g.kind === 'bellshell_king') {
+      if (g.stun > 0) {
+        // Varado patas arriba: estrellitas, la panza que brilla y el tiempo que le queda
+        for (let i = 0; i < 3; i++) {
+          const ang = t * 0.14 + i * 2.1;
+          diamond(c, gx + Math.cos(ang) * 32, g.y + 6 + Math.sin(ang) * 6, 3, '#fde047');
+        }
+        stroke.setColor(col('#fde047'));
+        stroke.setStrokeWidth(2);
+        stroke.setAlphaf(t % 10 < 5 ? 1 : 0.5);
+        c.drawOval(Skia.XYWHRect(gx - 6, g.y + 8, 36, 14), stroke);
+        stroke.setAlphaf(1);
+        arc(c, gx, g.y - 12, 12, '#2dd4bf', 3, Math.min(1, g.stun / 240) * 360);
+      } else if (g.state === 2) {
+        // Toca la campana: ondas que se abren
+        for (let i = 0; i < 3; i++) {
+          const k = ((t + i * 10) % 30) / 30;
+          stroke.setColor(col('#fde68a'));
+          stroke.setAlphaf(1 - k);
+          stroke.setStrokeWidth(2);
+          c.drawCircle(gx - 10, g.y + 20, 16 + k * 50, stroke);
+        }
+        stroke.setAlphaf(1);
+      } else if (g.state === 0 && g.y + g.h * 0.5 > w.tideRow * TS) {
+        // Nada: burbujas que suben (bajo el agua no se le puede pisar)
+        fill.setColor(col('#e0f2fe'));
+        for (let i = 0; i < 4; i++) {
+          const k = ((t + i * 9) % 36) / 36;
+          fill.setAlphaf(0.7 * (1 - k));
+          c.drawCircle(gx - 20 + i * 12 + Math.sin(t * 0.2 + i) * 3, g.y - k * 40, 2 + (i % 2), fill);
+        }
+        fill.setAlphaf(1);
+      }
+    }
     if (g.kind === 'powder_phoenix') {
       if (g.stun > 0) {
         // Derribado en el suelo: estrellitas, humo y el tiempo que le queda
@@ -2713,6 +2858,8 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
                                     ? `b_powder_phoenix${g.state >= 3 ? 3 : g.state === 1 || g.state === 2 ? 2 : Math.floor(t / 12) % 2}${left}`
                                     : g.kind === 'iron_express'
                                     ? `b_iron_express${g.state === 4 ? 3 : g.state === 1 || g.state === 3 ? 2 : Math.floor(t / 14) % 2}${w.expressDir < 0 ? '_l' : ''}`
+                                    : g.kind === 'bellshell_king'
+                                    ? `b_bellshell_king${g.stun > 0 || g.state === 1 ? 2 : g.state === 2 ? 3 : Math.floor(t / 12) % 2}${w.kingDir < 0 ? '_l' : ''}`
                                     : 'b_leviathan0';
       if (g.kind === 'magnet_leviathan') {
         c.save();
@@ -3199,6 +3346,16 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       stroke.setStrokeWidth(1.2);
       c.drawPath(stingPath, stroke);
       circle(c, pr.x, pr.y, 1.6, '#fff7d6');
+    } else if (pr.kind === 'pearl') {
+      // Perla del Rey Campanacha: una bola nacarada con brillo
+      fill.setColor(col('#e0f2fe'));
+      fill.setAlphaf(0.35);
+      c.drawCircle(pr.x, pr.y, 9, fill);
+      fill.setAlphaf(1);
+      circle(c, pr.x, pr.y, 6.5, '#a5b4fc');
+      circle(c, pr.x, pr.y, 5.5, '#f1f5f9');
+      circle(c, pr.x - 2, pr.y - 2, 2, '#ffffff');
+      circle(c, pr.x + 2, pr.y + 2, 1.5, t % 8 < 4 ? '#f9a8d4' : '#bae6fd');
     } else if (pr.kind === 'coal') {
       // Carbón encendido del Expreso: un terrón negro con brasas
       fill.setColor(col('#f97316'));
@@ -3584,6 +3741,13 @@ function drawFish(c: SkCanvas, batch: Batch, w: RealmView, viewW: number, viewH:
     y0 = (w.waterRow + 2) * TS;
     y1 = (w.rows - 8) * TS;
     n = 70;
+  } else if (w.realm === 'tides') {
+    // R-19: peces en el puerto (sólo donde la marea dejó agua)
+    x0 = 44 * TS;
+    x1 = 296 * TS;
+    y0 = 80 * TS;
+    y1 = 89.5 * TS;
+    n = 46;
   } else if (w.realm === 'roots') {
     x0 = 216 * TS;
     x1 = 256 * TS;
@@ -3867,6 +4031,20 @@ function drawAtmosphere(c: SkCanvas, w: RealmView, viewW: number, viewH: number)
       c.drawRect(Skia.XYWHRect(0, 0, viewW, viewH), fill);
       fill.setAlphaf(1);
     }
+    return;
+  }
+  if (w.realm === 'tides') {
+    if (below > 3) return;
+    // Rocío de mar y alguna pluma de gaviota que pasa delante de la cámara
+    for (let i = 0; i < 10; i++) {
+      const x = ((i * 151 + t * (0.4 + (i % 3) * 0.15) - w.cameraX * (0.3 + (i % 3) * 0.15)) % (viewW + 40) + viewW + 40) % (viewW + 40) - 20;
+      const y = ((i * 83 + Math.sin(t * 0.03 + i) * 16 - w.cameraY * 0.15) % viewH + viewH) % viewH;
+      fill.setColor(col(i % 4 === 0 ? '#f8fafc' : '#bae6fd'));
+      fill.setAlphaf(i % 4 === 0 ? 0.6 : 0.25 + 0.15 * Math.sin(t * 0.06 + i));
+      if (i % 4 === 0) c.drawRect(Skia.XYWHRect(x, y, 3, 1.5), fill);
+      else c.drawCircle(x, y, 1.5 + (i % 3), fill);
+    }
+    fill.setAlphaf(1);
     return;
   }
   if (w.realm === 'railway') {
@@ -4230,6 +4408,29 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
       c.drawCircle(sx0 - 3, 23, 3.5, fill);
     }
     text(c, font, w.sandCarry >= 5 ? 'FULL' : 'SAND', tx + 60, 24, w.sandCarry >= 5 ? '#fcd34d' : w.sandCarry > 0 ? '#fef3c7' : '#94a3b8', 0.36);
+  } else if (w.realm === 'tides') {
+    // Caracola (X sube, Y baja): enfriamiento y el nivel de la marea (baja, media, alta)
+    const sx0 = tx + 10;
+    if (w.tideCool > 0) {
+      arc(c, sx0, 19, 6, '#94a3b8', 2, (1 - w.tideCool / 20) * 360);
+    } else {
+      // Caracola espiral nacarada
+      circle(c, sx0, 19, 6.5, '#fbcfe8');
+      circle(c, sx0 + 1, 18, 4, '#f9a8d4');
+      circle(c, sx0 + 2, 17, 1.8, '#fdf2f8');
+      rect(c, sx0 - 7, 21, 4, 2, '#f472b6');
+    }
+    // Indicador de marea: tres franjas que se llenan de abajo hacia arriba
+    const gx = tx + 24;
+    rect(c, gx, 11, 16, 16, '#0f172a');
+    for (let lv = 0; lv < 3; lv++) {
+      const y = 22 - lv * 5;
+      const on = lv <= w.tideLevel;
+      rect(c, gx + 2, y, 12, 4, on ? (lv === 2 ? '#22d3ee' : lv === 1 ? '#0ea5e9' : '#0369a1') : '#1e293b');
+    }
+    rect(c, gx + 2, 22 - w.tideLevel * 5, 12, 1, '#e0f2fe');
+    const label = w.tideLevel >= 2 ? 'HIGH' : w.tideLevel === 1 ? 'MID' : 'LOW';
+    text(c, font, label, tx + 44, 24, w.tideLevel >= 2 ? '#67e8f9' : w.tideLevel === 1 ? '#7dd3fc' : '#fde68a', 0.36);
   } else if (w.realm === 'railway') {
     // Riel (X): enfriamiento y tramos tendidos (de 12); vagoneta (Y): encendida si vas arriba
     const sx0 = tx + 10;

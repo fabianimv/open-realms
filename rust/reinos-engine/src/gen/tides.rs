@@ -245,12 +245,12 @@ pub fn build() -> RealmWorld {
     );
     g.quest(
         2,
-        "THE SPYGLASS",
+        "THE SHIP IN A BOTTLE",
         55,
         92,
-        "LITTLE PEBBLE: My grandpa's spyglass fell into a tide pool! Can you bring it back to me?",
+        "LITTLE PEBBLE: My grandpa's ship in a bottle fell into a tide pool! Can you bring it back to me?",
         "LITTLE PEBBLE: It's at the bottom of the first tide pool. Lower the tide to reach it!",
-        "LITTLE PEBBLE: The spyglass! Now I can see the moon's craters. Thank you!",
+        "LITTLE PEBBLE: My ship in a bottle! Its tiny sailors can finally come home. Thank you!",
     );
 
     // Decoración del mundo (>= 12)

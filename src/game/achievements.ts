@@ -91,6 +91,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'carbonero', title: 'Coal Breaker', desc: 'Break 4 coal walls with the mine cart' },
   { id: 'arrollador', title: 'Coming Through!', desc: 'Run over 10 bugs with the mine cart' },
   { id: 'expreso', title: 'End of the Line', desc: 'Defeat the Iron Express' },
+  { id: 'mareas', title: 'Moon Puller', desc: 'Change the tide 30 times' },
+  { id: 'balsero', title: 'Raft Rider', desc: 'Rise 40 rows riding rafts on the tide' },
+  { id: 'buzo_almejas', title: 'Clam Diver', desc: 'Swim through 5 open giant clams' },
+  { id: 'campanacha', title: 'Silent Bell', desc: 'Defeat the Bellshell King' },
   { id: 'prisma', title: 'Unstoppable Rainbow', desc: 'Run over 10 enemies with the Prism Star' },
   { id: 'fiebre_oro', title: 'Gold Rush', desc: 'Defeat 10 golden enemies' },
   { id: 'gladiador', title: 'Gladiator', desc: 'Beat a Combat Challenge' },
@@ -161,6 +165,8 @@ interface Snapshot {
   rockets: number;
   coal: number;
   switches: number;
+  tides: number;
+  rafts: number;
 }
 
 /** R-11: ¿el jugador está parado sobre un puente de luz encendido? */
@@ -228,6 +234,8 @@ function snap(w: RealmView): Snapshot {
     rockets: w.rocketsFired ?? 0,
     coal: w.coalSmashed ?? 0,
     switches: w.switchJumps ?? 0,
+    tides: w.tideShifts ?? 0,
+    rafts: w.raftLifts ?? 0,
   };
 }
 
@@ -313,6 +321,8 @@ export class AchievementTracker {
     add('cannonLaunches', now.cannonLaunches - b.cannonLaunches);
     add('coal', now.coal - b.coal);
     add('switches', now.switches - b.switches);
+    add('tides', now.tides - b.tides);
+    add('rafts', now.rafts - b.rafts);
     if (now.questDone && !b.questDone) add('quests', 1);
     if (now.bossDown && !b.bossDown) add('bosses', 1);
     this.base = now;
@@ -420,6 +430,10 @@ export class AchievementTracker {
       palmeras: w.realm === 'fireworks' && w.rocketsFired >= 30,
       fenix: w.realm === 'fireworks' && w.guardian?.defeated === true,
       cambio_de_via: stats.switches >= 15,
+      mareas: stats.tides >= 30,
+      balsero: stats.rafts >= 40,
+      buzo_almejas: w.realm === 'tides' && w.clamSwims >= 5,
+      campanacha: w.realm === 'tides' && w.guardian?.defeated === true,
       carbonero: stats.coal >= 4,
       arrollador: w.realm === 'railway' && w.cartRams >= 10,
       expreso: w.realm === 'railway' && w.guardian?.defeated === true,
