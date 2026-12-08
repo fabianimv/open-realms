@@ -164,6 +164,13 @@ export const OUTFITS: Outfit[] = [
     colors: { r: '#1d4ed8', R: '#1e3a8a', w: '#dc2626', y: '#f1f5f9', Y: '#94a3b8', b: '#334155', B: '#0f172a', u: '#422006' },
   },
   {
+    id: 'farero',
+    name: 'Lighthouse Keeper',
+    realm: 18,
+    how: 'Beat the Bellshell King (R-19)',
+    colors: { r: '#facc15', R: '#a16207', w: '#fef9c3', y: '#f8fafc', Y: '#dc2626', b: '#eab308', B: '#1e3a8a', u: '#3f3f46' },
+  },
+  {
     id: 'dorado',
     name: 'Golden Suit',
     realm: -1,

@@ -1483,6 +1483,82 @@ export function buildTileArt(): TileArt[] {
     for (const [x, y] of [[2, 4], [13, 4], [2, 12], [13, 12]]) pc.set(x, y, hex('#d6d3d1'));
     add('t_trestle', pc);
   }
+  // RAFT (R-19): balsa de troncos atados con cuerda; flota y sube con la marea
+  {
+    const pc = canvas();
+    for (let y = 0; y < 7; y++) {
+      for (let x = 0; x < S; x++) {
+        const log = Math.floor(x / 4);
+        const edge = x % 4 === 0 || x % 4 === 3;
+        const base = log % 2 ? hex('#a16207') : hex('#92400e');
+        pc.set(x, y, y === 0 ? hex('#d97706') : edge ? shade(base, 0.75) : base);
+      }
+    }
+    for (const x of [1, 9]) pc.rect(x, 3, 6, 1, hex('#fde68a'));
+    pc.rect(0, 7, S, 1, hex('#451a03'));
+    add('t_raft', pc);
+  }
+  // CLAM / CLAM_OPEN (R-19): almeja gigante en la pared de la gruta, de dos
+  // casillas de alto (arriba y abajo). Cerrada: las valvas acanaladas juntas.
+  // Abierta: las valvas separadas con una perla dentro y agua que pasa.
+  for (const open of [false, true]) {
+    for (const half of ['top', 'bot'] as const) {
+      const pc = canvas();
+      const shell = hex('#c4b5fd');
+      const shellD = hex('#7c3aed');
+      const shellL = hex('#ede9fe');
+      const inner = hex('#fbcfe8');
+      for (let y = 0; y < S; y++) {
+        const gy = half === 'top' ? y : y + S;
+        for (let x = 0; x < S; x++) {
+          const dx = (x - 7.5) / 8;
+          const dy = (gy - 16) / 16;
+          if (dx * dx + dy * dy > 1.02) continue;
+          const lip = Math.abs(gy - 16);
+          if (open && lip < 5) {
+            if (lip < 3) continue;
+            pc.set(x, y, inner);
+            continue;
+          }
+          if (!open && lip < 1) {
+            pc.set(x, y, shellD);
+            continue;
+          }
+          const rib = Math.floor((Math.atan2(gy - (half === 'top' ? 0 : 32), x - 7.5) + Math.PI) * 4) % 2;
+          pc.set(x, y, rib ? shell : mix(shell, shellD, 0.35));
+        }
+      }
+      if (half === 'top') {
+        pc.set(5, 3, shellL);
+        pc.set(6, 2, shellL);
+      }
+      if (open && half === 'bot') {
+        pc.disc(7.5, 1.5, 2.2, hex('#f8fafc'));
+        pc.set(6, 1, hex('#ffffff'));
+      }
+      add(`t_clam${open ? '_open' : ''}_${half}`, pc);
+    }
+  }
+  // HULL (R-19): madera vieja del casco del barco y de los postes del muelle:
+  // tablas oscuras con clavos y algo de musgo arriba
+  for (const top of [false, true]) {
+    const pc = canvas();
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const seam = y % 5 === 4;
+        const h = hash2(x >> 2, y, 367);
+        pc.set(x, y, seam ? hex('#292524') : h < 0.3 ? hex('#57534e') : h < 0.8 ? hex('#44403c') : hex('#78716c'));
+      }
+    }
+    for (const [x, y] of [[2, 1], [13, 1], [7, 6], [2, 11], [13, 11]]) pc.set(x, y, hex('#a8a29e'));
+    if (top) {
+      for (let x = 0; x < S; x++) {
+        pc.set(x, 0, hex('#4d7c0f'));
+        if (hash2(x, 1, 371) < 0.5) pc.set(x, 1, hex('#65a30d'));
+      }
+    }
+    add(`t_hull${top ? '_top' : ''}`, pc);
+  }
   // CLOUD_SEA (2 cuadros) + superficie: mar de nubes espesas
   for (let f = 0; f < 2; f++) {
     const pc = canvas();

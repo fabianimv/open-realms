@@ -897,6 +897,42 @@ function railwaySong(): Song {
   };
 }
 
+/**
+ * R-19 Puerto de Mareas: "Marea de Luna", re menor a 112 bpm. Una saloma de
+ * puerto que se mece: la melodía, el arpegio y el bajo agrupan cada compás en
+ * 3+3+2 como las olas contra el muelle, y la segunda mitad sube a fa mayor
+ * como la marea alta antes de volver a re menor.
+ */
+function tidesSong(): Song {
+  const ch = ['Dm', 'Dm', 'C', 'C', 'Dm', 'Dm', 'A7', 'A7', 'F', 'C', 'Dm', 'Am', 'A#', 'C', 'A7', 'Dm'];
+  const lead = bars(
+    'A4 . . D5 . . F5 . E5 . . D5 . . C5 .',
+    'D5 . . . A4 . . . D5 . . F5 . . A5 .',
+    'G5 . . E5 . . C5 . E5 . . G5 . . C6 .',
+    'B5 . . . G5 . . . E5 . . . - . . .',
+    'A5 . . F5 . . D5 . F5 . . A5 . . D6 .',
+    'C6 . . A5 . . F5 . D5 . . . . . . .',
+    'C#5 . . E5 . . A5 . G5 . . E5 . . C#5 .',
+    'E5 . . . A4 . . . - . . . . . . .',
+    'C5 . . F5 . . A5 . C6 . . A5 . . F5 .',
+    'G5 . . . E5 . . . C5 . . E5 . . G5 .',
+    'F5 . . D5 . . A4 . D5 . . F5 . . A5 .',
+    'E5 . . . C5 . . . A4 . . . - . . .',
+    'D5 . . F5 . . A#5 . D6 . . A#5 . . F5 .',
+    'E5 . . G5 . . C6 . E6 . . C6 . . G5 .',
+    'A5 . . G5 . . E5 . C#5 . . E5 . . G5 .',
+    'F5 . . E5 . . D5 . . . . . - . . .'
+  );
+  return {
+    bpm: 112,
+    stepsPerBeat: 4,
+    lead: { inst: { ...LEAD, gain: 0.17, vibrato: 0.45, vibratoRate: 4.5 }, steps: lead },
+    harmony: { inst: ARP_ECHO, steps: arp(ch, '0 . . 1 . . 2 . 0+ . . 2 . . 1 .', 4) },
+    bass: { inst: BASS, steps: bassLine(ch, 'R . . 5 . . 8 . R . . 5 . . 3 .') },
+    drums: { steps: drumLoop('K . . H . . S . K . . H . . S H', 16, 'K . . S . . S . K S S S S S S S'), gain: 0.06 },
+  };
+}
+
 // ---------------------------------------------------------------------------
 // ESTRELLA PRISMA — "Carrera Prisma" (la menor, 168 bpm: diez segundos a toda
 // velocidad; el arpegio sube como un arcoíris y el bajo salta de octava)
@@ -947,6 +983,7 @@ const BUILDERS: Record<BgmTrackId, () => Song> = {
   dreams: dreamsSong,
   fireworks: fireworksSong,
   railway: railwaySong,
+  tides: tidesSong,
   power: powerSong,
   boss: bossSong,
 };

@@ -61,6 +61,7 @@ fn realm_veins(realm: RealmId) -> RealmVeins {
         RealmId::Dunes => ("MINER AMBER", "I'm Amber, a miner. Under the dunes there are amber veins with bugs from a thousand years ago."),
         RealmId::Dreams => ("MINER DROWSY", "I'm Drowsy, a miner. Under the valley there are veins of stardust that make you sleepy."),
         RealmId::Railway => ("MINER COAL", "I'm Coal, a miner. Under the tracks there are iron veins: that's where the Peaks' rails came from."),
+        RealmId::Tides => ("MINER NACRE", "I'm Nacre, a miner. Under the harbor there are mother-of-pearl veins that shine like the moon."),
         RealmId::Fireworks => ("MINER SULFUR", "I'm Sulfur, a miner. Under the fair there are veins of soft coal: don't even think about bringing a spark near them!"),
     };
     RealmVeins {
@@ -145,6 +146,10 @@ struct Clearance {
     pts: Vec<(f32, f32)>,
     /// Zonas grandes (santuarios, guardián, salas secretas, zonas de viento)
     rects: Vec<(f32, f32, f32, f32)>,
+    /// R-19: casillas que cubre la marea (vacío en los demás reinos)
+    wet: Vec<bool>,
+    cols: i32,
+    rows: i32,
 }
 
 impl Clearance {
@@ -272,6 +277,14 @@ impl Clearance {
                 }
             }
         }
+        // R-19: lejos del mar del puerto (la marea sube y baja por él)
+        let mut wet = Vec::new();
+        if w.realm == RealmId::Tides {
+            wet = vec![false; w.cols * w.rows];
+            for &i in &w.tide_cells {
+                wet[i as usize] = true;
+            }
+        }
         // R-17: lejos de las mechas, la pólvora, los morteros y las enredaderas
         if w.realm == RealmId::Fireworks {
             for r in 0..w.rows {
@@ -323,7 +336,23 @@ impl Clearance {
         for b in &w.brawls {
             rects.push((b.x - 9.0 * TS, b.y - 7.0 * TS, b.x + 9.0 * TS, b.y + 2.0 * TS));
         }
-        Self { pts, rects }
+        Self {
+            pts,
+            rects,
+            wet,
+            cols: w.cols as i32,
+            rows: w.rows as i32,
+        }
+    }
+
+    /// ¿Ninguna casilla de [c0, c1] x [r0, r1] la cubre la marea?
+    fn dry(&self, c0: i32, r0: i32, c1: i32, r1: i32) -> bool {
+        if self.wet.is_empty() {
+            return true;
+        }
+        let (c0, c1) = (c0.max(0), c1.min(self.cols - 1));
+        let (r0, r1) = (r0.max(0), r1.min(self.rows - 1));
+        !(r0..=r1).any(|r| (c0..=c1).any(|c| self.wet[(r * self.cols + c) as usize]))
     }
 
     /// ¿No hay puntos dentro de las casillas [c0, c1] x [r0, r1]?
@@ -344,6 +373,7 @@ impl Clearance {
             .rects
             .iter()
             .any(|&(a0, b0, a1, b1)| a0 < x1 && a1 > x0 && b0 < y1 && b1 > y0)
+            && self.dry(c0, r0, c1, r1)
     }
 
     fn free(&self, c0: i32, r0: i32, c1: i32, r1: i32) -> bool {

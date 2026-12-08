@@ -22,6 +22,7 @@ mod dunes;
 mod dreams;
 mod fireworks;
 mod railway;
+mod tides;
 
 use crate::types::*;
 
@@ -339,6 +340,19 @@ pub fn empty_world(realm: RealmId, cols: usize, rows: usize) -> RealmWorld {
         coal_smashed: 0,
         cart_rams: 0,
         express_derails: 0,
+        tide_level: 1,
+        tide_row: 0,
+        tide_cool: 0,
+        tide_tick: 0,
+        tide_cells: Vec::new(),
+        rafts: Vec::new(),
+        clams: Vec::new(),
+        king_dir: -1.0,
+        tide_shifts: 0,
+        raft_lifts: 0,
+        clam_swims: 0,
+        king_strands: 0,
+        in_clam: false,
         star_kills: 0,
         golden_kills: 0,
         drill_breaks: 0,
@@ -1173,7 +1187,8 @@ pub fn build_realm_world(level_index: usize) -> RealmWorld {
         14 => dunes::build(),
         15 => dreams::build(),
         16 => fireworks::build(),
-        _ => railway::build(),
+        17 => railway::build(),
+        _ => tides::build(),
     };
     w.level_index = level_index;
     // Vetas, Minera y Cueva de Vetas (3.11): se agregan al final para que los

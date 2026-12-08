@@ -27,10 +27,11 @@ pub enum RealmId {
     Dreams = 15,
     Fireworks = 16,
     Railway = 17,
+    Tides = 18,
 }
 
-/// Cantidad de reinos (R-1 a R-18)
-pub const REALM_COUNT: usize = 18;
+/// Cantidad de reinos (R-1 a R-19)
+pub const REALM_COUNT: usize = 19;
 
 impl RealmId {
     pub fn from_index(idx: usize) -> Self {
@@ -52,7 +53,8 @@ impl RealmId {
             14 => RealmId::Dunes,
             15 => RealmId::Dreams,
             16 => RealmId::Fireworks,
-            _ => RealmId::Railway,
+            17 => RealmId::Railway,
+            _ => RealmId::Tides,
         }
     }
 
@@ -76,6 +78,7 @@ impl RealmId {
             RealmId::Dreams => "dreams",
             RealmId::Fireworks => "fireworks",
             RealmId::Railway => "railway",
+            RealmId::Tides => "tides",
         }
     }
 }
@@ -257,7 +260,16 @@ pub mod tile {
     pub const LAID_RAIL: u8 = 93;
     /// Caballete (R-18): andamio de madera bajo los viaductos; se atraviesa
     pub const TRESTLE: u8 = 94;
-    pub const COUNT: u8 = 95;
+    /// Balsa (R-19): plataforma de madera que flota sobre el agua y sube y
+    /// baja con la marea (te lleva con ella)
+    pub const RAFT: u8 = 95;
+    /// Almeja gigante cerrada (R-19): sólida. Sólo se abre bajo el agua
+    pub const CLAM: u8 = 96;
+    /// Almeja gigante abierta (R-19): sumergida, se cruza nadando
+    pub const CLAM_OPEN: u8 = 97;
+    /// Casco de barco (R-19): madera mojada, sólida e indestructible
+    pub const HULL: u8 = 98;
+    pub const COUNT: u8 = 99;
 }
 
 pub fn is_solid(t: u8) -> bool {
@@ -296,6 +308,8 @@ pub fn is_solid(t: u8) -> bool {
             | tile::SWITCH_UP
             | tile::LAID_RAIL
             | tile::TRESTLE
+            | tile::RAFT
+            | tile::CLAM_OPEN
     )
 }
 
@@ -361,11 +375,12 @@ pub fn is_one_way(t: u8, is_night: bool) -> bool {
         || t == tile::FUSE_LIT
         || t == tile::EMBER
         || is_rail(t)
+        || t == tile::RAFT
         || (t == tile::NIGHT_PLAT && is_night)
 }
 
 pub fn is_water(t: u8) -> bool {
-    t == tile::WATER || t == tile::KELP
+    t == tile::WATER || t == tile::KELP || t == tile::CLAM_OPEN
 }
 
 pub fn magnet_polarity(t: u8) -> i8 {
@@ -588,6 +603,15 @@ pub enum EnemyKind {
     /// Humito (R-18): una bocanada de humo que flota y te persigue despacio;
     /// al pisarlo te impulsa muy alto
     SmokePuff,
+    /// Saltarín del fango (R-19): en seco salta hacia ti; en el agua nada
+    /// rápido hacia ti
+    Mudskipper,
+    /// Estrella de marea (R-19): bajo el agua gira como una sierra y no se
+    /// puede pisar; en seco se arrastra y se pisa
+    Tidestar,
+    /// Pez sierra (R-19): patrulla el agua y embiste; en seco queda varado,
+    /// dando coletazos
+    Sawfish,
 }
 
 impl EnemyKind {
@@ -679,6 +703,9 @@ impl EnemyKind {
             EnemyKind::RailRunner => "rail_runner",
             EnemyKind::CoalImp => "coal_imp",
             EnemyKind::SmokePuff => "smoke_puff",
+            EnemyKind::Mudskipper => "mudskipper",
+            EnemyKind::Tidestar => "tidestar",
+            EnemyKind::Sawfish => "sawfish",
         }
     }
 
@@ -739,6 +766,9 @@ impl EnemyKind {
             EnemyKind::RailRunner => (26.0, 22.0, 1),
             EnemyKind::CoalImp => (22.0, 22.0, 2),
             EnemyKind::SmokePuff => (28.0, 20.0, 1),
+            EnemyKind::Mudskipper => (26.0, 18.0, 1),
+            EnemyKind::Tidestar => (26.0, 26.0, 1),
+            EnemyKind::Sawfish => (40.0, 18.0, 2),
         }
     }
 
@@ -769,6 +799,18 @@ impl EnemyKind {
                 | EnemyKind::CoalImp
         )
     }
+}
+
+/// Balsa (R-19): `w` casillas desde la columna `c`; flota sobre el agua
+/// pero no baja más que `floor` (la fila de su fondo) ni sube más que `top`.
+/// `row` es la fila donde está ahora.
+#[derive(Clone, Debug)]
+pub struct Raft {
+    pub c: i32,
+    pub w: i32,
+    pub top: i32,
+    pub floor: i32,
+    pub row: i32,
 }
 
 #[derive(Clone, Debug)]
@@ -850,6 +892,10 @@ pub enum GuardianKind {
     /// por su cochera y ningún golpe la frena. Si pasa por la aguja puesta en
     /// subida, descarrila: volcada, se le pisa la caldera
     IronExpress,
+    /// Rey Campana (R-19): un cangrejo ermitaño gigante que vive dentro de
+    /// una campana hundida. En el agua es intocable; si bajas la marea queda
+    /// varado boca arriba y se le pisa la panza
+    BellshellKing,
 }
 
 impl GuardianKind {
@@ -873,6 +919,7 @@ impl GuardianKind {
             GuardianKind::Insomniac => "insomniac",
             GuardianKind::PowderPhoenix => "powder_phoenix",
             GuardianKind::IronExpress => "iron_express",
+            GuardianKind::BellshellKing => "bellshell_king",
         }
     }
 }
@@ -1277,6 +1324,9 @@ pub enum DecorKind {
     SignalPost,
     WaterTower,
     CoalWagon,
+    /// Boya y secadero de redes del Puerto de Mareas (R-19)
+    Buoy,
+    NetRack,
 }
 
 impl DecorKind {
@@ -1335,6 +1385,8 @@ impl DecorKind {
             DecorKind::SignalPost => "signal_post",
             DecorKind::WaterTower => "water_tower",
             DecorKind::CoalWagon => "coal_wagon",
+            DecorKind::Buoy => "buoy",
+            DecorKind::NetRack => "net_rack",
         }
     }
 }
@@ -1391,6 +1443,8 @@ pub enum ProjectileKind {
     Ember,
     /// Carbón encendido que lanza el Expreso de Hierro en su furia (R-18)
     Coal,
+    /// Perla que escupe el Rey Campana (R-19)
+    Pearl,
 }
 
 impl ProjectileKind {
@@ -1419,6 +1473,7 @@ impl ProjectileKind {
             ProjectileKind::NightmareOrb => "nightmare_orb",
             ProjectileKind::Ember => "ember",
             ProjectileKind::Coal => "coal",
+            ProjectileKind::Pearl => "pearl",
         }
     }
 }
@@ -2057,6 +2112,26 @@ pub struct RealmWorld {
     pub coal_smashed: i32,
     pub cart_rams: i32,
     pub express_derails: i32,
+    /// R-19: nivel de la marea que pediste (0 baja, 1 media, 2 alta), fila
+    /// de la superficie del agua ahora (sube o baja de a una), enfriamiento
+    /// de la caracola, casillas que cubre la marea, balsas y almejas
+    pub tide_level: i32,
+    pub tide_row: i32,
+    pub tide_cool: i32,
+    pub tide_tick: i32,
+    pub tide_cells: Vec<u32>,
+    pub rafts: Vec<Raft>,
+    pub clams: Vec<(i32, i32)>,
+    /// R-19: el Rey Campana mira hacia este lado
+    pub king_dir: f32,
+    /// R-19: cambios de marea, filas que te subió una balsa, almejas cruzadas
+    /// nadando y veces que el Rey Campana quedó varado
+    pub tide_shifts: i32,
+    pub raft_lifts: i32,
+    pub clam_swims: i32,
+    pub king_strands: i32,
+    /// R-19: estabas dentro de una almeja abierta (para contarla una vez)
+    pub in_clam: bool,
     /// Enemigos arrollados con la Estrella Prisma
     pub star_kills: i32,
     /// Enemigos dorados derrotados

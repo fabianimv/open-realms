@@ -93,6 +93,9 @@ export const BEASTS: BeastInfo[] = [
   { kind: 'rail_runner', name: 'Track Runner', realms: [17], tip: 'Runs back and forth on the rails and turns around at the end of the track. Stomp it or run it over with the cart.' },
   { kind: 'coal_imp', name: 'Cinderling', realms: [17], tip: 'A lump of coal with embers for eyes that jumps at you when you get close.' },
   { kind: 'smoke_puff', name: 'Puff', realms: [17], tip: 'Floats over the tracks. Stomp it and it launches you sky-high like a boiler.' },
+  { kind: 'mudskipper', name: 'Mudskipper', realms: [18], tip: 'Hops toward you on the sand and darts after you in the water. Easier to stomp on dry land.' },
+  { kind: 'tidestar', name: 'Tide Star', realms: [18], tip: 'Underwater it spins with its spikes out. Lower the tide (Y) and it crawls on the sand: stomp it then.' },
+  { kind: 'sawfish', name: 'Sawfish', realms: [18], tip: 'Patrols the water and lunges when it sees you ahead. With low tide it flops on the sand, stranded.' },
 ];
 
 export const GUARDIANS: GuardianInfo[] = [
@@ -114,6 +117,7 @@ export const GUARDIANS: GuardianInfo[] = [
   { kind: 'insomniac', name: 'THE INSOMNIAC', realm: 15, sprite: 'b_insomniac0', tip: 'Sing it a lullaby when it yawns: it falls asleep and drops. Stomp it or give it a scare.' },
   { kind: 'powder_phoenix', name: 'POWDER PHOENIX', realm: 16, sprite: 'b_powder_phoenix0', tip: 'Light the fuse of the tower where it perches: the mortar knocks it down.' },
   { kind: 'iron_express', name: 'IRON EXPRESS', realm: 17, sprite: 'b_iron_express0', tip: 'Set the switch uphill (X) right before it passes: it derails and you stomp its boiler.' },
+  { kind: 'bellshell_king', name: 'BELLSHELL KING', realm: 18, sprite: 'b_bellshell_king0', tip: 'In the water it is untouchable. Lower the tide (Y): stranded on its back, stomp its belly before it rings its bell.' },
 ];
 
 const BY_KIND = new Map<string, BeastInfo>(BEASTS.map((b) => [b.kind, b]));

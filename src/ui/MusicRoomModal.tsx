@@ -37,6 +37,7 @@ const TRACKS: Array<{ id: BgmTrackId; name: string; desc: string; icon: string }
   { id: 'dreams', name: 'Starry Lullaby', desc: 'R-16: a music-box lullaby that rocks slowly, like a cradle under the moon', icon: '🌙' },
   { id: 'fireworks', name: 'Powder Night', desc: 'R-17: a melody that shoots up like a rocket and bursts into colorful arpeggios', icon: '🎆' },
   { id: 'railway', name: 'Steam of the Peaks', desc: 'R-18: a railway march with a bass that clatters like wheels on the rails', icon: '🚂' },
+  { id: 'tides', name: 'Moon Tide', desc: 'R-19: a harbor shanty that sways in threes like waves against the pier', icon: '🌊' },
   { id: 'power', name: 'Prism Rush', desc: 'Invincible with the Prism Star!', icon: '🌈' },
   { id: 'boss', name: 'Guardian', desc: 'The battle against the bosses', icon: '🔥' },
 ];
