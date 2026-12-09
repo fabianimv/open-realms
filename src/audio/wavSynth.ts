@@ -1546,6 +1546,122 @@ export function synthesizeSfxWav(id: SfxId): Uint8Array {
         ],
         0.6
       );
+    case 'bamboo_water':
+      // R-22: the watering can: a gurgle of water and a little splash
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.3, freqStart: 1800, freqEnd: 3200, gain: 0.05, decay: true },
+          ...[0, 1, 2, 3].map((i) => ({ wave: 'triangle' as WaveKind, startSec: i * 0.05, durSec: 0.05, freqStart: midiFreq(72 + (i % 2) * 5), freqEnd: midiFreq(79 + (i % 2) * 3), gain: 0.1, decay: true })),
+        ],
+        0.36
+      );
+    case 'bamboo_grow':
+      // R-22: a segment of bamboo pops up: a hollow wooden knock that rises
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.09, freqStart: midiFreq(62), freqEnd: midiFreq(69), gain: 0.22, decay: true },
+          { wave: 'pulse25', startSec: 0, durSec: 0.04, freqStart: midiFreq(81), gain: 0.03, decay: true },
+        ],
+        0.12
+      );
+    case 'bamboo_cut':
+      // R-22: the sickle bites the stalk: a sharp swish and a hollow crack
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.12, freqStart: 7000, freqEnd: 3000, gain: 0.08, decay: true },
+          { wave: 'triangle', startSec: 0.06, durSec: 0.1, freqStart: midiFreq(67), freqEnd: midiFreq(55), gain: 0.26, decay: true },
+          { wave: 'pulse12', startSec: 0.06, durSec: 0.06, freqStart: midiFreq(86), gain: 0.04, decay: true },
+        ],
+        0.2
+      );
+    case 'bamboo_fall':
+      // R-22: the stalk creaks, falls and lands with a long wooden clatter
+      return renderToneEvents(
+        [
+          { wave: 'pulse50', startSec: 0.05, durSec: 0.35, freqStart: midiFreq(55), freqEnd: midiFreq(43), gain: 0.05 },
+          { wave: 'triangle', startSec: 0.4, durSec: 0.22, freqStart: midiFreq(43), freqEnd: midiFreq(33), gain: 0.36, decay: true },
+          { wave: 'noise', startSec: 0.4, durSec: 0.25, freqStart: 1600, freqEnd: 500, gain: 0.1, decay: true },
+          ...[0, 1, 2].map((i) => ({ wave: 'triangle' as WaveKind, startSec: 0.55 + i * 0.06, durSec: 0.05, freqStart: midiFreq(60 - i * 3), gain: 0.12, decay: true })),
+        ],
+        0.8
+      );
+    case 'bamboo_swish':
+      // R-22: the sickle swings through the air
+      return renderToneEvents([{ wave: 'noise', startSec: 0, durSec: 0.12, freqStart: 6000, freqEnd: 2500, gain: 0.07, decay: true }], 0.14);
+    case 'monkey_fall':
+      // R-22: a soaked monkey squeals and tumbles down
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.12, freqStart: midiFreq(84), freqEnd: midiFreq(91), gain: 0.06 },
+          { wave: 'pulse25', startSec: 0.12, durSec: 0.3, freqStart: midiFreq(88), freqEnd: midiFreq(64), gain: 0.06 },
+        ],
+        0.45
+      );
+    case 'acorn_throw':
+      // R-22: a monkey flicks an acorn
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.06, freqStart: 3000, gain: 0.05, decay: true },
+          { wave: 'triangle', startSec: 0, durSec: 0.1, freqStart: midiFreq(72), freqEnd: midiFreq(79), gain: 0.12, decay: true },
+        ],
+        0.14
+      );
+    case 'mantis_step':
+      // R-22: the Mantis's jade legs click on the temple floor
+      return renderToneEvents(
+        [
+          { wave: 'pulse12', startSec: 0, durSec: 0.04, freqStart: midiFreq(79), gain: 0.05, decay: true },
+          { wave: 'triangle', startSec: 0, durSec: 0.08, freqStart: midiFreq(45), freqEnd: midiFreq(40), gain: 0.18, decay: true },
+        ],
+        0.1
+      );
+    case 'mantis_raise':
+      // R-22: the Mantis raises its scythes: a rising metallic shimmer
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.35, freqStart: midiFreq(64), freqEnd: midiFreq(76), gain: 0.06 },
+          { wave: 'noise', startSec: 0, durSec: 0.3, freqStart: 4000, freqEnd: 7000, gain: 0.03 },
+        ],
+        0.4
+      );
+    case 'mantis_slash':
+      // R-22: the double slash of its scythes
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.14, freqStart: 8000, freqEnd: 2000, gain: 0.12, decay: true },
+          { wave: 'noise', startSec: 0.1, durSec: 0.14, freqStart: 8000, freqEnd: 2000, gain: 0.1, decay: true },
+          { wave: 'pulse12', startSec: 0, durSec: 0.2, freqStart: midiFreq(93), freqEnd: midiFreq(86), gain: 0.04, decay: true },
+        ],
+        0.3
+      );
+    case 'mantis_flip':
+      // R-22: a growing bamboo throws the Mantis on its back: a boing and a clatter of jade
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.3, freqStart: midiFreq(48), freqEnd: midiFreq(72), gain: 0.3, decay: true },
+          { wave: 'pulse25', startSec: 0.05, durSec: 0.25, freqStart: midiFreq(84), freqEnd: midiFreq(60), gain: 0.06 },
+          ...[0, 1, 2].map((i) => ({ wave: 'pulse12' as WaveKind, startSec: 0.3 + i * 0.06, durSec: 0.1, freqStart: midiFreq(91 - i * 4), gain: 0.04, decay: true })),
+        ],
+        0.55
+      );
+    case 'mantis_land':
+      // R-22: the Mantis lands on its back with a heavy thud
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.25, freqStart: midiFreq(36), freqEnd: midiFreq(26), gain: 0.38, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.2, freqStart: 1500, freqEnd: 400, gain: 0.1, decay: true },
+        ],
+        0.3
+      );
+    case 'leaf_blade':
+      // R-22: a spinning leaf blade whistles through the air
+      return renderToneEvents(
+        [
+          { wave: 'pulse12', startSec: 0, durSec: 0.3, freqStart: midiFreq(88), freqEnd: midiFreq(95), gain: 0.04 },
+          { wave: 'noise', startSec: 0, durSec: 0.25, freqStart: 5000, gain: 0.04, decay: true },
+        ],
+        0.32
+      );
     case 'golem_fall':
       // R-21: a present knocks the Golem flat: a crunchy topple, a big thud and crumbs
       return renderToneEvents(

@@ -218,6 +218,7 @@ function tileFrameName(w: RealmView, t: number, c: number, r: number, frame: num
     case T.GRASS:
       // R-20: el pasto se dora en otoño y se cubre de nieve en invierno
       if (w.realm === 'seasons' && w.season >= 2) return `t_grass_${w.season === 2 ? 'autumn' : 'winter'}_${v % 2}`;
+      if (w.realm === 'bamboo') return `t_grass_moss_${v % 2}`;
       return `t_grass_${v % 2}`;
     case T.STONE:
       return w.realm === 'volcano' ? `t_basalt_${v % 2}` : `t_stone_${v % 2}`;
@@ -457,6 +458,12 @@ function tileFrameName(w: RealmView, t: number, c: number, r: number, frame: num
       return `t_gift_${(c * 7 + r * 3) & 3}`;
     case T.GINGER:
       return above === T.GINGER ? 't_ginger_in' : 't_ginger';
+    case T.BAMBOO:
+      return above === T.BAMBOO ? `t_bamboo_${(c * 3 + r) % 5 === 0 ? 1 : 0}` : 't_bamboo_top';
+    case T.SHOOT:
+      return 't_shoot';
+    case T.BRIDGE:
+      return 't_bridge';
     case T.SOAP:
       return `t_soap_${v % 2}`;
     case T.VENT:
@@ -1165,6 +1172,31 @@ function drawBackground(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: numbe
     rect(c, 0, farY + 238, viewW, viewH, '#1e3a5f');
     return;
   }
+  if (w.realm === 'bamboo') {
+    const parY = Math.max(-220, Math.min(80, -(w.cameraY - 64 * TS) * 0.3));
+    if (w.cameraY > 84 * TS) {
+      skyBands(c, viewW, viewH, ['#16211b', '#1a271f', '#1e2d24', '#223329']);
+      return;
+    }
+    // Misty morning sky: pale jade fading into a warm haze (deep blue at night)
+    skyBands(
+      c,
+      viewW,
+      viewH,
+      w.isNight
+        ? ['#0b1724', '#10202f', '#16293a', '#1d3345', '#253d4f', '#2e4858']
+        : ['#cfe3d8', '#d7e8dd', '#dfece2', '#e7f0e6', '#eef3e8', '#f4f5e9', '#f9f6ea']
+    );
+    if (w.isNight) layer(c, a, 'bg_stars', w.cameraX, 0.03, 0, 256, viewW);
+    // The sun (or the moon) behind the mist
+    fill.setAlphaf(0.75);
+    circle(c, viewW * 0.72, 74 + parY * 0.1, 26, w.isNight ? '#e2e8f0' : '#fde68a');
+    fill.setAlphaf(1);
+    layer(c, a, 'bg_bamboo_mist', w.cameraX + t * 0.2, 0.05, 36 + parY * 0.2, 112, viewW, SC, w.isNight ? 0.25 : 0.75);
+    layer(c, a, 'bg_bamboo_far', w.cameraX, 0.16, 120 + parY, 240, viewW, SC, w.isNight ? 0.55 : 1);
+    rect(c, 0, 120 + parY + 236, viewW, viewH, w.isNight ? '#3b5a48' : '#86ad92');
+    return;
+  }
   if (w.realm === 'globe') {
     const parY = Math.max(-220, Math.min(80, -(w.cameraY - 62 * TS) * 0.3));
     if (w.cameraY > 84 * TS) {
@@ -1790,6 +1822,8 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       // R-10: bajo el suelo y dentro de la Torre de Espuma (su techo es la única superficie tan alta)
       else if (w.realm === 'bubble' && (r > 80 || (sr < 50 && r < 80))) batch.add(fSoap, cc * TS, r * TS);
       else if (w.realm === 'magnet') batch.add(fMetal, cc * TS, r * TS);
+      // R-22: the hollow, the Tea House cellar and the caves under the terraces
+      else if (w.realm === 'bamboo') batch.add(r > 80 ? fStone : fWood, cc * TS, r * TS);
     }
   }
   batch.flush(c);
@@ -1855,6 +1889,29 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       c.drawRect(Skia.XYWHRect(Math.round(sx + Math.sin((t + i * 40) * 0.03) * 6 + k * 0.2) - r2, Math.round(top - k) - r2, r2 * 2, r2 * 2), fill);
     }
     fill.setAlphaf(1);
+  }
+
+  // R-22: a drop of water bobs over the bamboo shoots near you (X waters them)
+  if (w.realm === 'bamboo') {
+    const pc = Math.floor((w.player.x + w.player.w / 2) / TS);
+    const pr = Math.floor((w.player.y + w.player.h - 1) / TS);
+    for (let r = Math.max(0, pr - 5); r <= Math.min(w.rows - 1, pr + 3); r++) {
+      for (let cc = Math.max(0, pc - 5); cc <= Math.min(w.cols - 1, pc + 5); cc++) {
+        if (w.tiles[r * w.cols + cc] !== T.SHOOT) continue;
+        const x = cc * TS + TS / 2;
+        const y = r * TS - 6 + Math.sin(t * 0.12 + cc) * 3;
+        fill.setAlphaf(0.55 + 0.35 * Math.sin(t * 0.1 + cc * 2));
+        circle(c, x, y + 2, 4, '#38bdf8');
+        const drop = Skia.PathBuilder.Make();
+        drop.moveTo(x, y - 6);
+        drop.lineTo(x - 3.6, y + 1);
+        drop.lineTo(x + 3.6, y + 1);
+        drop.close();
+        c.drawPath(drop.build(), fill);
+        circle(c, x - 1.4, y + 1, 1.2, '#e0f2fe');
+        fill.setAlphaf(1);
+      }
+    }
   }
 
   // 4. Tiles sólidos y plataformas (+ bordes, pasto y pintura)
@@ -2110,7 +2167,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         break;
       case 'quest_item':
         batch.center(
-          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : w.realm === 'clock' ? 'o_quest_key' : w.realm === 'music' ? 'o_quest_baton' : w.realm === 'ice' ? 'o_quest_scarf' : w.realm === 'volcano' ? 'o_quest_hammer' : w.realm === 'mirror' ? 'o_quest_lens' : w.realm === 'bubble' ? 'o_quest_blower' : w.realm === 'lantern' ? 'o_quest_paper_lantern' : w.realm === 'garden' ? 'o_quest_watering_can' : w.realm === 'observatory' ? 'o_quest_star_chart' : w.realm === 'workshop' ? 'o_quest_crane_mold' : w.realm === 'dunes' ? 'o_quest_sand_compass' : w.realm === 'dreams' ? 'o_quest_teddy' : w.realm === 'fireworks' ? 'o_quest_sparkler' : w.realm === 'railway' ? 'o_quest_whistle' : w.realm === 'tides' ? 'o_quest_bottle' : w.realm === 'seasons' ? 'o_quest_leaf_kite' : w.realm === 'globe' ? 'o_quest_sled' : 'o_quest_gear',
+          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : w.realm === 'clock' ? 'o_quest_key' : w.realm === 'music' ? 'o_quest_baton' : w.realm === 'ice' ? 'o_quest_scarf' : w.realm === 'volcano' ? 'o_quest_hammer' : w.realm === 'mirror' ? 'o_quest_lens' : w.realm === 'bubble' ? 'o_quest_blower' : w.realm === 'lantern' ? 'o_quest_paper_lantern' : w.realm === 'garden' ? 'o_quest_watering_can' : w.realm === 'observatory' ? 'o_quest_star_chart' : w.realm === 'workshop' ? 'o_quest_crane_mold' : w.realm === 'dunes' ? 'o_quest_sand_compass' : w.realm === 'dreams' ? 'o_quest_teddy' : w.realm === 'fireworks' ? 'o_quest_sparkler' : w.realm === 'railway' ? 'o_quest_whistle' : w.realm === 'tides' ? 'o_quest_bottle' : w.realm === 'seasons' ? 'o_quest_leaf_kite' : w.realm === 'globe' ? 'o_quest_sled' : w.realm === 'bamboo' ? 'o_quest_kettle' : 'o_quest_gear',
           pk.x,
           pk.y + bob
         );
@@ -2387,6 +2444,18 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         // Swirls; swept downhill by the tilt
         fr = (e.state === 1 ? 2 : 0) + flap(8);
         break;
+      case 'mist_frog':
+        // Breathes, crouches before a hop, legs out in the air
+        fr = e.state === 2 ? 3 : e.state === 1 ? 2 : flap(18);
+        break;
+      case 'kite_sparrow':
+        // Glides flapping; swoops with its wings folded
+        fr = e.state === 1 ? 2 + flap(4) : flap(8);
+        break;
+      case 'nut_monkey':
+        // Sits swaying its tail, throws an acorn or lies dazed
+        fr = e.state === 2 ? 3 : e.state === 1 ? 2 : flap(20);
+        break;
       case 'orbiter':
         // Se enoja (y gira más rápido) cuando estás cerca
         fr = (e.state === 1 ? 2 : 0) + flap(e.state === 1 ? 4 : 8);
@@ -2441,6 +2510,8 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       e.kind === 'frostling' ||
       e.kind === 'sled_hare' ||
       e.kind === 'gumdrop' ||
+      e.kind === 'mist_frog' ||
+      e.kind === 'nut_monkey' ||
       (e.kind === 'bumblebee' && e.state === 2)
     ) {
       batch.foot(name, cx, e.y + e.h + 2);
@@ -2870,6 +2941,36 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         fill.setAlphaf(1);
       }
     }
+    if (g.kind === 'jade_mantis') {
+      const dir = w.mantisDir < 0 ? -1 : 1;
+      if (g.state === 3) {
+        // On its back: stars and the time left before it gets up
+        for (let i = 0; i < 3; i++) {
+          const ang = t * 0.14 + i * 2.1;
+          diamond(c, gx + dir * 26 + Math.cos(ang) * 18, g.y + 2 + Math.sin(ang) * 5, 3, '#fde047');
+        }
+        arc(c, gx, g.y - 14, 12, '#22c55e', 3, Math.min(1, g.stun / 240) * 360);
+      } else if (g.state === 1) {
+        // Scythes raised: a glint warns of the slash
+        const k = (t % 8) / 8;
+        diamond(c, gx + dir * 26, g.y + 6, 3 + k * 4, '#f0fdf4');
+      }
+      if (g.state === 2 && mantisSlash.state !== 2) mantisSlash.start = t;
+      mantisSlash.state = g.state;
+      if (g.state === 2 && t - mantisSlash.start < 10) {
+        // The slash: a green crescent in front of it
+        stroke.setColor(col('#bbf7d0'));
+        stroke.setAlphaf(1 - (t - mantisSlash.start) / 10);
+        stroke.setStrokeWidth(4);
+        stroke.setAntiAlias(true);
+        const sx = gx + dir * 40;
+        const path = Skia.PathBuilder.Make();
+        path.moveTo(sx - dir * 6, g.y + 4);
+        path.quadTo(sx + dir * 46, g.y + g.h * 0.45, sx - dir * 6, g.y + g.h - 6);
+        c.drawPath(path.build(), stroke);
+        stroke.setAlphaf(1);
+      }
+    }
     if (g.kind === 'gingerbread_golem') {
       if (g.state === 3) {
         // Flat on its back: stars and the time left before it gets up
@@ -3114,6 +3215,8 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
                                     ? `b_elder_stag${g.stun > 0 || g.state === 3 ? 2 : g.state === 4 ? 3 : g.state === 1 || g.state === 5 ? 1 : Math.floor(t / 20) % 2}${w.stagDir < 0 ? '_l' : ''}`
                                     : g.kind === 'gingerbread_golem'
                                     ? `b_golem${g.state === 3 ? 3 : g.state === 1 ? 2 : g.state === 0 ? Math.floor(t / 16) % 2 : 0}${w.golemDir < 0 ? '_l' : ''}`
+                                    : g.kind === 'jade_mantis'
+                                    ? `b_mantis${g.state === 3 ? 4 : g.state === 2 ? 3 : g.state === 1 ? 2 : g.state === 0 ? Math.floor(t / 12) % 2 : 0}${w.mantisDir < 0 ? '_l' : ''}`
                                     : 'b_leviathan0';
       if (g.kind === 'magnet_leviathan') {
         c.save();
@@ -3496,6 +3599,17 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       circle(c, pr.x, pr.y, 6, '#ff7a12');
       circle(c, pr.x - 1, pr.y - 1, 3.2, '#ffd34d');
       circle(c, pr.x - 2, pr.y - 2, 1.2, '#ffffff');
+    } else if (pr.kind === 'leaf_blade') {
+      // A spinning bamboo leaf thrown by the Jade Mantis in its fury
+      c.save();
+      c.translate(pr.x, pr.y);
+      c.rotate((t * 24 + pr.id * 40) % 360, 0, 0);
+      fill.setColor(col('#65a30d'));
+      fill.setAntiAlias(true);
+      c.drawOval(Skia.XYWHRect(-10, -3, 20, 6), fill);
+      fill.setColor(col('#bef264'));
+      c.drawRect(Skia.XYWHRect(-8, -0.6, 16, 1.2), fill);
+      c.restore();
     } else if (pr.kind === 'candy') {
       // Peppermint candy that rains on the arena in the Golem's fury
       c.save();
@@ -3897,6 +4011,8 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
 const companion = { x: 0, y: 0, realm: '' as string, trail: [] as Array<{ x: number; y: number }> };
 /** R-21: when the Gingerbread Golem's last stomp began (for its shockwave) */
 const golemStomp = { state: 0, start: 0 };
+/** R-22: when the Jade Mantis's slash began (for its crescent) */
+const mantisSlash = { state: 0, start: 0 };
 /** R-21: how far the world leans now (eases toward the tilt) */
 const globeLean = { angle: 0, frame: -99 };
 
@@ -4033,6 +4149,13 @@ function drawFish(c: SkCanvas, batch: Batch, w: RealmView, viewW: number, viewH:
     y0 = 80 * TS;
     y1 = 89.5 * TS;
     n = 46;
+  } else if (w.realm === 'bamboo') {
+    // R-22: koi in the Tea House pond
+    x0 = 186.3 * TS;
+    x1 = 192.7 * TS;
+    y0 = 64.4 * TS;
+    y1 = 67.6 * TS;
+    n = 5;
   } else if (w.realm === 'globe') {
     // R-21: fish in the Toy Market pool
     x0 = 340.3 * TS;
@@ -4331,6 +4454,24 @@ function drawAtmosphere(c: SkCanvas, w: RealmView, viewW: number, viewH: number)
       c.drawRect(Skia.XYWHRect(0, 0, viewW, viewH), fill);
       fill.setAlphaf(1);
     }
+    return;
+  }
+  if (w.realm === 'bamboo') {
+    if (below > 3) return;
+    // Bamboo leaves drift down spinning through the mist
+    fill.setAntiAlias(true);
+    for (let i = 0; i < 14; i++) {
+      const x = ((i * 137 + t * (0.4 + (i % 3) * 0.2) + Math.sin(t * 0.03 + i * 1.3) * 20 - w.cameraX * (0.3 + (i % 3) * 0.15)) % (viewW + 40) + viewW + 40) % (viewW + 40) - 20;
+      const y = ((i * 71 + t * (0.45 + (i % 4) * 0.12) - w.cameraY * 0.15) % (viewH + 20) + viewH + 20) % (viewH + 20) - 10;
+      c.save();
+      c.translate(x, y);
+      c.rotate((t * (2 + (i % 3)) + i * 40) % 360, 0, 0);
+      fill.setColor(col(i % 4 === 0 ? '#bef264' : '#65a30d'));
+      fill.setAlphaf(0.75);
+      c.drawOval(Skia.XYWHRect(-4, -1.3, 8, 2.6), fill);
+      c.restore();
+    }
+    fill.setAlphaf(1);
     return;
   }
   if (w.realm === 'globe') {
@@ -4784,6 +4925,18 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
     if (w.seasonCool > 0) arc(c, sx0, 19, 10, '#94a3b8', 2, (1 - w.seasonCool / 24) * 360);
     const label = ['SPRING', 'SUMMER', 'AUTUMN', 'WINTER'][w.season & 3];
     text(c, font, label, tx + 28, 24, cols[w.season & 3], 0.36);
+  } else if (w.realm === 'bamboo') {
+    // Watering can (X) and sickle (Y), each with its cooldown around it
+    const sx0 = tx + 12;
+    rect(c, sx0 - 6, 15, 10, 8, '#0ea5e9');
+    rect(c, sx0 - 6, 15, 10, 2, '#7dd3fc');
+    rect(c, sx0 + 4, 14, 5, 2, '#0284c7');
+    rect(c, sx0 - 4, 11, 6, 2, '#0369a1');
+    if (w.waterCool > 0) arc(c, sx0, 19, 10, '#94a3b8', 2, (1 - w.waterCool / 20) * 360);
+    const kx = tx + 36;
+    arc(c, kx, 18, 6, '#e5e7eb', 2.5, 200);
+    rect(c, kx - 1, 19, 2, 7, '#a16207');
+    if (w.cutCool > 0) arc(c, kx, 19, 10, '#94a3b8', 2, (1 - w.cutCool / 22) * 360);
   } else if (w.realm === 'globe') {
     // Little snow globe (X tilts left, Y tilts right): the snow inside leans
     // with the tilt, and the cooldown runs around the glass

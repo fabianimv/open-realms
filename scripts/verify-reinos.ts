@@ -56,11 +56,11 @@ function input(p: Partial<InputState> = {}): InputState {
 const SFX = new Set<string>(ALL_SFX);
 const BGM = new Set<string>(ALL_BGM);
 
-console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.28 (${jsEngine.version()}) ===`);
+console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.29 (${jsEngine.version()}) ===`);
 
 check(jsEngine.version().startsWith('reinos-abiertos-rust '), `el motor se llama reinos-abiertos-rust (${jsEngine.version()})`);
 
-check(REALM_COUNT === 21, '21 reinos');
+check(REALM_COUNT === 22, '22 reinos');
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
   const w = s.world;
@@ -1793,6 +1793,102 @@ for (let i = 0; i < REALM_COUNT; i++) {
   destroyRealmSession(s);
 }
 
+// R-22 Bamboo Peaks (3.29): X waters the bamboo (a shoot grows into a stalk
+// that lifts you up) and Y swings the sickle (a felled stalk falls the way
+// you face and lies down as a bridge). Only a growing bamboo flips the Jade
+// Mantis on its back
+{
+  const BAMBOO = 21;
+  const s = createRealmSession(BAMBOO, jsEngine);
+  const w = s.world;
+  check(w.realm === 'bamboo' && w.name === 'BAMBOO PEAKS' && w.code === 'R-22', 'R-22: Bamboo Peaks');
+  const count = (t: number) => w.tiles.filter((v) => v === t).length;
+  check(count(T.SHOOT) >= 12, `R-22: bamboo shoots (${count(T.SHOOT)})`);
+  check(count(T.BAMBOO) >= 20, `R-22: grown bamboo stalks (${count(T.BAMBOO)})`);
+  check(count(T.BRIDGE) === 0, 'R-22: no bamboo bridges yet');
+  for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 12000, 4000);
+  check(w.guardian?.kind === 'jade_mantis' && w.guardian.name === 'JADE MANTIS', 'R-22: guardian Jade Mantis');
+  check(w.enemies.filter((e) => e.kind === 'mist_frog').length >= 6, 'R-22: mist frogs');
+  check(w.enemies.filter((e) => e.kind === 'kite_sparrow').length >= 5, 'R-22: kite sparrows');
+  check(w.enemies.filter((e) => e.kind === 'nut_monkey').length >= 4, 'R-22: nut monkeys');
+  check(w.music === 'bamboo' && BGM.has('bamboo'), `R-22: Mist on the Terraces plays (${w.music})`);
+  const tileAt = (c: number, r: number) => w.tiles[r * w.cols + c];
+  const put = (c: number, r: number) => Engine.pe_debug(s.handle, 5, (c << 16) | r);
+  const idle = (n: number) => {
+    const evs: GameEvent[] = [];
+    for (let f = 0; f < n; f++) evs.push(...stepRealmSession(s, input(), 700, 360));
+    return evs;
+  };
+  const press = (p: Partial<InputState>) => {
+    const evs = stepRealmSession(s, input(p), 700, 360);
+    evs.push(...idle(2));
+    return evs;
+  };
+  const face = (right: boolean) => stepRealmSession(s, input(right ? { right: true } : { left: true }), 700, 360);
+  const footRow = () => Math.round((w.player.y + w.player.h) / REALM_TILE);
+  const sfx = (evs: GameEvent[], id: string) => evs.some((e) => e.type === 'sfx' && e.id === id);
+  // Standing on the shoot at the foot of the cliff, X grows it and you ride it up
+  put(46, 78);
+  idle(4);
+  let evs = press({ fire: true });
+  evs.push(...idle(40));
+  check(sfx(evs, 'bamboo_water') && sfx(evs, 'bamboo_grow'), 'R-22: X waters the shoot and it grows');
+  check(tileAt(46, 73) === T.BAMBOO && footRow() === 73, `R-22: the stalk lifts you up (foot row ${footRow()})`);
+  check(w.bambooWaters === 1 && w.bambooRides >= 5, `R-22: waters and rides are counted (${w.bambooWaters}, ${w.bambooRides})`);
+  // A full stalk felled toward the ravine lies down as a bridge over the spikes
+  Engine.pe_debug(s.handle, 16, 72);
+  idle(2);
+  check(tileAt(72, 56) === T.BAMBOO, 'R-22: debug 16 grows a stalk to its full height');
+  put(70, 71);
+  face(true);
+  put(70, 71);
+  idle(2);
+  evs = press({ spin: true });
+  evs.push(...idle(10));
+  let bridge = 0;
+  for (let c = 73; c <= 87; c++) if (tileAt(c, 70) === T.BRIDGE) bridge++;
+  check(sfx(evs, 'bamboo_cut') && bridge === 15 && tileAt(72, 70) === T.SHOOT, `R-22: Y fells it into a bridge (${bridge}/15)`);
+  check(w.bambooCuts === 1, 'R-22: the cut is counted');
+  put(73, 70);
+  for (let f = 0; f < 160; f++) stepRealmSession(s, input({ right: true }), 700, 360);
+  check(w.player.x > 86 * REALM_TILE, `R-22: you cross the ravine on the bridge (col ${Math.floor(w.player.x / REALM_TILE)})`);
+  // Felling the grove stalk opens the hollow behind it
+  put(102, 71);
+  face(true);
+  put(102, 71);
+  idle(30);
+  press({ spin: true });
+  idle(4);
+  check(tileAt(104, 68) === T.AIR && tileAt(104, 70) === T.SHOOT, 'R-22: the grove stalk falls and opens the hollow');
+  // The Mantis shrugs off stomps, but a bamboo growing under it flips it over
+  Engine.pe_debug(s.handle, 3, 0);
+  put(268, 57);
+  idle(4);
+  let flipped = false;
+  for (let f = 0; f < 900 && !flipped; f++) {
+    put(268, 57);
+    idle(1);
+    const g = w.guardian!;
+    if (g.state === 0 && f > 20) {
+      const c = [282, 290, 298].find((col) => (col + 0.5) * REALM_TILE > g.x + 8 && (col + 0.5) * REALM_TILE < g.x + g.w - 8);
+      if (c !== undefined) {
+        Engine.pe_debug(s.handle, 16, c);
+        idle(1);
+      }
+    }
+    flipped = w.guardian!.state === 3;
+  }
+  check(flipped && w.mantisFlips >= 1, `R-22: a growing bamboo flips the Mantis on its back (${w.mantisFlips})`);
+  const g = w.guardian!;
+  const hp0 = g.hp;
+  check(g.stun > 0, 'R-22: the Mantis lies on its back for a while');
+  idle(40);
+  put(Math.floor((w.guardian!.x + w.guardian!.w / 2) / REALM_TILE), Math.floor(w.guardian!.y / REALM_TILE) - 2);
+  idle(30);
+  check(w.guardian!.hp < hp0, `R-22: you stomp the Mantis belly (${w.guardian!.hp}/${hp0})`);
+  destroyRealmSession(s);
+}
+
 // Pesca en todos los reinos
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
@@ -2565,4 +2661,4 @@ if (failures > 0) {
   console.error(`\n✗ Fallaron ${failures} comprobaciones.`);
   process.exit(1);
 }
-console.log('\n✔ REINOS ABIERTOS 3.28: TODAS LAS PRUEBAS PASARON 🦀🌍');
+console.log('\n✔ REINOS ABIERTOS 3.29: TODAS LAS PRUEBAS PASARON 🦀🌍');

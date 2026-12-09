@@ -1030,6 +1030,56 @@ export function buildBackgrounds(): BgLayer[] {
     out.push({ name: 'bg_globe_far', pc: far });
     out.push({ name: 'bg_globe_clouds', pc: cloudStrip(W, 56, 929, hex('#fdf2f8', 200), hex('#e9d5ff', 170)) });
   }
+  // R-22 Bamboo Peaks: tall misty peaks with a pagoda on a far summit, and a
+  // nearer strip of bamboo stalks swaying out of the mist
+  {
+    const far = new PixelCanvas(W, 120);
+    const peaks = ridge(W, 120, 3.3, 40, 26, 4);
+    const hills = ridge(W, 120, 8.1, 84, 7, 3);
+    fillRidge(far, peaks, hex('#a7c4b5'), hex('#bcd3c6'));
+    // Pagoda on the tallest peak
+    {
+      let tx = 0;
+      for (let x = 0; x < W; x++) if (peaks[x] < peaks[tx]) tx = x;
+      const ty = peaks[tx];
+      for (let k = 0; k < 3; k++) {
+        const y = ty - 6 - k * 6;
+        const half = 7 - k * 2;
+        far.rect(tx - half + 2, y + 1, (half - 2) * 2, 5, hex('#7f9c8d'));
+        far.rect(tx - half, y, half * 2, 1, hex('#5b7a6b'));
+        far.set(tx - half - 1, y - 1, hex('#5b7a6b'));
+        far.set(tx + half, y - 1, hex('#5b7a6b'));
+      }
+      far.rect(tx, ty - 26, 1, 4, hex('#5b7a6b'));
+    }
+    // A band of mist between the peaks and the hills
+    for (let x = 0; x < W; x++) {
+      for (let y = 60; y < 76; y++) {
+        const a = 1 - Math.abs(y - 68) / 8;
+        if (hash2(x >> 2, y, 961) < a * 0.9) far.set(x, y, hex('#e8f1ec', Math.round(150 * a)));
+      }
+    }
+    fillRidge(far, hills, hex('#6f9a7e'), hex('#86ad92'));
+    // Bamboo stalks rising from the hills
+    for (let i = 0; i < 26; i++) {
+      const x = Math.floor((i / 26) * W + hash2(i, 1, 967) * 8);
+      const base = hills[Math.min(W - 1, x)] + 2;
+      const hgt = 26 + Math.floor(hash2(i, 2, 967) * 26);
+      const c0 = i % 3 === 0 ? hex('#4d7c5f') : hex('#5e8f6b');
+      for (let k = 0; k < hgt; k++) {
+        const sway = Math.round(Math.sin(k * 0.06 + i) * 1.2);
+        far.set(x + sway, base - k, k % 9 === 0 ? hex('#3b6249') : c0);
+        if (k % 9 === 4 && hash2(i, k, 971) > 0.5) {
+          far.set(x + sway + 1, base - k, hex('#7fb08a'));
+          far.set(x + sway + 2, base - k - 1, hex('#7fb08a'));
+        }
+      }
+      far.set(x - 1, base - hgt + 1, hex('#7fb08a'));
+      far.set(x + 1, base - hgt, hex('#7fb08a'));
+    }
+    out.push({ name: 'bg_bamboo_far', pc: far });
+    out.push({ name: 'bg_bamboo_mist', pc: cloudStrip(W, 56, 977, hex('#f0f7f3', 200), hex('#d5e6dc', 170)) });
+  }
   // Estrellas (para cielos nocturnos)
   {
     const stars = new PixelCanvas(W, 128);
