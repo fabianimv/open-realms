@@ -4,6 +4,7 @@ import { BlendMode, Canvas, Picture, Skia, createPicture } from '@shopify/react-
 import { BEASTS, GUARDIANS, beastSprite, speciesSeen, totalKills } from '../game/bestiary';
 import { getRenderAssets } from '../game/render/assets';
 import { REALM_METAS, type SaveProgress } from '../game/types';
+import { tr, trf } from '../i18n';
 
 interface Props {
   visible: boolean;
@@ -67,12 +68,9 @@ export const BestiaryModal: React.FC<Props> = ({ visible, progress, onClose }) =
       <View style={styles.card}>
         <View style={styles.header}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.title}>
-              📖 BESTIARY {seen}/{BEASTS.length}
-            </Text>
+            <Text style={styles.title}>{trf('📖 BESTIARY {0}/{1}', seen, BEASTS.length)}</Text>
             <Text style={styles.sub}>
-              Species are discovered when you see them on screen • {kills.toLocaleString()} enemies defeated • Guardians {bossesDown}/
-              {GUARDIANS.length}
+              {trf('Species are discovered when you see them on screen • {0} enemies defeated • Guardians {1}/{2}', kills.toLocaleString(), bossesDown, GUARDIANS.length)}
             </Text>
           </View>
           <Pressable style={styles.closeBtn} onPress={onClose} hitSlop={8}>
@@ -92,7 +90,7 @@ export const BestiaryModal: React.FC<Props> = ({ visible, progress, onClose }) =
           })}
           <Pressable onPress={() => setTab(GUARDIAN_TAB)} style={[styles.tab, styles.tabBoss, tab === GUARDIAN_TAB && styles.tabBossOn]}>
             <Text style={[styles.tabTxt, tab === GUARDIAN_TAB && styles.tabTxtOn]}>
-              👑 GUARDIANS {bossesDown}/{GUARDIANS.length}
+              {trf('👑 GUARDIANS {0}/{1}', bossesDown, GUARDIANS.length)}
             </Text>
           </Pressable>
         </ScrollView>
@@ -105,14 +103,15 @@ export const BestiaryModal: React.FC<Props> = ({ visible, progress, onClose }) =
                   <View key={g.kind} style={[styles.item, down ? styles.itemBoss : styles.itemOff]}>
                     <Thumb sprite={g.sprite} size={60} hidden={!down} />
                     <View style={{ flex: 1 }}>
-                      <Text style={[styles.itemTitle, !down && styles.dim]}>{down ? g.name : '???'}</Text>
+                      <Text style={[styles.itemTitle, !down && styles.dim]}>{down ? tr(g.name) : '???'}</Text>
                       <Text style={styles.realmTag}>
-                        {REALM_METAS[g.realm]?.code} {REALM_METAS[g.realm]?.name}
+                        {REALM_METAS[g.realm]?.code} {tr(REALM_METAS[g.realm]?.name ?? '')}
                       </Text>
-                      <Text style={styles.itemDesc}>{down ? g.tip : 'Beat this realm\'s guardian to meet it.'}</Text>
+                      <Text style={styles.itemDesc}>{tr(down ? g.tip : "Beat this realm's guardian to meet it.")}</Text>
                       {down && (
                         <Text style={styles.count}>
-                          👑 Beaten{rec?.fury ? '🔥 Rematch won' : ''}
+                          {tr('👑 Beaten')}
+                          {rec?.fury ? `  ${tr('🔥 Rematch won')}` : ''}
                         </Text>
                       )}
                     </View>
@@ -127,15 +126,15 @@ export const BestiaryModal: React.FC<Props> = ({ visible, progress, onClose }) =
                   <View key={b.kind} style={[styles.item, known ? styles.itemOn : styles.itemOff]}>
                     <Thumb sprite={beastSprite(b.kind)} size={48} hidden={!known} />
                     <View style={{ flex: 1 }}>
-                      <Text style={[styles.itemTitle, !known && styles.dim]}>{known ? b.name : '???'}</Text>
-                      <Text style={styles.itemDesc}>{known ? b.tip : 'You haven\'t seen it yet. Explore this realm.'}</Text>
+                      <Text style={[styles.itemTitle, !known && styles.dim]}>{known ? tr(b.name) : '???'}</Text>
+                      <Text style={styles.itemDesc}>{tr(known ? b.tip : "You haven't seen it yet. Explore this realm.")}</Text>
                       {known && (
                         <Text style={styles.count}>
-                          {b.invincible ? '🛡 INVINCIBLE' : `⚔ ${e.kills.toLocaleString()} defeated`}
-                          {e.golden > 0 ? `  👑 ${e.golden} golden` : ''}
+                          {b.invincible ? tr('🛡 INVINCIBLE') : trf('⚔ {0} defeated', e.kills.toLocaleString())}
+                          {e.golden > 0 ? `  ${trf('👑 {0} golden', e.golden)}` : ''}
                         </Text>
                       )}
-                      {also.length > 0 && <Text style={styles.realmTag}>Also in {also.join(', ')}</Text>}
+                      {also.length > 0 && <Text style={styles.realmTag}>{trf('Also in {0}', also.join(', '))}</Text>}
                     </View>
                   </View>
                 );

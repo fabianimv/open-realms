@@ -6,6 +6,7 @@
 //             Desafío de Combate.
 // ============================================================================
 
+import { tr, trf } from '../i18n';
 import type { RealmView } from './types';
 
 export const MEDAL_ICON = ['·', '🥉', '🥈', '🥇'];
@@ -22,12 +23,12 @@ export function medalChecks(w: RealmView): MedalCheck[] {
   const secrets = w.secrets.length;
   const brawlDone = w.brawls.length === 0 || w.brawls.every((b) => b.won);
   return [
-    { tier: 1, label: 'Defeat the guardian', done: w.cleared || w.guardian?.defeated === true },
-    { tier: 2, label: `Relics ${Math.min(w.relics, w.relicsTotal)}/${w.relicsTotal}`, done: w.relics >= w.relicsTotal },
-    { tier: 2, label: `Chests ${Math.min(w.chestsOpened, chests)}/${chests}`, done: w.chestsOpened >= chests },
-    { tier: 3, label: `Secrets ${Math.min(w.secretsFound, secrets)}/${secrets}`, done: w.secretsFound >= secrets },
-    { tier: 3, label: 'Villager\'s quest', done: !w.quest || w.questState === 3 },
-    { tier: 3, label: 'Combat Challenge', done: brawlDone },
+    { tier: 1, label: tr('Defeat the guardian'), done: w.cleared || w.guardian?.defeated === true },
+    { tier: 2, label: trf('Relics {0}/{1}', Math.min(w.relics, w.relicsTotal), w.relicsTotal), done: w.relics >= w.relicsTotal },
+    { tier: 2, label: trf('Chests {0}/{1}', Math.min(w.chestsOpened, chests), chests), done: w.chestsOpened >= chests },
+    { tier: 3, label: trf('Secrets {0}/{1}', Math.min(w.secretsFound, secrets), secrets), done: w.secretsFound >= secrets },
+    { tier: 3, label: tr("Villager's quest"), done: !w.quest || w.questState === 3 },
+    { tier: 3, label: tr('Combat Challenge'), done: brawlDone },
   ];
 }
 

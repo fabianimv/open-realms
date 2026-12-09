@@ -5,6 +5,8 @@ import { BEASTS, speciesSeen } from '../game/bestiary';
 import { MEDAL_ICON } from '../game/medals';
 import { OUTFITS, unlockedOutfits } from '../game/outfits';
 import { REALM_METAS, type SaveProgress } from '../game/types';
+import { tr, trf } from '../i18n';
+import { useLang } from '../i18n/useLang';
 
 interface Props {
   visible: boolean;
@@ -18,6 +20,7 @@ interface Props {
   onOpenBestiary: () => void;
   onOpenWardrobe: () => void;
   onOpenMusic: () => void;
+  onToggleLanguage: () => void;
 }
 
 function formatTime(frames: number | null): string {
@@ -42,19 +45,21 @@ export const TitleScreen: React.FC<Props> = ({
   onOpenBestiary,
   onOpenWardrobe,
   onOpenMusic,
+  onToggleLanguage,
 }) => {
+  const lang = useLang();
   if (!visible) return null;
   return (
     <View style={styles.overlay}>
       <View style={styles.topRow}>
         <View style={styles.badge}>
-          <Text style={styles.badgeText}>{engineKind === 'native' ? '🦀 NATIVE RUST ENGINE' : '🦀 RUST ENGINE (JS) • EXPO GO'}</Text>
+          <Text style={styles.badgeText}>{tr(engineKind === 'native' ? '🦀 NATIVE RUST ENGINE' : '🦀 RUST ENGINE (JS) • EXPO GO')}</Text>
         </View>
         <View style={styles.topRight}>
           <Text style={styles.statText}>★ {progress.highScore.toLocaleString()}</Text>
           <Text style={styles.statText}>● {progress.totalOrbs}</Text>
           <Pressable style={styles.trophyBtn} onPress={onOpenMusic}>
-            <Text style={styles.gearText}>🎵 MUSIC</Text>
+            <Text style={styles.gearText}>{tr('🎵 MUSIC')}</Text>
           </Pressable>
           <Pressable style={[styles.trophyBtn, styles.wardrobeBtn]} onPress={onOpenWardrobe}>
             <Text style={styles.gearText}>
@@ -71,20 +76,23 @@ export const TitleScreen: React.FC<Props> = ({
               🏆 {progress.achievements.length}/{ACHIEVEMENTS.length}
             </Text>
           </Pressable>
+          <Pressable style={styles.trophyBtn} onPress={onToggleLanguage} hitSlop={4}>
+            <Text style={styles.gearText}>🌍 {lang === 'es' ? 'ES' : 'EN'}</Text>
+          </Pressable>
           <Pressable style={styles.gearBtn} onPress={onOpenSettings}>
-            <Text style={styles.gearText}>⚙ SETTINGS</Text>
+            <Text style={styles.gearText}>{tr('⚙ SETTINGS')}</Text>
           </Pressable>
         </View>
       </View>
 
       <View style={styles.heroBox}>
-        <Text style={styles.kicker}>A RUMBO ADVENTURE</Text>
-        <Text style={styles.titleShadow}>OPEN REALMS</Text>
-        <Text style={styles.title}>OPEN REALMS</Text>
+        <Text style={styles.kicker}>{tr('A RUMBO ADVENTURE')}</Text>
+        <Text style={styles.titleShadow}>{tr('OPEN REALMS')}</Text>
+        <Text style={styles.title}>{tr('OPEN REALMS')}</Text>
         <View style={styles.chips}>
           {FEATURES.map((f) => (
             <Text key={f} style={styles.chip}>
-              {f}
+              {tr(f)}
             </Text>
           ))}
         </View>
@@ -100,12 +108,12 @@ export const TitleScreen: React.FC<Props> = ({
                 <Text style={styles.cardClear}>
                   {(rec?.medal ?? 0) > 0 ? `${MEDAL_ICON[rec!.medal]} ` : ''}
                   {rec?.fury ? '🔥 ' : ''}
-                  {saves[idx] ? '▶ CONTINUE' : rec?.cleared ? '👑 BEATEN' : '▶ PLAY'}
+                  {tr(saves[idx] ? '▶ CONTINUE' : rec?.cleared ? '👑 BEATEN' : '▶ PLAY')}
                 </Text>
               </View>
-              <Text style={styles.cardTitle}>{meta.name}</Text>
+              <Text style={styles.cardTitle}>{tr(meta.name)}</Text>
               <Text style={styles.cardTagline} numberOfLines={2}>
-                {meta.tagline}
+                {tr(meta.tagline)}
               </Text>
               <View style={styles.cardFooter}>
                 <Text style={styles.metaPill}>🗺 {rec?.bestExploredPct ?? 0}%</Text>
@@ -118,13 +126,13 @@ export const TitleScreen: React.FC<Props> = ({
                   hitSlop={6}
                   style={styles.newBtn}
                   onPress={() =>
-                    Alert.alert('New game', `Start ${meta.name} from scratch? This realm's saved game will be deleted.`, [
-                      { text: 'Cancel', style: 'cancel' },
-                      { text: 'Start over', style: 'destructive', onPress: () => onNewRealm(idx) },
+                    Alert.alert(tr('New game'), trf("Start {0} from scratch? This realm's saved game will be deleted.", tr(meta.name)), [
+                      { text: tr('Cancel'), style: 'cancel' },
+                      { text: tr('Start over'), style: 'destructive', onPress: () => onNewRealm(idx) },
                     ])
                   }
                 >
-                  <Text style={styles.newBtnTxt}>↺ NEW GAME</Text>
+                  <Text style={styles.newBtnTxt}>{tr('↺ NEW GAME')}</Text>
                 </Pressable>
               )}
             </Pressable>

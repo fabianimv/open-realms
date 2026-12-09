@@ -4,6 +4,7 @@ import { Canvas, Picture, Skia, createPicture } from '@shopify/react-native-skia
 import { OUTFITS, outfitUnlocked, unlockedOutfits } from '../game/outfits';
 import { getRenderAssets, outfitImage } from '../game/render/assets';
 import { REALM_METAS, type SaveProgress } from '../game/types';
+import { tr, trf } from '../i18n';
 
 interface Props {
   visible: boolean;
@@ -59,11 +60,9 @@ export const WardrobeModal: React.FC<Props> = ({ visible, progress, current, onS
         <View style={styles.header}>
           <OutfitThumb id={worn.id} size={56} locked={false} />
           <View style={{ flex: 1 }}>
-            <Text style={styles.title}>
-              👕 WARDROBE {owned}/{OUTFITS.length}
-            </Text>
+            <Text style={styles.title}>{trf('👕 WARDROBE {0}/{1}', owned, OUTFITS.length)}</Text>
             <Text style={styles.sub}>
-              Wearing: <Text style={styles.worn}>{worn.name}</Text> • You earn an outfit by beating each realm's guardian, plus 4 special ones
+              {tr('Wearing:')} <Text style={styles.worn}>{tr(worn.name)}</Text> • {tr("You earn an outfit by beating each realm's guardian, plus 4 special ones")}
             </Text>
           </View>
           <Pressable style={styles.closeBtn} onPress={onClose} hitSlop={8}>
@@ -86,12 +85,12 @@ export const WardrobeModal: React.FC<Props> = ({ visible, progress, current, onS
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.itemTitle, !open && styles.dim]} numberOfLines={1}>
                     {open ? '' : '🔒 '}
-                    {o.name}
+                    {tr(o.name)}
                   </Text>
                   <Text style={styles.itemDesc} numberOfLines={2}>
-                    {on ? '✓ Worn' : open ? 'Tap to wear it' : o.how}
+                    {tr(on ? '✓ Worn' : open ? 'Tap to wear it' : o.how)}
                   </Text>
-                  <Text style={styles.realmTag}>{meta ? `${meta.code} ${meta.name}` : o.id === 'clasico' ? 'STARTER' : 'SPECIAL'}</Text>
+                  <Text style={styles.realmTag}>{meta ? `${meta.code} ${tr(meta.name)}` : tr(o.id === 'clasico' ? 'STARTER' : 'SPECIAL')}</Text>
                 </View>
               </Pressable>
             );

@@ -17,6 +17,7 @@ import {
   type SkRSXform,
   type SkRect,
 } from '@shopify/react-native-skia';
+import { tr as tl, trf } from '../../i18n';
 import { fragmentsCollected } from '../realmBridge';
 import { isSolidTile, LIGHT_RADIUS, PAINT, POMPA, REALM_TILE, T, type RealmView } from '../types';
 import { bgShader, getRenderAssets, outfitImage, type RenderAssets, type SpriteFrame } from './assets';
@@ -106,8 +107,10 @@ function pixelSafe(s: string): string {
     .replace(/🧱/gu, 'BLOCKS');
 }
 
+/** Draws a line of text in the current language (`tl` translates the English text; numbers and names pass through). */
 function text(c: SkCanvas, font: SkFont | null | undefined, s: string, x: number, y: number, hex: string, scale = 0.5, shadow = true): void {
   if (!font) return;
+  s = tl(s);
   c.save();
   c.translate(x, y);
   c.scale(scale, scale);
@@ -147,13 +150,13 @@ function pixelLine(c: SkCanvas, font: SkFont, s: string, x: number, y: number, h
 }
 
 function textWidth(font: SkFont | null | undefined, s: string, scale: number): number {
-  const safe = pixelSafe(s);
+  const safe = pixelSafe(tl(s));
   if (!font) return safe.length * 16 * scale;
   return font.getTextWidth(safe) * scale;
 }
 
 function wrap(font: SkFont | null | undefined, s: string, maxW: number, scale: number): string[] {
-  const words = s.split(' ');
+  const words = tl(s).split(' ');
   const lines: string[] = [];
   let cur = '';
   for (const w of words) {
@@ -3183,7 +3186,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         const label = '▲: REMATCH GONG';
         text(c, font, label, pcx - textWidth(font, label, 0.42) / 2, p.y - 12 + Math.sin(t * 0.12) * 2, '#fb923c', 0.42);
         if (w.furyBest > 0) {
-          const rec = `BEST ${formatFury(w.furyBest)}`;
+          const rec = trf('BEST {0}', formatFury(w.furyBest));
           text(c, font, rec, pcx - textWidth(font, rec, 0.36) / 2, p.y - 26 + Math.sin(t * 0.12) * 2, '#fde68a', 0.36);
         }
       }
@@ -3832,8 +3835,8 @@ export function drawToast(c: SkCanvas, font: SkFont | null | undefined, viewW: n
   const slide = Math.min(1, (180 - toast.t) / 12, toast.t / 12);
   const s1 = 0.48;
   const s2 = 0.38;
-  const tag = toast.tag ?? 'ACHIEVEMENT!';
-  const w = Math.max(textWidth(font, tag + toast.title, s1), textWidth(font, toast.desc, s2)) + 62;
+  const head = tl(toast.tag ?? 'ACHIEVEMENT! ') + tl(toast.title);
+  const w = Math.max(textWidth(font, head, s1), textWidth(font, toast.desc, s2)) + 62;
   const x = (viewW - w) / 2;
   const y = -48 + slide * 104;
   rrect(c, x, y, w, 40, 10, '#0f172a');
@@ -3859,7 +3862,7 @@ export function drawToast(c: SkCanvas, font: SkFont | null | undefined, viewW: n
     rect(c, x + 15, y + 26, 12, 3, '#ca8a04');
     rect(c, x + 16, y + 12, 3, 4, '#fff7c0');
   }
-  text(c, font, tag + toast.title, x + 40, y + 17, toast.outfit ? '#f9a8d4' : toast.sprite ? '#86efac' : '#fde047', s1);
+  text(c, font, head, x + 40, y + 17, toast.outfit ? '#f9a8d4' : toast.sprite ? '#86efac' : '#fde047', s1);
   text(c, font, toast.desc, x + 40, y + 32, '#e2e8f0', s2);
 }
 
@@ -3930,30 +3933,30 @@ function drawNpcBubble(c: SkCanvas, w: RealmView, font: SkFont | null | undefine
     } else {
       const it = n.shop[idx];
       const ok = w.orbs >= it.price;
-      lines = [`${it.label} — ${it.price} orbs`, ok ? '▲ to buy' : `You need ${it.price - w.orbs} more orbs`];
+      lines = [trf('{0} — {1} orbs', tl(it.label), it.price), ok ? '▲ to buy' : trf('You need {0} more orbs', it.price - w.orbs)];
       accent = ok ? '#86efac' : '#fca5a5';
     }
-    header = `${n.name} • SHOP`;
+    header = trf('{0} • SHOP', tl(n.name));
   } else if (n.kind === 'miner' && n.shop.some((_, i) => (n.soldMask & (1 << i)) === 0)) {
     // La Minera (3.11): un consejo que va rotando y la mejora del taladro que vende
     const idx = n.shop.findIndex((_, i) => (n.soldMask & (1 << i)) === 0);
     const it = n.shop[idx];
     const ok = w.orbs >= it.price;
     const tip = n.lines.length ? n.lines[Math.floor(w.frame / 300) % n.lines.length] : '';
-    lines = [...wrap(font, tip, 230, s), `${it.label} — ${it.price} orbs`, ok ? '▲ to buy' : `You need ${it.price - w.orbs} more orbs`];
+    lines = [...wrap(font, tip, 230, s), trf('{0} — {1} orbs', tl(it.label), it.price), ok ? '▲ to buy' : trf('You need {0} more orbs', it.price - w.orbs)];
     accent = ok ? '#86efac' : '#fca5a5';
-    header = `${n.name} • VEINS`;
+    header = trf('{0} • VEINS', tl(n.name));
   } else if (w.quest && w.quest.npc === w.talk && w.questState < 3) {
     const strip = (x: string) => x.replace(/^[^:]+:\s*/, '');
-    header = `${n.name} • QUEST`;
+    header = trf('{0} • QUEST', tl(n.name));
     accent = '#fb923c';
     if (w.questState === 2) {
-      lines = wrap(font, `You found ${w.quest.item.toLowerCase()}!`, 230, s);
+      lines = wrap(font, trf('You found {0}!', tl(w.quest.item).toLowerCase()), 230, s);
       lines.push('▲ hand it over');
     } else if (w.questState === 1) {
-      lines = wrap(font, strip(w.quest.waiting), 230, s);
+      lines = wrap(font, strip(tl(w.quest.waiting)), 230, s);
     } else {
-      lines = wrap(font, strip(w.quest.offer), 230, s);
+      lines = wrap(font, strip(tl(w.quest.offer)), 230, s);
       lines.push('▲ accept quest');
     }
   } else {
@@ -4887,10 +4890,10 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
       icon(c, a, 'h_fury', bx - 38, by - 5);
       const clock = formatFury(w.furyTime);
       const clockRight = bx + bw - (g.kind === 'chroma_kraken' ? 96 : 0);
-      text(c, font, `${g.name}  REMATCH`, bx, by + 6, '#fca5a5', 0.42);
+      text(c, font, trf('{0}  REMATCH', tl(g.name)), bx, by + 6, '#fca5a5', 0.42);
       text(c, font, clock, clockRight - textWidth(font, clock, 0.42), by + 6, '#fde68a', 0.42);
     } else {
-      text(c, font, g.name + (g.phase === 2 ? 'FURY!' : ''), bx, by + 6, g.phase === 2 ? '#fca5a5' : '#fde047', 0.42);
+      text(c, font, tl(g.name) + (g.phase === 2 ? '  ' + tl('FURY!') : ''), bx, by + 6, g.phase === 2 ? '#fca5a5' : '#fde047', 0.42);
     }
     rect(c, bx, by + 12, bw, 8, '#1e293b');
     const ratio = Math.max(0, Math.min(1, g.hp / g.maxHp));
@@ -4909,7 +4912,7 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
     const secs = Math.max(0, w.activeTrial.timer / 60);
     let got = 0;
     for (let i = 0; i < tr.rings.length; i++) if (w.activeTrial.mask & (1 << i)) got++;
-    const label = `${tr.name}  ${secs.toFixed(1)}s  ◯ ${got}/${tr.rings.length}`;
+    const label = `${tl(tr.name)}  ${secs.toFixed(1)}s  ◯ ${got}/${tr.rings.length}`;
     const lw = textWidth(font, label, 0.44) + 24;
     const lx = (viewW - lw) / 2;
     rrect(c, lx, 58, lw, 24, 8, secs < 5 ? 'rgba(127, 29, 29, 0.9)' : 'rgba(10, 14, 30, 0.88)');
@@ -4921,13 +4924,13 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
     const ab = w.activeBrawl;
     const br = w.brawls[ab.idx];
     const secs = Math.max(0, ab.timer / 60);
-    const label = `${br?.name ?? ''}  WAVE ${ab.wave}/3  ${secs.toFixed(1)}s  LEFT ${ab.left}`;
+    const label = trf('{0}  WAVE {1}/3  {2}s  LEFT {3}', tl(br?.name ?? ''), ab.wave, secs.toFixed(1), ab.left);
     const lw = textWidth(font, label, 0.44) + 24;
     const lx = (viewW - lw) / 2;
     rrect(c, lx, 58, lw, 24, 8, secs < 10 ? 'rgba(127, 29, 29, 0.9)' : 'rgba(40, 12, 12, 0.88)');
     text(c, font, label, lx + 12, 75, secs < 10 ? '#fecaca' : '#fdba74', 0.44);
     if (ab.pause > 0) {
-      const big = `WAVE ${ab.wave}!`;
+      const big = trf('WAVE {0}!', ab.wave);
       const k = 1 + Math.max(0, ab.pause - 50) / 40;
       text(c, font, big, viewW / 2 - textWidth(font, big, 0.9 * k) / 2, viewH * 0.36, ab.pause % 10 < 6 ? '#fb923c' : '#fde68a', 0.9 * k);
     }
@@ -4963,9 +4966,9 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
     const title = 'REALM COMPLETE!';
     text(c, font, title, viewW / 2 - textWidth(font, title, 0.9) / 2, viewH / 2 - 40, '#fde047', 0.9);
     const stats = [
-      `SCORE ${w.score}`,
-      `RELICS ${w.relics}/${w.relicsTotal}   SECRETS ${w.secretsFound}/${w.secrets.length}`,
-      `CHESTS ${w.chestsOpened}/${w.chests.length}   ORBS ${w.orbs}`,
+      trf('SCORE {0}', w.score),
+      trf('RELICS {0}/{1}   SECRETS {2}/{3}', w.relics, w.relicsTotal, w.secretsFound, w.secrets.length),
+      trf('CHESTS {0}/{1}   ORBS {2}', w.chestsOpened, w.chests.length, w.orbs),
     ];
     stats.forEach((l, i) => text(c, font, l, viewW / 2 - textWidth(font, l, 0.5) / 2, viewH / 2 + i * 18, '#f8fafc', 0.5));
   }
