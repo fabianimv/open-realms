@@ -34,7 +34,7 @@ dependencies = [
 
 [[package]]
 name = "reinos-engine"
-version = "3.27.1"
+version = "3.28.0"
 dependencies = [
  "serde_json",
 ]
