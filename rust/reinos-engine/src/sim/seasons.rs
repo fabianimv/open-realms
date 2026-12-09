@@ -874,6 +874,50 @@ mod tests {
         assert!((POND_C0..=POND_C1).all(|c| w.tile_at(c, ARENA_FLOOR) == tile::WATER));
     }
 
+    /// 3.27.1: crates built over the pond by mistake come back with a slam
+    /// (▼ in the air), the pond gets its water or ice back and the Stag slips
+    #[test]
+    fn crates_over_the_pond_come_back_with_a_slam() {
+        let mut w = grove();
+        no_enemies(&mut w);
+        for c in POND_C0..=POND_C1 {
+            w.set_tile(c, ARENA_FLOOR, tile::BUILT);
+        }
+        w.player.blocks = 0;
+        // Two slams, each one over three crates
+        for c in [POND_C0 + 1, POND_C1 - 1] {
+            w.player.x = (c as f32 + 0.5) * TS - w.player.w * 0.5;
+            w.player.y = (ARENA_FLOOR - 3) as f32 * TS - w.player.h;
+            w.player.vx = 0.0;
+            w.player.vy = 0.0;
+            w.player.on_ground = false;
+            w.player.swimming = false;
+            w.player.invuln = 600;
+            let mut evs = w.step(RealmInput { down: true, ..Default::default() }, 760.0, 360.0);
+            for _ in 0..30 {
+                evs.extend(w.step(RealmInput::default(), 760.0, 360.0));
+            }
+            assert!(evs.iter().any(|e| matches!(e, RealmEvent::Sfx("break_block"))), "the slam breaks the crates");
+        }
+        assert_eq!(w.player.blocks, 6, "the six crates go back to your pack");
+        assert!(
+            (POND_C0..=POND_C1).all(|c| w.tile_at(c, ARENA_FLOOR) == tile::WATER),
+            "the pond has its water back"
+        );
+        // A crate taken back in winter leaves ice, so the Stag slips again
+        winter_now(&mut w);
+        w.set_tile(POND_C0 + 2, ARENA_FLOOR, tile::BUILT);
+        assert!(!w.pond_frozen());
+        w.player.x = (POND_C0 as f32 + 2.5) * TS - w.player.w * 0.5;
+        w.player.y = (ARENA_FLOOR - 3) as f32 * TS - w.player.h;
+        w.player.vy = 0.0;
+        w.player.on_ground = false;
+        w.player.swimming = false;
+        w.step(RealmInput { down: true, ..Default::default() }, 760.0, 360.0);
+        idle(&mut w, 30);
+        assert!(w.pond_frozen(), "the pond is frozen again");
+    }
+
     #[test]
     fn the_stag_can_be_beaten_and_drops_acorns_in_its_fury() {
         let mut w = grove();

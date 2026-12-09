@@ -152,53 +152,53 @@ impl RealmWorld {
                     "Dirt block! Build stairs and bridges with what you drill"
                 }
                 RealmId::Ink => {
-                    "Crate built! Paint it blue to bounce • B (Dash) takes it back"
+                    "Crate built! Paint it blue to bounce • B (Dash) or ▼ in the air takes it back"
                 }
                 RealmId::Magnet => "Magnet built! Stand on it and press Y to shoot off",
                 RealmId::Storm => {
-                    "Crate over the clouds! Bridges between islands • B (Dash) takes it back"
+                    "Crate over the clouds! Bridges between islands • B (Dash) or ▼ in the air takes it back"
                 }
-                RealmId::Clock => "Gear crate! Steps and bridges • B (Dash) takes it back",
-                RealmId::Music => "Music crate! Steps and bridges • B (Dash) takes it back",
-                RealmId::Ice => "Crate on the ice! Steps and bridges • B (Dash) takes it back",
+                RealmId::Clock => "Gear crate! Steps and bridges • B (Dash) or ▼ in the air takes it back",
+                RealmId::Music => "Music crate! Steps and bridges • B (Dash) or ▼ in the air takes it back",
+                RealmId::Ice => "Crate on the ice! Steps and bridges • B (Dash) or ▼ in the air takes it back",
                 RealmId::Volcano => {
-                    "Basalt crate! Steps and bridges over the forge • B (Dash) takes it back"
+                    "Basalt crate! Steps and bridges over the forge • B (Dash) or ▼ in the air takes it back"
                 }
                 RealmId::Mirror => {
-                    "Glass crate! Careful: it blocks mirrors if you put it in front • B (Dash) takes it back"
+                    "Glass crate! Careful: it blocks mirrors if you put it in front • B (Dash) or ▼ in the air takes it back"
                 }
                 RealmId::Bubble => {
-                    "Soap crate! Careful: it stops the bubble vent's bubbles • B (Dash) takes it back"
+                    "Soap crate! Careful: it stops the bubble vent's bubbles • B (Dash) or ▼ in the air takes it back"
                 }
                 RealmId::Lantern => {
-                    "Wax crate! Steps and bridges in the dark • B (Dash) takes it back"
+                    "Wax crate! Steps and bridges in the dark • B (Dash) or ▼ in the air takes it back"
                 }
                 RealmId::Garden => {
-                    "Cardboard crate! A step for any size • B (Dash) takes it back"
+                    "Cardboard crate! A step for any size • B (Dash) or ▼ in the air takes it back"
                 }
                 RealmId::Observatory => {
-                    "Instrument crate! A foothold to recharge gravity • B (Dash) takes it back"
+                    "Instrument crate! A foothold to recharge gravity • B (Dash) or ▼ in the air takes it back"
                 }
                 RealmId::Workshop => {
-                    "Cardboard crate! The scissors can't cut it • B (Dash) takes it back"
+                    "Cardboard crate! The scissors can't cut it • B (Dash) or ▼ in the air takes it back"
                 }
                 RealmId::Dunes => {
-                    "Caravan crate! Sand piles up on top • B (Dash) takes it back"
+                    "Caravan crate! Sand piles up on top • B (Dash) or ▼ in the air takes it back"
                 }
                 RealmId::Dreams => {
-                    "Toy crate! A step between pillows • B (Dash) takes it back"
+                    "Toy crate! A step between pillows • B (Dash) or ▼ in the air takes it back"
                 }
                 RealmId::Fireworks => {
-                    "Fireproof crate! Explosions don't break it • B (Dash) takes it back"
+                    "Fireproof crate! Explosions don't break it • B (Dash) or ▼ in the air takes it back"
                 }
                 RealmId::Railway => {
-                    "Cargo crate! It works as a buffer for the mine cart • B (Dash) takes it back"
+                    "Cargo crate! It works as a buffer for the mine cart • B (Dash) or ▼ in the air takes it back"
                 }
                 RealmId::Tides => {
-                    "Driftwood crate! It doesn't float away with the tide • B (Dash) takes it back"
+                    "Driftwood crate! It doesn't float away with the tide • B (Dash) or ▼ in the air takes it back"
                 }
                 RealmId::Seasons => {
-                    "Oak crate! It stays put through every season • B (Dash) takes it back"
+                    "Oak crate! It stays put through every season • B (Dash) or ▼ in the air takes it back"
                 }
             };
             self.show_hint(tip, 300);

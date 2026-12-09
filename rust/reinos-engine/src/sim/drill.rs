@@ -82,6 +82,22 @@ impl RealmWorld {
         })
     }
 
+    /// What is left where one of your crates was (3.27.1): the season's tile on
+    /// the seasonal cells of R-20 (water or ice on the Elder's pond) and water
+    /// where the map had water (except R-19, where the tide decides).
+    fn crate_leaves(&self, c: i32, r: i32) -> u8 {
+        let i = r as usize * self.cols + c as usize;
+        if self.realm == RealmId::Seasons {
+            if let Some(&(_, kind)) = self.season_cells.iter().find(|&&(j, _)| j as usize == i) {
+                return crate::sim::seasons::slot_tile(kind, self.season);
+            }
+        }
+        if self.realm != RealmId::Tides && self.pristine_tiles.get(i) == Some(&tile::WATER) {
+            return tile::WATER;
+        }
+        tile::AIR
+    }
+
     /// Rompe la casilla (c, r) con el Super Taladro. Devuelve true si rompió algo.
     pub(super) fn super_break(&mut self, events: &mut Vec<RealmEvent>, c: i32, r: i32) -> bool {
         if c <= 0 || r <= 0 || c >= self.cols as i32 - 1 || r >= self.rows as i32 - 1 {
@@ -99,7 +115,8 @@ impl RealmWorld {
             self.break_cracked(events, c, r);
             return true;
         }
-        self.set_tile(c, r, tile::AIR);
+        let left = if t == tile::BUILT { self.crate_leaves(c, r) } else { tile::AIR };
+        self.set_tile(c, r, left);
         self.set_paint(c, r, paint::NONE);
         self.tile_damage[r as usize * self.cols + c as usize] = 0;
         let (x, y) = (c as f32 * TS + 16.0, r as f32 * TS + 16.0);

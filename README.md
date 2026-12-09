@@ -2,7 +2,7 @@
 
 # Open Realms 🦀
 
-**Open Realms** · version 3.27.0
+**Open Realms** · version 3.27.1
 
 An open-world 2D pixel-art platformer starring **Rumbo**, an explorer with an aviator cap, goggles and a scarf in the wind: **20 realms** to explore, **20 guardians**, drills, a grappling hook, stopped time, mirror portals, bubbles to ride, lanterns that light up bridges of light, a garden where you shrink or grow into a giant, an observatory where you walk on the ceiling, a paper workshop where you cut and glue the world with scissors, dunes where you dig and pour sand with a shovel, a valley of dreams where you sing critters to sleep with a lullaby and use them as clouds, a night fair where you light fuses with sparks and fly out of mortars, a mountain railway where you ride a mine cart and lay your own rails, a harbor under the full moon where you raise and lower the tide with a conch, a grove where you turn the wheel of the year and change the season at will, original chiptune music and a custom engine written in **Rust**.
 
@@ -289,7 +289,7 @@ Scan the QR code with the iPhone camera and open it in **Expo Go**. The game loc
 |---|---|
 | ◀ ▶ | Move |
 | ▲ | Climb vines/chains, **talk to villagers**, **buy** in the shop, **start the Combat Challenge** at its totem, aim up |
-| ▼ | Crouch / go down; **in the air: Seismic Stomp** (breaks cracks, cracked floors and **veins**, in a chain) |
+| ▼ | Crouch / go down; **in the air: Seismic Stomp** (breaks cracks, cracked floors, **veins** and **your own crates** under your feet, in a chain) |
 | A | Jump, swim, double jump, **glide** (R-2, hold) |
 | B | **Dash = sideways Super Drill**: goes through enemies and bores a tunnel 2 tiles high (3 with the **Wide Bit**) |
 | B&nbsp;+&nbsp;▲ | **Upward Super Drill**: you shoot up boring through the ceiling (3 tiles wide, 5 with the **Wide Bit**). Once per jump (twice with the **Turbo Drill**) |
@@ -307,6 +307,7 @@ Action buttons: each finger presses **a single button** (the closest one), excep
 - **R-2:** wooden crates to cross the sea of ink (they also save you from a fall). Paint them blue to bounce; the Dash picks them back up.
 - **R-3:** magnet blocks of the opposite polarity: put one under your feet and press Y to shoot out of the ocean.
 - **R-4:** wooden crates over the sea of clouds to build bridges between islands.
+- **Taking crates back (new in 3.27.1):** the Dash (B) picks up the crates in front of you, and the **Seismic Stomp** (▼ in the air) breaks the ones under your feet, in every realm. The blocks go back to your pack. Handy if you covered something by mistake, like the Elder Stag's pond in R-20.
 - Orange crates around the world give +6 blocks, the shop sells the *Box of 20 blocks*, and in R-2 to R-20 they refill on their own up to 6.
 
 

@@ -129,7 +129,7 @@ export const PauseModal: React.FC<Props> = ({
 
   const help = (
     <Text style={styles.help}>
-      {tr('A jump/swim/glide • B dash (Super Drill sideways) • B + ▲ Super Drill upward • X tool • Y secondary (hold: back to the shrine) • ▲ talk and buy • ▼ in the air: seismic slam (breaks cracks) • 🧱 build: under your feet in the air or water, in front of you on the ground (bridges and steps)')}
+      {tr('A jump/swim/glide • B dash (Super Drill sideways) • B + ▲ Super Drill upward • X tool • Y secondary (hold: back to the shrine) • ▲ talk and buy • ▼ in the air: seismic slam (breaks cracks and your own crates) • 🧱 build: under your feet in the air or water, in front of you on the ground (bridges and steps)')}
     </Text>
   );
 

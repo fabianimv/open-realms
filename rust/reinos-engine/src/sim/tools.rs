@@ -668,6 +668,7 @@ impl RealmWorld {
         };
         let half = self.drill_half_width();
         let mut veins = 0;
+        let mut crates = 0;
         for dc in -half..=half {
             let t = self.tile_at(foot_c + dc, foot_r);
             if t == tile::CRACKED && dc.abs() <= 1 {
@@ -676,11 +677,21 @@ impl RealmWorld {
                 && self.super_break(events, foot_c + dc, foot_r)
             {
                 veins += 1;
+            } else if t == tile::BUILT && dc.abs() <= 1 && self.super_break(events, foot_c + dc, foot_r) {
+                // 3.27.1: the slam takes back your own crates under your feet,
+                // in every realm (the blocks go back to your pack)
+                crates += 1;
             }
+        }
+        if crates > 0 {
+            events.push(RealmEvent::Sfx("break_block"));
+            let y = foot_r as f32 * TS;
+            self.text(cx, y - 8.0, "CRATES BACK!", fxc::ORANGE);
         }
         // El pisotón atraviesa vetas en cadena (3.11): si debajo de tus pies
         // quedó un hueco, sigues cayendo con fuerza hasta tocar algo firme.
-        if veins > 0 && !is_solid(self.tile_at(foot_c, foot_r)) {
+        // Your own crates chain too, so a stack of them breaks in one slam.
+        if veins + crates > 0 && !is_solid(self.tile_at(foot_c, foot_r)) {
             self.player.slamming = true;
             self.player.slam_chain = true;
             self.player.on_ground = false;
@@ -689,7 +700,7 @@ impl RealmWorld {
         match self.realm {
             RealmId::Roots => {
                 // Tras atravesar vetas en cadena el pisotón ya no cava el piso
-                if !chained && veins == 0 {
+                if !chained && veins == 0 && crates == 0 {
                     for dc in -1..=1 {
                         let t = self.tile_at(foot_c + dc, foot_r);
                         if t != tile::AIR
@@ -709,7 +720,7 @@ impl RealmWorld {
                 let col = self.player.paint_color;
                 // 3.11.1: al caer atravesando vetas no pinta (en la Cueva de
                 // Vetas el azul te sacaba rebotando)
-                if !chained && veins == 0 {
+                if !chained && veins == 0 && crates == 0 {
                     self.splash_paint(foot_c, foot_r, col);
                 }
                 self.fx(fxk::BURST, cx, fy, paint_fx(col), 18);
