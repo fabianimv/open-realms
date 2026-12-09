@@ -214,6 +214,14 @@ impl RealmWorld {
                     self.season_tool(events, false);
                 }
             }
+            RealmId::Globe => {
+                // X: tilts the globe to the left; Y: to the right
+                if fire_pressed {
+                    self.tilt_tool(events, -1);
+                } else if spin_pressed {
+                    self.tilt_tool(events, 1);
+                }
+            }
         }
     }
 
@@ -795,6 +803,10 @@ impl RealmWorld {
             RealmId::Seasons => {
                 self.fx(fxk::RING, cx, fy, fxc::GOLD, 18);
                 self.fx(fxk::DEBRIS, cx, fy, fxc::ORANGE, 12);
+            }
+            RealmId::Globe => {
+                self.fx(fxk::RING, cx, fy, fxc::ICE, 18);
+                self.fx(fxk::SPARKLE, cx, fy, fxc::WHITE, 12);
             }
         }
 

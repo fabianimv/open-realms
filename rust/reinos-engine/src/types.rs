@@ -29,10 +29,11 @@ pub enum RealmId {
     Railway = 17,
     Tides = 18,
     Seasons = 19,
+    Globe = 20,
 }
 
-/// Cantidad de reinos (R-1 a R-20)
-pub const REALM_COUNT: usize = 20;
+/// Number of realms (R-1 to R-21)
+pub const REALM_COUNT: usize = 21;
 
 impl RealmId {
     pub fn from_index(idx: usize) -> Self {
@@ -56,7 +57,8 @@ impl RealmId {
             16 => RealmId::Fireworks,
             17 => RealmId::Railway,
             18 => RealmId::Tides,
-            _ => RealmId::Seasons,
+            19 => RealmId::Seasons,
+            _ => RealmId::Globe,
         }
     }
 
@@ -82,6 +84,7 @@ impl RealmId {
             RealmId::Railway => "railway",
             RealmId::Tides => "tides",
             RealmId::Seasons => "seasons",
+            RealmId::Globe => "globe",
         }
     }
 }
@@ -286,7 +289,12 @@ pub mod tile {
     pub const LEAF_PILE: u8 = 103;
     /// Corteza (R-20): tronco de los robles, sólido e indestructible
     pub const BARK: u8 = 104;
-    pub const COUNT: u8 = 105;
+    /// Gift box (R-21): solid and unbreakable. When the snow globe is tilted
+    /// it slides downhill one cell at a time and falls into gaps
+    pub const GIFT: u8 = 105;
+    /// Gingerbread (R-21): walls of the bakery and the houses, solid
+    pub const GINGER: u8 = 106;
+    pub const COUNT: u8 = 107;
 }
 
 pub fn is_solid(t: u8) -> bool {
@@ -644,6 +652,14 @@ pub enum EnemyKind {
     /// Escarchín (R-20): en invierno patina rápido y lanza bolas de nieve; el
     /// resto del año anda despacio, medio derretido
     Frostling,
+    /// Sled hare (R-21): hops along slowly; when the globe is tilted it rides
+    /// its sled downhill at full speed and doesn't stop at ledges
+    SledHare,
+    /// Gumdrop (R-21): a candy that hops toward you; the tilt pushes its hops
+    Gumdrop,
+    /// Snow sprite (R-21): swirls around its home; when the globe tilts it is
+    /// swept downhill with the snow
+    SnowSprite,
 }
 
 impl EnemyKind {
@@ -741,6 +757,9 @@ impl EnemyKind {
             EnemyKind::Bumblebee => "bumblebee",
             EnemyKind::Hedgehog => "hedgehog",
             EnemyKind::Frostling => "frostling",
+            EnemyKind::SledHare => "sled_hare",
+            EnemyKind::Gumdrop => "gumdrop",
+            EnemyKind::SnowSprite => "snow_sprite",
         }
     }
 
@@ -807,6 +826,9 @@ impl EnemyKind {
             EnemyKind::Bumblebee => (24.0, 20.0, 1),
             EnemyKind::Hedgehog => (26.0, 20.0, 1),
             EnemyKind::Frostling => (22.0, 24.0, 1),
+            EnemyKind::SledHare => (30.0, 22.0, 1),
+            EnemyKind::Gumdrop => (22.0, 22.0, 1),
+            EnemyKind::SnowSprite => (22.0, 22.0, 1),
         }
     }
 
@@ -938,6 +960,10 @@ pub enum GuardianKind {
     /// charca está helada (invierno) resbala y cae de lado: se le pisa el
     /// lomo. Al levantarse brama y llama al verano
     ElderStag,
+    /// Gingerbread Golem (R-21): walks toward you and stomps. Its icing
+    /// armor only cracks when a sliding gift hits it: then it falls flat and
+    /// you stomp its head. In its fury its stomps shake the globe level
+    GingerbreadGolem,
 }
 
 impl GuardianKind {
@@ -963,6 +989,7 @@ impl GuardianKind {
             GuardianKind::IronExpress => "iron_express",
             GuardianKind::BellshellKing => "bellshell_king",
             GuardianKind::ElderStag => "elder_stag",
+            GuardianKind::GingerbreadGolem => "gingerbread_golem",
         }
     }
 }
@@ -1373,6 +1400,9 @@ pub enum DecorKind {
     /// Espantapájaros y casita de pájaros del Bosque de las Estaciones (R-20)
     Scarecrow,
     Birdhouse,
+    /// Sled and stack of presents of the Snow Globe Village (R-21)
+    Sled,
+    GiftStack,
 }
 
 impl DecorKind {
@@ -1435,6 +1465,8 @@ impl DecorKind {
             DecorKind::NetRack => "net_rack",
             DecorKind::Scarecrow => "scarecrow",
             DecorKind::Birdhouse => "birdhouse",
+            DecorKind::Sled => "sled",
+            DecorKind::GiftStack => "gift_stack",
         }
     }
 }
@@ -1495,6 +1527,8 @@ pub enum ProjectileKind {
     Pearl,
     /// Bellota que cae de las copas cuando brama el Ciervo Anciano (R-20)
     Acorn,
+    /// Gumdrops that rain down when the Gingerbread Golem shakes the globe (R-21)
+    Candy,
 }
 
 impl ProjectileKind {
@@ -1525,6 +1559,7 @@ impl ProjectileKind {
             ProjectileKind::Coal => "coal",
             ProjectileKind::Pearl => "pearl",
             ProjectileKind::Acorn => "acorn",
+            ProjectileKind::Candy => "candy",
         }
     }
 }
@@ -2197,6 +2232,22 @@ pub struct RealmWorld {
     pub leaf_bounces: i32,
     pub ice_steps: i32,
     pub stag_slips: i32,
+    /// R-21: tilt of the snow globe (-1 left, 0 level, 1 right), cooldown
+    /// of the change and cells of the gift boxes
+    pub tilt: i32,
+    pub tilt_cool: i32,
+    pub gifts: Vec<u32>,
+    /// R-21: the Gingerbread Golem faces this way
+    pub golem_dir: f32,
+    /// R-21: tilts, cells slid by gifts, critters squashed by gifts and
+    /// times a gift knocked the Golem down
+    pub tilt_shifts: i32,
+    pub gift_slides: i32,
+    pub gift_crushes: i32,
+    pub golem_knocks: i32,
+    /// R-21: cells each gift has slid in a row (only a moving gift knocks
+    /// the Golem down; not saved)
+    pub gift_runs: Vec<u8>,
     /// Enemigos arrollados con la Estrella Prisma
     pub star_kills: i32,
     /// Enemigos dorados derrotados

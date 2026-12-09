@@ -1469,6 +1469,94 @@ export function synthesizeSfxWav(id: SfxId): Uint8Array {
         ],
         1.05
       );
+    case 'globe_tilt':
+      // R-21: the globe tips over: glass creaks, the snow rushes and a music-box run slides down
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.45, freqStart: 5000, freqEnd: 1500, gain: 0.06, decay: true },
+          { wave: 'triangle', startSec: 0, durSec: 0.25, freqStart: midiFreq(43), freqEnd: midiFreq(38), gain: 0.2, decay: true },
+          ...[89, 86, 82, 79].map((n, i) => ({ wave: 'pulse12' as WaveKind, startSec: 0.05 + i * 0.06, durSec: 0.22, freqStart: midiFreq(n), gain: 0.04, decay: true })),
+        ],
+        0.6
+      );
+    case 'globe_level':
+      // R-21: the globe settles level: a soft thud and a music-box chord
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.18, freqStart: midiFreq(41), freqEnd: midiFreq(36), gain: 0.24, decay: true },
+          ...[77, 81, 84].map((n, i) => ({ wave: 'pulse12' as WaveKind, startSec: 0.04 + i * 0.03, durSec: 0.4, freqStart: midiFreq(n), gain: 0.04, decay: true })),
+          { wave: 'noise', startSec: 0, durSec: 0.2, freqStart: 6000, gain: 0.025, decay: true },
+        ],
+        0.6
+      );
+    case 'gift_slide':
+      // R-21: a present slides over the snow: a short scrape
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.12, freqStart: 2600, freqEnd: 1800, gain: 0.05, decay: true },
+          { wave: 'pulse25', startSec: 0, durSec: 0.08, freqStart: midiFreq(70), freqEnd: midiFreq(67), gain: 0.025, decay: true },
+        ],
+        0.16
+      );
+    case 'gift_land':
+      // R-21: a present lands: a cardboard thump and a tiny bell
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.12, freqStart: midiFreq(50), freqEnd: midiFreq(40), gain: 0.26, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.06, freqStart: 1200, gain: 0.07, decay: true },
+          { wave: 'pulse12', startSec: 0.03, durSec: 0.2, freqStart: midiFreq(93), gain: 0.03, decay: true },
+        ],
+        0.26
+      );
+    case 'gift_squash':
+      // R-21: a sliding present flattens a critter: a squeaky boing and a pop of ribbons
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.16, freqStart: midiFreq(79), freqEnd: midiFreq(60), gain: 0.07 },
+          { wave: 'triangle', startSec: 0, durSec: 0.14, freqStart: midiFreq(52), freqEnd: midiFreq(40), gain: 0.24, decay: true },
+          ...[84, 88, 91].map((n, i) => ({ wave: 'pulse12' as WaveKind, startSec: 0.14 + i * 0.05, durSec: 0.12, freqStart: midiFreq(n), gain: 0.04, decay: true })),
+        ],
+        0.4
+      );
+    case 'golem_step':
+      // R-21: a heavy gingerbread footstep that crunches the snow
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.16, freqStart: midiFreq(33), freqEnd: midiFreq(28), gain: 0.3, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.1, freqStart: 1800, freqEnd: 600, gain: 0.06, decay: true },
+        ],
+        0.22
+      );
+    case 'golem_lift':
+      // R-21: the Golem lifts a foot (or gets back up): a creak of baked dough that rises
+      return renderToneEvents(
+        [
+          { wave: 'pulse50', startSec: 0, durSec: 0.4, freqStart: midiFreq(40), freqEnd: midiFreq(52), gain: 0.07 },
+          { wave: 'noise', startSec: 0, durSec: 0.35, freqStart: 600, freqEnd: 1400, gain: 0.05 },
+        ],
+        0.45
+      );
+    case 'golem_stomp':
+      // R-21: the stomp: a deep boom, the shockwave over the snow and the glass ringing
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.4, freqStart: midiFreq(31), freqEnd: midiFreq(22), gain: 0.42, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.45, freqStart: 1400, freqEnd: 200, gain: 0.16, decay: true },
+          ...[96, 91].map((n, i) => ({ wave: 'pulse12' as WaveKind, startSec: 0.08 + i * 0.05, durSec: 0.4, freqStart: midiFreq(n), gain: 0.025, decay: true })),
+        ],
+        0.6
+      );
+    case 'golem_fall':
+      // R-21: a present knocks the Golem flat: a crunchy topple, a big thud and crumbs
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.3, freqStart: midiFreq(60), freqEnd: midiFreq(36), gain: 0.07 },
+          { wave: 'triangle', startSec: 0.28, durSec: 0.3, freqStart: midiFreq(34), freqEnd: midiFreq(24), gain: 0.42, decay: true },
+          { wave: 'noise', startSec: 0.28, durSec: 0.3, freqStart: 2200, freqEnd: 400, gain: 0.14, decay: true },
+          ...[0, 1, 2].map((i) => ({ wave: 'noise' as WaveKind, startSec: 0.6 + i * 0.07, durSec: 0.04, freqStart: 4000, gain: 0.05, decay: true })),
+        ],
+        0.85
+      );
     case 'season_spring':
       // R-20: llega la primavera: un trino de pajarito que sube y unas campanitas
       return renderToneEvents(

@@ -99,6 +99,9 @@ export const BEASTS: BeastInfo[] = [
   { kind: 'bumblebee', name: 'Bumblebee', realms: [19], tip: 'In spring and summer it buzzes around and dives at you. In autumn it flies slowly, and in winter it sleeps on the ground.' },
   { kind: 'hedgehog', name: 'Hedgehog', realms: [19], tip: 'In autumn it curls into a spiky ball and rolls at you: don\'t stomp it then. In winter it hibernates.' },
   { kind: 'frostling', name: 'Frostling', realms: [19], tip: 'Half melted most of the year. In winter it skates fast and throws snowballs: bring back the spring.' },
+  { kind: 'sled_hare', name: 'Sled Hare', realms: [20], tip: 'It hops around slowly. When the globe tilts it jumps on its sled and rides downhill at full speed, even off ledges.' },
+  { kind: 'gumdrop', name: 'Gumdrop', realms: [20], tip: 'It crouches and hops toward you. On a tilted globe its hops drift downhill. A sliding gift squashes it flat.' },
+  { kind: 'snow_sprite', name: 'Snow Sprite', realms: [20], tip: 'It swirls around its home. When the globe tilts it is swept downhill with the snow, and it floats back when the globe is level.' },
 ];
 
 export const GUARDIANS: GuardianInfo[] = [
@@ -122,6 +125,7 @@ export const GUARDIANS: GuardianInfo[] = [
   { kind: 'iron_express', name: 'IRON EXPRESS', realm: 17, sprite: 'b_iron_express0', tip: 'Set the switch uphill (X) right before it passes: it derails and you stomp its boiler.' },
   { kind: 'bellshell_king', name: 'BELLSHELL KING', realm: 18, sprite: 'b_bellshell_king0', tip: 'In the water it is untouchable. Lower the tide (Y): stranded on its back, stomp its belly before it rings its bell.' },
   { kind: 'elder_stag', name: 'ELDER STAG', realm: 19, sprite: 'b_elder_stag0', tip: 'It leaps over the water of its pond. Bring the winter and wait across the frozen pond: it slips and falls on its side. Stomp its back!' },
+  { kind: 'gingerbread_golem', name: 'GINGERBREAD GOLEM', realm: 20, sprite: 'b_golem0', tip: 'Its icing is hard as rock. Tilt the globe so a gift slides into it: it falls flat. Stomp its head, and jump over the shockwave of its stomps!' },
 ];
 
 const BY_KIND = new Map<string, BeastInfo>(BEASTS.map((b) => [b.kind, b]));

@@ -134,7 +134,8 @@ fn reachable(w: &RealmWorld) -> Vec<bool> {
         // Las compuertas del tiempo se abren con placas (y el eco)
         // Las vetas (3.11) se rompen con el Super Taladro en todos los reinos
         // Las espinas de pesadilla (R-16) se calman con la canción de cuna
-        if !is_solid(t) || t == tile::CRACKED || t == tile::VEIN || t == tile::GEM_VEIN || t == tile::GATE || t == tile::BEAT_RED || t == tile::BEAT_BLUE || t == tile::ICE_WALL || t == tile::BRAZIER || t == tile::UMBRA || t == tile::RATONERA || t == tile::GALLETA || t == tile::METEOR || t == tile::PAPER || t == tile::FOLD || t == tile::DUNE || t == tile::NIGHTMARE || t == tile::POWDER {
+        // Gift boxes (R-21) slide away when the globe is tilted
+        if !is_solid(t) || t == tile::CRACKED || t == tile::VEIN || t == tile::GEM_VEIN || t == tile::GATE || t == tile::BEAT_RED || t == tile::BEAT_BLUE || t == tile::ICE_WALL || t == tile::BRAZIER || t == tile::UMBRA || t == tile::RATONERA || t == tile::GALLETA || t == tile::METEOR || t == tile::PAPER || t == tile::FOLD || t == tile::DUNE || t == tile::NIGHTMARE || t == tile::POWDER || t == tile::GIFT {
             return true;
         }
         w.realm == RealmId::Roots && tile_hardness(t, true) < i32::MAX

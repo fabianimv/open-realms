@@ -17,7 +17,7 @@ const WHALE_DIVE_SPEED: f32 = 4.2;
 /// Búho Eclipse (R-11): cuánto se aleja del centro del claro al planear
 const OWL_SWAY: f32 = 240.0;
 
-const ENEMY_RESPAWN: i32 = 1800;
+pub(super) const ENEMY_RESPAWN: i32 = 1800;
 /// Largo de la cadena del péndulo (el renderer usa el mismo valor)
 pub const PENDULUM_LEN: f32 = 112.0;
 
@@ -1132,6 +1132,9 @@ impl RealmWorld {
                     EnemyKind::Bumblebee => self.bumblebee_step(idx, dx, dy),
                     EnemyKind::Hedgehog => self.hedgehog_step(idx, dx, dy),
                     EnemyKind::Frostling => self.frostling_step(events, idx, dx, dy),
+                    EnemyKind::SledHare => self.sled_hare_step(idx, dx, dy),
+                    EnemyKind::Gumdrop => self.gumdrop_step(idx, dx, dy),
+                    EnemyKind::SnowSprite => self.snow_sprite_step(idx, dx, dy),
                     EnemyKind::PaperFrog => {
                         // Rana de Papel: se agacha y salta hacia ti cada tanto
                         {
@@ -1475,6 +1478,13 @@ impl RealmWorld {
         } else if g.kind == GuardianKind::ElderStag {
             if g.stun <= 0 {
                 self.text(gx, gy - 14.0, "FREEZE ITS POND (WINTER) BEFORE IT CHARGES!", fxc::ICE);
+                events.push(RealmEvent::Sfx("goal_locked"));
+                return;
+            }
+            g.stun = (g.stun - 60).max(1);
+        } else if g.kind == GuardianKind::GingerbreadGolem {
+            if g.stun <= 0 {
+                self.text(gx, gy - 14.0, "SLIDE A GIFT INTO IT: TILT THE GLOBE!", fxc::ICE);
                 events.push(RealmEvent::Sfx("goal_locked"));
                 return;
             }
@@ -2131,6 +2141,9 @@ impl RealmWorld {
                 GuardianKind::ElderStag => {
                     // R-20: se mueve en update_seasons (embiste y resbala)
                 }
+                GuardianKind::GingerbreadGolem => {
+                    // R-21: moves in update_globe (walks, stomps and falls flat)
+                }
                 GuardianKind::ArmoredBeetle => {
                     // Camina hacia ti, escarba y embiste de lado a lado; en la
                     // fase 2 también salta (temblor al caer). Sólo un gigante lo
@@ -2342,7 +2355,8 @@ impl RealmWorld {
                 || (g.kind == GuardianKind::PowderPhoenix && g.stun > 0)
                 || (g.kind == GuardianKind::IronExpress && g.stun > 0)
                 || (g.kind == GuardianKind::BellshellKing && g.stun > 0)
-                || (g.kind == GuardianKind::ElderStag && g.stun > 0);
+                || (g.kind == GuardianKind::ElderStag && g.stun > 0)
+                || (g.kind == GuardianKind::GingerbreadGolem && g.stun > 0);
             let whale = g.kind == GuardianKind::FoamWhale;
             let beetle = g.kind == GuardianKind::ArmoredBeetle;
             let charging = g.state == 2;
@@ -2444,7 +2458,7 @@ impl RealmWorld {
                         self.fx(fxk::DUST, pr.x, pr.y, fxc::ORANGE, 1);
                     }
                 }
-                ProjectileKind::Acorn => {
+                ProjectileKind::Acorn | ProjectileKind::Candy => {
                     pr.vy = (pr.vy + 0.35).min(9.0);
                 }
                 ProjectileKind::Pearl => {
@@ -2513,6 +2527,7 @@ impl RealmWorld {
                         | ProjectileKind::Coal
                         | ProjectileKind::Pearl
                         | ProjectileKind::Acorn
+                        | ProjectileKind::Candy
                 ) {
                     let c = (pr.x / TS).floor() as i32;
                     let r = (pr.y / TS).floor() as i32;

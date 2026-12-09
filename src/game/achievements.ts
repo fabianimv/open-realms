@@ -99,6 +99,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'hojarasca', title: 'Leaf Leaper', desc: 'Bounce on autumn leaf piles 25 times' },
   { id: 'patinador', title: 'Ice Skater', desc: 'Skate across frozen ponds for a good while' },
   { id: 'ciervo', title: 'Antlers at Rest', desc: 'Defeat the Elder Stag' },
+  { id: 'bola_nieve', title: 'Globe Shaker', desc: 'Tilt the snow globe 40 times' },
+  { id: 'reparto', title: 'Special Delivery', desc: 'Slide gift boxes 300 cells in total' },
+  { id: 'envueltos', title: 'Gift-Wrapped', desc: 'Squash 8 critters with sliding gifts' },
+  { id: 'golem', title: 'Half-Baked', desc: 'Defeat the Gingerbread Golem' },
   { id: 'prisma', title: 'Unstoppable Rainbow', desc: 'Run over 10 enemies with the Prism Star' },
   { id: 'fiebre_oro', title: 'Gold Rush', desc: 'Defeat 10 golden enemies' },
   { id: 'gladiador', title: 'Gladiator', desc: 'Beat a Combat Challenge' },
@@ -173,6 +177,8 @@ interface Snapshot {
   rafts: number;
   seasons: number;
   leaves: number;
+  tilts: number;
+  gifts: number;
 }
 
 /** R-11: ¿el jugador está parado sobre un puente de luz encendido? */
@@ -244,6 +250,8 @@ function snap(w: RealmView): Snapshot {
     rafts: w.raftLifts ?? 0,
     seasons: w.seasonShifts ?? 0,
     leaves: w.leafBounces ?? 0,
+    tilts: w.tiltShifts ?? 0,
+    gifts: w.giftSlides ?? 0,
   };
 }
 
@@ -333,6 +341,8 @@ export class AchievementTracker {
     add('rafts', now.rafts - b.rafts);
     add('seasons', now.seasons - b.seasons);
     add('leaves', now.leaves - b.leaves);
+    add('tilts', now.tilts - b.tilts);
+    add('gifts', now.gifts - b.gifts);
     if (now.questDone && !b.questDone) add('quests', 1);
     if (now.bossDown && !b.bossDown) add('bosses', 1);
     this.base = now;
@@ -448,6 +458,10 @@ export class AchievementTracker {
       hojarasca: stats.leaves >= 25,
       patinador: w.realm === 'seasons' && w.iceSteps >= 60,
       ciervo: w.realm === 'seasons' && w.guardian?.defeated === true,
+      bola_nieve: stats.tilts >= 40,
+      reparto: stats.gifts >= 300,
+      envueltos: w.realm === 'globe' && w.giftCrushes >= 8,
+      golem: w.realm === 'globe' && w.guardian?.defeated === true,
       carbonero: stats.coal >= 4,
       arrollador: w.realm === 'railway' && w.cartRams >= 10,
       expreso: w.realm === 'railway' && w.guardian?.defeated === true,

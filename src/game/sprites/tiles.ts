@@ -3,6 +3,7 @@
 // ============================================================================
 
 import { hash2, hex, mix, PixelCanvas, shade, type RGBA } from './pixels';
+import { GIFT_COLORS as GIFT_TILE_COLORS } from './globeArt';
 
 const S = 16;
 
@@ -1708,6 +1709,82 @@ export function buildTileArt(): TileArt[] {
     pc.disc(10, 9, 1.8, hex('#3f2a14'));
     pc.set(10, 8, hex('#8b6a46'));
     add('t_bark', pc);
+  }
+  // GIFT (R-21): wrapped presents that slide when the globe tilts. Four
+  // colors (box, ribbon), a ribbon cross and a bow on top
+  for (const [i, [boxC, ribC]] of GIFT_TILE_COLORS.entries()) {
+    const pc = canvas();
+    const box = hex(boxC);
+    const rib = hex(ribC);
+    for (let y = 3; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const edge = x === 0 || x === S - 1 || y === S - 1;
+        pc.set(x, y, edge ? shade(box, 0.6) : y === 3 ? shade(box, 1.25) : x < 3 ? shade(box, 1.1) : box);
+      }
+    }
+    for (let y = 3; y < S - 1; y++) {
+      pc.set(7, y, rib);
+      pc.set(8, y, shade(rib, 0.8));
+    }
+    for (let x = 1; x < S - 1; x++) {
+      pc.set(x, 9, rib);
+      pc.set(x, 10, shade(rib, 0.8));
+    }
+    // Bow: two loops and a knot
+    pc.disc(5, 2, 1.8, rib);
+    pc.disc(10, 2, 1.8, rib);
+    pc.set(5, 2, shade(rib, 0.7));
+    pc.set(10, 2, shade(rib, 0.7));
+    pc.rect(7, 2, 2, 2, shade(rib, 0.75));
+    add(`t_gift_${i}`, pc);
+  }
+  // GINGER (R-21): gingerbread blocks with an icing zigzag on top
+  {
+    const pc = canvas();
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const h = hash2(x, y, 431);
+        pc.set(x, y, h < 0.12 ? hex('#92400e') : h > 0.92 ? hex('#d97706') : hex('#b45309'));
+      }
+    }
+    for (let x = 0; x < S; x++) {
+      const dip = x % 4 === 1 || x % 4 === 2 ? 1 : 0;
+      for (let y = 0; y <= 1 + dip; y++) pc.set(x, y, hex('#fdf2f8'));
+      pc.set(x, 2 + dip, hex('#f9a8d4'));
+    }
+    // Candy dots
+    pc.set(4, 8, hex('#ef4444'));
+    pc.set(11, 11, hex('#22c55e'));
+    pc.set(8, 13, hex('#facc15'));
+    for (let y = 0; y < S; y++) pc.set(S - 1, y, hex('#7c2d12'));
+    add('t_ginger', pc);
+    // Plain block (no icing) for the inside of the walls
+    const inner = canvas();
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const h = hash2(x, y, 433);
+        inner.set(x, y, h < 0.12 ? hex('#92400e') : h > 0.92 ? hex('#d97706') : hex('#b45309'));
+      }
+    }
+    inner.set(5, 6, hex('#7c2d12'));
+    inner.set(11, 10, hex('#7c2d12'));
+    for (let y = 0; y < S; y++) inner.set(S - 1, y, hex('#7c2d12'));
+    add('t_ginger_in', inner);
+  }
+  // ICICLES (R-21): spikes hanging from a ceiling
+  {
+    const pc = canvas();
+    for (let i = 0; i < 4; i++) {
+      const bx = i * 4;
+      const len = 7 + (i % 2) * 2;
+      for (let y = 0; y < len; y++) {
+        const half = y < len - 3 ? 1 : 0;
+        for (let x = 1 - half; x <= 2 + half - (y >= len - 1 ? 1 : 0); x++) {
+          pc.set(bx + x, y, x <= 1 ? hex('#f0f9ff') : hex('#7dd3fc'));
+        }
+      }
+    }
+    add('t_icicle', pc);
   }
   // CLOUD_SEA (2 cuadros) + superficie: mar de nubes espesas
   for (let f = 0; f < 2; f++) {

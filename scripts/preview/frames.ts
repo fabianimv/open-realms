@@ -81,6 +81,8 @@ const plan: Array<{
   tide?: number;
   /** 3.27 (R-20): estación al instante (pe_debug 14), antes de colocarse */
   season?: number;
+  /** 3.28 (R-21): tilt of the globe (pe_debug 15: 0 left, 1 level, 2 right), after placing the player */
+  tilt?: number;
   /** 3.18: entrada para cada fotograma de `until` */
   auto?: (w: RealmView) => Partial<InputState>;
 }> = [
@@ -269,6 +271,13 @@ const plan: Array<{
   { realm: 19, name: 'frame_seasons_autumn', frames: 30, season: 2, pos: [180, 90] },
   { realm: 19, name: 'frame_seasons_winter', frames: 30, season: 3, pos: [218, 79], input: { right: true } },
   { realm: 19, name: 'frame_seasons_boss', frames: 120, boss: true, pos: [278, 70] },
+  { realm: 20, name: 'frame_globe_plaza', frames: 60, input: { right: true } },
+  { realm: 20, name: 'frame_globe_hill', frames: 1, pos: [92, 66], tilt: 0, actions: [[{}, 40]] },
+  { realm: 20, name: 'frame_globe_icegate', frames: 1, pos: [124, 78], tilt: 2, actions: [[{}, 70]] },
+  { realm: 20, name: 'frame_globe_factory', frames: 30, pos: [143, 78] },
+  { realm: 20, name: 'frame_globe_pond', frames: 1, pos: [178, 70], tilt: 2, actions: [[{}, 30]] },
+  { realm: 20, name: 'frame_globe_boss', frames: 90, boss: true, pos: [276, 70] },
+  { realm: 20, name: 'frame_globe_knock', frames: 30, boss: true, pos: [281, 66], tilt: 0, until: (w) => (w.guardian?.state ?? 0) === 3 },
   { realm: 19, name: 'frame_seasons_slip', frames: 12, boss: true, season: 3, pos: [270, 70], until: (w) => (w.guardian?.state ?? 0) === 3 },
   { realm: 17, name: 'frame_railway_village', frames: 60, input: { right: true } },
   { realm: 17, name: 'frame_railway_cart', frames: 1, pos: [38, 80], actions: [[{ right: true }, 1], [{}, 10], [{ spin: true }, 1], [{}, 16]] },
@@ -374,6 +383,7 @@ for (const p of plan) {
     Engine.pe_debug(s.handle, 5, (p.pos[0] << 16) | p.pos[1]);
     for (let f = 0; f < 20; f++) stepRealmSession(s, blank(), VW, VH);
   }
+  if (p.tilt != null) Engine.pe_debug(s.handle, 15, p.tilt);
   if (p.beast) {
     Engine.pe_debug(s.handle, 5, (1 << 16) | 1);
     stepRealmSession(s, blank(), 24000, 8000);
@@ -505,7 +515,7 @@ function bestiarySheet(): void {
     label(REALM_METAS[b.realms[0]].code, x + cw - (REALM_METAS[b.realms[0]].code.length > 3 ? 23 : 18), y + 9, '#64748b', 0.24);
   });
   const gy = 34 + 4 * (ch + 3) + 4;
-  const gw = (W - 28 - 12 * 2) / GUARDIANS.length;
+  const gw = (W - 28 - (GUARDIANS.length - 1) * 2) / GUARDIANS.length;
   GUARDIANS.forEach((g, i) => {
     const x = 14 + i * (gw + 2);
     box(x, gy, gw, 80, 'rgba(113, 63, 18, 0.55)', '#facc15');
@@ -519,7 +529,7 @@ function bestiarySheet(): void {
 if (!only || 'bestiary_sheet'.includes(only)) bestiarySheet();
 setPlayerOutfit('clasico');
 
-// Vestuario: los 19 trajes en fila
+// Wardrobe: every outfit, in rows of 9 (the last row centered)
 function wardrobeSheet(): void {
   const W = 780;
   const H = 360;
@@ -544,12 +554,15 @@ function wardrobeSheet(): void {
   c.drawRect(Skia.XYWHRect(0, 0, W, H), paint);
   label('WARDROBE', 14, 26, '#f9a8d4', 0.9);
   label(`${OUTFITS.length} OUTFITS: ONE PER REALM AND 4 SPECIALS`, 196, 24, '#94a3b8', 0.42);
-  const cols = 10;
+  const cols = 9;
+  const rows = Math.ceil(OUTFITS.length / cols);
   const cw = Math.floor((W - 28 - (cols - 1) * 3) / cols);
-  const ch = 152;
+  const ch = Math.floor((H - 46 - (rows - 1) * 6) / rows);
   OUTFITS.forEach((o, i) => {
-    const x = 14 + (i % cols) * (cw + 3) + (i >= cols ? Math.floor(cw / 2) : 0);
-    const y = 40 + Math.floor(i / cols) * (ch + 6);
+    const row = Math.floor(i / cols);
+    const inRow = Math.min(cols, OUTFITS.length - row * cols);
+    const x = 14 + (i % cols) * (cw + 3) + Math.floor(((cols - inRow) * (cw + 3)) / 2);
+    const y = 40 + row * (ch + 6);
     const st = Skia.Paint();
     paint.setColor(Skia.Color(o.realm >= 0 || o.id === 'clasico' ? 'rgba(30, 41, 59, 0.9)' : 'rgba(131, 24, 67, 0.55)'));
     c.drawRRect(Skia.RRectXY(Skia.XYWHRect(x, y, cw, ch), 6, 6), paint);
@@ -558,8 +571,9 @@ function wardrobeSheet(): void {
     st.setColor(Skia.Color(o.realm >= 0 ? REALM_METAS[o.realm].accent : '#f472b6'));
     c.drawRRect(Skia.RRectXY(Skia.XYWHRect(x, y, cw, ch), 6, 6), st);
     const img = outfitImage(o.id);
-    const k = 4;
-    c.drawImageRectOptions(img.image, Skia.XYWHRect(0, 0, img.w, img.h), Skia.XYWHRect(x + (cw - img.w * k) / 2, y + 12, img.w * k, img.h * k), a.sampling.filter, a.sampling.mipmap, a.spritePaint);
+    const k = Math.min(4, Math.floor((ch - 46) / img.h));
+    c.drawImageRectOptions(img.image, Skia.XYWHRect(0, 0, img.w, img.h), Skia.XYWHRect(x + (cw - img.w * k) / 2, y + 6, img.w * k, img.h * k), a.sampling.filter, a.sampling.mipmap, a.spritePaint);
+    const ty = y + 10 + img.h * k;
     const words = o.name.split(' ');
     const lines: string[] = [''];
     for (const wd of words) {
@@ -567,7 +581,7 @@ function wardrobeSheet(): void {
       if (cur && (cur + ' ' + wd).length > 11) lines.push(wd);
       else lines[lines.length - 1] = cur ? cur + ' ' + wd : wd;
     }
-    lines.slice(0, 3).forEach((ln, j) => label(ln, x + 4, y + 96 + j * 10, '#fdf2f8', Math.min(0.34, (cw - 8) / (ln.length * 16))));
+    lines.slice(0, 2).forEach((ln, j) => label(ln, x + 4, ty + j * 9, '#fdf2f8', Math.min(0.32, (cw - 8) / (ln.length * 16))));
     label(o.realm >= 0 ? REALM_METAS[o.realm].code : o.id === 'clasico' ? 'STARTER' : 'SPECIAL', x + 4, y + ch - 7, o.realm >= 0 ? '#94a3b8' : '#f9a8d4', 0.28);
   });
   surface.flush();

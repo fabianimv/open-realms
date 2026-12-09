@@ -56,11 +56,11 @@ function input(p: Partial<InputState> = {}): InputState {
 const SFX = new Set<string>(ALL_SFX);
 const BGM = new Set<string>(ALL_BGM);
 
-console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.27 (${jsEngine.version()}) ===`);
+console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.28 (${jsEngine.version()}) ===`);
 
 check(jsEngine.version().startsWith('reinos-abiertos-rust '), `el motor se llama reinos-abiertos-rust (${jsEngine.version()})`);
 
-check(REALM_COUNT === 20, '20 reinos');
+check(REALM_COUNT === 21, '21 reinos');
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
   const w = s.world;
@@ -1699,6 +1699,100 @@ for (let i = 0; i < REALM_COUNT; i++) {
   destroyRealmSession(s);
 }
 
+// R-21 Snow Globe Village (3.28): X tilts the globe left and Y tilts it
+// right, one step at a time. Loose presents slide downhill (they fill the
+// icicle pit and free the snow burrow), the critters follow the tilt and
+// only a sliding present knocks the Gingerbread Golem flat
+{
+  const GLOBE = 20;
+  const s = createRealmSession(GLOBE, jsEngine);
+  const w = s.world;
+  check(w.realm === 'globe' && w.name === 'SNOW GLOBE VILLAGE' && w.code === 'R-21', 'R-21: Snow Globe Village');
+  const count = (t: number) => w.tiles.filter((v) => v === t).length;
+  check(w.tilt === 0, `R-21: the globe starts level (${w.tilt})`);
+  check(count(T.GIFT) >= 18, `R-21: loose presents (${count(T.GIFT)})`);
+  check(count(T.GINGER) >= 30, `R-21: gingerbread kerbs and walls (${count(T.GINGER)})`);
+  for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 12000, 4000);
+  check(w.guardian?.kind === 'gingerbread_golem' && w.guardian.name === 'GINGERBREAD GOLEM', 'R-21: guardian Gingerbread Golem');
+  check(w.enemies.filter((e) => e.kind === 'sled_hare').length >= 4, 'R-21: sled hares');
+  check(w.enemies.filter((e) => e.kind === 'gumdrop').length >= 4, 'R-21: gumdrops');
+  check(w.enemies.filter((e) => e.kind === 'snow_sprite').length >= 4, 'R-21: snow sprites');
+  check(w.music === 'globe' && BGM.has('globe'), `R-21: the Snow Globe Waltz plays (${w.music})`);
+  const tileAt = (c: number, r: number) => w.tiles[r * w.cols + c];
+  const put = (c: number, r: number) => Engine.pe_debug(s.handle, 5, (c << 16) | r);
+  const idle = (n: number) => {
+    const evs: GameEvent[] = [];
+    for (let f = 0; f < n; f++) evs.push(...stepRealmSession(s, input(), 700, 360));
+    return evs;
+  };
+  const press = (left: boolean) => {
+    const evs = stepRealmSession(s, input(left ? { fire: true } : { spin: true }), 700, 360);
+    evs.push(...idle(2));
+    return evs;
+  };
+  const sfx = (evs: GameEvent[], id: string) => evs.some((e) => e.type === 'sfx' && e.id === id);
+  check(tileAt(80, 65) === T.GIFT, 'R-21: a present blocks the burrow tunnel');
+  // X tilts left, Y tilts right (one step at a time, with a cooldown)
+  put(8, 78);
+  idle(4);
+  let evs = press(true);
+  check(sfx(evs, 'globe_tilt') && w.tilt === -1 && w.tiltShifts === 1, 'R-21: X tilts the globe left');
+  evs = press(false);
+  check(w.tilt === -1, 'R-21: the globe needs a moment between tilts');
+  idle(20);
+  evs = press(false);
+  check(sfx(evs, 'globe_level') && w.tilt === 0, 'R-21: Y brings it back level');
+  idle(20);
+  evs = press(false);
+  check(w.tilt === 1 && w.tiltShifts === 3, 'R-21: Y tilts it right');
+  Engine.pe_debug(s.handle, 15, 1);
+  idle(2);
+  check(w.tilt === 0, 'R-21: debug 15 sets the tilt');
+  // Tilted left, the present in the snow burrow slides out of its tunnel
+  put(93, 66);
+  idle(4);
+  Engine.pe_debug(s.handle, 15, 0);
+  idle(150);
+  check(tileAt(80, 65) !== T.GIFT && w.giftSlides >= 5, `R-21: the burrow present slides out (${w.giftSlides} slides)`);
+  // Tilted right, eight presents fill the icicle pit of the Ice Gate
+  Engine.pe_debug(s.handle, 15, 1);
+  put(99, 72);
+  idle(4);
+  Engine.pe_debug(s.handle, 15, 2);
+  idle(360);
+  let pit = 0;
+  for (let c = 114; c <= 121; c++) if (tileAt(c, 78) === T.GIFT) pit++;
+  check(pit === 8, `R-21: the presents fill the icicle pit (${pit}/8)`);
+  // The Golem shrugs off stomps on its icing, but a sliding present knocks it flat
+  Engine.pe_debug(s.handle, 15, 1);
+  Engine.pe_debug(s.handle, 3, 0);
+  idle(2);
+  const hover = (n: number) => {
+    const out: GameEvent[] = [];
+    for (let f = 0; f < n; f++) {
+      put(269, 66);
+      out.push(...idle(1));
+    }
+    return out;
+  };
+  hover(30);
+  Engine.pe_debug(s.handle, 15, 0);
+  evs = [];
+  let flat = false;
+  for (let f = 0; f < 600 && !flat; f++) {
+    evs.push(...hover(1));
+    flat = w.guardian!.state === 3;
+  }
+  check(flat && w.golemKnocks >= 1 && sfx(evs, 'golem_fall'), `R-21: a sliding present knocks the Golem flat (${w.golemKnocks})`);
+  const g = w.guardian!;
+  const hp0 = g.hp;
+  check(g.stun > 0, 'R-21: the Golem lies flat for a while');
+  put(Math.floor((g.x + g.w / 2) / REALM_TILE), Math.floor(g.y / REALM_TILE) - 2);
+  idle(30);
+  check(w.guardian!.hp < hp0, `R-21: you stomp the flat Golem (${w.guardian!.hp}/${hp0})`);
+  destroyRealmSession(s);
+}
+
 // Pesca en todos los reinos
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
@@ -2440,7 +2534,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
     destroyRealmSession(s);
   }
 
-  for (const m of missing.slice(0, 25)) console.error('    missing Spanish → ' + m);
+  for (const m of missing.slice(0, Number(process.env.MISSING_MAX ?? 25))) console.error('    missing Spanish → ' + m);
   check(missing.length === 0, `every text has its Spanish entry in src/i18n/es.ts (${missing.length} missing)`);
 
   // The switch works and English stays the default
@@ -2471,4 +2565,4 @@ if (failures > 0) {
   console.error(`\n✗ Fallaron ${failures} comprobaciones.`);
   process.exit(1);
 }
-console.log('\n✔ REINOS ABIERTOS 3.27: TODAS LAS PRUEBAS PASARON 🦀🌍');
+console.log('\n✔ REINOS ABIERTOS 3.28: TODAS LAS PRUEBAS PASARON 🦀🌍');
