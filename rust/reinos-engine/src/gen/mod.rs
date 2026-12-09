@@ -25,6 +25,7 @@ mod railway;
 mod tides;
 mod seasons;
 mod globe;
+mod bamboo;
 
 use crate::types::*;
 
@@ -372,6 +373,14 @@ pub fn empty_world(realm: RealmId, cols: usize, rows: usize) -> RealmWorld {
         gift_crushes: 0,
         golem_knocks: 0,
         gift_runs: Vec::new(),
+        bamboo_grow: Vec::new(),
+        water_cool: 0,
+        cut_cool: 0,
+        mantis_dir: -1.0,
+        bamboo_waters: 0,
+        bamboo_cuts: 0,
+        bamboo_rides: 0,
+        mantis_flips: 0,
         star_kills: 0,
         golden_kills: 0,
         drill_breaks: 0,
@@ -1209,7 +1218,8 @@ pub fn build_realm_world(level_index: usize) -> RealmWorld {
         17 => railway::build(),
         18 => tides::build(),
         19 => seasons::build(),
-        _ => globe::build(),
+        20 => globe::build(),
+        _ => bamboo::build(),
     };
     w.level_index = level_index;
     // Vetas, Minera y Cueva de Vetas (3.11): se agregan al final para que los

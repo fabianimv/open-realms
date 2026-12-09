@@ -2,7 +2,7 @@
 
 # Open Realms 🦀
 
-**Open Realms** · version 3.28.0
+**Open Realms** · version 3.29.0
 
 An open-world 2D pixel-art platformer starring **Rumbo**, an explorer with an aviator cap, goggles and a scarf in the wind: **21 realms** to explore, **21 guardians**, drills, a grappling hook, stopped time, mirror portals, bubbles to ride, lanterns that light up bridges of light, a garden where you shrink or grow into a giant, an observatory where you walk on the ceiling, a paper workshop where you cut and glue the world with scissors, dunes where you dig and pour sand with a shovel, a valley of dreams where you sing critters to sleep with a lullaby and use them as clouds, a night fair where you light fuses with sparks and fly out of mortars, a mountain railway where you ride a mine cart and lay your own rails, a harbor under the full moon where you raise and lower the tide with a conch, a grove where you turn the wheel of the year and change the season at will, a village inside a snow globe that you tilt so the presents slide downhill, original chiptune music and a custom engine written in **Rust**.
 

@@ -222,6 +222,14 @@ impl RealmWorld {
                     self.tilt_tool(events, 1);
                 }
             }
+            RealmId::Bamboo => {
+                // X: waters the bamboo; Y: fells a stalk with the sickle
+                if fire_pressed {
+                    self.water_tool(events);
+                } else if spin_pressed {
+                    self.cut_tool(events);
+                }
+            }
         }
     }
 
@@ -807,6 +815,10 @@ impl RealmWorld {
             RealmId::Globe => {
                 self.fx(fxk::RING, cx, fy, fxc::ICE, 18);
                 self.fx(fxk::SPARKLE, cx, fy, fxc::WHITE, 12);
+            }
+            RealmId::Bamboo => {
+                self.fx(fxk::RING, cx, fy, fxc::GREEN, 18);
+                self.fx(fxk::DEBRIS, cx, fy, fxc::GREEN, 12);
             }
         }
 

@@ -61,6 +61,7 @@ fn realm_veins(realm: RealmId) -> RealmVeins {
         RealmId::Dunes => ("MINER AMBER", "I'm Amber, a miner. Under the dunes there are amber veins with bugs from a thousand years ago."),
         RealmId::Dreams => ("MINER DROWSY", "I'm Drowsy, a miner. Under the valley there are veins of stardust that make you sleepy."),
         RealmId::Railway => ("MINER COAL", "I'm Coal, a miner. Under the tracks there are iron veins: that's where the Peaks' rails came from."),
+        RealmId::Bamboo => ("MINER JADE", "I'm Jade, a miner. Under the peaks there are veins of green jade, as hard as the Mantis's scythes."),
         RealmId::Globe => ("MINER PEPPER", "I'm Pepper, a miner. Under the village there are veins of rock candy: sweet, but hard as glass."),
         RealmId::Seasons => ("MINER ROWAN", "I'm Rowan, a miner. Under the grove there are amber sap veins: they smell like honey all year long."),
         RealmId::Tides => ("MINER NACRE", "I'm Nacre, a miner. Under the harbor there are mother-of-pearl veins that shine like the moon."),
@@ -113,6 +114,7 @@ fn walkable_eventually(t: u8) -> bool {
                 | tile::BEAT_BLUE
                 | tile::CRUMBLE
                 | tile::FROZEN
+                | tile::BAMBOO
         )
 }
 

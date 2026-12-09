@@ -296,7 +296,7 @@ impl RealmWorld {
 
     /// Like `walker_step`, but it never turns around: it stops at walls and
     /// rides off ledges (sleds and hops)
-    fn slide_step(&mut self, idx: usize, vx: f32) {
+    pub(super) fn slide_step(&mut self, idx: usize, vx: f32) {
         let e = &mut self.enemies[idx];
         if e.hurt_timer == 0 {
             e.vx = vx;

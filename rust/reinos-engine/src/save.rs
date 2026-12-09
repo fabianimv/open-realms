@@ -322,6 +322,18 @@ impl RealmWorld {
                 ),
             );
         }
+        // R-22 (3.29): times you watered, stalks felled, rows ridden up and
+        // times the Mantis was flipped. The stalks and bridges themselves are
+        // already in the tile changes.
+        if self.realm == RealmId::Bamboo {
+            kv(
+                "bambu",
+                format!(
+                    "{},{},{},{}",
+                    self.bamboo_waters, self.bamboo_cuts, self.bamboo_rides, self.mantis_flips
+                ),
+            );
+        }
         kv(
             "vetas",
             format!(
@@ -676,6 +688,15 @@ impl RealmWorld {
         }
         if self.realm == RealmId::Globe {
             self.rescan_gifts();
+        }
+        if let Some(v) = map.get("bambu") {
+            let f: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+            if f.len() == 4 {
+                self.bamboo_waters = f[0].max(0);
+                self.bamboo_cuts = f[1].max(0);
+                self.bamboo_rides = f[2].max(0);
+                self.mantis_flips = f[3].max(0);
+            }
         }
         // Vetas (3.11): opcional, las partidas viejas no la tienen
         if let Some(v) = map.get("vetas") {

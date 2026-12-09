@@ -37,7 +37,8 @@ impl RealmWorld {
             | RealmId::Railway
             | RealmId::Tides
             | RealmId::Seasons
-            | RealmId::Globe => tile::BUILT,
+            | RealmId::Globe
+            | RealmId::Bamboo => tile::BUILT,
             RealmId::Magnet => {
                 if self.player.polarity == 1 {
                     tile::MAGNET_BLUE
@@ -137,7 +138,8 @@ impl RealmWorld {
             | RealmId::Railway
             | RealmId::Tides
             | RealmId::Seasons
-            | RealmId::Globe => fxc::ORANGE,
+            | RealmId::Globe
+            | RealmId::Bamboo => fxc::ORANGE,
             RealmId::Magnet => {
                 if t == tile::MAGNET_RED {
                     fxc::RED
@@ -204,6 +206,9 @@ impl RealmWorld {
                 }
                 RealmId::Globe => {
                     "Toy crate! It doesn't slide when the globe tilts • B (Dash) or ▼ in the air takes it back"
+                }
+                RealmId::Bamboo => {
+                    "Tea crate! Bamboo can't grow through it • B (Dash) or ▼ in the air takes it back"
                 }
             };
             self.show_hint(tip, 300);

@@ -25,6 +25,7 @@ pub(crate) mod railway;
 pub(crate) mod tides;
 pub(crate) mod seasons;
 pub(crate) mod globe;
+pub(crate) mod bamboo;
 mod fishing;
 mod interact;
 mod storm;
@@ -207,6 +208,13 @@ pub fn music_for(w: &RealmWorld) -> &'static str {
                 "caves"
             } else {
                 "globe"
+            }
+        }
+        RealmId::Bamboo => {
+            if pr > 86 {
+                "caves"
+            } else {
+                "bamboo"
             }
         }
     }
@@ -627,6 +635,7 @@ impl RealmWorld {
         self.update_tides(&mut events);
         self.update_seasons(&mut events);
         self.update_globe(&mut events);
+        self.update_bamboo(&mut events);
         self.update_storm(&mut events, view_w);
         self.update_clock(&mut events);
         self.update_symphony(&mut events);
