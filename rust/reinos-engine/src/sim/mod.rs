@@ -24,6 +24,7 @@ pub(crate) mod fireworks;
 pub(crate) mod railway;
 pub(crate) mod tides;
 pub(crate) mod seasons;
+pub(crate) mod globe;
 mod fishing;
 mod interact;
 mod storm;
@@ -199,6 +200,13 @@ pub fn music_for(w: &RealmWorld) -> &'static str {
                 "caves"
             } else {
                 "seasons"
+            }
+        }
+        RealmId::Globe => {
+            if pr > 86 {
+                "caves"
+            } else {
+                "globe"
             }
         }
     }
@@ -618,6 +626,7 @@ impl RealmWorld {
         self.update_railway(&mut events);
         self.update_tides(&mut events);
         self.update_seasons(&mut events);
+        self.update_globe(&mut events);
         self.update_storm(&mut events, view_w);
         self.update_clock(&mut events);
         self.update_symphony(&mut events);
@@ -857,7 +866,12 @@ impl RealmWorld {
             } else {
                 0.28
             };
-            let target_vx = dir_x * max_speed;
+            let mut target_vx = dir_x * max_speed;
+            // R-21: on a tilted globe you drift downhill (much faster on ice)
+            if self.realm == RealmId::Globe && self.tilt != 0 && self.player.on_ground {
+                let drift = if on_ice { globe::DRIFT_ICE } else { globe::DRIFT };
+                target_vx += self.tilt as f32 * drift;
+            }
             let p = &mut self.player;
             if (p.vx - target_vx).abs() <= accel {
                 p.vx = target_vx;

@@ -982,6 +982,54 @@ export function buildBackgrounds(): BgLayer[] {
     });
     out.push({ name: 'bg_seasons_clouds', pc: cloudStrip(W, 56, 811, hex('#ffffff', 220), hex('#e2e8f0', 190)) });
   }
+  // R-21 Snow Globe Village: snowy hills with a row of little houses with lit
+  // windows, a clock tower and snowy pines, all under the glass of the globe
+  {
+    const far = new PixelCanvas(W, 120);
+    const back = ridge(W, 120, 2.1, 52, 8, 2);
+    const front = ridge(W, 120, 7.7, 82, 4, 3);
+    fillRidge(far, back, hex('#f1f5f9'), hex('#c7d2fe'));
+    // Clock tower on the far hill
+    {
+      const tx = Math.floor((150 / 256) * W);
+      const ty = back[tx];
+      far.rect(tx - 4, ty - 26, 9, 26, hex('#a5b4fc'));
+      far.rect(tx - 5, ty - 28, 11, 2, hex('#f8fafc'));
+      for (let k = 0; k < 6; k++) far.rect(tx - 4 + Math.floor(k * 0.8), ty - 34 + k, 9 - Math.floor(k * 1.6), 1, hex('#818cf8'));
+      far.set(tx, ty - 36, hex('#f8fafc'));
+      far.disc(tx, ty - 20, 2.4, hex('#fef9c3'));
+      far.set(tx, ty - 21, hex('#64748b'));
+    }
+    // Snowy pines between the houses
+    for (let i = 0; i < 14; i++) {
+      const x = Math.floor((i / 14) * W + hash2(i, 1, 913) * 10);
+      const base = front[Math.min(W - 1, x)] + 1;
+      const hgt = 9 + Math.floor(hash2(i, 2, 913) * 7);
+      for (let k = 0; k < hgt; k++) {
+        const half = Math.floor((k / hgt) * 4) + 1;
+        for (let dx = -half; dx <= half; dx++) far.set(x + dx, base - hgt + k, k % 3 === 0 && Math.abs(dx) < half ? hex('#f8fafc') : hex('#3f6f6a'));
+      }
+    }
+    // Little houses with pointed snowy roofs and warm windows
+    const houseCols = ['#f472b6', '#fb923c', '#60a5fa', '#a78bfa', '#34d399'];
+    for (let i = 0; i < 9; i++) {
+      const x = Math.floor((i / 9) * W + 8 + hash2(i, 3, 917) * 8);
+      const base = front[Math.min(W - 1, x + 4)] + 3;
+      const hw = 9 + Math.floor(hash2(i, 4, 917) * 4);
+      const hh = 7 + Math.floor(hash2(i, 5, 917) * 4);
+      const body = hex(houseCols[i % houseCols.length]);
+      far.rect(x, base - hh, hw, hh, mix(body, hex('#e0e7ff'), 0.25));
+      for (let k = 0; k <= Math.ceil(hw / 2); k++) {
+        far.rect(x - 1 + k, base - hh - k, hw + 2 - k * 2, 1, hex('#ffffff'));
+      }
+      far.rect(x + 2, base - hh + 2, 2, 2, hex('#fde68a'));
+      if (hw > 10) far.rect(x + hw - 4, base - hh + 2, 2, 2, hex('#fde68a'));
+      far.rect(x + Math.floor(hw / 2) - 1, base - 3, 2, 3, hex('#7c2d12'));
+    }
+    fillRidge(far, front, hex('#ffffff'), hex('#e0e7ff'));
+    out.push({ name: 'bg_globe_far', pc: far });
+    out.push({ name: 'bg_globe_clouds', pc: cloudStrip(W, 56, 929, hex('#fdf2f8', 200), hex('#e9d5ff', 170)) });
+  }
   // Estrellas (para cielos nocturnos)
   {
     const stars = new PixelCanvas(W, 128);

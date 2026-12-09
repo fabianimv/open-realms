@@ -241,6 +241,13 @@ interface StepDelta {
   leafBounces?: number;
   iceSteps?: number;
   stagSlips?: number;
+  tilt?: number;
+  tiltCool?: number;
+  golemDir?: number;
+  tiltShifts?: number;
+  giftSlides?: number;
+  giftCrushes?: number;
+  golemKnocks?: number;
   veinsBroken?: number;
   gemsBroken?: number;
   cold?: number;
@@ -499,6 +506,13 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
     leafBounces: 0,
     iceSteps: 0,
     stagSlips: 0,
+    tilt: 0,
+    tiltCool: 0,
+    golemDir: -1,
+    tiltShifts: 0,
+    giftSlides: 0,
+    giftCrushes: 0,
+    golemKnocks: 0,
     veinsBroken: 0,
     gemsBroken: 0,
     cold: 0,
@@ -730,6 +744,13 @@ export function applyDelta(w: RealmView, d: StepDelta): void {
   w.leafBounces = d.leafBounces ?? 0;
   w.iceSteps = d.iceSteps ?? 0;
   w.stagSlips = d.stagSlips ?? 0;
+  w.tilt = d.tilt ?? 0;
+  w.tiltCool = d.tiltCool ?? 0;
+  w.golemDir = d.golemDir ?? -1;
+  w.tiltShifts = d.tiltShifts ?? 0;
+  w.giftSlides = d.giftSlides ?? 0;
+  w.giftCrushes = d.giftCrushes ?? 0;
+  w.golemKnocks = d.golemKnocks ?? 0;
   w.veinsBroken = d.veinsBroken ?? 0;
   w.gemsBroken = d.gemsBroken ?? 0;
   w.cold = d.cold ?? 0;

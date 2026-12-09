@@ -38,6 +38,7 @@ export const MUSIC_TRACKS: MusicTrack[] = [
   { id: 'railway', name: 'Steam of the Peaks', desc: 'R-18: a railway march with a bass that clatters like wheels on the rails', icon: '🚂' },
   { id: 'tides', name: 'Moon Tide', desc: 'R-19: a harbor shanty that sways in threes like waves against the pier', icon: '🌊' },
   { id: 'seasons', name: 'Wheel of the Year', desc: 'R-20: four bars for each season, from a bouncy spring to a still, bell-like winter', icon: '🍂' },
+  { id: 'globe', name: 'Snow Globe Waltz', desc: 'R-21: a music-box waltz with sleigh bells, swaying left and right like a tilted globe', icon: '❄️' },
   { id: 'power', name: 'Prism Rush', desc: 'Invincible with the Prism Star!', icon: '🌈' },
   { id: 'boss', name: 'Guardian', desc: 'The battle against the bosses', icon: '🔥' },
 ];

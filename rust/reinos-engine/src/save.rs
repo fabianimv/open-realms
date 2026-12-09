@@ -310,6 +310,18 @@ impl RealmWorld {
                 ),
             );
         }
+        // R-21 (3.28): tilt of the globe, tilts, cells slid by gifts, critters
+        // squashed and times the Golem was knocked down. Where the gifts are is
+        // already in the tile changes.
+        if self.realm == RealmId::Globe {
+            kv(
+                "globo",
+                format!(
+                    "{},{},{},{},{}",
+                    self.tilt, self.tilt_shifts, self.gift_slides, self.gift_crushes, self.golem_knocks
+                ),
+            );
+        }
         kv(
             "vetas",
             format!(
@@ -651,6 +663,19 @@ impl RealmWorld {
         }
         if self.realm == RealmId::Seasons {
             self.set_season_now();
+        }
+        if let Some(v) = map.get("globo") {
+            let f: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+            if f.len() == 5 {
+                self.tilt = f[0].clamp(-1, 1);
+                self.tilt_shifts = f[1].max(0);
+                self.gift_slides = f[2].max(0);
+                self.gift_crushes = f[3].max(0);
+                self.golem_knocks = f[4].max(0);
+            }
+        }
+        if self.realm == RealmId::Globe {
+            self.rescan_gifts();
         }
         // Vetas (3.11): opcional, las partidas viejas no la tienen
         if let Some(v) = map.get("vetas") {

@@ -240,6 +240,8 @@ function tileFrameName(w: RealmView, t: number, c: number, r: number, frame: num
     case T.MAGNET_BLUE:
       return 't_magnet_blue';
     case T.SPIKES:
+      // R-21: the icicles of the Ice Gate hang from the ceiling
+      if (w.realm === 'globe' && isSolidTile(above) && r + 1 < w.rows && !isSolidTile(w.tiles[(r + 1) * w.cols + c])) return 't_icicle';
       return 't_spikes';
     case T.METAL:
       return 't_metal';
@@ -451,6 +453,10 @@ function tileFrameName(w: RealmView, t: number, c: number, r: number, frame: num
       return above === T.LEAF_PILE ? 't_leaf_pile' : 't_leaf_pile_top';
     case T.BARK:
       return 't_bark';
+    case T.GIFT:
+      return `t_gift_${(c * 7 + r * 3) & 3}`;
+    case T.GINGER:
+      return above === T.GINGER ? 't_ginger_in' : 't_ginger';
     case T.SOAP:
       return `t_soap_${v % 2}`;
     case T.VENT:
@@ -546,6 +552,17 @@ function tidesInterior(c: number, r: number): number {
 }
 
 /** R-18: ¿la casilla está dentro de la Mina de Carbón, de su Galería o del Depósito de Agua? (como en `gen/railway.rs`) 0 = no, 1 = roca, 2 = madera */
+/** R-21: rooms of the Snow Globe Village (as in `gen/globe.rs`): 2 wood, 1 ice */
+function globeInterior(c: number, r: number): number {
+  if (c >= 135 && c <= 155 && r >= 66 && r <= 77) return 2;
+  if (c >= 354 && c <= 357 && r >= 66 && r <= 69) return 2;
+  if (c >= 237 && c <= 238 && r >= 64 && r <= 69) return 2;
+  if (c >= 80 && c <= 89 && r >= 62 && r <= 65) return 1;
+  if (c >= 112 && c <= 129 && r >= 77 && r <= 79) return 1;
+  if (c >= 190 && c <= 205 && r >= 70 && r <= 73) return 1;
+  return 0;
+}
+
 function railwayInterior(c: number, r: number): number {
   if (c >= 154 && c <= 199 && r >= 76 && r < 80) return 1;
   if (c >= 186 && c <= 197 && r >= 70 && r <= 73) return 1;
@@ -1148,6 +1165,47 @@ function drawBackground(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: numbe
     rect(c, 0, farY + 238, viewW, viewH, '#1e3a5f');
     return;
   }
+  if (w.realm === 'globe') {
+    const parY = Math.max(-220, Math.min(80, -(w.cameraY - 62 * TS) * 0.3));
+    if (w.cameraY > 84 * TS) {
+      skyBands(c, viewW, viewH, ['#1e1b2e', '#221e34', '#26213a', '#2a2440']);
+      return;
+    }
+    // Dreamy sky inside the globe: lavender to pink (deep blue at night)
+    skyBands(
+      c,
+      viewW,
+      viewH,
+      w.isNight
+        ? ['#0f1033', '#16174a', '#1f1f5c', '#2a286b', '#37337a', '#453f86']
+        : ['#a5b4fc', '#b4bdfb', '#c4c6f8', '#d4cff4', '#e4d6f0', '#f3dcec', '#fbe3ec']
+    );
+    if (w.isNight) layer(c, a, 'bg_stars', w.cameraX, 0.03, 0, 256, viewW);
+    layer(c, a, 'bg_globe_clouds', w.cameraX + t * 0.3, 0.05, 26 + parY * 0.2, 112, viewW, SC, w.isNight ? 0.25 : 0.8);
+    layer(c, a, 'bg_globe_far', w.cameraX, 0.16, 140 + parY, 240, viewW, SC, w.isNight ? 0.7 : 1);
+    rect(c, 0, 140 + parY + 236, viewW, viewH, w.isNight ? '#8b93c9' : '#e0e7ff');
+    // The glass of the globe: a big curved reflection and a glossy streak
+    stroke.setAntiAlias(true);
+    stroke.setColor(col('#ffffff'));
+    stroke.setStrokeWidth(3);
+    stroke.setAlphaf(0.22);
+    const R = viewW * 0.9;
+    c.drawCircle(viewW * 0.5, R + 18, R, stroke);
+    stroke.setStrokeWidth(10);
+    stroke.setAlphaf(0.14);
+    const streak = Skia.PathBuilder.Make();
+    for (let k = 0; k <= 12; k++) {
+      const ang = ((-150 + k * 3.5) * Math.PI) / 180;
+      const px = viewW * 0.5 + Math.cos(ang) * (R - 22);
+      const py = R + 18 + Math.sin(ang) * (R - 22);
+      if (k === 0) streak.moveTo(px, py);
+      else streak.lineTo(px, py);
+    }
+    c.drawPath(streak.build(), stroke);
+    stroke.setAlphaf(1);
+    stroke.setAntiAlias(false);
+    return;
+  }
   if (w.realm === 'seasons') {
     const parY = Math.max(-220, Math.min(80, -(w.cameraY - 60 * TS) * 0.3));
     if (depth > 12 && w.cameraY > 84 * TS) {
@@ -1574,6 +1632,20 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
   const shakeX = w.shake > 0 ? Math.round(Math.sin(t * 1.9) * w.shake) : 0;
   const shakeY = w.shake > 0 ? Math.round(Math.cos(t * 2.3) * w.shake * 0.6) : 0;
   c.save();
+  if (w.realm === 'globe') {
+    // R-21: the whole world leans a little with the tilt of the globe
+    // Eases toward the tilt (it snaps after a jump in time, like a load)
+    if (Math.abs(t - globeLean.frame) > 8) globeLean.angle = w.tilt * 3;
+    else globeLean.angle += (w.tilt * 3 - globeLean.angle) * 0.18;
+    globeLean.frame = t;
+    if (Math.abs(globeLean.angle) > 0.02) {
+      c.translate(viewW / 2, viewH / 2);
+      c.rotate(globeLean.angle, 0, 0);
+      c.translate(-viewW / 2, -viewH / 2);
+    }
+  } else {
+    globeLean.angle = 0;
+  }
   c.translate(-Math.round(cx0) + shakeX, -Math.round(cy0) + shakeY);
 
   const c0 = Math.max(0, Math.floor(cx0 / TS) - 1);
@@ -1641,6 +1713,12 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       if (w.realm === 'tides' && tidesInterior(cc, r) > 0) {
         // R-19: la bodega del barco hundido es de madera; las grutas, de piedra
         batch.add(tidesInterior(cc, r) === 2 ? fWood : fStone, cc * TS, r * TS);
+        continue;
+      }
+      if (w.realm === 'globe' && globeInterior(cc, r) > 0) {
+        // R-21: the Gift Factory, the toy room and the hollow pine are wood;
+        // the snow burrow, the icicle tunnel and the pond cellar, ice
+        batch.add(globeInterior(cc, r) === 2 ? fWood : fIce, cc * TS, r * TS);
         continue;
       }
       if (w.realm === 'railway' && r < 80 && railwayInterior(cc, r) > 0) {
@@ -2032,7 +2110,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         break;
       case 'quest_item':
         batch.center(
-          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : w.realm === 'clock' ? 'o_quest_key' : w.realm === 'music' ? 'o_quest_baton' : w.realm === 'ice' ? 'o_quest_scarf' : w.realm === 'volcano' ? 'o_quest_hammer' : w.realm === 'mirror' ? 'o_quest_lens' : w.realm === 'bubble' ? 'o_quest_blower' : w.realm === 'lantern' ? 'o_quest_paper_lantern' : w.realm === 'garden' ? 'o_quest_watering_can' : w.realm === 'observatory' ? 'o_quest_star_chart' : w.realm === 'workshop' ? 'o_quest_crane_mold' : w.realm === 'dunes' ? 'o_quest_sand_compass' : w.realm === 'dreams' ? 'o_quest_teddy' : w.realm === 'fireworks' ? 'o_quest_sparkler' : w.realm === 'railway' ? 'o_quest_whistle' : w.realm === 'tides' ? 'o_quest_bottle' : w.realm === 'seasons' ? 'o_quest_leaf_kite' : 'o_quest_gear',
+          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : w.realm === 'clock' ? 'o_quest_key' : w.realm === 'music' ? 'o_quest_baton' : w.realm === 'ice' ? 'o_quest_scarf' : w.realm === 'volcano' ? 'o_quest_hammer' : w.realm === 'mirror' ? 'o_quest_lens' : w.realm === 'bubble' ? 'o_quest_blower' : w.realm === 'lantern' ? 'o_quest_paper_lantern' : w.realm === 'garden' ? 'o_quest_watering_can' : w.realm === 'observatory' ? 'o_quest_star_chart' : w.realm === 'workshop' ? 'o_quest_crane_mold' : w.realm === 'dunes' ? 'o_quest_sand_compass' : w.realm === 'dreams' ? 'o_quest_teddy' : w.realm === 'fireworks' ? 'o_quest_sparkler' : w.realm === 'railway' ? 'o_quest_whistle' : w.realm === 'tides' ? 'o_quest_bottle' : w.realm === 'seasons' ? 'o_quest_leaf_kite' : w.realm === 'globe' ? 'o_quest_sled' : 'o_quest_gear',
           pk.x,
           pk.y + bob
         );
@@ -2297,6 +2375,18 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         // Medio derretido fuera del invierno; en invierno patina o lanza
         fr = e.state === 1 ? 2 : e.state === 2 ? 3 : flap(18);
         break;
+      case 'sled_hare':
+        // Hops; on a tilted globe it rides its sled downhill
+        fr = e.state === 1 ? 2 + flap(5) : flap(10);
+        break;
+      case 'gumdrop':
+        // Wobbles, crouches before a hop, stretches in the air
+        fr = e.state === 2 ? 3 : e.state === 1 ? 2 : flap(14);
+        break;
+      case 'snow_sprite':
+        // Swirls; swept downhill by the tilt
+        fr = (e.state === 1 ? 2 : 0) + flap(8);
+        break;
       case 'orbiter':
         // Se enoja (y gira más rápido) cuando estás cerca
         fr = (e.state === 1 ? 2 : 0) + flap(e.state === 1 ? 4 : 8);
@@ -2349,6 +2439,8 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       e.kind === 'coal_imp' ||
       e.kind === 'hedgehog' ||
       e.kind === 'frostling' ||
+      e.kind === 'sled_hare' ||
+      e.kind === 'gumdrop' ||
       (e.kind === 'bumblebee' && e.state === 2)
     ) {
       batch.foot(name, cx, e.y + e.h + 2);
@@ -2778,6 +2870,39 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         fill.setAlphaf(1);
       }
     }
+    if (g.kind === 'gingerbread_golem') {
+      if (g.state === 3) {
+        // Flat on its back: stars and the time left before it gets up
+        for (let i = 0; i < 3; i++) {
+          const ang = t * 0.14 + i * 2.1;
+          diamond(c, gx + w.golemDir * 34 + Math.cos(ang) * 22, g.y + 2 + Math.sin(ang) * 5, 3, '#fde047');
+        }
+        arc(c, gx, g.y - 14, 12, '#f472b6', 3, Math.min(1, g.stun / 240) * 360);
+      } else if (g.state === 1) {
+        // The lifted foot shakes: a warning to jump
+        const k = (t % 10) / 10;
+        stroke.setColor(col('#fde68a'));
+        stroke.setAlphaf(0.8 * (1 - k));
+        stroke.setStrokeWidth(2);
+        c.drawCircle(gx, g.y + g.h - 4, 10 + k * 20, stroke);
+        stroke.setAlphaf(1);
+      }
+      if (g.state === 2 && golemStomp.state !== 2) golemStomp.start = t;
+      golemStomp.state = g.state;
+      if (g.state === 2 && t - golemStomp.start < 22) {
+        // The stomp: a shockwave runs along the floor to both sides
+        const k = (t - golemStomp.start) / 22;
+        for (const dir of [-1, 1]) {
+          for (let i = 0; i < 4; i++) {
+            const x = gx + dir * (20 + k * 190 - i * 9);
+            fill.setColor(col(i % 2 ? '#f8fafc' : '#fbcfe8'));
+            fill.setAlphaf(0.85 * (1 - k) * (1 - i * 0.2));
+            c.drawRect(Skia.XYWHRect(Math.round(x - 3), Math.round(g.y + g.h - 8 - (3 - i) * 2), 6, 8 + (3 - i) * 2), fill);
+          }
+        }
+        fill.setAlphaf(1);
+      }
+    }
     if (g.kind === 'elder_stag') {
       if (g.stun > 0 || g.state === 3) {
         // Caído sobre el hielo: estrellitas y el tiempo que le queda
@@ -2987,6 +3112,8 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
                                     ? `b_bellshell_king${g.stun > 0 || g.state === 1 ? 2 : g.state === 2 ? 3 : Math.floor(t / 12) % 2}${w.kingDir < 0 ? '_l' : ''}`
                                     : g.kind === 'elder_stag'
                                     ? `b_elder_stag${g.stun > 0 || g.state === 3 ? 2 : g.state === 4 ? 3 : g.state === 1 || g.state === 5 ? 1 : Math.floor(t / 20) % 2}${w.stagDir < 0 ? '_l' : ''}`
+                                    : g.kind === 'gingerbread_golem'
+                                    ? `b_golem${g.state === 3 ? 3 : g.state === 1 ? 2 : g.state === 0 ? Math.floor(t / 16) % 2 : 0}${w.golemDir < 0 ? '_l' : ''}`
                                     : 'b_leviathan0';
       if (g.kind === 'magnet_leviathan') {
         c.save();
@@ -3369,6 +3496,21 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       circle(c, pr.x, pr.y, 6, '#ff7a12');
       circle(c, pr.x - 1, pr.y - 1, 3.2, '#ffd34d');
       circle(c, pr.x - 2, pr.y - 2, 1.2, '#ffffff');
+    } else if (pr.kind === 'candy') {
+      // Peppermint candy that rains on the arena in the Golem's fury
+      c.save();
+      c.translate(pr.x, pr.y);
+      c.rotate((t * 12 + pr.id * 50) % 360, 0, 0);
+      circle(c, 0, 0, 7, '#f8fafc');
+      fill.setColor(col('#dc2626'));
+      for (let k = 0; k < 3; k++) {
+        c.save();
+        c.rotate(k * 120, 0, 0);
+        c.drawRect(Skia.XYWHRect(-1.5, -7, 3, 7), fill);
+        c.restore();
+      }
+      circle(c, 0, 0, 2, '#fecaca');
+      c.restore();
     } else if (pr.kind === 'acorn') {
       // Bellota que cae girando de las copas
       c.save();
@@ -3753,6 +3895,10 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
 // Compañera, cartel de entrada y avisos de logro
 // ---------------------------------------------------------------------------
 const companion = { x: 0, y: 0, realm: '' as string, trail: [] as Array<{ x: number; y: number }> };
+/** R-21: when the Gingerbread Golem's last stomp began (for its shockwave) */
+const golemStomp = { state: 0, start: 0 };
+/** R-21: how far the world leans now (eases toward the tilt) */
+const globeLean = { angle: 0, frame: -99 };
 
 function drawCompanion(c: SkCanvas, w: RealmView): void {
   const p = w.player;
@@ -3887,6 +4033,13 @@ function drawFish(c: SkCanvas, batch: Batch, w: RealmView, viewW: number, viewH:
     y0 = 80 * TS;
     y1 = 89.5 * TS;
     n = 46;
+  } else if (w.realm === 'globe') {
+    // R-21: fish in the Toy Market pool
+    x0 = 340.3 * TS;
+    x1 = 347.7 * TS;
+    y0 = 70.4 * TS;
+    y1 = 73.6 * TS;
+    n = 5;
   } else if (w.realm === 'seasons') {
     // R-20: peces en el estanque del campamento (bajo el hielo en invierno no se ven)
     if (w.season === 3) return;
@@ -4178,6 +4331,22 @@ function drawAtmosphere(c: SkCanvas, w: RealmView, viewW: number, viewH: number)
       c.drawRect(Skia.XYWHRect(0, 0, viewW, viewH), fill);
       fill.setAlphaf(1);
     }
+    return;
+  }
+  if (w.realm === 'globe') {
+    if (below > 3) return;
+    // Snow inside the globe: it drifts gently, and blows sideways while the
+    // globe is tilted (stronger right after a shake)
+    const gust = w.tilt * (1.6 + w.tiltCool * 0.12);
+    for (let i = 0; i < 40; i++) {
+      const fall = 0.35 + (i % 4) * 0.2;
+      const x = ((i * 131 + t * (0.15 + gust * (0.6 + (i % 3) * 0.3)) + Math.sin(t * 0.03 + i * 1.7) * 14 - w.cameraX * (0.3 + (i % 3) * 0.15)) % (viewW + 40) + viewW + 40) % (viewW + 40) - 20;
+      const y = ((i * 67 + t * fall - w.cameraY * 0.15) % (viewH + 20) + viewH + 20) % (viewH + 20) - 10;
+      fill.setColor(col(i % 5 === 0 ? '#fbcfe8' : '#ffffff'));
+      fill.setAlphaf(0.5 + (i % 3) * 0.17);
+      c.drawCircle(x, y, 1 + (i % 3) * 0.6, fill);
+    }
+    fill.setAlphaf(1);
     return;
   }
   if (w.realm === 'seasons') {
@@ -4615,6 +4784,24 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
     if (w.seasonCool > 0) arc(c, sx0, 19, 10, '#94a3b8', 2, (1 - w.seasonCool / 24) * 360);
     const label = ['SPRING', 'SUMMER', 'AUTUMN', 'WINTER'][w.season & 3];
     text(c, font, label, tx + 28, 24, cols[w.season & 3], 0.36);
+  } else if (w.realm === 'globe') {
+    // Little snow globe (X tilts left, Y tilts right): the snow inside leans
+    // with the tilt, and the cooldown runs around the glass
+    const sx0 = tx + 14;
+    rect(c, sx0 - 8, 26, 16, 4, '#92400e');
+    rect(c, sx0 - 6, 25, 12, 1, '#b45309');
+    circle(c, sx0, 18, 8, '#c7d2fe');
+    c.save();
+    c.translate(sx0, 18);
+    c.rotate(w.tilt * 18, 0, 0);
+    fill.setColor(col('#f8fafc'));
+    c.drawRect(Skia.XYWHRect(-7, 2, 14, 5), fill);
+    rect(c, -1, -2, 3, 4, '#f472b6');
+    c.restore();
+    circle(c, sx0 - 3, 15, 1.4, '#ffffff');
+    if (w.tiltCool > 0) arc(c, sx0, 18, 10, '#94a3b8', 2, (1 - w.tiltCool / 18) * 360);
+    const label = w.tilt < 0 ? 'LEFT' : w.tilt > 0 ? 'RIGHT' : 'LEVEL';
+    text(c, font, label, tx + 28, 24, w.tilt === 0 ? '#e0e7ff' : '#f472b6', 0.36);
   } else if (w.realm === 'tides') {
     // Caracola (X sube, Y baja): enfriamiento y el nivel de la marea (baja, media, alta)
     const sx0 = tx + 10;

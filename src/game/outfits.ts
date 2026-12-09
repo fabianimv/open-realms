@@ -178,6 +178,13 @@ export const OUTFITS: Outfit[] = [
     colors: { r: '#4d7c0f', R: '#365314', w: '#ea580c', y: '#fef3c7', Y: '#facc15', b: '#a16207', B: '#78350f', u: '#3f2a14' },
   },
   {
+    id: 'confitero',
+    name: 'Candy Maker',
+    realm: 20,
+    how: 'Beat the Gingerbread Golem (R-21)',
+    colors: { r: '#dc2626', R: '#991b1b', w: '#fecdd3', y: '#f8fafc', Y: '#f472b6', b: '#b45309', B: '#78350f', u: '#3f1d0b' },
+  },
+  {
     id: 'dorado',
     name: 'Golden Suit',
     realm: -1,

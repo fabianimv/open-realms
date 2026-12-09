@@ -10,10 +10,15 @@ const STEPS = 16;
 
 /** Valida y concatena compases de 16 pasos. */
 function bars(...src: string[]): string[] {
+  return barsOf(STEPS, ...src);
+}
+
+/** Bars of any length (a waltz bar in 3/4 has 12 steps) */
+function barsOf(n: number, ...src: string[]): string[] {
   const out: string[] = [];
   src.forEach((b, i) => {
     const t = seq(b);
-    if (t.length !== STEPS) throw new Error(`bar ${i} has ${t.length} steps: ${b}`);
+    if (t.length !== n) throw new Error(`bar ${i} has ${t.length} steps: ${b}`);
     out.push(...t);
   });
   return out;
@@ -43,9 +48,9 @@ function chord(name: string, octave: number): number[] {
 }
 
 /** Bajo: R raíz, 5 quinta, 8 octava, 3 tercera, b7 séptima; '.' y '-' como siempre. */
-function bassLine(chords: string[], pattern: string, octave = 2): string[] {
+function bassLine(chords: string[], pattern: string, octave = 2, n = STEPS): string[] {
   const pat = seq(pattern);
-  if (pat.length !== STEPS) throw new Error('bass pattern must have 16 steps');
+  if (pat.length !== n) throw new Error(`bass pattern must have ${n} steps`);
   const out: string[] = [];
   for (const ch of chords) {
     const notes = chord(ch, octave);
@@ -64,9 +69,9 @@ function bassLine(chords: string[], pattern: string, octave = 2): string[] {
 }
 
 /** Arpegio: los dígitos indexan notas del acorde (0 = grave); '+' sube una octava. */
-function arp(chords: string[], pattern: string, octave = 4): string[] {
+function arp(chords: string[], pattern: string, octave = 4, n = STEPS): string[] {
   const pat = seq(pattern);
-  if (pat.length !== STEPS) throw new Error('arpeggio pattern must have 16 steps');
+  if (pat.length !== n) throw new Error(`arpeggio pattern must have ${n} steps`);
   const out: string[] = [];
   for (const ch of chords) {
     const notes = chord(ch, octave);
@@ -970,6 +975,43 @@ function seasonsSong(): Song {
   };
 }
 
+/**
+ * R-21 Snow Globe Village: "Snow Globe Waltz", F major at 152 bpm in 3/4 (bars
+ * of 12 steps). A music-box melody that sways up and down like a globe tipped
+ * left and right, a twinkling arpeggio, an oom-pah-pah bass and sleigh bells.
+ */
+function globeSong(): Song {
+  const W = 12;
+  const ch = ['F', 'Dm', 'Gm', 'C7', 'F', 'Am', 'A#', 'C', 'Dm', 'A7', 'Dm', 'F', 'A#', 'C7', 'F', 'F'];
+  const lead = barsOf(
+    W,
+    'C5 . . . F5 . . . A5 . . .',
+    'A5 . . . G5 . F5 . D5 . . .',
+    'G4 . . . A#4 . . . D5 . . .',
+    'E5 . . . . . . . - . . .',
+    'C5 . . . F5 . . . A5 . . .',
+    'C6 . . . A5 . . . E5 . . .',
+    'F5 . . . D5 . . . A#4 . . .',
+    'C5 . . . . . . . - . . .',
+    'D5 . . . F5 . . . A5 . . .',
+    'G5 . . . E5 . . . C#5 . . .',
+    'D5 . E5 . F5 . A5 . D6 . . .',
+    'C6 . . . A5 . . . F5 . . .',
+    'D6 . . . A#5 . . . F5 . . .',
+    'E5 . . . G5 . . . A#5 . . .',
+    'A5 . . . . . G5 . F5 . . .',
+    'F5 . . . . . . . - . . .'
+  );
+  return {
+    bpm: 152,
+    stepsPerBeat: 4,
+    lead: { inst: { ...LEAD_BRIGHT, gain: 0.15, echo: 0.35 }, steps: lead },
+    harmony: { inst: ARP_ECHO, steps: arp(ch, '. . . . 0+ . 2 . 1+ . 2 .', 4, W) },
+    bass: { inst: BASS, steps: bassLine(ch, 'R . . . . . . . 5 . . .', 2, W) },
+    drums: { steps: drumLoop('K . . . H . H . H . H .', 16, 'K . . . S . S . S S S S'), gain: 0.05 },
+  };
+}
+
 // ---------------------------------------------------------------------------
 // ESTRELLA PRISMA — "Carrera Prisma" (la menor, 168 bpm: diez segundos a toda
 // velocidad; el arpegio sube como un arcoíris y el bajo salta de octava)
@@ -1022,6 +1064,7 @@ const BUILDERS: Record<BgmTrackId, () => Song> = {
   railway: railwaySong,
   tides: tidesSong,
   seasons: seasonsSong,
+  globe: globeSong,
   power: powerSong,
   boss: bossSong,
 };

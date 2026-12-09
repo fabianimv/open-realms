@@ -2,7 +2,7 @@
 // REINOS ABIERTOS 3.0 — Tipos compartidos (vista del mundo que simula Rust)
 // ============================================================================
 
-export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano' | 'mirror' | 'bubble' | 'lantern' | 'garden' | 'observatory' | 'workshop' | 'dunes' | 'dreams' | 'fireworks' | 'railway' | 'tides' | 'seasons';
+export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano' | 'mirror' | 'bubble' | 'lantern' | 'garden' | 'observatory' | 'workshop' | 'dunes' | 'dreams' | 'fireworks' | 'railway' | 'tides' | 'seasons' | 'globe';
 
 export const LOGICAL_HEIGHT = 360;
 export const REALM_TILE = 32;
@@ -46,6 +46,7 @@ export type BgmTrackId =
   | 'railway'
   | 'tides'
   | 'seasons'
+  | 'globe'
   | 'power'
   | 'boss';
 
@@ -75,6 +76,7 @@ export const ALL_BGM: BgmTrackId[] = [
   'railway',
   'tides',
   'seasons',
+  'globe',
   'power',
   'boss',
 ];
@@ -192,6 +194,15 @@ export const ALL_SFX = [
   'stag_charge',
   'stag_slip',
   'stag_bellow',
+  'globe_tilt',
+  'globe_level',
+  'gift_slide',
+  'gift_land',
+  'gift_squash',
+  'golem_step',
+  'golem_lift',
+  'golem_stomp',
+  'golem_fall',
   'grow',
   'gargoyle',
   'gate_close',
@@ -448,8 +459,12 @@ export const T = {
   LEAF_PILE: 103,
   /** Corteza (R-20): tronco de los robles, sólido */
   BARK: 104,
+  /** Gift box (R-21): solid; slides downhill when the globe is tilted */
+  GIFT: 105,
+  /** Gingerbread (R-21): kerbs and walls of the village, solid */
+  GINGER: 106,
 } as const;
-export const TILE_COUNT = 105;
+export const TILE_COUNT = 107;
 
 export function isSolidTile(t: number): boolean {
   return !(
@@ -584,9 +599,12 @@ export type EnemyKind =
   | 'bumblebee'
   | 'hedgehog'
   | 'frostling'
+  | 'sled_hare'
+  | 'gumdrop'
+  | 'snow_sprite'
   | 'hawk';
 
-export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus' | 'glass_harlequin' | 'foam_whale' | 'eclipse_owl' | 'armored_beetle' | 'wandering_comet' | 'paper_monarch' | 'hourglass_scorpion' | 'insomniac' | 'powder_phoenix' | 'iron_express' | 'bellshell_king' | 'elder_stag';
+export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus' | 'glass_harlequin' | 'foam_whale' | 'eclipse_owl' | 'armored_beetle' | 'wandering_comet' | 'paper_monarch' | 'hourglass_scorpion' | 'insomniac' | 'powder_phoenix' | 'iron_express' | 'bellshell_king' | 'elder_stag' | 'gingerbread_golem';
 
 export type PickupKind =
   | 'orb'
@@ -668,9 +686,11 @@ export type DecorKind =
   | 'buoy'
   | 'net_rack'
   | 'scarecrow'
-  | 'birdhouse';
+  | 'birdhouse'
+  | 'sled'
+  | 'gift_stack';
 
-export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball' | 'magma' | 'light' | 'foam' | 'feather' | 'shard' | 'paper_dart' | 'sand_clump' | 'stinger' | 'nightmare_orb' | 'ember' | 'coal' | 'pearl' | 'acorn';
+export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball' | 'magma' | 'light' | 'foam' | 'feather' | 'shard' | 'paper_dart' | 'sand_clump' | 'stinger' | 'nightmare_orb' | 'ember' | 'coal' | 'pearl' | 'acorn' | 'candy';
 
 export interface PlayerView {
   x: number;
@@ -1203,6 +1223,17 @@ export interface RealmView {
   leafBounces: number;
   iceSteps: number;
   stagSlips: number;
+  /** R-21: tilt of the snow globe (-1 left, 0 level, 1 right), cooldown of
+   * the tilt and where the Gingerbread Golem faces */
+  tilt: number;
+  tiltCool: number;
+  golemDir: number;
+  /** R-21: tilts, cells slid by gifts, critters squashed by gifts and times
+   * the Golem was knocked down */
+  tiltShifts: number;
+  giftSlides: number;
+  giftCrushes: number;
+  golemKnocks: number;
   /** 3.11: vetas y vetas de gemas rotas en este reino */
   veinsBroken: number;
   gemsBroken: number;
@@ -1437,6 +1468,16 @@ export const REALM_METAS: RealmMeta[] = [
     toolY: 'LAST SEASON',
     accent: '#f59e0b',
   },
+  {
+    id: 'globe',
+    code: 'R-21',
+    name: 'SNOW GLOBE VILLAGE',
+    tagline: 'Tilt the whole snow globe: gift boxes slide downhill to fill pits, free doorways, weigh down scales and squash critters',
+    guardianName: 'GINGERBREAD GOLEM',
+    toolX: 'TILT LEFT',
+    toolY: 'TILT RIGHT',
+    accent: '#f472b6',
+  },
 ];
 
 export const REALM_COUNT = REALM_METAS.length;
@@ -1513,6 +1554,9 @@ export interface PlayerStats {
   /** 3.27: cambios de estación y rebotes en hojas en R-20 */
   seasons: number;
   leaves: number;
+  /** 3.28: tilts of the globe and cells slid by gifts in R-21 */
+  tilts: number;
+  gifts: number;
 }
 
 /** 3.19: ficha del Bestiario (la especie está descubierta si tiene ficha) */
