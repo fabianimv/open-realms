@@ -1540,4 +1540,6 @@ export interface GameSettings {
   showCompass: boolean;
   /** Vestuario: id del traje elegido (si está bloqueado se usa el clásico) */
   outfit: string;
+  /** Language of the texts: `en` or `es`. Older settings don't have it and get English. */
+  language: 'en' | 'es';
 }

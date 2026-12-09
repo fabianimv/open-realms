@@ -53,6 +53,7 @@ import { WardrobeModal } from './ui/WardrobeModal';
 import { MusicRoomModal } from './ui/MusicRoomModal';
 import { PauseModal } from './ui/PauseModal';
 import { TitleScreen } from './ui/TitleScreen';
+import { setLang, tr, trf } from './i18n';
 import { WorldMapModal } from './ui/WorldMapModal';
 
 const FIXED_DT = 1 / 60;
@@ -183,6 +184,7 @@ export const GameView: React.FC = () => {
       settingsRef.current = s;
       soundManager.setPreferences(s.soundEnabled, s.musicEnabled);
       haptics.setEnabled(s.hapticsEnabled);
+      setLang(s.language);
       setProgress(p);
       setSettings(s);
       outfitsKnownRef.current = new Set(unlockedOutfits(p).map((o) => o.id));
@@ -344,8 +346,8 @@ export const GameView: React.FC = () => {
                 }
                 if (medal) {
                   toastQueue.current.push({
-                    title: `${MEDAL_ICON[medal]} ${MEDAL_NAME[medal]} MEDAL!`,
-                    desc: medal < 3 ? `${sess.world.name}: check PAUSE to see what's missing for the next one` : `${sess.world.name} 100% complete`,
+                    title: `${MEDAL_ICON[medal]} ${trf('{0} MEDAL!', tr(MEDAL_NAME[medal]))}`,
+                    desc: medal < 3 ? trf("{0}: check PAUSE to see what's missing for the next one", tr(sess.world.name)) : trf('{0} 100% complete', tr(sess.world.name)),
                     t: 200,
                   });
                 }
@@ -462,6 +464,7 @@ export const GameView: React.FC = () => {
     settingsRef.current = next;
     soundManager.setPreferences(next.soundEnabled, next.musicEnabled);
     haptics.setEnabled(next.hapticsEnabled);
+    setLang(next.language);
     setSettings(next);
     void saveSettings(next);
   }, []);
@@ -478,7 +481,7 @@ export const GameView: React.FC = () => {
         inputRef={inputRef}
         controlScale={settings.controlScale}
         visible={!inTitle && modalMode === 'none' && !mapOpen}
-        labels={{ a: 'JUMP', b: 'DASH', x: meta.toolX, y: meta.toolY, build: 'BLOCK' }}
+        labels={{ a: tr('JUMP'), b: tr('DASH'), x: tr(meta.toolX), y: tr(meta.toolY), build: tr('BLOCK') }}
       />
 
       {/* Encima de los controles táctiles: si no, la capa de controles se
@@ -493,7 +496,7 @@ export const GameView: React.FC = () => {
             accessibilityLabel="Pause"
           >
             <Text style={styles.pauseTxt}>II</Text>
-            <Text style={styles.iconTxt}>PAUSE</Text>
+            <Text style={styles.iconTxt}>{tr('PAUSE')}</Text>
           </Pressable>
           <Pressable
             style={({ pressed }) => [styles.mapBtn, pressed && styles.cornerBtnPressed]}
@@ -503,7 +506,7 @@ export const GameView: React.FC = () => {
             accessibilityLabel="Map"
           >
             <Text style={styles.mapIcon}>🗺</Text>
-            <Text style={styles.iconTxt}>MAP</Text>
+            <Text style={styles.iconTxt}>{tr('MAP')}</Text>
           </Pressable>
         </>
       )}
@@ -531,6 +534,10 @@ export const GameView: React.FC = () => {
           soundManager.playSfx('menu_select');
           setMusicTrack(musicRef.current);
           setMusicOpen(true);
+        }}
+        onToggleLanguage={() => {
+          soundManager.playSfx('menu_select');
+          updateSettings({ language: settingsRef.current.language === 'es' ? 'en' : 'es' });
         }}
         onOpenSettings={() => {
           pausedRef.current = true;
@@ -591,11 +598,11 @@ export const GameView: React.FC = () => {
 
       {crash && (
         <Pressable style={styles.crashBox} onPress={() => setCrash(null)}>
-          <Text style={styles.crashTitle}>⚠️ Something went wrong, but the game keeps going</Text>
+          <Text style={styles.crashTitle}>{tr('⚠️ Something went wrong, but the game keeps going')}</Text>
           <Text style={styles.crashMsg} numberOfLines={3}>
             {crash}
           </Text>
-          <Text style={styles.crashHint}>Take a screenshot so it can be fixed • tap to close</Text>
+          <Text style={styles.crashHint}>{tr('Take a screenshot so it can be fixed • tap to close')}</Text>
         </Pressable>
       )}
     </View>

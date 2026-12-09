@@ -15,7 +15,7 @@ interface Props {
   inputRef: React.MutableRefObject<InputState>;
   controlScale: number;
   visible: boolean;
-  labels: { a: string; b: string; x: string; y: string; build?: string };
+  labels: { a: string; b: string; x: string; y: string; build: string };
 }
 
 interface VisualPressed {
@@ -361,7 +361,7 @@ export const ArcadeTouchControls: React.FC<Props> = ({
         ]}
       >
         <Text style={styles.auxBtnText}>🧱</Text>
-        <Text style={styles.btnSubLabel}>{labels.build ?? 'BLOCK'}</Text>
+        <Text style={styles.btnSubLabel}>{labels.build}</Text>
       </View>
 
       <View

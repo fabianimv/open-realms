@@ -3,7 +3,8 @@
 // (compilado a JS con wasm2js). Ejecutar: npm run verify
 // ============================================================================
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import * as Engine from '../src/engine/generated/reinosEngine';
 import { jsEngine } from '../src/engine/jsEngine';
 import { ACHIEVEMENTS, AchievementTracker } from '../src/game/achievements';
@@ -32,7 +33,10 @@ import {
   stepRealmSession,
   teleportRealmSession,
 } from '../src/game/realmBridge';
-import { DEFAULT_PROGRESS, sanitizeProgress } from '../src/storage/saveStorage';
+import { DEFAULT_PROGRESS, DEFAULT_SETTINGS, sanitizeProgress } from '../src/storage/saveStorage';
+import { MUSIC_TRACKS } from '../src/audio/trackList';
+import { MEDAL_NAME } from '../src/game/medals';
+import { getLang, hasTranslation, setLang, tr, trf } from '../src/i18n';
 import { ALL_BGM, ALL_SFX, REALM_COUNT, REALM_METAS, REALM_TILE, T, type GameEvent, type InputState, type RealmRecord, type SaveProgress } from '../src/game/types';
 
 let failures = 0;
@@ -2344,6 +2348,111 @@ for (let i = 0; i < REALM_COUNT; i++) {
   const again = tracker.update(s.world, prog);
   check(again.unlocked.length === 0 && again.progress.stats.chests === 1, 'los logros no se repiten ni cuentan doble');
   destroyRealmSession(s);
+}
+
+// Language selector: every text the player can see has its Spanish entry
+{
+  const missing: string[] = [];
+  const need = (text: string, where: string): void => {
+    if (text.trim() && !hasTranslation('es', text)) missing.push(`${where}: ${JSON.stringify(text)}`);
+  };
+  const filesIn = (dir: string, ext: RegExp): string[] =>
+    readdirSync(dir).flatMap((n) => {
+      const p = join(dir, n);
+      return statSync(p).isDirectory() ? filesIn(p, ext) : ext.test(n) ? [p] : [];
+    });
+  const unescape = (lit: string): string =>
+    lit.replace(/\\u\{([0-9a-fA-F]+)\}|\\(.)/g, (_, hex: string | undefined, c: string | undefined) =>
+      hex ? String.fromCodePoint(parseInt(hex, 16)) : c === 'n' ? '\n' : (c ?? ''),
+    );
+  const codeLines = (src: string): string[] =>
+    src
+      .split('\n')
+      .filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l))
+      .map((l) => l.split(' // ')[0]);
+
+  // 1. Client data tables
+  for (const m of REALM_METAS) for (const t of [m.name, m.tagline, m.guardianName, m.toolX, m.toolY]) need(t, `realm ${m.code}`);
+  for (const a of ACHIEVEMENTS) for (const t of [a.title, a.desc]) need(t, `achievement ${a.id}`);
+  for (const b of [...BEASTS, ...GUARDIANS]) for (const t of [b.name, b.tip]) need(t, 'bestiary');
+  for (const o of OUTFITS) for (const t of [o.name, o.how]) need(t, `outfit ${o.id}`);
+  for (const t of MEDAL_NAME) need(t, 'medal');
+  for (const t of MUSIC_TRACKS) for (const x of [t.name, t.desc]) need(x, `song ${t.id}`);
+
+  // 2. Client texts in the code: tr/trf/tl calls and the HUD labels the renderer draws
+  const CLIENT_SKIP = new Set(['RUST JS', 'ES', 'EN']);
+  const NOT_TEXT = /(^|\/)(i18n|engine|sprites)\/|(songs|chiptune|wavSynth)\.ts$/;
+  const LIT = /'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"/g;
+  for (const file of filesIn('src', /\.tsx?$/)) {
+    if (NOT_TEXT.test(file.replace(/\\/g, '/'))) continue;
+    const src = readFileSync(file, 'utf8');
+    for (const m of src.matchAll(/\b(?:tr|trf|tl)\(\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")/g)) need(unescape(m[1] ?? m[2]), file);
+    for (const line of codeLines(src)) {
+      if (/^\s*import /.test(line)) continue;
+      for (const m of line.matchAll(LIT)) {
+        const t = unescape(m[1] ?? m[2]);
+        if (CLIENT_SKIP.has(t) || t.includes('#') || t.startsWith('rgba')) continue;
+        const caps = /[A-Z]{2}/.test(t) && /^[A-Z][A-Z0-9 '!?:.&/•▲▼◀▶-]+$/.test(t);
+        const sentence = t.includes(' ') && /[A-Za-z]{2}/.test(t) && /[a-z]/.test(t);
+        if (caps || sentence) need(t, file);
+      }
+    }
+  }
+
+  // 3. Engine texts (outside the tests). `format!` texts must match a template in `index.ts`.
+  const engineText = (t: string): boolean => {
+    if (!/[A-Za-z]/.test(t) || /^[a-z0-9_]+$/.test(t)) return false;
+    if (t.includes(' ')) return true;
+    return /^[A-Z][A-Z0-9'!?.-]{1,}$/.test(t);
+  };
+  for (const file of filesIn('rust/reinos-engine/src', /\.rs$/)) {
+    if (/(tests|json)\.rs$/.test(file)) continue;
+    let src = readFileSync(file, 'utf8');
+    const cut = src.indexOf('#[cfg(test)]');
+    if (cut >= 0) src = src.slice(0, cut);
+    for (const line of codeLines(src)) {
+      for (const m of line.matchAll(/"((?:[^"\\]|\\.)*)"/g)) {
+        const raw = m[1];
+        if (raw.startsWith('reinos-abiertos-rust') || !engineText(raw)) continue;
+        const sample = unescape(raw).replace(/\{[a-z_]*(:[^}]*)?\}/g, '7');
+        if (sample === '+7 x7') continue;
+        need(sample, file);
+      }
+    }
+  }
+
+  // 4. What the engine really shows in each realm: names, dialogues, shop, hints and quests
+  for (let i = 0; i < REALM_COUNT; i++) {
+    const s = createRealmSession(i, jsEngine);
+    const w = s.world;
+    const where = `${w.code} in play`;
+    for (const t of [w.name, w.guardianName, w.hint, w.guardian?.name ?? '']) need(t, where);
+    for (const sh of w.shrines) need(sh.name, where);
+    for (const f of w.fragments) need(f.hint, where);
+    for (const n of w.npcs) {
+      need(n.name, where);
+      for (const l of n.lines) need(l, where);
+      for (const it of n.shop) need(it.label, where);
+    }
+    for (const t of w.trials) need(t.name, where);
+    if (w.brawl) need(w.brawl.name, where);
+    if (w.quest) for (const t of [w.quest.item, w.quest.offer, w.quest.waiting, w.quest.thanks]) need(t, where);
+    destroyRealmSession(s);
+  }
+
+  for (const m of missing.slice(0, 25)) console.error('    missing Spanish → ' + m);
+  check(missing.length === 0, `every text has its Spanish entry in src/i18n/es.ts (${missing.length} missing)`);
+
+  // The switch works and English stays the default
+  check(DEFAULT_SETTINGS.language === 'en' && getLang() === 'en', 'English is the default language');
+  check(tr('SETTINGS') === 'SETTINGS', 'in English the texts are shown as they are');
+  setLang('es');
+  check(tr('SETTINGS') === 'AJUSTES' && tr('DEEP ROOTS') !== 'DEEP ROOTS', 'in Spanish the dictionary is used');
+  check(tr('Shrine VILLAGE activated • open the MAP to travel').startsWith('Santuario '), 'engine texts with names are translated with templates');
+  check(trf('WAVE {0}!', 2) === '¡OLEADA 2!', 'texts with gaps keep their numbers');
+  check(tr(tr('SETTINGS')) === 'AJUSTES', 'translating twice changes nothing');
+  check(tr('A text that is not in the dictionary') === 'A text that is not in the dictionary', 'an unknown text falls back to English');
+  setLang('en');
 }
 
 // Rendimiento del motor compilado a JS

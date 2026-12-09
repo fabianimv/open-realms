@@ -57,6 +57,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   controlScale: 1.0,
   showCompass: true,
   outfit: 'clasico',
+  language: 'en',
 };
 
 export function sanitizeProgress(parsed: Partial<SaveProgress> = {}): SaveProgress {
@@ -149,6 +150,7 @@ export async function loadSettings(): Promise<GameSettings> {
     if (!raw) return { ...DEFAULT_SETTINGS };
     const merged = { ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<GameSettings>) };
     if (typeof merged.outfit !== 'string') merged.outfit = DEFAULT_SETTINGS.outfit;
+    if (merged.language !== 'en' && merged.language !== 'es') merged.language = DEFAULT_SETTINGS.language;
     return merged;
   } catch {
     return { ...DEFAULT_SETTINGS };

@@ -5,6 +5,8 @@
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { BgmTrackId } from '../game/types';
+import { MUSIC_TRACKS } from '../audio/trackList';
+import { tr } from '../i18n';
 
 interface Props {
   visible: boolean;
@@ -13,36 +15,6 @@ interface Props {
   onClose: () => void;
 }
 
-const TRACKS: Array<{ id: BgmTrackId; name: string; desc: string; icon: string }> = [
-  { id: 'title', name: 'Open Realms', desc: 'Main theme from the title screen', icon: '👑' },
-  { id: 'roots_day', name: 'Root Meadow', desc: 'R-1 by day: cheerful and countryside', icon: '🌳' },
-  { id: 'roots_night', name: 'Firefly Night', desc: 'R-1 by night: calm and starry', icon: '🌙' },
-  { id: 'caves', name: 'Crystal Caves', desc: 'Underground, with an echo', icon: '💎' },
-  { id: 'ink', name: 'Ink Calypso', desc: 'R-2: harbors and pirate ships', icon: '🏴‍☠️' },
-  { id: 'magnet', name: 'Magnetic Factory', desc: 'R-3: docks and industry', icon: '🧲' },
-  { id: 'abyss', name: 'The Abyssal Trench', desc: 'R-3 in the deepest part of the sea', icon: '🌊' },
-  { id: 'sky', name: 'Sky Peaks', desc: 'R-4: adventure among the clouds', icon: '☁️' },
-  { id: 'storm', name: 'Thunderstorm', desc: 'R-4 under the lightning', icon: '⚡' },
-  { id: 'clock', name: 'Music Box', desc: 'R-5: the Eternal Clockworks', icon: '⏰' },
-  { id: 'symphony', name: 'Celestial Symphony', desc: 'R-6: a march to the beat of the blocks', icon: '🎼' },
-  { id: 'aurora', name: 'Aurora Waltz', desc: 'R-7: crystal and snowflakes under the aurora', icon: '❄️' },
-  { id: 'forge', name: 'Magma Anvil', desc: 'R-8: the gallop of the Magma Forge', icon: '🌋' },
-  { id: 'mirror', name: 'Quicksilver Reflections', desc: 'R-9: the melody plays backwards, like in a mirror', icon: '🪞' },
-  { id: 'bubble', name: 'Bubbles in the Sun', desc: 'R-10: the melody bounces and pops like the lagoon\'s bubbles', icon: '🫧' },
-  { id: 'lantern', name: 'Lanterns in the Fog', desc: 'R-11: long notes that light up and fade among the trees', icon: '🏮' },
-  { id: 'garden', name: 'Tea in the Garden', desc: 'R-12: octave jumps that shrink and grow, just like you', icon: '🌻' },
-  { id: 'observatory', name: 'Upside-Down Orbits', desc: 'R-13: a melody that rises and then falls upside down, like gravity', icon: '🔭' },
-  { id: 'workshop', name: 'Fold by Fold', desc: 'R-14: short notes like scissor snips and a bass that hops like a paper frog', icon: '✂️' },
-  { id: 'dunes', name: 'Sand Caravan', desc: 'R-15: a melody that sways to the camels\' stride, with caravan bells', icon: '🐪' },
-  { id: 'dreams', name: 'Starry Lullaby', desc: 'R-16: a music-box lullaby that rocks slowly, like a cradle under the moon', icon: '🌙' },
-  { id: 'fireworks', name: 'Powder Night', desc: 'R-17: a melody that shoots up like a rocket and bursts into colorful arpeggios', icon: '🎆' },
-  { id: 'railway', name: 'Steam of the Peaks', desc: 'R-18: a railway march with a bass that clatters like wheels on the rails', icon: '🚂' },
-  { id: 'tides', name: 'Moon Tide', desc: 'R-19: a harbor shanty that sways in threes like waves against the pier', icon: '🌊' },
-  { id: 'seasons', name: 'Wheel of the Year', desc: 'R-20: four bars for each season, from a bouncy spring to a still, bell-like winter', icon: '🍂' },
-  { id: 'power', name: 'Prism Rush', desc: 'Invincible with the Prism Star!', icon: '🌈' },
-  { id: 'boss', name: 'Guardian', desc: 'The battle against the bosses', icon: '🔥' },
-];
-
 export const MusicRoomModal: React.FC<Props> = ({ visible, playing, onPlay, onClose }) => {
   if (!visible) return null;
   return (
@@ -50,25 +22,25 @@ export const MusicRoomModal: React.FC<Props> = ({ visible, playing, onPlay, onCl
       <View style={styles.card}>
         <View style={styles.header}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.title}>🎵 MUSIC ROOM</Text>
-            <Text style={styles.sub}>Tap a track to listen • original 4-channel chiptune</Text>
+            <Text style={styles.title}>{tr('🎵 MUSIC ROOM')}</Text>
+            <Text style={styles.sub}>{tr('Tap a track to listen • original 4-channel chiptune')}</Text>
           </View>
           <Pressable style={styles.closeBtn} onPress={onClose} hitSlop={8}>
             <Text style={styles.closeTxt}>✕</Text>
           </Pressable>
         </View>
         <ScrollView contentContainerStyle={styles.grid} showsVerticalScrollIndicator={false}>
-          {TRACKS.map((tr) => {
-            const on = playing === tr.id;
+          {MUSIC_TRACKS.map((track) => {
+            const on = playing === track.id;
             return (
-              <Pressable key={tr.id} style={({ pressed }) => [styles.item, on ? styles.itemOn : styles.itemOff, pressed && styles.pressed]} onPress={() => onPlay(tr.id)}>
-                <Text style={styles.icon}>{tr.icon}</Text>
+              <Pressable key={track.id} style={({ pressed }) => [styles.item, on ? styles.itemOn : styles.itemOff, pressed && styles.pressed]} onPress={() => onPlay(track.id)}>
+                <Text style={styles.icon}>{track.icon}</Text>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.itemTitle, on && styles.playing]}>
                     {on ? '▶ ' : ''}
-                    {tr.name}
+                    {tr(track.name)}
                   </Text>
-                  <Text style={styles.itemDesc}>{tr.desc}</Text>
+                  <Text style={styles.itemDesc}>{tr(track.desc)}</Text>
                 </View>
               </Pressable>
             );

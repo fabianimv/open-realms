@@ -14,6 +14,7 @@ import {
 import { fragmentsCollected } from '../game/realmBridge';
 import { minimapPixels } from '../game/render/minimap';
 import { REALM_TILE, type RealmView } from '../game/types';
+import { tr, trf } from '../i18n';
 
 interface Props {
   visible: boolean;
@@ -88,10 +89,20 @@ export const WorldMapModal: React.FC<Props> = ({ visible, world, onTeleport, onC
       <View style={styles.card}>
         <View style={styles.header}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.title}>MAP • {world.name}</Text>
+            <Text style={styles.title}>{trf('MAP • {0}', tr(world.name))}</Text>
             <Text style={styles.sub}>
-              ★ {got}/{world.fragmentsNeeded} • Relics {world.relics}/{world.relicsTotal} • Secrets {world.secretsFound}/
-              {world.secrets.length} • Chests {world.chestsOpened}/{world.chests.length} • Explored {explored}%
+              {trf(
+                '★ {0}/{1} • Relics {2}/{3} • Secrets {4}/{5} • Chests {6}/{7} • Explored {8}%',
+                got,
+                world.fragmentsNeeded,
+                world.relics,
+                world.relicsTotal,
+                world.secretsFound,
+                world.secrets.length,
+                world.chestsOpened,
+                world.chests.length,
+                explored
+              )}
             </Text>
           </View>
           <Pressable style={styles.closeBtn} onPress={onClose}>
@@ -120,7 +131,7 @@ export const WorldMapModal: React.FC<Props> = ({ visible, world, onTeleport, onC
             ))}
           </View>
           <ScrollView style={styles.shrineList} showsVerticalScrollIndicator={false}>
-            <Text style={styles.listHeader}>FAST TRAVEL</Text>
+            <Text style={styles.listHeader}>{tr('FAST TRAVEL')}</Text>
             {world.shrines.map((s) => (
               <Pressable
                 key={s.id}
@@ -130,14 +141,14 @@ export const WorldMapModal: React.FC<Props> = ({ visible, world, onTeleport, onC
               >
                 <Text style={styles.shrineRowTitle} numberOfLines={1}>
                   {s.active ? '✦ ' : '🔒 '}
-                  {s.id + 1}. {s.name}
+                  {s.id + 1}. {tr(s.name)}
                 </Text>
-                <Text style={styles.shrineRowAction}>{s.active ? 'GO ▶' : '—'}</Text>
+                <Text style={styles.shrineRowAction}>{s.active ? tr('GO ▶') : '—'}</Text>
               </Pressable>
             ))}
-            <Text style={styles.legend}>● pink: fragment • ● color: beacon • ● green: you • ● lime: challenge • ● lilac: Prism Star • ● red: Combat Challenge</Text>
-            {world.quest && world.questState === 1 && <Text style={styles.legend}>● orange: {world.quest.item.toLowerCase()} (quest)</Text>}
-            {world.upgrades.treasureMap && <Text style={styles.legend}>● amber: chest • ● gold: relic</Text>}
+            <Text style={styles.legend}>{tr('● pink: fragment • ● color: beacon • ● green: you • ● lime: challenge • ● lilac: Prism Star • ● red: Combat Challenge')}</Text>
+            {world.quest && world.questState === 1 && <Text style={styles.legend}>{trf('● orange: {0} (quest)', tr(world.quest.item).toLowerCase())}</Text>}
+            {world.upgrades.treasureMap && <Text style={styles.legend}>{tr('● amber: chest • ● gold: relic')}</Text>}
           </ScrollView>
         </View>
       </View>

@@ -27,7 +27,7 @@ How to work on this repository **without a local machine**: you edit the code an
 2. **Work on your own branch and open a PR against `main`.** Create the branch from the latest `main` (suggestion: `gemini/<topic>`). Don't commit directly to `main`.
 3. **If you change the Rust engine, always bump its version** (`VERSION` and `VERSION_CSTR` in `src/lib.rs`, and `version` in `Cargo.toml`). The installed app only uses its native engine if it has exactly the same version as the JS engine that arrives through EAS Update; otherwise it uses the JS one. With the version bumped, phones always run the new logic.
 4. **Before merging, the PR's «Motor Rust» check has to be green.** If it fails, open the job log in the *Actions* tab (the failed step says which test or which realm), fix it on the same branch and push again.
-5. **Game texts, code comments and commit messages in English.** Many older code comments and the check labels in `scripts/verify-reinos.ts` are still in Spanish: translate them little by little when you touch a file, never in a PR that also changes logic.
+5. **Game texts, code comments and commit messages in English.** Many older code comments and the check labels in `scripts/verify-reinos.ts` are still in Spanish: translate them little by little when you touch a file, never in a PR that also changes logic. Every new text the player sees also needs its Spanish in `src/i18n/es.ts` (the language selector): `npm run verify` lists the missing ones. Texts with numbers or names inside (`format!`) need a template in `src/i18n/index.ts`, and in the client you write them with `trf('Text {0}', value)`.
 6. **Don't add dependencies to the Rust crate.** The engine uses none at runtime and everything has to compile to `wasm32` and then to JavaScript with `wasm2js`.
 7. **Don't touch `.github/workflows/` or the secrets** unless the repository owner asks for it.
 8. **Players' saved games are never lost.** Don't change the AsyncStorage keys (`src/storage/saveStorage.ts`) or the ids that get saved (outfits, achievements, stats, Bestiary species), and `save.rs` must keep reading old saves. `npm run verify` loads the real saves in `scripts/fixtures/saves-3.24.json` and fails if anything is lost. That file is never regenerated.
@@ -69,6 +69,7 @@ How to work on this repository **without a local machine**: you edit the code an
 | `controls/ArcadeTouchControls.tsx` | Touch controls |
 | `game/achievements.ts`, `game/medals.ts`, `game/bestiary.ts` | Achievements, medals and Bestiary pages (every new enemy species needs its page: `npm run verify` checks it) |
 | `game/outfits.ts` | Wardrobe outfits: one per realm (won by beating its guardian) and 4 specials. If you add a realm, add its outfit: `npm run verify` checks it. An outfit only changes the letters `r R w y Y b B u` of Rumbo's art and is repainted inside the atlas (`setPlayerOutfit` in `render/assets.ts`) |
+| `i18n/` | Language selector: `tr`/`trf` translate the English texts to the chosen language right before they are drawn. `es.ts` is the Spanish dictionary (keyed by the English text) and `index.ts` has the templates for engine texts with numbers or names inside |
 
 **Scripts**: `scripts/verify-reinos.ts` (the `npm run verify` check), `scripts/build-engine-js.mjs` (Rust → JS) and `scripts/preview/` (README screenshots and clips).
 
@@ -81,6 +82,7 @@ How to work on this repository **without a local machine**: you edit the code an
 5. A test in `tests.rs` and, if it's a realm mechanic, a check in `scripts/verify-reinos.ts`.
 6. Bump the version: `VERSION` and `VERSION_CSTR` in `src/lib.rs`, `version` in `Cargo.toml` (the cloud updates `Cargo.lock` on its own) and the version in the `README.md` header.
 7. Describe what's new in the `README.md`.
+8. Add the Spanish of every new text to `src/i18n/es.ts` (and a template in `src/i18n/index.ts` for `format!` texts). `npm run verify` tells you which ones are missing.
 
 ## Debugging
 

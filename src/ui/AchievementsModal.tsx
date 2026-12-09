@@ -2,6 +2,7 @@ import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ACHIEVEMENTS } from '../game/achievements';
 import type { SaveProgress } from '../game/types';
+import { tr, trf } from '../i18n';
 
 interface Props {
   visible: boolean;
@@ -18,12 +19,9 @@ export const AchievementsModal: React.FC<Props> = ({ visible, progress, onClose 
       <View style={styles.card}>
         <View style={styles.header}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.title}>
-              🏆 ACHIEVEMENTS {have.size}/{ACHIEVEMENTS.length}
-            </Text>
+            <Text style={styles.title}>{trf('🏆 ACHIEVEMENTS {0}/{1}', have.size, ACHIEVEMENTS.length)}</Text>
             <Text style={styles.sub}>
-              Chests {s.chests} • Blocks {s.blocks} • Purchases {s.buys} • Quests {s.quests} • Guardians {s.bosses} • Challenges{' '}
-              {s.rings}
+              {trf('Chests {0} • Blocks {1} • Purchases {2} • Quests {3} • Guardians {4} • Challenges {5}', s.chests, s.blocks, s.buys, s.quests, s.bosses, s.rings)}
             </Text>
           </View>
           <Pressable style={styles.closeBtn} onPress={onClose} hitSlop={8}>
@@ -37,8 +35,8 @@ export const AchievementsModal: React.FC<Props> = ({ visible, progress, onClose 
               <View key={a.id} style={[styles.item, ok ? styles.itemOn : styles.itemOff]}>
                 <Text style={styles.icon}>{ok ? '🏆' : '🔒'}</Text>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.itemTitle, !ok && styles.dim]}>{a.title}</Text>
-                  <Text style={styles.itemDesc}>{a.desc}</Text>
+                  <Text style={[styles.itemTitle, !ok && styles.dim]}>{tr(a.title)}</Text>
+                  <Text style={styles.itemDesc}>{tr(a.desc)}</Text>
                 </View>
               </View>
             );

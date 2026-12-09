@@ -11,6 +11,7 @@ import { BEASTS, GUARDIANS, beastInfo, beastSprite } from '../../src/game/bestia
 import { getRenderAssets, outfitImage, setPlayerOutfit } from '../../src/game/render/assets';
 import { OUTFITS, outfitById } from '../../src/game/outfits';
 import { Skia } from '@shopify/react-native-skia';
+import { isLang, setLang } from '../../src/i18n';
 
 const VW = 780;
 const VH = 360;
@@ -344,6 +345,10 @@ const plan: Array<{
   { realm: 2, name: 'frame_magnet_lab', shrine: 5, frames: 40 },
   { realm: 2, name: 'frame_magnet_factory', shrine: 2, frames: 40 },
 ];
+
+// PREVIEW_LANG=es renders the frames with the Spanish texts.
+const previewLang = process.env.PREVIEW_LANG;
+if (previewLang && isLang(previewLang)) setLang(previewLang);
 
 const only = process.argv[3];
 for (const p of plan) {
