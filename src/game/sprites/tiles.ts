@@ -1786,6 +1786,102 @@ export function buildTileArt(): TileArt[] {
     }
     add('t_icicle', pc);
   }
+  // BAMBOO (R-22): a stalk segment (two variants, one with a sprig of
+  // leaves), its top with leaves, the shoot and the felled bamboo bridge
+  {
+    const G0 = hex('#65a30d');
+    const GL = hex('#a3e635');
+    const GD = hex('#3f6212');
+    const NODE = hex('#d9f99d');
+    const LEAF = hex('#4d7c0f');
+    const LEAF_L = hex('#84cc16');
+    const stalk = (pc: PixelCanvas, y0: number, y1: number) => {
+      for (let y = y0; y < y1; y++) {
+        for (let x = 4; x < 12; x++) {
+          pc.set(x, y, x === 4 || x === 11 ? GD : x === 5 || x === 6 ? GL : x === 10 ? shade(G0, 0.85) : G0);
+        }
+      }
+    };
+    const node = (pc: PixelCanvas, y: number) => {
+      for (let x = 3; x < 13; x++) pc.set(x, y, x === 3 || x === 12 ? GD : NODE);
+      for (let x = 4; x < 12; x++) pc.set(x, y + 1, GD);
+    };
+    const leaf = (pc: PixelCanvas, x0: number, y0: number, dir: number) => {
+      for (let i = 0; i < 4; i++) {
+        pc.set(x0 + dir * i, y0 - (i >> 1), i < 2 ? LEAF : LEAF_L);
+        pc.set(x0 + dir * i, y0 - (i >> 1) + 1, LEAF);
+      }
+    };
+    for (let v = 0; v < 2; v++) {
+      const pc = canvas();
+      stalk(pc, 0, S);
+      node(pc, 7);
+      if (v === 1) {
+        leaf(pc, 12, 6, 1);
+        leaf(pc, 3, 12, -1);
+      }
+      add(`t_bamboo_${v}`, pc);
+    }
+    {
+      const pc = canvas();
+      stalk(pc, 5, S);
+      // Slanted cut top
+      for (let x = 4; x < 12; x++) for (let y = 3; y < 5 + Math.floor((x - 4) / 3); y++) pc.set(x, y, NODE);
+      node(pc, 11);
+      leaf(pc, 12, 4, 1);
+      leaf(pc, 3, 7, -1);
+      leaf(pc, 9, 2, 1);
+      add('t_bamboo_top', pc);
+    }
+    {
+      // Shoot: a pointed sprout wrapped in brown sheaths
+      const pc = canvas();
+      for (let y = 6; y < S; y++) {
+        const half = Math.min(4, Math.floor((y - 5) / 2) + 1);
+        for (let x = 8 - half; x < 8 + half; x++) {
+          const sheath = (y + (x < 8 ? 0 : 2)) % 5 === 0;
+          pc.set(x, y, sheath ? hex('#a16207') : x < 8 ? hex('#bef264') : hex('#84cc16'));
+        }
+      }
+      pc.set(7, 4, LEAF_L);
+      pc.set(8, 5, LEAF_L);
+      pc.set(7, 5, LEAF);
+      leaf(pc, 11, 10, 1);
+      leaf(pc, 4, 11, -1);
+      add('t_shoot', pc);
+    }
+    {
+      // Bridge: a felled stalk lying flat, with its nodes and a lashing
+      const pc = canvas();
+      for (let x = 0; x < S; x++) {
+        for (let y = 0; y < 7; y++) {
+          pc.set(x, y, y === 0 ? GL : y === 6 ? GD : y === 1 || y === 2 ? shade(G0, 1.15) : G0);
+        }
+      }
+      for (let y = 0; y < 7; y++) {
+        pc.set(10, y, NODE);
+        pc.set(11, y, GD);
+      }
+      pc.set(3, 7, hex('#a16207'));
+      pc.set(3, 8, hex('#a16207'));
+      add('t_bridge', pc);
+    }
+    // Mossy grass of the terraces, with a few clover leaves
+    for (let v = 0; v < 2; v++) {
+      const pc = canvas();
+      speckle(pc, 21 + v, C.dirt, C.dirtD, C.dirtL, 0.12, 0.08);
+      for (let x = 0; x < S; x++) {
+        const depth = 3 + Math.floor(hash2(x, v, 5) * 3);
+        for (let y = 0; y < depth; y++) {
+          const c = y === 0 ? (hash2(x, 0, 16 + v) > 0.6 ? hex('#bef264') : hex('#65a30d')) : y === depth - 1 ? hex('#3f6212') : hex('#4d7c0f');
+          pc.set(x, y, c);
+        }
+      }
+      pc.set(4 + v * 6, 1, hex('#ecfccb'));
+      pc.set(12 - v * 5, 2, hex('#d9f99d'));
+      add(`t_grass_moss_${v}`, pc);
+    }
+  }
   // CLOUD_SEA (2 cuadros) + superficie: mar de nubes espesas
   for (let f = 0; f < 2; f++) {
     const pc = canvas();

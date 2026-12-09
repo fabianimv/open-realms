@@ -103,6 +103,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'reparto', title: 'Special Delivery', desc: 'Slide gift boxes 300 cells in total' },
   { id: 'envueltos', title: 'Gift-Wrapped', desc: 'Squash 8 critters with sliding gifts' },
   { id: 'golem', title: 'Half-Baked', desc: 'Defeat the Gingerbread Golem' },
+  { id: 'jardinero', title: 'Green Thumb', desc: 'Water the bamboo 40 times' },
+  { id: 'talador', title: 'Timber!', desc: 'Fell 15 stalks of bamboo' },
+  { id: 'ascensor', title: 'Going Up', desc: 'Ride growing bamboo up 30 rows in the Bamboo Peaks' },
+  { id: 'mantis', title: 'Toppled Jade', desc: 'Defeat the Jade Mantis' },
   { id: 'prisma', title: 'Unstoppable Rainbow', desc: 'Run over 10 enemies with the Prism Star' },
   { id: 'fiebre_oro', title: 'Gold Rush', desc: 'Defeat 10 golden enemies' },
   { id: 'gladiador', title: 'Gladiator', desc: 'Beat a Combat Challenge' },
@@ -179,6 +183,8 @@ interface Snapshot {
   leaves: number;
   tilts: number;
   gifts: number;
+  waters: number;
+  cuts: number;
 }
 
 /** R-11: ¿el jugador está parado sobre un puente de luz encendido? */
@@ -252,6 +258,8 @@ function snap(w: RealmView): Snapshot {
     leaves: w.leafBounces ?? 0,
     tilts: w.tiltShifts ?? 0,
     gifts: w.giftSlides ?? 0,
+    waters: w.bambooWaters ?? 0,
+    cuts: w.bambooCuts ?? 0,
   };
 }
 
@@ -343,6 +351,8 @@ export class AchievementTracker {
     add('leaves', now.leaves - b.leaves);
     add('tilts', now.tilts - b.tilts);
     add('gifts', now.gifts - b.gifts);
+    add('waters', now.waters - b.waters);
+    add('cuts', now.cuts - b.cuts);
     if (now.questDone && !b.questDone) add('quests', 1);
     if (now.bossDown && !b.bossDown) add('bosses', 1);
     this.base = now;
@@ -462,6 +472,10 @@ export class AchievementTracker {
       reparto: stats.gifts >= 300,
       envueltos: w.realm === 'globe' && w.giftCrushes >= 8,
       golem: w.realm === 'globe' && w.guardian?.defeated === true,
+      jardinero: stats.waters >= 40,
+      talador: stats.cuts >= 15,
+      ascensor: w.realm === 'bamboo' && w.bambooRides >= 30,
+      mantis: w.realm === 'bamboo' && w.guardian?.defeated === true,
       carbonero: stats.coal >= 4,
       arrollador: w.realm === 'railway' && w.cartRams >= 10,
       expreso: w.realm === 'railway' && w.guardian?.defeated === true,

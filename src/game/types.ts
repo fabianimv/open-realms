@@ -2,7 +2,7 @@
 // REINOS ABIERTOS 3.0 — Tipos compartidos (vista del mundo que simula Rust)
 // ============================================================================
 
-export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano' | 'mirror' | 'bubble' | 'lantern' | 'garden' | 'observatory' | 'workshop' | 'dunes' | 'dreams' | 'fireworks' | 'railway' | 'tides' | 'seasons' | 'globe';
+export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano' | 'mirror' | 'bubble' | 'lantern' | 'garden' | 'observatory' | 'workshop' | 'dunes' | 'dreams' | 'fireworks' | 'railway' | 'tides' | 'seasons' | 'globe' | 'bamboo';
 
 export const LOGICAL_HEIGHT = 360;
 export const REALM_TILE = 32;
@@ -47,6 +47,7 @@ export type BgmTrackId =
   | 'tides'
   | 'seasons'
   | 'globe'
+  | 'bamboo'
   | 'power'
   | 'boss';
 
@@ -77,6 +78,7 @@ export const ALL_BGM: BgmTrackId[] = [
   'tides',
   'seasons',
   'globe',
+  'bamboo',
   'power',
   'boss',
 ];
@@ -203,6 +205,19 @@ export const ALL_SFX = [
   'golem_lift',
   'golem_stomp',
   'golem_fall',
+  'bamboo_water',
+  'bamboo_grow',
+  'bamboo_cut',
+  'bamboo_fall',
+  'bamboo_swish',
+  'monkey_fall',
+  'acorn_throw',
+  'mantis_step',
+  'mantis_raise',
+  'mantis_slash',
+  'mantis_flip',
+  'mantis_land',
+  'leaf_blade',
   'grow',
   'gargoyle',
   'gate_close',
@@ -463,8 +478,14 @@ export const T = {
   GIFT: 105,
   /** Gingerbread (R-21): kerbs and walls of the village, solid */
   GINGER: 106,
+  /** Bamboo stalk (R-22): solid; grows when watered (X), felled with Y */
+  BAMBOO: 107,
+  /** Bamboo shoot (R-22): you walk through it; water it and it grows */
+  SHOOT: 108,
+  /** Felled bamboo (R-22): a one-way bridge, like planks */
+  BRIDGE: 109,
 } as const;
-export const TILE_COUNT = 107;
+export const TILE_COUNT = 110;
 
 export function isSolidTile(t: number): boolean {
   return !(
@@ -506,7 +527,9 @@ export function isSolidTile(t: number): boolean {
     t === T.BUD ||
     t === T.BLOOM ||
     t === T.CANOPY ||
-    t === T.BOUGH
+    t === T.BOUGH ||
+    t === T.SHOOT ||
+    t === T.BRIDGE
   );
 }
 
@@ -602,9 +625,12 @@ export type EnemyKind =
   | 'sled_hare'
   | 'gumdrop'
   | 'snow_sprite'
+  | 'mist_frog'
+  | 'kite_sparrow'
+  | 'nut_monkey'
   | 'hawk';
 
-export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus' | 'glass_harlequin' | 'foam_whale' | 'eclipse_owl' | 'armored_beetle' | 'wandering_comet' | 'paper_monarch' | 'hourglass_scorpion' | 'insomniac' | 'powder_phoenix' | 'iron_express' | 'bellshell_king' | 'elder_stag' | 'gingerbread_golem';
+export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus' | 'glass_harlequin' | 'foam_whale' | 'eclipse_owl' | 'armored_beetle' | 'wandering_comet' | 'paper_monarch' | 'hourglass_scorpion' | 'insomniac' | 'powder_phoenix' | 'iron_express' | 'bellshell_king' | 'elder_stag' | 'gingerbread_golem' | 'jade_mantis';
 
 export type PickupKind =
   | 'orb'
@@ -688,9 +714,11 @@ export type DecorKind =
   | 'scarecrow'
   | 'birdhouse'
   | 'sled'
-  | 'gift_stack';
+  | 'gift_stack'
+  | 'pagoda'
+  | 'stone_lantern';
 
-export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball' | 'magma' | 'light' | 'foam' | 'feather' | 'shard' | 'paper_dart' | 'sand_clump' | 'stinger' | 'nightmare_orb' | 'ember' | 'coal' | 'pearl' | 'acorn' | 'candy';
+export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball' | 'magma' | 'light' | 'foam' | 'feather' | 'shard' | 'paper_dart' | 'sand_clump' | 'stinger' | 'nightmare_orb' | 'ember' | 'coal' | 'pearl' | 'acorn' | 'candy' | 'leaf_blade';
 
 export interface PlayerView {
   x: number;
@@ -1234,6 +1262,17 @@ export interface RealmView {
   giftSlides: number;
   giftCrushes: number;
   golemKnocks: number;
+  /** R-22: cooldowns of the watering can and the sickle, and where the Jade
+   * Mantis faces */
+  waterCool: number;
+  cutCool: number;
+  mantisDir: number;
+  /** R-22: times you watered, stalks felled, rows ridden up on a growing
+   * stalk and times the Mantis was flipped */
+  bambooWaters: number;
+  bambooCuts: number;
+  bambooRides: number;
+  mantisFlips: number;
   /** 3.11: vetas y vetas de gemas rotas en este reino */
   veinsBroken: number;
   gemsBroken: number;
@@ -1478,6 +1517,16 @@ export const REALM_METAS: RealmMeta[] = [
     toolY: 'TILT RIGHT',
     accent: '#f472b6',
   },
+  {
+    id: 'bamboo',
+    code: 'R-22',
+    name: 'BAMBOO PEAKS',
+    tagline: 'Water the bamboo to ride it up the misty terraces, and fell it with your sickle to bridge every chasm',
+    guardianName: 'JADE MANTIS',
+    toolX: 'WATER',
+    toolY: 'SICKLE',
+    accent: '#22c55e',
+  },
 ];
 
 export const REALM_COUNT = REALM_METAS.length;
@@ -1557,6 +1606,9 @@ export interface PlayerStats {
   /** 3.28: tilts of the globe and cells slid by gifts in R-21 */
   tilts: number;
   gifts: number;
+  /** 3.29: waterings and stalks felled in R-22 */
+  waters: number;
+  cuts: number;
 }
 
 /** 3.19: ficha del Bestiario (la especie está descubierta si tiene ficha) */

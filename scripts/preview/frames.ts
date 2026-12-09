@@ -83,6 +83,10 @@ const plan: Array<{
   season?: number;
   /** 3.28 (R-21): tilt of the globe (pe_debug 15: 0 left, 1 level, 2 right), after placing the player */
   tilt?: number;
+  /** 3.29 (R-22): columns whose bamboo grows to full height (pe_debug 16), after placing the player */
+  grow?: number[];
+  /** 3.29 (R-22): while `until` runs, grows the shoot in one of these columns when the Mantis walks over it */
+  growUnder?: number[];
   /** 3.18: entrada para cada fotograma de `until` */
   auto?: (w: RealmView) => Partial<InputState>;
 }> = [
@@ -278,6 +282,14 @@ const plan: Array<{
   { realm: 20, name: 'frame_globe_pond', frames: 1, pos: [178, 70], tilt: 2, actions: [[{}, 30]] },
   { realm: 20, name: 'frame_globe_boss', frames: 90, boss: true, pos: [276, 70] },
   { realm: 20, name: 'frame_globe_knock', frames: 30, boss: true, pos: [281, 66], tilt: 0, until: (w) => (w.guardian?.state ?? 0) === 3 },
+  { realm: 21, name: 'frame_bamboo_village', frames: 60, input: { right: true } },
+  { realm: 21, name: 'frame_bamboo_ride', frames: 1, pos: [46, 78], actions: [[{ right: true }, 1], [{}, 40], [{ fire: true }, 1], [{}, 16]] },
+  { realm: 21, name: 'frame_bamboo_bridge', frames: 1, pos: [70, 71], grow: [72], actions: [[{ right: true }, 1], [{}, 6], [{ spin: true }, 1], [{}, 24], [{ jump: true, right: true }, 10], [{ right: true }, 50]] },
+  { realm: 21, name: 'frame_bamboo_grove', frames: 40, pos: [93, 71] },
+  { realm: 21, name: 'frame_bamboo_kite', shrine: 3, frames: 40, input: { right: true } },
+  { realm: 21, name: 'frame_bamboo_teahouse', shrine: 4, frames: 40 },
+  { realm: 21, name: 'frame_bamboo_boss', frames: 120, boss: true, pos: [276, 57] },
+  { realm: 21, name: 'frame_bamboo_flip', frames: 70, boss: true, pos: [286, 57], growUnder: [282, 290], until: (w) => (w.guardian?.state ?? 0) === 3 },
   { realm: 19, name: 'frame_seasons_slip', frames: 12, boss: true, season: 3, pos: [270, 70], until: (w) => (w.guardian?.state ?? 0) === 3 },
   { realm: 17, name: 'frame_railway_village', frames: 60, input: { right: true } },
   { realm: 17, name: 'frame_railway_cart', frames: 1, pos: [38, 80], actions: [[{ right: true }, 1], [{}, 10], [{ spin: true }, 1], [{}, 16]] },
@@ -384,6 +396,7 @@ for (const p of plan) {
     for (let f = 0; f < 20; f++) stepRealmSession(s, blank(), VW, VH);
   }
   if (p.tilt != null) Engine.pe_debug(s.handle, 15, p.tilt);
+  for (const c of p.grow ?? []) Engine.pe_debug(s.handle, 16, c);
   if (p.beast) {
     Engine.pe_debug(s.handle, 5, (1 << 16) | 1);
     stepRealmSession(s, blank(), 24000, 8000);
@@ -405,6 +418,11 @@ for (const p of plan) {
   if (p.paper != null) Engine.pe_debug(s.handle, 11, p.paper);
   if (p.until) for (let f = 0; f < 900 && !p.until(s.world); f++) {
     s.world.player.invuln = 99;
+    const g = s.world.guardian;
+    if (p.growUnder && g && g.state === 0 && f > 30) {
+      const c = p.growUnder.find((col) => (col + 0.5) * 32 > g.x + 8 && (col + 0.5) * 32 < g.x + g.w - 8);
+      if (c !== undefined) Engine.pe_debug(s.handle, 16, c);
+    }
     stepRealmSession(s, blank(p.auto ? p.auto(s.world) : {}), VW, VH);
   }
   if (p.fish) {

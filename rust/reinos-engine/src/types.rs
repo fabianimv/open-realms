@@ -30,10 +30,11 @@ pub enum RealmId {
     Tides = 18,
     Seasons = 19,
     Globe = 20,
+    Bamboo = 21,
 }
 
-/// Number of realms (R-1 to R-21)
-pub const REALM_COUNT: usize = 21;
+/// Number of realms (R-1 to R-22)
+pub const REALM_COUNT: usize = 22;
 
 impl RealmId {
     pub fn from_index(idx: usize) -> Self {
@@ -58,7 +59,8 @@ impl RealmId {
             17 => RealmId::Railway,
             18 => RealmId::Tides,
             19 => RealmId::Seasons,
-            _ => RealmId::Globe,
+            20 => RealmId::Globe,
+            _ => RealmId::Bamboo,
         }
     }
 
@@ -85,6 +87,7 @@ impl RealmId {
             RealmId::Tides => "tides",
             RealmId::Seasons => "seasons",
             RealmId::Globe => "globe",
+            RealmId::Bamboo => "bamboo",
         }
     }
 }
@@ -294,7 +297,16 @@ pub mod tile {
     pub const GIFT: u8 = 105;
     /// Gingerbread (R-21): walls of the bakery and the houses, solid
     pub const GINGER: u8 = 106;
-    pub const COUNT: u8 = 107;
+    /// Bamboo stalk (R-22): solid. Water it (X) and it grows; cut it (Y) and
+    /// it falls over as a bridge
+    pub const BAMBOO: u8 = 107;
+    /// Bamboo shoot (R-22): a sprout you can walk through. Water it and it
+    /// grows into a stalk (and lifts you if you stand on it)
+    pub const SHOOT: u8 = 108;
+    /// Fallen bamboo (R-22): a bridge you can stand on and pass through from
+    /// below
+    pub const BRIDGE: u8 = 109;
+    pub const COUNT: u8 = 110;
 }
 
 pub fn is_solid(t: u8) -> bool {
@@ -338,6 +350,8 @@ pub fn is_solid(t: u8) -> bool {
             | tile::BUD
             | tile::BLOOM
             | tile::CANOPY
+            | tile::SHOOT
+            | tile::BRIDGE
             | tile::BOUGH
     )
 }
@@ -407,6 +421,7 @@ pub fn is_one_way(t: u8, is_night: bool) -> bool {
         || t == tile::RAFT
         || t == tile::BLOOM
         || t == tile::CANOPY
+        || t == tile::BRIDGE
         || (t == tile::NIGHT_PLAT && is_night)
 }
 
@@ -660,6 +675,14 @@ pub enum EnemyKind {
     /// Snow sprite (R-21): swirls around its home; when the globe tilts it is
     /// swept downhill with the snow
     SnowSprite,
+    /// Mist frog (R-22): hops toward you; a splash of water stuns it
+    MistFrog,
+    /// Kite sparrow (R-22): glides around and swoops at you; a splash of water
+    /// soaks its wings and it drops to the ground
+    KiteSparrow,
+    /// Nut monkey (R-22): perches on top of a stalk and throws nuts. Cut its
+    /// stalk (or splash it) and it falls down dazed
+    NutMonkey,
 }
 
 impl EnemyKind {
@@ -760,6 +783,9 @@ impl EnemyKind {
             EnemyKind::SledHare => "sled_hare",
             EnemyKind::Gumdrop => "gumdrop",
             EnemyKind::SnowSprite => "snow_sprite",
+            EnemyKind::MistFrog => "mist_frog",
+            EnemyKind::KiteSparrow => "kite_sparrow",
+            EnemyKind::NutMonkey => "nut_monkey",
         }
     }
 
@@ -829,6 +855,9 @@ impl EnemyKind {
             EnemyKind::SledHare => (30.0, 22.0, 1),
             EnemyKind::Gumdrop => (22.0, 22.0, 1),
             EnemyKind::SnowSprite => (22.0, 22.0, 1),
+            EnemyKind::MistFrog => (24.0, 20.0, 1),
+            EnemyKind::KiteSparrow => (26.0, 18.0, 1),
+            EnemyKind::NutMonkey => (24.0, 26.0, 1),
         }
     }
 
@@ -964,6 +993,11 @@ pub enum GuardianKind {
     /// armor only cracks when a sliding gift hits it: then it falls flat and
     /// you stomp its head. In its fury its stomps shake the globe level
     GingerbreadGolem,
+    /// Jade Mantis (R-22): stalks you and slashes with its scythes, which
+    /// also cut down bamboo. Grow a stalk right under it (or fell one on it)
+    /// and it flips onto its back: then you stomp it. In its fury it throws
+    /// leaf blades
+    JadeMantis,
 }
 
 impl GuardianKind {
@@ -990,6 +1024,7 @@ impl GuardianKind {
             GuardianKind::BellshellKing => "bellshell_king",
             GuardianKind::ElderStag => "elder_stag",
             GuardianKind::GingerbreadGolem => "gingerbread_golem",
+            GuardianKind::JadeMantis => "jade_mantis",
         }
     }
 }
@@ -1403,6 +1438,9 @@ pub enum DecorKind {
     /// Sled and stack of presents of the Snow Globe Village (R-21)
     Sled,
     GiftStack,
+    /// Pagoda and stone lantern of the Bamboo Peaks (R-22)
+    Pagoda,
+    StoneLantern,
 }
 
 impl DecorKind {
@@ -1467,6 +1505,8 @@ impl DecorKind {
             DecorKind::Birdhouse => "birdhouse",
             DecorKind::Sled => "sled",
             DecorKind::GiftStack => "gift_stack",
+            DecorKind::Pagoda => "pagoda",
+            DecorKind::StoneLantern => "stone_lantern",
         }
     }
 }
@@ -1529,6 +1569,8 @@ pub enum ProjectileKind {
     Acorn,
     /// Gumdrops that rain down when the Gingerbread Golem shakes the globe (R-21)
     Candy,
+    /// Leaf blade that the Jade Mantis throws along the ground in its fury (R-22)
+    LeafBlade,
 }
 
 impl ProjectileKind {
@@ -1560,6 +1602,7 @@ impl ProjectileKind {
             ProjectileKind::Pearl => "pearl",
             ProjectileKind::Acorn => "acorn",
             ProjectileKind::Candy => "candy",
+            ProjectileKind::LeafBlade => "leaf_blade",
         }
     }
 }
@@ -2248,6 +2291,19 @@ pub struct RealmWorld {
     /// R-21: cells each gift has slid in a row (only a moving gift knocks
     /// the Golem down; not saved)
     pub gift_runs: Vec<u8>,
+    /// R-22: bamboo that is growing (column, base row, segments left, timer;
+    /// not saved) and the cooldowns of the watering can and the sickle
+    pub bamboo_grow: Vec<[i32; 4]>,
+    pub water_cool: i32,
+    pub cut_cool: i32,
+    /// R-22: the Jade Mantis faces this way
+    pub mantis_dir: f32,
+    /// R-22: waterings, stalks felled into bridges, rows lifted riding a
+    /// growing stalk and times the Mantis was flipped
+    pub bamboo_waters: i32,
+    pub bamboo_cuts: i32,
+    pub bamboo_rides: i32,
+    pub mantis_flips: i32,
     /// Enemigos arrollados con la Estrella Prisma
     pub star_kills: i32,
     /// Enemigos dorados derrotados

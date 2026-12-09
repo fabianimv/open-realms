@@ -102,6 +102,9 @@ export const BEASTS: BeastInfo[] = [
   { kind: 'sled_hare', name: 'Sled Hare', realms: [20], tip: 'It hops around slowly. When the globe tilts it jumps on its sled and rides downhill at full speed, even off ledges.' },
   { kind: 'gumdrop', name: 'Gumdrop', realms: [20], tip: 'It crouches and hops toward you. On a tilted globe its hops drift downhill. A sliding gift squashes it flat.' },
   { kind: 'snow_sprite', name: 'Snow Sprite', realms: [20], tip: 'It swirls around its home. When the globe tilts it is swept downhill with the snow, and it floats back when the globe is level.' },
+  { kind: 'mist_frog', name: 'Mist Frog', realms: [21], tip: 'It crouches and hops toward you, high and far. A spray of water knocks it out, and so does a stalk falling on it.' },
+  { kind: 'kite_sparrow', name: 'Kite Sparrow', realms: [21], tip: 'It glides around the chasms and swoops on you when you walk below it. Water soaks its wings.' },
+  { kind: 'nut_monkey', name: 'Nut Monkey', realms: [21], tip: 'It sits on top of the bamboo and throws acorns. Water it and it tumbles down dazed, or fell its stalk: timber!' },
 ];
 
 export const GUARDIANS: GuardianInfo[] = [
@@ -126,6 +129,7 @@ export const GUARDIANS: GuardianInfo[] = [
   { kind: 'bellshell_king', name: 'BELLSHELL KING', realm: 18, sprite: 'b_bellshell_king0', tip: 'In the water it is untouchable. Lower the tide (Y): stranded on its back, stomp its belly before it rings its bell.' },
   { kind: 'elder_stag', name: 'ELDER STAG', realm: 19, sprite: 'b_elder_stag0', tip: 'It leaps over the water of its pond. Bring the winter and wait across the frozen pond: it slips and falls on its side. Stomp its back!' },
   { kind: 'gingerbread_golem', name: 'GINGERBREAD GOLEM', realm: 20, sprite: 'b_golem0', tip: 'Its icing is hard as rock. Tilt the globe so a gift slides into it: it falls flat. Stomp its head, and jump over the shockwave of its stomps!' },
+  { kind: 'jade_mantis', name: 'JADE MANTIS', realm: 21, sprite: 'b_mantis0', tip: 'Its jade armour shrugs off stomps, and its scythes fell any bamboo in its way. Lure it over a shoot and water it (X): it flips on its back. Then stomp its belly!' },
 ];
 
 const BY_KIND = new Map<string, BeastInfo>(BEASTS.map((b) => [b.kind, b]));

@@ -106,6 +106,9 @@ const TILE_RGB: Record<number, [number, number, number]> = {
   [T.BARK]: [100, 70, 40],
   [T.GIFT]: [236, 72, 153],
   [T.GINGER]: [180, 100, 50],
+  [T.BAMBOO]: [74, 160, 64],
+  [T.SHOOT]: [134, 214, 96],
+  [T.BRIDGE]: [190, 170, 90],
 };
 
 /** Con el Detector de Vetas (3.11) las vetas brillan aunque la zona no esté explorada. */

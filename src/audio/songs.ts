@@ -1012,6 +1012,41 @@ function globeSong(): Song {
   };
 }
 
+/**
+ * R-22 Bamboo Peaks: "Mist on the Terraces", A minor pentatonic at 92 bpm. A
+ * breathy flute melody that climbs step by step like a growing stalk, a koto
+ * that plucks the chords with a long echo, a deep slow bass and a wood block.
+ */
+function bambooSong(): Song {
+  const ch = ['Am', 'G', 'F', 'G', 'Am', 'C', 'F', 'Em', 'C', 'G', 'F', 'Am', 'F', 'C', 'G', 'Am'];
+  const lead = bars(
+    'A4 . . . C5 . D5 . E5 . . . . . - .',
+    'G5 . E5 . D5 . . . C5 . D5 . E5 . . .',
+    'A5 . . . G5 . E5 . D5 . . . C5 . . .',
+    'D5 . . . . . . . - . . . E5 . G5 .',
+    'A5 . . . C6 . . . A5 . G5 . E5 . . .',
+    'G5 . . . E5 . . . D5 . E5 . G5 . . .',
+    'A5 . G5 . E5 . D5 . C5 . . . D5 . . .',
+    'E5 . . . . . . . - . . . - . . .',
+    'E5 . G5 . A5 . . . C6 . . . D6 . . .',
+    'E6 . . . D6 . C6 . A5 . . . G5 . . .',
+    'D6 . . . C6 . A5 . G5 . A5 . C6 . . .',
+    'A5 . . . . . . . - . . . A5 . C6 .',
+    'D6 . . . C6 . . . A5 . . . G5 . E5 .',
+    'G5 . . . E5 . D5 . E5 . . . G5 . A5 .',
+    'C6 . . . A5 . G5 . E5 . D5 . C5 . D5 .',
+    'A4 . . . . . . . - . . . - . . .'
+  );
+  return {
+    bpm: 92,
+    stepsPerBeat: 4,
+    lead: { inst: { ...LEAD_SOFT, gain: 0.15, vibrato: 0.45, vibratoRate: 5, echo: 0.4 }, steps: lead },
+    harmony: { inst: { ...ARP_ECHO, gain: 0.08, echo: 0.5 }, steps: arp(ch, '0 . 1 . 2 . 0+ . 2 . 1 . 0+ . 2 .', 4) },
+    bass: { inst: BASS_LONG, steps: bassLine(ch, 'R . . . . . . . 5 . . . . . . .') },
+    drums: { steps: drumLoop('K . . . . . H . . . K . H . . .', 16, 'K . . . H . H . K . H . S . S S'), gain: 0.05 },
+  };
+}
+
 // ---------------------------------------------------------------------------
 // ESTRELLA PRISMA — "Carrera Prisma" (la menor, 168 bpm: diez segundos a toda
 // velocidad; el arpegio sube como un arcoíris y el bajo salta de octava)
@@ -1065,6 +1100,7 @@ const BUILDERS: Record<BgmTrackId, () => Song> = {
   tides: tidesSong,
   seasons: seasonsSong,
   globe: globeSong,
+  bamboo: bambooSong,
   power: powerSong,
   boss: bossSong,
 };

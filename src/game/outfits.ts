@@ -185,6 +185,13 @@ export const OUTFITS: Outfit[] = [
     colors: { r: '#dc2626', R: '#991b1b', w: '#fecdd3', y: '#f8fafc', Y: '#f472b6', b: '#b45309', B: '#78350f', u: '#3f1d0b' },
   },
   {
+    id: 'montanero',
+    name: 'Peak Hiker',
+    realm: 21,
+    how: 'Beat the Jade Mantis (R-22)',
+    colors: { r: '#15803d', R: '#14532d', w: '#facc15', y: '#fef9c3', Y: '#84cc16', b: '#a16207', B: '#713f12', u: '#365314' },
+  },
+  {
     id: 'dorado',
     name: 'Golden Suit',
     realm: -1,
