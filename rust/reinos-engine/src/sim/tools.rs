@@ -238,6 +238,14 @@ impl RealmWorld {
                     self.possess_tool(events);
                 }
             }
+            RealmId::Temple => {
+                // X: rewinds what's in front of you; Y: ages it
+                if fire_pressed {
+                    self.hourglass_tool(events, false);
+                } else if spin_pressed {
+                    self.hourglass_tool(events, true);
+                }
+            }
         }
     }
 
@@ -831,6 +839,10 @@ impl RealmWorld {
             RealmId::Manor => {
                 self.fx(fxk::RING, cx, fy, fxc::PURPLE, 18);
                 self.fx(fxk::DUST, cx, fy, fxc::WHITE, 12);
+            }
+            RealmId::Temple => {
+                self.fx(fxk::RING, cx, fy, fxc::GOLD, 18);
+                self.fx(fxk::DUST, cx, fy, fxc::CREAM, 12);
             }
         }
 

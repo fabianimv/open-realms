@@ -27,6 +27,7 @@ mod seasons;
 mod globe;
 mod bamboo;
 mod manor;
+mod temple;
 
 use crate::types::*;
 
@@ -396,6 +397,16 @@ pub fn empty_world(realm: RealmId, cols: usize, rows: usize) -> RealmWorld {
         plates_pressed: 0,
         specters_spooked: 0,
         duke_spooks: 0,
+        rewind_cool: 0,
+        age_cool: 0,
+        fossils: Vec::new(),
+        sphinx_dir: -1.0,
+        sphinx_tx: 0.0,
+        time_rewinds: 0,
+        time_ages: 0,
+        ancient_trees: 0,
+        critters_aged: 0,
+        sphinx_falls: 0,
         star_kills: 0,
         golden_kills: 0,
         drill_breaks: 0,
@@ -1235,7 +1246,8 @@ pub fn build_realm_world(level_index: usize) -> RealmWorld {
         19 => seasons::build(),
         20 => globe::build(),
         21 => bamboo::build(),
-        _ => manor::build(),
+        22 => manor::build(),
+        _ => temple::build(),
     };
     w.level_index = level_index;
     // Vetas, Minera y Cueva de Vetas (3.11): se agregan al final para que los

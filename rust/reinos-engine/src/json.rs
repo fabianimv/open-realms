@@ -742,6 +742,11 @@ impl RealmWorld {
             j.kint("possess", self.possess_kind as i64);
             j.kint("dukeDir", if self.duke_dir < 0.0 { -1 } else { 1 });
         }
+        if self.realm == RealmId::Temple {
+            j.kint("rewindCool", self.rewind_cool as i64);
+            j.kint("ageCool", self.age_cool as i64);
+            j.kint("sphinxDir", if self.sphinx_dir < 0.0 { -1 } else { 1 });
+        }
         if self.realm == RealmId::Lantern {
             // [id, x, y, apoyo] de los faroles encendidos
             j.key("faroles");
@@ -860,6 +865,11 @@ impl RealmWorld {
         j.kint("platesPressed", self.plates_pressed as i64);
         j.kint("specterSpooks", self.specters_spooked as i64);
         j.kint("dukeSpooks", self.duke_spooks as i64);
+        j.kint("timeRewinds", self.time_rewinds as i64);
+        j.kint("timeAges", self.time_ages as i64);
+        j.kint("ancientTrees", self.ancient_trees as i64);
+        j.kint("crittersAged", self.critters_aged as i64);
+        j.kint("sphinxFalls", self.sphinx_falls as i64);
         j.kint("veinsBroken", self.veins_broken as i64);
         j.kint("gemsBroken", self.gems_broken as i64);
         j.kint("starKills", self.star_kills as i64);

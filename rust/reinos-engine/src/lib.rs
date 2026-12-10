@@ -32,9 +32,9 @@ fn worlds() -> &'static Mutex<HashMap<u32, RealmWorld>> {
     WORLDS.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-pub const VERSION: &str = "reinos-abiertos-rust 3.30.0";
+pub const VERSION: &str = "reinos-abiertos-rust 3.31.0";
 #[cfg(not(target_arch = "wasm32"))]
-static VERSION_CSTR: &[u8] = b"reinos-abiertos-rust 3.30.0\0";
+static VERSION_CSTR: &[u8] = b"reinos-abiertos-rust 3.31.0\0";
 
 fn create(level_index: u32) -> u32 {
     let id = NEXT_HANDLE.fetch_add(1, Ordering::Relaxed);
@@ -285,6 +285,8 @@ pub extern "C" fn pe_load(handle: u32, len: u32) -> u32 {
 /// (R-21: 0 left, 1 level, 2 right). cmd 16: grows the bamboo in column `arg`
 /// to its full height at once (R-22). cmd 17: your form in the Haunted Manor
 /// (R-23: 0 your body, 1 a ghost, 2 possess the nearest armor or bat).
+/// cmd 18: the hourglass on one cell (R-24: arg = col << 16 | row << 1 |
+/// 1 to age it, 0 to rewind it).
 #[no_mangle]
 pub extern "C" fn pe_debug(handle: u32, cmd: u32, arg: u32) -> u32 {
     if let Ok(mut map) = worlds().lock() {
@@ -361,6 +363,15 @@ pub extern "C" fn pe_debug(handle: u32, cmd: u32, arg: u32) -> u32 {
                     if w.realm == types::RealmId::Seasons {
                         w.season = (arg as i32).rem_euclid(4);
                         w.set_season_now();
+                    }
+                }
+                18 => {
+                    // 3.31 (R-24): rewinds or ages the thing in one cell
+                    if w.realm == types::RealmId::Temple {
+                        let c = (arg >> 16) as i32;
+                        let r = ((arg & 0xffff) >> 1) as i32;
+                        let mut ev = Vec::new();
+                        return w.change_cell(&mut ev, c, r, arg & 1 == 1) as u32;
                     }
                 }
                 17 => {
