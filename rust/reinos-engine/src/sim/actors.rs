@@ -1139,6 +1139,10 @@ impl RealmWorld {
                     EnemyKind::MistFrog => self.mist_frog_step(idx, dx, dy),
                     EnemyKind::KiteSparrow => self.kite_sparrow_step(idx, dx, dy),
                     EnemyKind::NutMonkey => self.nut_monkey_step(events, idx, dx, dy),
+                    // R-23: the Haunted Manor
+                    EnemyKind::RattleArmor => self.rattle_armor_step(idx, dx, dy),
+                    EnemyKind::BelfryBat => self.belfry_bat_step(idx, dx, dy),
+                    EnemyKind::SheetSpecter => self.sheet_specter_step(idx, dx, dy),
                     EnemyKind::PaperFrog => {
                         // Rana de Papel: se agacha y salta hacia ti cada tanto
                         {
@@ -1262,6 +1266,12 @@ impl RealmWorld {
                     self.giant_crush(events, idx);
                     continue;
                 }
+                // R-23: ghosts, specters and dazed hosts
+                if self.realm == RealmId::Manor && self.manor_contact(events, idx) {
+                    continue;
+                }
+                let e = &self.enemies[idx];
+                let p = &self.player;
                 let spiky = (e.kind == EnemyKind::Puffer && e.state == 1)
                     || (e.kind == EnemyKind::Eel && e.state == 2)
                     || e.kind == EnemyKind::Pendulum
@@ -1500,6 +1510,14 @@ impl RealmWorld {
                 return;
             }
             g.stun = (g.stun - 60).max(1);
+        } else if g.kind == GuardianKind::PhantomDuke {
+            if g.stun <= 0 {
+                self.text(gx, gy - 14.0, "SPOOK HIM AS A GHOST! (X)", fxc::PURPLE);
+                events.push(RealmEvent::Sfx("goal_locked"));
+                return;
+            }
+            // Every stomp wakes him up: he flies back up, furious
+            g.stun = 0;
         }
         if end_freeze {
             self.time_freeze = self.time_freeze.min(24);
@@ -2158,6 +2176,9 @@ impl RealmWorld {
                 GuardianKind::JadeMantis => {
                     // R-22: moves in update_bamboo (walks, slashes and gets flipped)
                 }
+                GuardianKind::PhantomDuke => {
+                    // R-23: moves in update_manor (drifts, swoops, hides and gets spooked)
+                }
                 GuardianKind::ArmoredBeetle => {
                     // Camina hacia ti, escarba y embiste de lado a lado; en la
                     // fase 2 también salta (temblor al caer). Sólo un gigante lo
@@ -2352,6 +2373,11 @@ impl RealmWorld {
             && p.y + p.h > g.y + 4.0
             && p.y < g.y + g.h
         {
+            // R-23: only a ghost can touch the Phantom Duke (then he is stomped)
+            if g.kind == GuardianKind::PhantomDuke {
+                self.duke_contact(events);
+                return;
+            }
             let stomp = p.vy > 0.0 && p.y + p.h - p.vy <= g.y + g.h * 0.5;
             let gx = g.x + g.w * 0.5;
             let dazed = (g.kind == GuardianKind::StormTitan && g.stun > 0)
@@ -2371,7 +2397,8 @@ impl RealmWorld {
                 || (g.kind == GuardianKind::BellshellKing && g.stun > 0)
                 || (g.kind == GuardianKind::ElderStag && g.stun > 0)
                 || (g.kind == GuardianKind::GingerbreadGolem && g.stun > 0)
-                || (g.kind == GuardianKind::JadeMantis && g.stun > 0);
+                || (g.kind == GuardianKind::JadeMantis && g.stun > 0)
+                || (g.kind == GuardianKind::PhantomDuke && g.stun > 0);
             let whale = g.kind == GuardianKind::FoamWhale;
             let beetle = g.kind == GuardianKind::ArmoredBeetle;
             let charging = g.state == 2;
@@ -2516,7 +2543,9 @@ impl RealmWorld {
             }
 
             if !pr.player_owned {
-                if (pr.x - self.pcx()).abs() < 16.0 && (pr.y - self.pcy()).abs() < 18.0 {
+                // R-23: shots go through a ghost; only ghost flames burn it
+                let through = self.ghost_timer > 0 && pr.kind != ProjectileKind::GhostFlame;
+                if !through && (pr.x - self.pcx()).abs() < 16.0 && (pr.y - self.pcy()).abs() < 18.0 {
                     let px = pr.x;
                     self.hurt_player(events, px);
                     pr.life = 0;

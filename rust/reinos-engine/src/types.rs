@@ -31,10 +31,11 @@ pub enum RealmId {
     Seasons = 19,
     Globe = 20,
     Bamboo = 21,
+    Manor = 22,
 }
 
-/// Number of realms (R-1 to R-22)
-pub const REALM_COUNT: usize = 22;
+/// Number of realms (R-1 to R-23)
+pub const REALM_COUNT: usize = 23;
 
 impl RealmId {
     pub fn from_index(idx: usize) -> Self {
@@ -60,7 +61,8 @@ impl RealmId {
             18 => RealmId::Tides,
             19 => RealmId::Seasons,
             20 => RealmId::Globe,
-            _ => RealmId::Bamboo,
+            21 => RealmId::Bamboo,
+            _ => RealmId::Manor,
         }
     }
 
@@ -88,6 +90,7 @@ impl RealmId {
             RealmId::Seasons => "seasons",
             RealmId::Globe => "globe",
             RealmId::Bamboo => "bamboo",
+            RealmId::Manor => "manor",
         }
     }
 }
@@ -306,7 +309,21 @@ pub mod tile {
     /// Fallen bamboo (R-22): a bridge you can stand on and pass through from
     /// below
     pub const BRIDGE: u8 = 109;
-    pub const COUNT: u8 = 110;
+    /// Haunted wall (R-23): solid, but a ghost (X) drifts right through it
+    pub const HAUNTED: u8 = 110;
+    /// Ectoplasm (R-23): a ghostly ledge. Only a ghost can stand on it;
+    /// anything solid falls through
+    pub const SPIRIT: u8 = 111;
+    /// Heavy plate (R-23): a floor plate only a suit of armor is heavy enough
+    /// to press. Pressed, it opens its iron gate for good
+    pub const HEAVY_PLATE: u8 = 112;
+    /// Pressed heavy plate (R-23): solid floor
+    pub const HEAVY_DOWN: u8 = 113;
+    /// Iron gate (R-23): a solid portcullis, raised by its heavy plate
+    pub const IRON_GATE: u8 = 114;
+    /// Raised iron gate (R-23): you walk under it
+    pub const GATE_UP: u8 = 115;
+    pub const COUNT: u8 = 116;
 }
 
 pub fn is_solid(t: u8) -> bool {
@@ -353,6 +370,8 @@ pub fn is_solid(t: u8) -> bool {
             | tile::SHOOT
             | tile::BRIDGE
             | tile::BOUGH
+            | tile::SPIRIT
+            | tile::GATE_UP
     )
 }
 
@@ -683,6 +702,16 @@ pub enum EnemyKind {
     /// Nut monkey (R-22): perches on top of a stalk and throws nuts. Cut its
     /// stalk (or splash it) and it falls down dazed
     NutMonkey,
+    /// Rattle armor (R-23): an empty suit of armor that clanks back and forth.
+    /// A ghost can possess it (Y): heavy enough for the heavy plates and
+    /// safe on spikes
+    RattleArmor,
+    /// Belfry bat (R-23): hangs from the rafters and flutters at you. A ghost
+    /// can possess it (Y) and fly
+    BelfryBat,
+    /// Sheet specter (R-23): a haunting sheet that floats through walls
+    /// toward you. Your body can't touch it; only a ghost (X) can spook it away
+    SheetSpecter,
 }
 
 impl EnemyKind {
@@ -709,6 +738,7 @@ impl EnemyKind {
                 | EnemyKind::Nightmare
                 | EnemyKind::SparkSprite
                 | EnemyKind::SmokePuff
+                | EnemyKind::BelfryBat
         )
     }
 
@@ -786,6 +816,9 @@ impl EnemyKind {
             EnemyKind::MistFrog => "mist_frog",
             EnemyKind::KiteSparrow => "kite_sparrow",
             EnemyKind::NutMonkey => "nut_monkey",
+            EnemyKind::RattleArmor => "rattle_armor",
+            EnemyKind::BelfryBat => "belfry_bat",
+            EnemyKind::SheetSpecter => "sheet_specter",
         }
     }
 
@@ -858,6 +891,9 @@ impl EnemyKind {
             EnemyKind::MistFrog => (24.0, 20.0, 1),
             EnemyKind::KiteSparrow => (26.0, 18.0, 1),
             EnemyKind::NutMonkey => (24.0, 26.0, 1),
+            EnemyKind::RattleArmor => (24.0, 30.0, 2),
+            EnemyKind::BelfryBat => (24.0, 18.0, 1),
+            EnemyKind::SheetSpecter => (26.0, 28.0, 1),
         }
     }
 
@@ -998,6 +1034,12 @@ pub enum GuardianKind {
     /// and it flips onto its back: then you stomp it. In its fury it throws
     /// leaf blades
     JadeMantis,
+    /// Phantom Duke (R-23): floats around his ballroom, hides in the haunted
+    /// pillars and throws ghost flames. Your body passes right through him;
+    /// touch him as a ghost (X) and he turns solid with fright and drops to
+    /// the floor: turn back (X) and stomp him. In his fury he throws three
+    /// flames at a time
+    PhantomDuke,
 }
 
 impl GuardianKind {
@@ -1025,6 +1067,7 @@ impl GuardianKind {
             GuardianKind::ElderStag => "elder_stag",
             GuardianKind::GingerbreadGolem => "gingerbread_golem",
             GuardianKind::JadeMantis => "jade_mantis",
+            GuardianKind::PhantomDuke => "phantom_duke",
         }
     }
 }
@@ -1441,6 +1484,9 @@ pub enum DecorKind {
     /// Pagoda and stone lantern of the Bamboo Peaks (R-22)
     Pagoda,
     StoneLantern,
+    /// Gravestone and candelabra of the Haunted Manor (R-23)
+    Gravestone,
+    Candelabra,
 }
 
 impl DecorKind {
@@ -1507,6 +1553,8 @@ impl DecorKind {
             DecorKind::GiftStack => "gift_stack",
             DecorKind::Pagoda => "pagoda",
             DecorKind::StoneLantern => "stone_lantern",
+            DecorKind::Gravestone => "gravestone",
+            DecorKind::Candelabra => "candelabra",
         }
     }
 }
@@ -1571,6 +1619,8 @@ pub enum ProjectileKind {
     Candy,
     /// Leaf blade that the Jade Mantis throws along the ground in its fury (R-22)
     LeafBlade,
+    /// Ghost flame of the Phantom Duke (R-23): drifts right through walls
+    GhostFlame,
 }
 
 impl ProjectileKind {
@@ -1603,6 +1653,7 @@ impl ProjectileKind {
             ProjectileKind::Acorn => "acorn",
             ProjectileKind::Candy => "candy",
             ProjectileKind::LeafBlade => "leaf_blade",
+            ProjectileKind::GhostFlame => "ghost_flame",
         }
     }
 }
@@ -2304,6 +2355,30 @@ pub struct RealmWorld {
     pub bamboo_cuts: i32,
     pub bamboo_rides: i32,
     pub mantis_flips: i32,
+    /// R-23: frames left as a ghost (0 = in your body), frames before you
+    /// can turn into a ghost again, the critter you possess (index in
+    /// `enemies`, -1 = none) and what it is (0 none, 1 armor, 2 bat)
+    pub ghost_timer: i32,
+    pub ghost_cool: i32,
+    pub possess_idx: i32,
+    pub possess_kind: u8,
+    /// R-23: heavy plates and the iron gate each one raises
+    /// (plate column, plate row, gate column, gate row)
+    pub manor_links: Vec<[i32; 4]>,
+    /// R-23: the Phantom Duke faces this way, and where he swoops (or the
+    /// pillar he hides in; not saved)
+    pub duke_dir: f32,
+    pub duke_tx: f32,
+    /// R-23: the first-armor and first-bat hints were shown (not saved)
+    pub armor_hinted: bool,
+    pub bat_hinted: bool,
+    /// R-23: times you turned into a ghost, critters possessed, heavy plates
+    /// pressed, sheet specters spooked away and times the Duke was spooked
+    pub ghost_shifts: i32,
+    pub possessions: i32,
+    pub plates_pressed: i32,
+    pub specters_spooked: i32,
+    pub duke_spooks: i32,
     /// Enemigos arrollados con la Estrella Prisma
     pub star_kills: i32,
     /// Enemigos dorados derrotados

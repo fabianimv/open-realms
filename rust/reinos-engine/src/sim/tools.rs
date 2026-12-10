@@ -230,6 +230,14 @@ impl RealmWorld {
                     self.cut_tool(events);
                 }
             }
+            RealmId::Manor => {
+                // X: ghost form; Y: possess a critter (both leave the host)
+                if fire_pressed {
+                    self.ghost_tool(events);
+                } else if spin_pressed {
+                    self.possess_tool(events);
+                }
+            }
         }
     }
 
@@ -819,6 +827,10 @@ impl RealmWorld {
             RealmId::Bamboo => {
                 self.fx(fxk::RING, cx, fy, fxc::GREEN, 18);
                 self.fx(fxk::DEBRIS, cx, fy, fxc::GREEN, 12);
+            }
+            RealmId::Manor => {
+                self.fx(fxk::RING, cx, fy, fxc::PURPLE, 18);
+                self.fx(fxk::DUST, cx, fy, fxc::WHITE, 12);
             }
         }
 

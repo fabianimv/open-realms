@@ -26,6 +26,7 @@ pub(crate) mod tides;
 pub(crate) mod seasons;
 pub(crate) mod globe;
 pub(crate) mod bamboo;
+pub(crate) mod manor;
 mod fishing;
 mod interact;
 mod storm;
@@ -217,6 +218,7 @@ pub fn music_for(w: &RealmWorld) -> &'static str {
                 "bamboo"
             }
         }
+        RealmId::Manor => "manor",
     }
 }
 
@@ -324,6 +326,7 @@ impl RealmWorld {
         let sy = self.shrines[idx].y;
         self.reset_size();
         self.reset_gravity();
+        self.manor_reset();
         self.player.x = sx - self.player.w * 0.5 + 26.0;
         self.player.y = sy - self.player.h;
         self.player.vx = 0.0;
@@ -350,6 +353,7 @@ impl RealmWorld {
     fn respawn(&mut self) {
         self.reset_size();
         self.reset_gravity();
+        self.manor_reset();
         let s = &self.shrines[self.respawn_shrine];
         self.player.x = s.x - self.player.w * 0.5 + 26.0;
         self.player.y = s.y - self.player.h;
@@ -387,6 +391,11 @@ impl RealmWorld {
         {
             return;
         }
+        // R-23: a possessed critter takes the blow and throws you out
+        if self.possess_kind != 0 {
+            self.release_host(events, true);
+            return;
+        }
         self.player.hp -= 1;
         self.player.invuln = 75;
         let px = self.pcx();
@@ -415,6 +424,8 @@ impl RealmWorld {
     pub fn step(&mut self, input: RealmInput, view_w: f32, view_h: f32) -> Vec<RealmEvent> {
         let mut events = Vec::new();
         self.frame += 1;
+        // R-23: a possessed critter can't dash, drill or build; a ghost can't build
+        let input = if self.realm == RealmId::Manor { self.manor_input(input) } else { input };
         let jump_pressed = input.jump && !self.prev_jump;
         let fire_pressed = input.fire && !self.prev_fire;
         let spin_pressed = input.spin && !self.prev_spin;
@@ -574,6 +585,8 @@ impl RealmWorld {
             && self.player.stuck == StuckState::None
             && input.down
             && !self.player.slamming
+            && self.ghost_timer == 0
+            && self.possess_kind == 0
             && (if inv { self.player.vy < 4.0 } else { self.player.vy > -4.0 })
         {
             self.player.slamming = true;
@@ -636,6 +649,7 @@ impl RealmWorld {
         self.update_seasons(&mut events);
         self.update_globe(&mut events);
         self.update_bamboo(&mut events);
+        self.update_manor(&mut events);
         self.update_storm(&mut events, view_w);
         self.update_clock(&mut events);
         self.update_symphony(&mut events);
@@ -775,6 +789,10 @@ impl RealmWorld {
         };
         if in_water {
             max_speed = if input.run { 3.8 } else { 2.8 };
+        }
+        // R-23: a suit of armor is slow
+        if self.possess_kind == manor::HOST_ARMOR {
+            max_speed = max_speed.min(manor::ARMOR_SPEED);
         }
 
         let hooked = self.player.hooked;
@@ -935,6 +953,8 @@ impl RealmWorld {
                 let p = &mut self.player;
                 p.gliding = false;
                 p.vy = (p.vy - GRAVITY).max(-MAX_FALL);
+            } else if self.manor_float(input) {
+                // R-23: a ghost floats down and a possessed bat flies
             } else {
                 let p = &mut self.player;
                 p.gliding = !p.on_ground
@@ -953,7 +973,7 @@ impl RealmWorld {
         // Coyote, buffer, salto y doble salto (R-12: el diminuto salta menos)
         // R-13: con la gravedad invertida se salta hacia abajo
         let gs = self.grav_sign();
-        let jump_mul = garden::jump_mul(self.size_state) * gs;
+        let jump_mul = garden::jump_mul(self.size_state) * gs * manor::jump_mul(self.ghost_timer, self.possess_kind);
         let p = &mut self.player;
         if p.on_ground {
             p.drill_air = false;
@@ -1079,7 +1099,8 @@ impl RealmWorld {
                 let t = self.tile_at(c, bc);
                 // R-12: las hojas sólo aguantan al jugador diminuto
                 let hit_one_way = (is_one_way(t, self.is_night)
-                    || (t == tile::HOJA && self.size_state < 0))
+                    || (t == tile::HOJA && self.size_state < 0)
+                    || (t == tile::SPIRIT && self.ghost_timer > 0))
                     && !input.down
                     && prev_bottom <= bc as f32 * TS + 6.0;
                 if self.player_blocks(t) || hit_one_way {
@@ -1214,7 +1235,9 @@ impl RealmWorld {
         let feet_c = (self.pcx() / TS).floor() as i32;
         let feet_r = ((self.player.y + self.player.h - 2.0) / TS).floor() as i32;
         let center_t = self.tile_at(feet_c, feet_r);
-        if center_t == tile::SPIKES || is_hazard_sea(center_t) {
+        // R-23: spikes can't hurt a suit of armor
+        let iron = self.possess_kind == manor::HOST_ARMOR;
+        if (center_t == tile::SPIKES && !iron) || is_hazard_sea(center_t) {
             let sx = self.pcx();
             self.player.invuln = 0;
             self.hurt_player(events, sx);

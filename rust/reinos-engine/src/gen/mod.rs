@@ -26,6 +26,7 @@ mod tides;
 mod seasons;
 mod globe;
 mod bamboo;
+mod manor;
 
 use crate::types::*;
 
@@ -381,6 +382,20 @@ pub fn empty_world(realm: RealmId, cols: usize, rows: usize) -> RealmWorld {
         bamboo_cuts: 0,
         bamboo_rides: 0,
         mantis_flips: 0,
+        ghost_timer: 0,
+        ghost_cool: 0,
+        possess_idx: -1,
+        possess_kind: 0,
+        manor_links: Vec::new(),
+        duke_dir: -1.0,
+        duke_tx: 0.0,
+        armor_hinted: false,
+        bat_hinted: false,
+        ghost_shifts: 0,
+        possessions: 0,
+        plates_pressed: 0,
+        specters_spooked: 0,
+        duke_spooks: 0,
         star_kills: 0,
         golden_kills: 0,
         drill_breaks: 0,
@@ -1219,7 +1234,8 @@ pub fn build_realm_world(level_index: usize) -> RealmWorld {
         18 => tides::build(),
         19 => seasons::build(),
         20 => globe::build(),
-        _ => bamboo::build(),
+        21 => bamboo::build(),
+        _ => manor::build(),
     };
     w.level_index = level_index;
     // Vetas, Minera y Cueva de Vetas (3.11): se agregan al final para que los

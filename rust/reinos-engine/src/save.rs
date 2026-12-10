@@ -334,6 +334,18 @@ impl RealmWorld {
                 ),
             );
         }
+        // R-23 (3.30): times you turned into a ghost, critters possessed,
+        // heavy plates pressed, specters spooked away and times the Duke was
+        // spooked. The plates and gates themselves are in the tile changes.
+        if self.realm == RealmId::Manor {
+            kv(
+                "mansion",
+                format!(
+                    "{},{},{},{},{}",
+                    self.ghost_shifts, self.possessions, self.plates_pressed, self.specters_spooked, self.duke_spooks
+                ),
+            );
+        }
         kv(
             "vetas",
             format!(
@@ -696,6 +708,16 @@ impl RealmWorld {
                 self.bamboo_cuts = f[1].max(0);
                 self.bamboo_rides = f[2].max(0);
                 self.mantis_flips = f[3].max(0);
+            }
+        }
+        if let Some(v) = map.get("mansion") {
+            let f: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+            if f.len() == 5 {
+                self.ghost_shifts = f[0].max(0);
+                self.possessions = f[1].max(0);
+                self.plates_pressed = f[2].max(0);
+                self.specters_spooked = f[3].max(0);
+                self.duke_spooks = f[4].max(0);
             }
         }
         // Vetas (3.11): opcional, las partidas viejas no la tienen

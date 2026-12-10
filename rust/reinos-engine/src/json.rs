@@ -736,6 +736,12 @@ impl RealmWorld {
             j.kint("cutCool", self.cut_cool as i64);
             j.kint("mantisDir", if self.mantis_dir < 0.0 { -1 } else { 1 });
         }
+        if self.realm == RealmId::Manor {
+            j.kint("ghostTimer", self.ghost_timer as i64);
+            j.kint("ghostCool", self.ghost_cool as i64);
+            j.kint("possess", self.possess_kind as i64);
+            j.kint("dukeDir", if self.duke_dir < 0.0 { -1 } else { 1 });
+        }
         if self.realm == RealmId::Lantern {
             // [id, x, y, apoyo] de los faroles encendidos
             j.key("faroles");
@@ -849,6 +855,11 @@ impl RealmWorld {
         j.kint("bambooCuts", self.bamboo_cuts as i64);
         j.kint("bambooRides", self.bamboo_rides as i64);
         j.kint("mantisFlips", self.mantis_flips as i64);
+        j.kint("ghostShifts", self.ghost_shifts as i64);
+        j.kint("possessions", self.possessions as i64);
+        j.kint("platesPressed", self.plates_pressed as i64);
+        j.kint("specterSpooks", self.specters_spooked as i64);
+        j.kint("dukeSpooks", self.duke_spooks as i64);
         j.kint("veinsBroken", self.veins_broken as i64);
         j.kint("gemsBroken", self.gems_broken as i64);
         j.kint("starKills", self.star_kills as i64);

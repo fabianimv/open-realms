@@ -32,9 +32,9 @@ fn worlds() -> &'static Mutex<HashMap<u32, RealmWorld>> {
     WORLDS.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-pub const VERSION: &str = "reinos-abiertos-rust 3.29.0";
+pub const VERSION: &str = "reinos-abiertos-rust 3.30.0";
 #[cfg(not(target_arch = "wasm32"))]
-static VERSION_CSTR: &[u8] = b"reinos-abiertos-rust 3.29.0\0";
+static VERSION_CSTR: &[u8] = b"reinos-abiertos-rust 3.30.0\0";
 
 fn create(level_index: u32) -> u32 {
     let id = NEXT_HANDLE.fetch_add(1, Ordering::Relaxed);
@@ -283,7 +283,8 @@ pub extern "C" fn pe_load(handle: u32, len: u32) -> u32 {
 /// cmd 14: fija la estación al instante (R-20: 0 primavera, 1 verano,
 /// 2 otoño, 3 invierno). cmd 15: sets the tilt of the snow globe at once
 /// (R-21: 0 left, 1 level, 2 right). cmd 16: grows the bamboo in column `arg`
-/// to its full height at once (R-22).
+/// to its full height at once (R-22). cmd 17: your form in the Haunted Manor
+/// (R-23: 0 your body, 1 a ghost, 2 possess the nearest armor or bat).
 #[no_mangle]
 pub extern "C" fn pe_debug(handle: u32, cmd: u32, arg: u32) -> u32 {
     if let Ok(mut map) = worlds().lock() {
@@ -360,6 +361,23 @@ pub extern "C" fn pe_debug(handle: u32, cmd: u32, arg: u32) -> u32 {
                     if w.realm == types::RealmId::Seasons {
                         w.season = (arg as i32).rem_euclid(4);
                         w.set_season_now();
+                    }
+                }
+                17 => {
+                    // 3.30 (R-23): your body, a ghost, or the nearest critter
+                    if w.realm == types::RealmId::Manor {
+                        let mut ev = Vec::new();
+                        w.release_host(&mut ev, false);
+                        w.ghost_timer = 0;
+                        w.ghost_cool = 0;
+                        if arg >= 1 {
+                            w.ghost_timer = crate::sim::manor::GHOST_MAX;
+                        }
+                        if arg == 2 {
+                            if let Some(idx) = w.possess_target() {
+                                w.possess(&mut ev, idx);
+                            }
+                        }
                     }
                 }
                 16 => {
