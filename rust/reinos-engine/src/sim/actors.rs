@@ -1143,6 +1143,10 @@ impl RealmWorld {
                     EnemyKind::RattleArmor => self.rattle_armor_step(idx, dx, dy),
                     EnemyKind::BelfryBat => self.belfry_bat_step(idx, dx, dy),
                     EnemyKind::SheetSpecter => self.sheet_specter_step(idx, dx, dy),
+                    // R-24: the Temple of Ages
+                    EnemyKind::SunScarab => self.sun_scarab_step(idx, dx, dy),
+                    EnemyKind::DustMummy => self.dust_mummy_step(idx, dx, dy),
+                    EnemyKind::GlyphHawk => self.glyph_hawk_step(idx, dx, dy),
                     EnemyKind::PaperFrog => {
                         // Rana de Papel: se agacha y salta hacia ti cada tanto
                         {
@@ -1268,6 +1272,10 @@ impl RealmWorld {
                 }
                 // R-23: ghosts, specters and dazed hosts
                 if self.realm == RealmId::Manor && self.manor_contact(events, idx) {
+                    continue;
+                }
+                // R-24: young critters are harmless and fossils are stone
+                if self.temple_contact(idx) {
                     continue;
                 }
                 let e = &self.enemies[idx];
@@ -1518,6 +1526,13 @@ impl RealmWorld {
             }
             // Every stomp wakes him up: he flies back up, furious
             g.stun = 0;
+        } else if g.kind == GuardianKind::EonSphinx {
+            if g.stun <= 0 {
+                self.text(gx, gy - 14.0, "AGE THE BRIDGE UNDER IT! (Y)", fxc::GOLD);
+                events.push(RealmEvent::Sfx("goal_locked"));
+                return;
+            }
+            g.stun = (g.stun - 60).max(1);
         }
         if end_freeze {
             self.time_freeze = self.time_freeze.min(24);
@@ -2179,6 +2194,9 @@ impl RealmWorld {
                 GuardianKind::PhantomDuke => {
                     // R-23: moves in update_manor (drifts, swoops, hides and gets spooked)
                 }
+                GuardianKind::EonSphinx => {
+                    // R-24: moves in update_temple (prowls, pounces and crashes into its pit)
+                }
                 GuardianKind::ArmoredBeetle => {
                     // Camina hacia ti, escarba y embiste de lado a lado; en la
                     // fase 2 también salta (temblor al caer). Sólo un gigante lo
@@ -2398,7 +2416,8 @@ impl RealmWorld {
                 || (g.kind == GuardianKind::ElderStag && g.stun > 0)
                 || (g.kind == GuardianKind::GingerbreadGolem && g.stun > 0)
                 || (g.kind == GuardianKind::JadeMantis && g.stun > 0)
-                || (g.kind == GuardianKind::PhantomDuke && g.stun > 0);
+                || (g.kind == GuardianKind::PhantomDuke && g.stun > 0)
+                || (g.kind == GuardianKind::EonSphinx && g.stun > 0);
             let whale = g.kind == GuardianKind::FoamWhale;
             let beetle = g.kind == GuardianKind::ArmoredBeetle;
             let charging = g.state == 2;

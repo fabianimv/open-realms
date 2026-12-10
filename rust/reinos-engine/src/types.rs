@@ -32,10 +32,11 @@ pub enum RealmId {
     Globe = 20,
     Bamboo = 21,
     Manor = 22,
+    Temple = 23,
 }
 
-/// Number of realms (R-1 to R-23)
-pub const REALM_COUNT: usize = 23;
+/// Number of realms (R-1 to R-24)
+pub const REALM_COUNT: usize = 24;
 
 impl RealmId {
     pub fn from_index(idx: usize) -> Self {
@@ -62,7 +63,8 @@ impl RealmId {
             19 => RealmId::Seasons,
             20 => RealmId::Globe,
             21 => RealmId::Bamboo,
-            _ => RealmId::Manor,
+            22 => RealmId::Manor,
+            _ => RealmId::Temple,
         }
     }
 
@@ -91,6 +93,7 @@ impl RealmId {
             RealmId::Globe => "globe",
             RealmId::Bamboo => "bamboo",
             RealmId::Manor => "manor",
+            RealmId::Temple => "temple",
         }
     }
 }
@@ -323,7 +326,28 @@ pub mod tile {
     pub const IRON_GATE: u8 = 114;
     /// Raised iron gate (R-23): you walk under it
     pub const GATE_UP: u8 = 115;
-    pub const COUNT: u8 = 116;
+    /// Temple wall (R-24): solid sandstone. Age it (Y) and it crumbles into
+    /// rubble
+    pub const RUIN: u8 = 116;
+    /// Rubble (R-24): a crumbled wall you walk through. Rewind it (X) and it
+    /// stands up again as a wall
+    pub const RUBBLE: u8 = 117;
+    /// Plank bridge (R-24): you stand on it and jump through it from below.
+    /// Age it (Y) and it rots away
+    pub const PLANKS: u8 = 118;
+    /// Rotten planks (R-24): they hold nothing up. Rewind them (X) and the
+    /// bridge is new again
+    pub const ROTTEN: u8 = 119;
+    /// Sapling (R-24): a sprout you walk through. Age it (Y) and it grows
+    /// into a tree (and again, into an ancient tree)
+    pub const SAPLING: u8 = 120;
+    /// Tree trunk (R-24): you walk through it
+    pub const TRUNK: u8 = 121;
+    /// Tree crown (R-24): leaves you stand on and jump through from below
+    pub const CROWN: u8 = 122;
+    /// Fossil (R-24): a scarab aged into stone, solid for a while
+    pub const FOSSIL: u8 = 123;
+    pub const COUNT: u8 = 124;
 }
 
 pub fn is_solid(t: u8) -> bool {
@@ -372,6 +396,12 @@ pub fn is_solid(t: u8) -> bool {
             | tile::BOUGH
             | tile::SPIRIT
             | tile::GATE_UP
+            | tile::RUBBLE
+            | tile::PLANKS
+            | tile::ROTTEN
+            | tile::SAPLING
+            | tile::TRUNK
+            | tile::CROWN
     )
 }
 
@@ -441,6 +471,8 @@ pub fn is_one_way(t: u8, is_night: bool) -> bool {
         || t == tile::BLOOM
         || t == tile::CANOPY
         || t == tile::BRIDGE
+        || t == tile::PLANKS
+        || t == tile::CROWN
         || (t == tile::NIGHT_PLAT && is_night)
 }
 
@@ -712,6 +744,16 @@ pub enum EnemyKind {
     /// Sheet specter (R-23): a haunting sheet that floats through walls
     /// toward you. Your body can't touch it; only a ghost (X) can spook it away
     SheetSpecter,
+    /// Sun scarab (R-24): scuttles along and rolls at you when you come close.
+    /// Rewind it (X) and it's an egg for a while; age it (Y) and it turns into
+    /// a fossil you can stand on
+    SunScarab,
+    /// Dust mummy (R-24): shambles toward you and lunges. Rewind it (X) and
+    /// it's a harmless little mummy; age it (Y) and it crumbles to dust
+    DustMummy,
+    /// Glyph hawk (R-24): circles high and dives at you. Rewind it (X) and
+    /// it's a chick; age it (Y) and it's too old to fly
+    GlyphHawk,
 }
 
 impl EnemyKind {
@@ -739,6 +781,7 @@ impl EnemyKind {
                 | EnemyKind::SparkSprite
                 | EnemyKind::SmokePuff
                 | EnemyKind::BelfryBat
+                | EnemyKind::GlyphHawk
         )
     }
 
@@ -819,6 +862,9 @@ impl EnemyKind {
             EnemyKind::RattleArmor => "rattle_armor",
             EnemyKind::BelfryBat => "belfry_bat",
             EnemyKind::SheetSpecter => "sheet_specter",
+            EnemyKind::SunScarab => "sun_scarab",
+            EnemyKind::DustMummy => "dust_mummy",
+            EnemyKind::GlyphHawk => "glyph_hawk",
         }
     }
 
@@ -894,6 +940,9 @@ impl EnemyKind {
             EnemyKind::RattleArmor => (24.0, 30.0, 2),
             EnemyKind::BelfryBat => (24.0, 18.0, 1),
             EnemyKind::SheetSpecter => (26.0, 28.0, 1),
+            EnemyKind::SunScarab => (26.0, 20.0, 1),
+            EnemyKind::DustMummy => (22.0, 30.0, 2),
+            EnemyKind::GlyphHawk => (30.0, 20.0, 1),
         }
     }
 
@@ -1040,6 +1089,10 @@ pub enum GuardianKind {
     /// the floor: turn back (X) and stomp him. In his fury he throws three
     /// flames at a time
     PhantomDuke,
+    /// Eon Sphinx (R-24): prowls and pounces; time can't touch it. Lure it
+    /// onto the plank bridge of its hall and age the bridge (Y): it crashes
+    /// into the pit, stuck, and can be stomped
+    EonSphinx,
 }
 
 impl GuardianKind {
@@ -1068,6 +1121,7 @@ impl GuardianKind {
             GuardianKind::GingerbreadGolem => "gingerbread_golem",
             GuardianKind::JadeMantis => "jade_mantis",
             GuardianKind::PhantomDuke => "phantom_duke",
+            GuardianKind::EonSphinx => "eon_sphinx",
         }
     }
 }
@@ -1487,6 +1541,9 @@ pub enum DecorKind {
     /// Gravestone and candelabra of the Haunted Manor (R-23)
     Gravestone,
     Candelabra,
+    /// Obelisk and sundial of the Temple of Ages (R-24)
+    Obelisk,
+    Sundial,
 }
 
 impl DecorKind {
@@ -1555,6 +1612,8 @@ impl DecorKind {
             DecorKind::StoneLantern => "stone_lantern",
             DecorKind::Gravestone => "gravestone",
             DecorKind::Candelabra => "candelabra",
+            DecorKind::Obelisk => "obelisk",
+            DecorKind::Sundial => "sundial",
         }
     }
 }
@@ -2379,6 +2438,23 @@ pub struct RealmWorld {
     pub plates_pressed: i32,
     pub specters_spooked: i32,
     pub duke_spooks: i32,
+    /// R-24: cooldowns of the hourglass (X rewinds, Y ages)
+    pub rewind_cool: i32,
+    pub age_cool: i32,
+    /// R-24: scarabs aged into fossils (enemy index, column and row of their
+    /// stone, -1 if none, frames left; not saved)
+    pub fossils: Vec<[i32; 4]>,
+    /// R-24: the Eon Sphinx faces this way, and where its pounce lands (not
+    /// saved)
+    pub sphinx_dir: f32,
+    pub sphinx_tx: f32,
+    /// R-24: things rewound and aged, trees grown into ancient trees,
+    /// critters rewound or aged, and times the Sphinx crashed into its pit
+    pub time_rewinds: i32,
+    pub time_ages: i32,
+    pub ancient_trees: i32,
+    pub critters_aged: i32,
+    pub sphinx_falls: i32,
     /// Enemigos arrollados con la Estrella Prisma
     pub star_kills: i32,
     /// Enemigos dorados derrotados

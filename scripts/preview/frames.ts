@@ -93,6 +93,10 @@ const plan: Array<{
   possess?: boolean;
   /** 3.30 (R-23): during `until` the ghost follows the Duke; afterwards it steps aside and turns back */
   chaseDuke?: boolean;
+  /** 3.31 (R-24): cells to rewind (0) or age (1) with the hourglass before placing the player (pe_debug 18) */
+  cells?: Array<[number, number, number]>;
+  /** 3.31 (R-24): during `until`, rot the plank bridge while the Sphinx prowls over it */
+  rotUnder?: boolean;
   /** 3.18: entrada para cada fotograma de `until` */
   auto?: (w: RealmView) => Partial<InputState>;
 }> = [
@@ -303,6 +307,14 @@ const plan: Array<{
   { realm: 22, name: 'frame_manor_belfry', frames: 1, pos: [200, 67], form: 1, possess: true, actions: [[{ jump: true }, 70]] },
   { realm: 22, name: 'frame_manor_library', frames: 30, form: 1, pos: [227, 57] },
   { realm: 22, name: 'frame_manor_boss', frames: 100, boss: true, pos: [256, 72] },
+  { realm: 23, name: 'frame_temple_village', frames: 60, input: { right: true } },
+  { realm: 23, name: 'frame_temple_stairs', frames: 1, pos: [50, 74], actions: [[{ right: true }, 1], [{}, 6], [{ fire: true }, 1], [{}, 12]] },
+  { realm: 23, name: 'frame_temple_hall', frames: 30, pos: [96, 66], cells: [[78, 65, 1]] },
+  { realm: 23, name: 'frame_temple_bridge', frames: 1, pos: [107, 66], actions: [[{ right: true }, 1], [{}, 6], [{ fire: true }, 1], [{}, 10], [{ right: true }, 40]] },
+  { realm: 23, name: 'frame_temple_court', frames: 30, pos: [143, 57], cells: [[136, 65, 1], [136, 65, 1], [145, 56, 1], [164, 65, 1], [164, 65, 1]] },
+  { realm: 23, name: 'frame_temple_archive', frames: 40, pos: [197, 74], cells: [[190, 66, 1], [191, 73, 1]] },
+  { realm: 23, name: 'frame_temple_boss', frames: 100, boss: true, pos: [246, 66] },
+  { realm: 23, name: 'frame_temple_crash', frames: 30, boss: true, pos: [233, 66], rotUnder: true, until: (w) => (w.guardian?.state ?? 0) === 3 },
   { realm: 22, name: 'frame_manor_spook', frames: 30, boss: true, pos: [245, 72], form: 1, chaseDuke: true, until: (w) => (w.guardian?.state ?? 0) === 3 },
   { realm: 19, name: 'frame_seasons_slip', frames: 12, boss: true, season: 3, pos: [270, 70], until: (w) => (w.guardian?.state ?? 0) === 3 },
   { realm: 17, name: 'frame_railway_village', frames: 60, input: { right: true } },
@@ -416,6 +428,8 @@ for (const p of plan) {
   }
   if (p.tilt != null) Engine.pe_debug(s.handle, 15, p.tilt);
   for (const c of p.grow ?? []) Engine.pe_debug(s.handle, 16, c);
+  for (const [c, r, older] of p.cells ?? []) Engine.pe_debug(s.handle, 18, (c << 16) | (r << 1) | older);
+  if (p.cells) stepRealmSession(s, blank(), VW, VH);
   if (p.beast) {
     Engine.pe_debug(s.handle, 5, (1 << 16) | 1);
     stepRealmSession(s, blank(), 24000, 8000);
@@ -439,6 +453,10 @@ for (const p of plan) {
     s.world.player.invuln = 99;
     const g = s.world.guardian;
     if (p.chaseDuke && g) Engine.pe_debug(s.handle, 5, (Math.floor((g.x + g.w / 2) / 32) << 16) | Math.min(72, Math.round((g.y + g.h * 0.75) / 32)));
+    if (p.rotUnder && g && g.state === 0 && f > 30) {
+      const gx = (g.x + g.w / 2) / 32;
+      if (gx > 238.6 && gx < 243.4) Engine.pe_debug(s.handle, 18, (240 << 16) | (66 << 1) | 1);
+    }
     if (p.growUnder && g && g.state === 0 && f > 30) {
       const c = p.growUnder.find((col) => (col + 0.5) * 32 > g.x + 8 && (col + 0.5) * 32 < g.x + g.w - 8);
       if (c !== undefined) Engine.pe_debug(s.handle, 16, c);

@@ -56,11 +56,11 @@ function input(p: Partial<InputState> = {}): InputState {
 const SFX = new Set<string>(ALL_SFX);
 const BGM = new Set<string>(ALL_BGM);
 
-console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.30 (${jsEngine.version()}) ===`);
+console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.31 (${jsEngine.version()}) ===`);
 
 check(jsEngine.version().startsWith('reinos-abiertos-rust '), `el motor se llama reinos-abiertos-rust (${jsEngine.version()})`);
 
-check(REALM_COUNT === 23, '23 reinos');
+check(REALM_COUNT === 24, '24 reinos');
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
   const w = s.world;
@@ -2015,6 +2015,139 @@ for (let i = 0; i < REALM_COUNT; i++) {
   destroyRealmSession(s);
 }
 
+// R-24 Temple of Ages (3.31): the hourglass rewinds (X) or ages (Y) the thing
+// right in front of you. Rubble stands back up as a wall and walls crumble,
+// rotten planks are mended and rot again, saplings grow into trees and then
+// ancient trees, and critters turn young (harmless) or old. Time can't touch
+// the Eon Sphinx, but aging the plank bridge under it drops it into the pit
+{
+  const TEMPLE = 23;
+  const s = createRealmSession(TEMPLE, jsEngine);
+  const w = s.world;
+  check(w.realm === 'temple' && w.name === 'TEMPLE OF AGES' && w.code === 'R-24', 'R-24: Temple of Ages');
+  const count = (t: number) => w.tiles.filter((v) => v === t).length;
+  check(count(T.RUIN) >= 20 && count(T.RUBBLE) >= 40, `R-24: ancient walls and rubble (${count(T.RUIN)}, ${count(T.RUBBLE)})`);
+  check(count(T.ROTTEN) >= 18 && count(T.PLANKS) === 6, `R-24: rotten bridges and the Sphinx's plank bridge (${count(T.ROTTEN)}, ${count(T.PLANKS)})`);
+  check(count(T.SAPLING) >= 7, `R-24: saplings (${count(T.SAPLING)})`);
+  for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 12000, 4000);
+  check(w.guardian?.kind === 'eon_sphinx' && w.guardian.name === 'EON SPHINX', 'R-24: guardian Eon Sphinx');
+  check(w.enemies.filter((e) => e.kind === 'sun_scarab').length >= 6, 'R-24: sun scarabs');
+  check(w.enemies.filter((e) => e.kind === 'dust_mummy').length >= 5, 'R-24: dust mummies');
+  check(w.enemies.filter((e) => e.kind === 'glyph_hawk').length >= 5, 'R-24: glyph hawks');
+  check(w.music === 'temple' && BGM.has('temple'), `R-24: Sands of the Ages plays (${w.music})`);
+  const tileAt = (c: number, r: number) => w.tiles[r * w.cols + c];
+  const put = (c: number, r: number) => Engine.pe_debug(s.handle, 5, (c << 16) | r);
+  /** Rewinds or ages one cell (debug 18); the view catches up a frame later */
+  const cell = (c: number, r: number, older: boolean) => {
+    const ok = Engine.pe_debug(s.handle, 18, (c << 16) | (r << 1) | (older ? 1 : 0));
+    stepRealmSession(s, input(), 700, 360);
+    return ok;
+  };
+  const idle = (n: number) => {
+    const evs: GameEvent[] = [];
+    for (let f = 0; f < n; f++) evs.push(...stepRealmSession(s, input(), 700, 360));
+    return evs;
+  };
+  const press = (p: Partial<InputState>) => {
+    const evs = stepRealmSession(s, input(p), 700, 360);
+    evs.push(...idle(2));
+    return evs;
+  };
+  const walk = (right: boolean, n: number) => {
+    for (let f = 0; f < n; f++) stepRealmSession(s, input(right ? { right: true } : { left: true }), 700, 360);
+  };
+  /** Stands at (c, foot) looking right (or left), with the hourglass ready */
+  const stand = (c: number, r: number, right = true) => {
+    put(c, r);
+    idle(20);
+    stepRealmSession(s, input(right ? { right: true } : { left: true }), 700, 360);
+    put(c, r);
+    idle(2);
+  };
+  const col = () => Math.floor((w.player.x + w.player.w / 2) / REALM_TILE);
+  const foot = () => Math.round((w.player.y + w.player.h) / REALM_TILE);
+  const sfx = (evs: GameEvent[], id: string) => evs.some((e) => e.type === 'sfx' && e.id === id);
+  // X rewinds the fallen stairs up the cliff: they stand up as one piece
+  stand(50, 74);
+  let evs = press({ fire: true });
+  check(sfx(evs, 'time_rewind') && sfx(evs, 'ruin_rise') && w.timeRewinds === 1, `R-24: X rewinds the rubble (${w.timeRewinds})`);
+  check(tileAt(51, 72) === T.RUIN && tileAt(55, 68) === T.RUIN, 'R-24: the whole staircase stands up again');
+  // Y ages the sealed temple door into rubble you walk through
+  stand(76, 66);
+  evs = press({ spin: true });
+  check(sfx(evs, 'time_age') && sfx(evs, 'ruin_crumble') && w.timeAges === 1, `R-24: Y crumbles the sealed door (${w.timeAges})`);
+  check(tileAt(78, 63) === T.RUBBLE && tileAt(79, 65) === T.RUBBLE, 'R-24: the door is rubble now');
+  walk(true, 60);
+  check(col() > 81, `R-24: into the temple (col ${col()})`);
+  // X mends the rotten bridge; you walk across, and Y rots it again
+  stand(108, 66);
+  evs = press({ fire: true });
+  check(sfx(evs, 'bridge_mend') && tileAt(110, 66) === T.PLANKS && tileAt(120, 66) === T.PLANKS, 'R-24: X mends the rotten bridge');
+  walk(true, 150);
+  check(col() > 121 && foot() === 66, `R-24: across the mended bridge (col ${col()}, row ${foot()})`);
+  check(cell(115, 66, true) === 1 && tileAt(115, 66) === T.ROTTEN, 'R-24: aging the bridge rots it');
+  // Y grows the plateau sapling into a tree; again, an ancient tree
+  stand(68, 66);
+  evs = press({ spin: true });
+  check(sfx(evs, 'tree_grow') && tileAt(68, 63) === T.CROWN && tileAt(67, 63) === T.CROWN, 'R-24: Y grows the sapling into a palm');
+  check(cell(68, 65, true) === 1 && tileAt(68, 60) === T.CROWN && tileAt(68, 63) === T.TRUNK, 'R-24: aged again, an ancient tree');
+  check(w.ancientTrees === 1, `R-24: ancient trees counted (${w.ancientTrees})`);
+  check(cell(68, 65, false) === 1 && cell(68, 65, false) === 1 && tileAt(68, 65) === T.SAPLING && tileAt(68, 63) === T.AIR, 'R-24: rewound twice, a sapling again');
+  // The old floor past the Root Court gives way: down into the Sunken Archive
+  check(cell(190, 66, true) === 1 && tileAt(190, 66) === T.RUBBLE && tileAt(193, 67) === T.RUBBLE, 'R-24: the old floor crumbles');
+  stand(188, 66);
+  walk(true, 30);
+  idle(40);
+  check(foot() === 74, `R-24: you drop into the Sunken Archive (row ${foot()})`);
+  // Critters: rewound, a scarab is an egg; aged twice, a fossil; a mummy turns to dust
+  // (the view only lists the critters near the camera)
+  const nearest = (kind: string, c: number) => {
+    let best: (typeof w.enemies)[number] | undefined;
+    for (const e of w.enemies) if (e.kind === kind && (!best || Math.abs(e.x / REALM_TILE - c) < Math.abs(best.x / REALM_TILE - c))) best = e;
+    return best!;
+  };
+  put(168, 66);
+  idle(10);
+  let sc = nearest('sun_scarab', 172);
+  stand(Math.floor((sc.x + sc.w / 2) / REALM_TILE) - 2, Math.round((sc.y + sc.h) / REALM_TILE));
+  evs = press({ fire: true });
+  sc = w.enemies.find((e) => e.idx === sc.idx)!;
+  check(sfx(evs, 'critter_young') && sc.state === 8, `R-24: a rewound scarab is an egg (${sc.state})`);
+  put(272, 66);
+  idle(10);
+  const mu = nearest('dust_mummy', 275);
+  // (from 4 columns away, so it doesn't lunge at you first)
+  const mc = Math.floor((mu.x + mu.w / 2) / REALM_TILE);
+  stand(mc + 4, Math.round((mu.y + mu.h) / REALM_TILE), false);
+  const aged0 = w.crittersAged;
+  evs = press({ spin: true });
+  check(sfx(evs, 'mummy_dust') && w.crittersAged > aged0, `R-24: an aged mummy crumbles to dust (${w.crittersAged})`);
+  // The Eon Sphinx: rot the plank bridge while it prowls across, then stomp it
+  Engine.pe_debug(s.handle, 3, 0);
+  put(224, 66);
+  idle(4);
+  let crashed = false;
+  for (let f = 0; f < 3000 && !crashed; f++) {
+    const g = w.guardian!;
+    const gx = (g.x + g.w / 2) / REALM_TILE;
+    if (f % 30 === 0) put(gx > 241 ? 223 : 259, 66);
+    evs = idle(1);
+    if (w.guardian!.state === 0 && gx > 238.6 && gx < 243.4 && tileAt(240, 66) === T.PLANKS) {
+      cell(240, 66, true);
+      evs = idle(3);
+    }
+    crashed = w.guardian!.state === 3;
+  }
+  check(crashed && w.sphinxFalls === 1, `R-24: the rotten bridge drops the Sphinx into the pit (${w.sphinxFalls})`);
+  const hp0 = w.guardian!.hp;
+  idle(20);
+  const g = w.guardian!;
+  put(Math.floor((g.x + g.w / 2) / REALM_TILE), Math.floor(g.y / REALM_TILE) - 2);
+  idle(30);
+  check(w.guardian!.hp < hp0, `R-24: you stomp the Sphinx in the pit (${w.guardian!.hp}/${hp0})`);
+  destroyRealmSession(s);
+}
+
 // Pesca en todos los reinos
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
@@ -2809,4 +2942,4 @@ if (failures > 0) {
   console.error(`\n✗ Fallaron ${failures} comprobaciones.`);
   process.exit(1);
 }
-console.log('\n✔ REINOS ABIERTOS 3.30: TODAS LAS PRUEBAS PASARON 🦀🌍');
+console.log('\n✔ REINOS ABIERTOS 3.31: TODAS LAS PRUEBAS PASARON 🦀🌍');

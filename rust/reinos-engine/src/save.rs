@@ -119,6 +119,12 @@ impl RealmWorld {
         for &(c, r, _) in &self.bent_folds {
             tiles[r as usize * self.cols + c as usize] = tile::FOLD;
         }
+        // R-24: fossils turn back into scarabs on load: their stone isn't saved
+        for t in tiles.iter_mut() {
+            if *t == tile::FOSSIL {
+                *t = tile::AIR;
+            }
+        }
         // R-16: los bichos dormidos se despiertan al cargar: su nube no se guarda
         for s in &self.sleepers {
             if s.c >= 0 {
@@ -343,6 +349,18 @@ impl RealmWorld {
                 format!(
                     "{},{},{},{},{}",
                     self.ghost_shifts, self.possessions, self.plates_pressed, self.specters_spooked, self.duke_spooks
+                ),
+            );
+        }
+        // R-24 (3.31): things rewound and aged, ancient trees grown, critters
+        // rewound or aged and times the Sphinx crashed into its pit. The
+        // walls, bridges and trees themselves are in the tile changes.
+        if self.realm == RealmId::Temple {
+            kv(
+                "templo",
+                format!(
+                    "{},{},{},{},{}",
+                    self.time_rewinds, self.time_ages, self.ancient_trees, self.critters_aged, self.sphinx_falls
                 ),
             );
         }
@@ -718,6 +736,16 @@ impl RealmWorld {
                 self.plates_pressed = f[2].max(0);
                 self.specters_spooked = f[3].max(0);
                 self.duke_spooks = f[4].max(0);
+            }
+        }
+        if let Some(v) = map.get("templo") {
+            let f: Vec<i32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+            if f.len() == 5 {
+                self.time_rewinds = f[0].max(0);
+                self.time_ages = f[1].max(0);
+                self.ancient_trees = f[2].max(0);
+                self.critters_aged = f[3].max(0);
+                self.sphinx_falls = f[4].max(0);
             }
         }
         // Vetas (3.11): opcional, las partidas viejas no la tienen

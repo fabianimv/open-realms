@@ -199,6 +199,13 @@ export const OUTFITS: Outfit[] = [
     colors: { r: '#6d28d9', R: '#3b0764', w: '#a7f3d0', y: '#e9d5ff', Y: '#c4b5fd', b: '#374151', B: '#111827', u: '#1e1b4b' },
   },
   {
+    id: 'cronista',
+    name: 'Time Keeper',
+    realm: 23,
+    how: 'Beat the Eon Sphinx (R-24)',
+    colors: { r: '#d97706', R: '#92400e', w: '#2dd4bf', y: '#fef3c7', Y: '#fbbf24', b: '#0f766e', B: '#134e4a', u: '#451a03' },
+  },
+  {
     id: 'dorado',
     name: 'Golden Suit',
     realm: -1,

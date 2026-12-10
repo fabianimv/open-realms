@@ -1663,6 +1663,176 @@ export function synthesizeSfxWav(id: SfxId): Uint8Array {
         ],
         0.26
       );
+    case 'time_rewind':
+      // R-24: the hourglass turns back: a shimmer that runs backwards up
+      return renderToneEvents(
+        [
+          ...[0, 1, 2, 3, 4].map((i) => ({ wave: 'pulse12' as WaveKind, startSec: i * 0.05, durSec: 0.08, freqStart: midiFreq(88 - i * 3), gain: 0.04, decay: true })),
+          { wave: 'triangle', startSec: 0, durSec: 0.32, freqStart: midiFreq(79), freqEnd: midiFreq(64), gain: 0.14 },
+          { wave: 'noise', startSec: 0, durSec: 0.3, freqStart: 5000, freqEnd: 1800, gain: 0.03, decay: true },
+        ],
+        0.38
+      );
+    case 'time_age':
+      // R-24: the hourglass runs forward: falling sand and a deep chime
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.32, freqStart: 1800, freqEnd: 600, gain: 0.05 },
+          { wave: 'triangle', startSec: 0, durSec: 0.3, freqStart: midiFreq(64), freqEnd: midiFreq(52), gain: 0.16, decay: true },
+          { wave: 'pulse25', startSec: 0.18, durSec: 0.2, freqStart: midiFreq(57), gain: 0.04, decay: true },
+        ],
+        0.4
+      );
+    case 'ruin_crumble':
+      // R-24: an ancient wall crumbles into rubble
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.45, freqStart: 900, freqEnd: 200, gain: 0.12, decay: true },
+          ...[0, 1, 2, 3].map((i) => ({ wave: 'triangle' as WaveKind, startSec: i * 0.08, durSec: 0.08, freqStart: midiFreq(43 - i * 2), gain: 0.22, decay: true })),
+        ],
+        0.5
+      );
+    case 'ruin_rise':
+      // R-24: the rubble rises back into a wall: stones fly up and lock
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.3, freqStart: 250, freqEnd: 1100, gain: 0.08 },
+          ...[0, 1, 2].map((i) => ({ wave: 'triangle' as WaveKind, startSec: i * 0.07, durSec: 0.07, freqStart: midiFreq(36 + i * 4), gain: 0.2, decay: true })),
+          { wave: 'triangle', startSec: 0.3, durSec: 0.12, freqStart: midiFreq(45), gain: 0.32, decay: true },
+        ],
+        0.44
+      );
+    case 'bridge_rot':
+      // R-24: planks go soft and crack
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.08, freqStart: 3000, freqEnd: 900, gain: 0.12, decay: true },
+          { wave: 'noise', startSec: 0.1, durSec: 0.1, freqStart: 2200, freqEnd: 500, gain: 0.1, decay: true },
+          { wave: 'triangle', startSec: 0.05, durSec: 0.3, freqStart: midiFreq(50), freqEnd: midiFreq(38), gain: 0.16, decay: true },
+        ],
+        0.36
+      );
+    case 'bridge_mend':
+      // R-24: the planks knit back together: a wooden knock-knock
+      return renderToneEvents(
+        [
+          ...[0, 1, 2].map((i) => ({ wave: 'triangle' as WaveKind, startSec: i * 0.08, durSec: 0.06, freqStart: midiFreq(62 + i * 5), gain: 0.22, decay: true })),
+          { wave: 'noise', startSec: 0, durSec: 0.06, freqStart: 2000, gain: 0.05, decay: true },
+        ],
+        0.3
+      );
+    case 'tree_grow':
+      // R-24: a tree shoots up: a rising rustle and a bright arpeggio
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.4, freqStart: 1200, freqEnd: 4000, gain: 0.05 },
+          ...[0, 1, 2, 3].map((i) => ({ wave: 'pulse25' as WaveKind, startSec: i * 0.07, durSec: 0.1, freqStart: midiFreq(64 + [0, 4, 7, 12][i]), gain: 0.05, decay: true })),
+        ],
+        0.44
+      );
+    case 'tree_shrink':
+      // R-24: a tree shrinks back: the same rustle, falling
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.35, freqStart: 4000, freqEnd: 1000, gain: 0.05 },
+          ...[0, 1, 2, 3].map((i) => ({ wave: 'pulse25' as WaveKind, startSec: i * 0.07, durSec: 0.1, freqStart: midiFreq(76 - [0, 3, 7, 12][i]), gain: 0.05, decay: true })),
+        ],
+        0.4
+      );
+    case 'critter_young':
+      // R-24: a critter turns young: a squeaky little chirp
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.08, freqStart: midiFreq(84), freqEnd: midiFreq(91), gain: 0.06 },
+          { wave: 'pulse25', startSec: 0.1, durSec: 0.1, freqStart: midiFreq(88), freqEnd: midiFreq(96), gain: 0.06, decay: true },
+        ],
+        0.24
+      );
+    case 'critter_old':
+      // R-24: a critter grows old: a creaky groan
+      return renderToneEvents(
+        [
+          { wave: 'pulse50', startSec: 0, durSec: 0.35, freqStart: midiFreq(52), freqEnd: midiFreq(45), gain: 0.06, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.2, freqStart: 600, freqEnd: 300, gain: 0.03, decay: true },
+        ],
+        0.4
+      );
+    case 'mummy_dust':
+      // R-24: a critter crumbles into dust
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.5, freqStart: 3500, freqEnd: 400, gain: 0.08, decay: true },
+          { wave: 'triangle', startSec: 0, durSec: 0.2, freqStart: midiFreq(55), freqEnd: midiFreq(43), gain: 0.1, decay: true },
+        ],
+        0.52
+      );
+    case 'fossil':
+      // R-24: a scarab hardens into stone: a crackle and a solid clack
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.15, freqStart: 4000, freqEnd: 1500, gain: 0.06, decay: true },
+          { wave: 'triangle', startSec: 0.12, durSec: 0.12, freqStart: midiFreq(60), gain: 0.26, decay: true },
+          { wave: 'pulse12', startSec: 0.12, durSec: 0.06, freqStart: midiFreq(84), gain: 0.04, decay: true },
+        ],
+        0.28
+      );
+    case 'sphinx_step':
+      // R-24: a heavy stone paw on the floor
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.12, freqStart: midiFreq(36), freqEnd: midiFreq(30), gain: 0.3, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.06, freqStart: 700, gain: 0.04, decay: true },
+        ],
+        0.15
+      );
+    case 'sphinx_roar':
+      // R-24: the Eon Sphinx roars before it pounces
+      return renderToneEvents(
+        [
+          { wave: 'pulse50', startSec: 0, durSec: 0.55, freqStart: midiFreq(45), freqEnd: midiFreq(40), gain: 0.08 },
+          { wave: 'noise', startSec: 0, durSec: 0.55, freqStart: 500, freqEnd: 250, gain: 0.1, decay: true },
+          { wave: 'triangle', startSec: 0, durSec: 0.5, freqStart: midiFreq(33), gain: 0.2, decay: true },
+        ],
+        0.6
+      );
+    case 'sphinx_pounce':
+      // R-24: the Sphinx leaps: a rush of air
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.35, freqStart: 800, freqEnd: 2600, gain: 0.07 },
+          { wave: 'triangle', startSec: 0, durSec: 0.2, freqStart: midiFreq(43), freqEnd: midiFreq(55), gain: 0.16, decay: true },
+        ],
+        0.38
+      );
+    case 'sphinx_land':
+      // R-24: it lands: a thud that shakes the hall
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.3, freqStart: midiFreq(36), freqEnd: midiFreq(24), gain: 0.42, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.22, freqStart: 1100, freqEnd: 300, gain: 0.1, decay: true },
+        ],
+        0.34
+      );
+    case 'sphinx_crash':
+      // R-24: the rotten bridge gives way under it: crack, fall, crash
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.1, freqStart: 3000, freqEnd: 1200, gain: 0.12, decay: true },
+          { wave: 'triangle', startSec: 0.08, durSec: 0.35, freqStart: midiFreq(60), freqEnd: midiFreq(36), gain: 0.16 },
+          { wave: 'triangle', startSec: 0.42, durSec: 0.35, freqStart: midiFreq(31), freqEnd: midiFreq(22), gain: 0.45, decay: true },
+          { wave: 'noise', startSec: 0.42, durSec: 0.4, freqStart: 900, freqEnd: 200, gain: 0.14, decay: true },
+        ],
+        0.85
+      );
+    case 'sphinx_sand':
+      // R-24: in its fury, the Sphinx's landing throws up clumps of sand
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.3, freqStart: 2200, freqEnd: 700, gain: 0.08, decay: true },
+          { wave: 'pulse25', startSec: 0, durSec: 0.15, freqStart: midiFreq(55), freqEnd: midiFreq(67), gain: 0.04, decay: true },
+        ],
+        0.32
+      );
     case 'bamboo_water':
       // R-22: the watering can: a gurgle of water and a little splash
       return renderToneEvents(

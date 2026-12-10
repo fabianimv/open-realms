@@ -1084,6 +1084,41 @@ function manorSong(): Song {
   };
 }
 
+/**
+ * R-24 Temple of Ages: "Sands of the Ages", E Phrygian dominant at 112 bpm.
+ * A reedy lead that winds over the old scale (with its raised G#), a plucked
+ * lute that arpeggiates the chords, a droning bass and a hand-drum rhythm.
+ */
+function templeSong(): Song {
+  const ch = ['E', 'F', 'E', 'Dm', 'E', 'F', 'G', 'E', 'Am', 'G', 'F', 'E', 'Am', 'Dm', 'F', 'E'];
+  const lead = bars(
+    'E5 . . . F5 . G#5 . A5 . . . G#5 . F5 .',
+    'F5 . . . . . E5 . D5 . . . E5 . F5 .',
+    'G#5 . . . A5 . B5 . C6 . B5 . A5 . G#5 .',
+    'A5 . . . . . . . - . . . F5 . G#5 .',
+    'B5 . . . C6 . B5 . A5 . . . G#5 . . .',
+    'A5 . G#5 . F5 . . . E5 . F5 . G#5 . . .',
+    'B5 . . . D6 . . . C6 . B5 . A5 . B5 .',
+    'G#5 . . . . . . . - . . . E5 . F5 .',
+    'A5 . . . C6 . . . E6 . . . D6 . C6 .',
+    'B5 . . . . . A5 . G#5 . . . A5 . B5 .',
+    'C6 . . . B5 . A5 . F5 . . . G#5 . A5 .',
+    'G#5 . . . . . . . - . . . E5 . G#5 .',
+    'A5 . . . E6 . . . C6 . . . A5 . . .',
+    'F5 . . . A5 . . . D6 . C6 . B5 . A5 .',
+    'G#5 . A5 . B5 . C6 . B5 . A5 . G#5 . F5 .',
+    'E5 . . . . . . . - . . . - . . .'
+  );
+  return {
+    bpm: 112,
+    stepsPerBeat: 4,
+    lead: { inst: { ...LEAD, gain: 0.16, vibrato: 0.55, vibratoRate: 6.5, echo: 0.25 }, steps: lead },
+    harmony: { inst: { ...ARP_ECHO, gain: 0.075 }, steps: arp(ch, '0 . 1 . 2 . 1 . 0 . 1 . 2 . 0+ .', 4) },
+    bass: { inst: BASS_LONG, steps: bassLine(ch, 'R . . . . . R . . . . . 5 . . .') },
+    drums: { steps: drumLoop('K . . H . H K . . H . . K . H .', 16, 'K . . H . H K . S . S . K S S S'), gain: 0.055 },
+  };
+}
+
 // ---------------------------------------------------------------------------
 // ESTRELLA PRISMA — "Carrera Prisma" (la menor, 168 bpm: diez segundos a toda
 // velocidad; el arpegio sube como un arcoíris y el bajo salta de octava)
@@ -1139,6 +1174,7 @@ const BUILDERS: Record<BgmTrackId, () => Song> = {
   globe: globeSong,
   bamboo: bambooSong,
   manor: manorSong,
+  temple: templeSong,
   power: powerSong,
   boss: bossSong,
 };

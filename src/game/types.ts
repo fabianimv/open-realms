@@ -2,7 +2,7 @@
 // REINOS ABIERTOS 3.0 — Tipos compartidos (vista del mundo que simula Rust)
 // ============================================================================
 
-export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano' | 'mirror' | 'bubble' | 'lantern' | 'garden' | 'observatory' | 'workshop' | 'dunes' | 'dreams' | 'fireworks' | 'railway' | 'tides' | 'seasons' | 'globe' | 'bamboo' | 'manor';
+export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano' | 'mirror' | 'bubble' | 'lantern' | 'garden' | 'observatory' | 'workshop' | 'dunes' | 'dreams' | 'fireworks' | 'railway' | 'tides' | 'seasons' | 'globe' | 'bamboo' | 'manor' | 'temple';
 
 export const LOGICAL_HEIGHT = 360;
 export const REALM_TILE = 32;
@@ -49,6 +49,7 @@ export type BgmTrackId =
   | 'globe'
   | 'bamboo'
   | 'manor'
+  | 'temple'
   | 'power'
   | 'boss';
 
@@ -81,6 +82,7 @@ export const ALL_BGM: BgmTrackId[] = [
   'globe',
   'bamboo',
   'manor',
+  'temple',
   'power',
   'boss',
 ];
@@ -233,6 +235,24 @@ export const ALL_SFX = [
   'duke_spooked',
   'duke_thud',
   'ghost_flame',
+  'time_rewind',
+  'time_age',
+  'ruin_crumble',
+  'ruin_rise',
+  'bridge_rot',
+  'bridge_mend',
+  'tree_grow',
+  'tree_shrink',
+  'critter_young',
+  'critter_old',
+  'mummy_dust',
+  'fossil',
+  'sphinx_step',
+  'sphinx_roar',
+  'sphinx_pounce',
+  'sphinx_land',
+  'sphinx_crash',
+  'sphinx_sand',
   'grow',
   'gargoyle',
   'gate_close',
@@ -511,8 +531,24 @@ export const T = {
   IRON_GATE: 114,
   /** Raised iron gate (R-23): you walk under it */
   GATE_UP: 115,
+  /** Temple wall (R-24): solid; age it (Y) and it crumbles */
+  RUIN: 116,
+  /** Rubble (R-24): you walk through it; rewind it (X) and it's a wall again */
+  RUBBLE: 117,
+  /** Plank bridge (R-24): one-way; age it and it rots */
+  PLANKS: 118,
+  /** Rotten planks (R-24): they hold nothing; rewind them and they're a bridge */
+  ROTTEN: 119,
+  /** Sapling (R-24): age it into a tree, then an ancient tree */
+  SAPLING: 120,
+  /** Tree trunk (R-24): you walk through it */
+  TRUNK: 121,
+  /** Tree crown (R-24): one-way leaves */
+  CROWN: 122,
+  /** Fossil (R-24): an aged scarab, solid stone for a while */
+  FOSSIL: 123,
 } as const;
-export const TILE_COUNT = 116;
+export const TILE_COUNT = 124;
 
 export function isSolidTile(t: number): boolean {
   return !(
@@ -558,7 +594,13 @@ export function isSolidTile(t: number): boolean {
     t === T.SHOOT ||
     t === T.BRIDGE ||
     t === T.SPIRIT ||
-    t === T.GATE_UP
+    t === T.GATE_UP ||
+    t === T.RUBBLE ||
+    t === T.PLANKS ||
+    t === T.ROTTEN ||
+    t === T.SAPLING ||
+    t === T.TRUNK ||
+    t === T.CROWN
   );
 }
 
@@ -660,9 +702,12 @@ export type EnemyKind =
   | 'rattle_armor'
   | 'belfry_bat'
   | 'sheet_specter'
+  | 'sun_scarab'
+  | 'dust_mummy'
+  | 'glyph_hawk'
   | 'hawk';
 
-export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus' | 'glass_harlequin' | 'foam_whale' | 'eclipse_owl' | 'armored_beetle' | 'wandering_comet' | 'paper_monarch' | 'hourglass_scorpion' | 'insomniac' | 'powder_phoenix' | 'iron_express' | 'bellshell_king' | 'elder_stag' | 'gingerbread_golem' | 'jade_mantis' | 'phantom_duke';
+export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus' | 'glass_harlequin' | 'foam_whale' | 'eclipse_owl' | 'armored_beetle' | 'wandering_comet' | 'paper_monarch' | 'hourglass_scorpion' | 'insomniac' | 'powder_phoenix' | 'iron_express' | 'bellshell_king' | 'elder_stag' | 'gingerbread_golem' | 'jade_mantis' | 'phantom_duke' | 'eon_sphinx';
 
 export type PickupKind =
   | 'orb'
@@ -750,7 +795,9 @@ export type DecorKind =
   | 'pagoda'
   | 'stone_lantern'
   | 'gravestone'
-  | 'candelabra';
+  | 'candelabra'
+  | 'obelisk'
+  | 'sundial';
 
 export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball' | 'magma' | 'light' | 'foam' | 'feather' | 'shard' | 'paper_dart' | 'sand_clump' | 'stinger' | 'nightmare_orb' | 'ember' | 'coal' | 'pearl' | 'acorn' | 'candy' | 'leaf_blade' | 'ghost_flame';
 
@@ -1321,6 +1368,18 @@ export interface RealmView {
   platesPressed: number;
   specterSpooks: number;
   dukeSpooks: number;
+  /** R-24: cooldowns of the hourglass (X rewinds, Y ages) and where the Eon
+   * Sphinx faces */
+  rewindCool: number;
+  ageCool: number;
+  sphinxDir: number;
+  /** R-24: things rewound and aged, ancient trees grown, critters rewound or
+   * aged and times the Sphinx crashed into its pit */
+  timeRewinds: number;
+  timeAges: number;
+  ancientTrees: number;
+  crittersAged: number;
+  sphinxFalls: number;
   /** 3.11: vetas y vetas de gemas rotas en este reino */
   veinsBroken: number;
   gemsBroken: number;
@@ -1585,6 +1644,16 @@ export const REALM_METAS: RealmMeta[] = [
     toolY: 'POSSESS',
     accent: '#a78bfa',
   },
+  {
+    id: 'temple',
+    code: 'R-24',
+    name: 'TEMPLE OF AGES',
+    tagline: 'Rewind time to raise fallen stairs and mend rotten bridges, and age it to crumble walls and grow saplings into ancient trees',
+    guardianName: 'EON SPHINX',
+    toolX: 'REWIND',
+    toolY: 'AGE',
+    accent: '#fbbf24',
+  },
 ];
 
 export const REALM_COUNT = REALM_METAS.length;
@@ -1670,6 +1739,9 @@ export interface PlayerStats {
   /** 3.30: times you turned into a ghost and critters possessed in R-23 */
   ghosts: number;
   possessions: number;
+  /** 3.31: things rewound and aged in R-24 */
+  rewinds: number;
+  ages: number;
 }
 
 /** 3.19: ficha del Bestiario (la especie está descubierta si tiene ficha) */
