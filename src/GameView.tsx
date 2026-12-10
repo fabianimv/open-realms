@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { AppState, Pressable, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Canvas, Picture, createPicture, useFont } from '@shopify/react-native-skia';
 import { PressStart2P_400Regular, useFonts } from '@expo-google-fonts/press-start-2p';
 import * as ScreenOrientation from 'expo-screen-orientation';
@@ -38,6 +38,8 @@ import {
   DEFAULT_PROGRESS,
   DEFAULT_SETTINGS,
   clearRealmSave,
+  exportBackup,
+  importBackup,
   listRealmSaves,
   loadProgress,
   loadRealmSave,
@@ -177,22 +179,48 @@ export const GameView: React.FC = () => {
     };
   }, [playMusic]);
 
+  /** Puts the saved progress and settings into play (at start-up and after restoring a backup) */
+  const applyStored = useCallback(async (p: SaveProgress, s: GameSettings) => {
+    progressRef.current = p;
+    settingsRef.current = s;
+    soundManager.setPreferences(s.soundEnabled, s.musicEnabled);
+    haptics.setEnabled(s.hapticsEnabled);
+    setLang(s.language);
+    setProgress(p);
+    setSettings(s);
+    outfitsKnownRef.current = new Set(unlockedOutfits(p).map((o) => o.id));
+    setPlayerOutfit(resolveOutfit(s.outfit, p));
+    savesRef.current = await listRealmSaves();
+    setSaves(savesRef.current);
+  }, []);
+
   useEffect(() => {
     void (async () => {
       const [p, s] = await Promise.all([loadProgress(), loadSettings()]);
-      progressRef.current = p;
-      settingsRef.current = s;
-      soundManager.setPreferences(s.soundEnabled, s.musicEnabled);
-      haptics.setEnabled(s.hapticsEnabled);
-      setLang(s.language);
-      setProgress(p);
-      setSettings(s);
-      outfitsKnownRef.current = new Set(unlockedOutfits(p).map((o) => o.id));
-      setPlayerOutfit(resolveOutfit(s.outfit, p));
-      savesRef.current = await listRealmSaves();
-      setSaves(savesRef.current);
+      await applyStored(p, s);
     })();
+  }, [applyStored]);
+
+  const shareBackup = useCallback(async () => {
+    await saveProgress(progressRef.current);
+    await saveSettings(settingsRef.current);
+    const code = await exportBackup();
+    try {
+      await Share.share({ message: code });
+    } catch {
+      // The share sheet was closed
+    }
   }, []);
+
+  const restoreBackup = useCallback(
+    async (code: string): Promise<boolean> => {
+      const data = await importBackup(code);
+      if (!data) return false;
+      await applyStored(data.progress, data.settings);
+      return true;
+    },
+    [applyStored]
+  );
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (next) => {
@@ -594,6 +622,8 @@ export const GameView: React.FC = () => {
         }}
         onUpdateSettings={updateSettings}
         onQuitToTitle={quitToTitle}
+        onShareBackup={shareBackup}
+        onRestoreBackup={restoreBackup}
       />
 
       {crash && (

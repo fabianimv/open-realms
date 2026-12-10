@@ -33,7 +33,7 @@ import {
   stepRealmSession,
   teleportRealmSession,
 } from '../src/game/realmBridge';
-import { DEFAULT_PROGRESS, DEFAULT_SETTINGS, sanitizeProgress } from '../src/storage/saveStorage';
+import { DEFAULT_PROGRESS, DEFAULT_SETTINGS, decodeBackup, encodeBackup, mergeProgress, sanitizeProgress } from '../src/storage/saveStorage';
 import { MUSIC_TRACKS } from '../src/audio/trackList';
 import { MEDAL_NAME } from '../src/game/medals';
 import { getLang, hasTranslation, setLang, tr, trf } from '../src/i18n';
@@ -2279,6 +2279,28 @@ console.log('\n[Partidas guardadas]');
     destroyRealmSession(s);
   }
   check(realmFails === 0, `Partidas: las 18 partidas guardadas con 3.24 cargan con este motor (orbes, puntos, cofres, posición y el terreno cavado)`);
+
+  // Save backup code: everything saved fits in one code and comes back intact
+  const fxProgress = sanitizeProgress(JSON.parse(JSON.stringify(fx.progress)) as Partial<SaveProgress>);
+  const fxRealms: Record<number, string> = Object.fromEntries(fx.realms.map((r) => [r.realm, r.save]));
+  const code = encodeBackup({ progress: fxProgress, settings: { ...DEFAULT_SETTINGS, outfit: fx.settings.outfit, language: 'es' }, realms: fxRealms });
+  const back = decodeBackup(`Here is my save:\n${code.replace(/(.{76})/g, '$1\n')}\n`);
+  const backLost: string[] = [];
+  if (back) kept(fxProgress, back.progress, 'progress', backLost);
+  check(
+    !!back && backLost.length === 0 && back.settings.outfit === fx.settings.outfit && back.settings.language === 'es' && fx.realms.every((r) => back.realms[r.realm] === r.save),
+    `Save backup: the code brings back the progress, the settings and the ${fx.realms.length} realms (${Math.round(code.length / 1024)} KB, even with line breaks)`
+  );
+  const broken = code.slice(0, code.length - 40) + code.slice(code.length - 39);
+  check(decodeBackup(broken) === null && decodeBackup('hello') === null, 'Save backup: a cut or damaged code is rejected');
+  const merged = mergeProgress(DEFAULT_PROGRESS, fxProgress);
+  const mergedLost: string[] = [];
+  kept(fxProgress, mergeProgress(fxProgress, { ...DEFAULT_PROGRESS, lastRealmIndex: fxProgress.lastRealmIndex }), 'progress', mergedLost);
+  kept(fxProgress, merged, 'progress', mergedLost);
+  check(
+    mergedLost.length === 0 && merged.achievements.length === fxProgress.achievements.length && merged.highScore === fxProgress.highScore,
+    'Save backup: restoring joins the progress and never loses medals, records, achievements or Bestiary counts'
+  );
 }
 
 console.log('\n[Arranque]');
@@ -2570,7 +2592,7 @@ for (let i = 0; i < REALM_COUNT; i++) {
   for (const t of MUSIC_TRACKS) for (const x of [t.name, t.desc]) need(x, `song ${t.id}`);
 
   // 2. Client texts in the code: tr/trf/tl calls and the HUD labels the renderer draws
-  const CLIENT_SKIP = new Set(['RUST JS', 'ES', 'EN']);
+  const CLIENT_SKIP = new Set(['RUST JS', 'ES', 'EN', 'OPENREALMS-SAVE-1:']);
   const NOT_TEXT = /(^|\/)(i18n|engine|sprites)\/|(songs|chiptune|wavSynth)\.ts$/;
   const LIT = /'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"/g;
   for (const file of filesIn('src', /\.tsx?$/)) {

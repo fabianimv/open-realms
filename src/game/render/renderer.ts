@@ -5216,7 +5216,6 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
   stroke.setColor(col('rgba(255,255,255,0.4)'));
   stroke.setStrokeWidth(1);
   c.drawRect(Skia.XYWHRect(mx + w.cameraX * sx, my + w.cameraY * sy, viewW * sx, viewH * sy), stroke);
-  text(c, font, w.engineBackend === 'native' ? 'NATIVE RUST' : 'RUST JS', mx, my + mh + 14, w.engineBackend === 'native' ? '#fb923c' : '#fdba74', 0.36);
 
   // Barra del guardián
   const g = w.guardian;
