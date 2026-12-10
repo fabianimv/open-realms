@@ -192,6 +192,13 @@ export const OUTFITS: Outfit[] = [
     colors: { r: '#15803d', R: '#14532d', w: '#facc15', y: '#fef9c3', Y: '#84cc16', b: '#a16207', B: '#713f12', u: '#365314' },
   },
   {
+    id: 'cazafantasmas',
+    name: 'Ghost Hunter',
+    realm: 22,
+    how: 'Beat the Phantom Duke (R-23)',
+    colors: { r: '#6d28d9', R: '#3b0764', w: '#a7f3d0', y: '#e9d5ff', Y: '#c4b5fd', b: '#374151', B: '#111827', u: '#1e1b4b' },
+  },
+  {
     id: 'dorado',
     name: 'Golden Suit',
     realm: -1,

@@ -40,6 +40,7 @@ export const MUSIC_TRACKS: MusicTrack[] = [
   { id: 'seasons', name: 'Wheel of the Year', desc: 'R-20: four bars for each season, from a bouncy spring to a still, bell-like winter', icon: '🍂' },
   { id: 'globe', name: 'Snow Globe Waltz', desc: 'R-21: a music-box waltz with sleigh bells, swaying left and right like a tilted globe', icon: '❄️' },
   { id: 'bamboo', name: 'Mist on the Terraces', desc: 'R-22: a pentatonic flute over a plucked koto, climbing step by step like bamboo toward the summit', icon: '🎋' },
+  { id: 'manor', name: 'Midnight Waltz', desc: 'R-23: a creaky harpsichord waltz with a wavering theremin, for the ghosts that still dance in the ballroom', icon: '👻' },
   { id: 'power', name: 'Prism Rush', desc: 'Invincible with the Prism Star!', icon: '🌈' },
   { id: 'boss', name: 'Guardian', desc: 'The battle against the bosses', icon: '🔥' },
 ];

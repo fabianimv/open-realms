@@ -1047,6 +1047,43 @@ function bambooSong(): Song {
   };
 }
 
+/**
+ * R-23 Haunted Manor: "Midnight Waltz", D minor in 3/4 at 132 bpm. A
+ * wavering theremin-like lead over a creaky harpsichord that plucks the
+ * chords, a walking bass and the soft tick of a grandfather clock.
+ */
+function manorSong(): Song {
+  const W = 12;
+  const ch = ['Dm', 'A7', 'Dm', 'Gm', 'Dm', 'A#', 'Gm', 'A7', 'Dm', 'Gm', 'C', 'F', 'A#', 'Gm', 'A7', 'Dm'];
+  const lead = barsOf(
+    W,
+    'D5 . . . F5 . . . A5 . . .',
+    'C#5 . . . E5 . . . G5 . . .',
+    'F5 . . . E5 . D5 . A4 . . .',
+    'A#4 . . . . . . . - . . .',
+    'D5 . . . F5 . . . A5 . . .',
+    'D6 . . . C6 . A#5 . F5 . . .',
+    'G5 . A5 . A#5 . . . D5 . . .',
+    'C#5 . . . . . . . - . . .',
+    'A5 . . . D6 . . . F6 . . .',
+    'E6 . . . D6 . . . A#5 . . .',
+    'C6 . . . G5 . . . E5 . . .',
+    'F5 . . . . . . . - . . .',
+    'D6 . . . A#5 . . . F5 . . .',
+    'G5 . . . A#5 . . . D6 . . .',
+    'C#6 . . . A5 . . . G5 . E5 .',
+    'D5 . . . . . . . - . . .'
+  );
+  return {
+    bpm: 132,
+    stepsPerBeat: 4,
+    lead: { inst: { ...LEAD_SOFT, gain: 0.14, vibrato: 0.8, vibratoRate: 6, echo: 0.45 }, steps: lead },
+    harmony: { inst: { ...ARP, gain: 0.07 }, steps: arp(ch, '. . . . 0 1 2 . 0 1 2 .', 4, W) },
+    bass: { inst: BASS, steps: bassLine(ch, 'R . . . . . . . 5 . . .', 2, W) },
+    drums: { steps: drumLoop('K . . . H . . . H . . .', 16, 'K . . . H . H . S . S S'), gain: 0.04 },
+  };
+}
+
 // ---------------------------------------------------------------------------
 // ESTRELLA PRISMA — "Carrera Prisma" (la menor, 168 bpm: diez segundos a toda
 // velocidad; el arpegio sube como un arcoíris y el bajo salta de octava)
@@ -1101,6 +1138,7 @@ const BUILDERS: Record<BgmTrackId, () => Song> = {
   seasons: seasonsSong,
   globe: globeSong,
   bamboo: bambooSong,
+  manor: manorSong,
   power: powerSong,
   boss: bossSong,
 };

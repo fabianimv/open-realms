@@ -2,7 +2,7 @@
 // REINOS ABIERTOS 3.0 — Tipos compartidos (vista del mundo que simula Rust)
 // ============================================================================
 
-export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano' | 'mirror' | 'bubble' | 'lantern' | 'garden' | 'observatory' | 'workshop' | 'dunes' | 'dreams' | 'fireworks' | 'railway' | 'tides' | 'seasons' | 'globe' | 'bamboo';
+export type RealmId = 'roots' | 'ink' | 'magnet' | 'storm' | 'clock' | 'music' | 'ice' | 'volcano' | 'mirror' | 'bubble' | 'lantern' | 'garden' | 'observatory' | 'workshop' | 'dunes' | 'dreams' | 'fireworks' | 'railway' | 'tides' | 'seasons' | 'globe' | 'bamboo' | 'manor';
 
 export const LOGICAL_HEIGHT = 360;
 export const REALM_TILE = 32;
@@ -48,6 +48,7 @@ export type BgmTrackId =
   | 'seasons'
   | 'globe'
   | 'bamboo'
+  | 'manor'
   | 'power'
   | 'boss';
 
@@ -79,6 +80,7 @@ export const ALL_BGM: BgmTrackId[] = [
   'seasons',
   'globe',
   'bamboo',
+  'manor',
   'power',
   'boss',
 ];
@@ -218,6 +220,19 @@ export const ALL_SFX = [
   'mantis_flip',
   'mantis_land',
   'leaf_blade',
+  'ghost_on',
+  'ghost_off',
+  'ghost_warn',
+  'possess',
+  'unpossess',
+  'plate_clunk',
+  'gate_raise',
+  'specter_poof',
+  'duke_laugh',
+  'duke_swoop',
+  'duke_spooked',
+  'duke_thud',
+  'ghost_flame',
   'grow',
   'gargoyle',
   'gate_close',
@@ -484,8 +499,20 @@ export const T = {
   SHOOT: 108,
   /** Felled bamboo (R-22): a one-way bridge, like planks */
   BRIDGE: 109,
+  /** Haunted wall (R-23): solid, but a ghost drifts through it */
+  HAUNTED: 110,
+  /** Ectoplasm (R-23): only a ghost stands on it; everything else falls through */
+  SPIRIT: 111,
+  /** Heavy plate (R-23): only a possessed suit of armor presses it */
+  HEAVY_PLATE: 112,
+  /** Pressed heavy plate (R-23) */
+  HEAVY_DOWN: 113,
+  /** Iron gate (R-23): raised for good by its heavy plate */
+  IRON_GATE: 114,
+  /** Raised iron gate (R-23): you walk under it */
+  GATE_UP: 115,
 } as const;
-export const TILE_COUNT = 110;
+export const TILE_COUNT = 116;
 
 export function isSolidTile(t: number): boolean {
   return !(
@@ -529,7 +556,9 @@ export function isSolidTile(t: number): boolean {
     t === T.CANOPY ||
     t === T.BOUGH ||
     t === T.SHOOT ||
-    t === T.BRIDGE
+    t === T.BRIDGE ||
+    t === T.SPIRIT ||
+    t === T.GATE_UP
   );
 }
 
@@ -628,9 +657,12 @@ export type EnemyKind =
   | 'mist_frog'
   | 'kite_sparrow'
   | 'nut_monkey'
+  | 'rattle_armor'
+  | 'belfry_bat'
+  | 'sheet_specter'
   | 'hawk';
 
-export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus' | 'glass_harlequin' | 'foam_whale' | 'eclipse_owl' | 'armored_beetle' | 'wandering_comet' | 'paper_monarch' | 'hourglass_scorpion' | 'insomniac' | 'powder_phoenix' | 'iron_express' | 'bellshell_king' | 'elder_stag' | 'gingerbread_golem' | 'jade_mantis';
+export type GuardianKind = 'king_mole' | 'chroma_kraken' | 'magnet_leviathan' | 'storm_titan' | 'clock_master' | 'maestro' | 'yeti' | 'magma_colossus' | 'glass_harlequin' | 'foam_whale' | 'eclipse_owl' | 'armored_beetle' | 'wandering_comet' | 'paper_monarch' | 'hourglass_scorpion' | 'insomniac' | 'powder_phoenix' | 'iron_express' | 'bellshell_king' | 'elder_stag' | 'gingerbread_golem' | 'jade_mantis' | 'phantom_duke';
 
 export type PickupKind =
   | 'orb'
@@ -716,9 +748,11 @@ export type DecorKind =
   | 'sled'
   | 'gift_stack'
   | 'pagoda'
-  | 'stone_lantern';
+  | 'stone_lantern'
+  | 'gravestone'
+  | 'candelabra';
 
-export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball' | 'magma' | 'light' | 'foam' | 'feather' | 'shard' | 'paper_dart' | 'sand_clump' | 'stinger' | 'nightmare_orb' | 'ember' | 'coal' | 'pearl' | 'acorn' | 'candy' | 'leaf_blade';
+export type ProjectileKind = 'paint' | 'pulse' | 'shockwave' | 'boss_orb' | 'rock' | 'star' | 'bolt' | 'seed' | 'gear' | 'note' | 'ice' | 'snowball' | 'magma' | 'light' | 'foam' | 'feather' | 'shard' | 'paper_dart' | 'sand_clump' | 'stinger' | 'nightmare_orb' | 'ember' | 'coal' | 'pearl' | 'acorn' | 'candy' | 'leaf_blade' | 'ghost_flame';
 
 export interface PlayerView {
   x: number;
@@ -1273,6 +1307,20 @@ export interface RealmView {
   bambooCuts: number;
   bambooRides: number;
   mantisFlips: number;
+  /** R-23: frames left as a ghost (0 = in your body), frames before you can
+   * turn into one again, what you possess (0 nothing, 1 an armor, 2 a bat)
+   * and where the Phantom Duke faces */
+  ghostTimer: number;
+  ghostCool: number;
+  possess: number;
+  dukeDir: number;
+  /** R-23: times you turned into a ghost, critters possessed, heavy plates
+   * pressed, specters spooked away and times the Duke was spooked */
+  ghostShifts: number;
+  possessions: number;
+  platesPressed: number;
+  specterSpooks: number;
+  dukeSpooks: number;
   /** 3.11: vetas y vetas de gemas rotas en este reino */
   veinsBroken: number;
   gemsBroken: number;
@@ -1527,6 +1575,16 @@ export const REALM_METAS: RealmMeta[] = [
     toolY: 'SICKLE',
     accent: '#22c55e',
   },
+  {
+    id: 'manor',
+    code: 'R-23',
+    name: 'HAUNTED MANOR',
+    tagline: 'Slip out of your body to drift through haunted walls, and possess suits of armor and bats to get past what no ghost can',
+    guardianName: 'PHANTOM DUKE',
+    toolX: 'GHOST',
+    toolY: 'POSSESS',
+    accent: '#a78bfa',
+  },
 ];
 
 export const REALM_COUNT = REALM_METAS.length;
@@ -1609,6 +1667,9 @@ export interface PlayerStats {
   /** 3.29: waterings and stalks felled in R-22 */
   waters: number;
   cuts: number;
+  /** 3.30: times you turned into a ghost and critters possessed in R-23 */
+  ghosts: number;
+  possessions: number;
 }
 
 /** 3.19: ficha del Bestiario (la especie está descubierta si tiene ficha) */

@@ -1,6 +1,6 @@
 // ============================================================================
-// R-23 HAUNTED MANOR (340 x 90): a graveyard village, a creaky old manor and
-// a moonlit garden behind it. Inside the manor: the Entrance Hall (with its
+// R-23 HAUNTED MANOR (360 x 90): a graveyard village, a creaky old manor and
+// a moonlit garden behind it, ending at Willow Hill. Inside the manor: the Entrance Hall (with its
 // ectoplasm stairs), the Portrait Gallery (haunted walls and a hidden study
 // above), the Armory (a spike corridor, heavy plates and iron gates), the
 // Belfry (a tall tower only a bat can fly up), the Library (a haunted
@@ -14,7 +14,7 @@ use super::Gen;
 use crate::sim::manor::{ARENA_FLOOR, DUKE_H, DUKE_HOVER, DUKE_W, PILLARS};
 use crate::types::*;
 
-const COLS: usize = 340;
+const COLS: usize = 360;
 const ROWS: usize = 90;
 /// Ground of the village, the manor's ground floor and the garden
 const G: i32 = 72;
@@ -232,6 +232,18 @@ pub fn build() -> RealmWorld {
         "LITTLE PIP: Grandma's locket! It still has her picture inside. Thank you, thank you!",
     );
 
+    // Willow Hill, past the garden pond: a grassy mound with ectoplasm
+    // steps up to a floating slab and its chest (a ghost's treasure)
+    g.rect(343, G - 2, 12, 2, tile::DIRT);
+    g.rect(343, G - 3, 12, 1, tile::GRASS);
+    g.rect(342, G - 1, 1, 1, tile::GRASS);
+    g.rect(355, G - 1, 1, 1, tile::GRASS);
+    spirit(&mut g, 346, 66, 3);
+    spirit(&mut g, 350, 63, 3);
+    spirit(&mut g, 346, 60, 3);
+    g.rect(349, 58, 4, 1, tile::BRICK);
+    g.chest(350, 58, ChestLoot::Orbs(30), false);
+
     // World decoration (>= 12)
     g.decor(DecorKind::Sign, 3, G);
     g.decor(DecorKind::Gravestone, 11, G);
@@ -252,6 +264,9 @@ pub fn build() -> RealmWorld {
     g.decor(DecorKind::Gravestone, 312, G);
     g.decor(DecorKind::Statue, 321, G);
     g.decor(DecorKind::HouseB, 335, G);
+    g.decor(DecorKind::Gravestone, 344, G - 3);
+    g.decor(DecorKind::Gravestone, 353, G - 3);
+    g.decor(DecorKind::Bush, 357, G);
 
     // 2 ring trials
     g.trial(

@@ -255,6 +255,15 @@ interface StepDelta {
   bambooCuts?: number;
   bambooRides?: number;
   mantisFlips?: number;
+  ghostTimer?: number;
+  ghostCool?: number;
+  possess?: number;
+  dukeDir?: number;
+  ghostShifts?: number;
+  possessions?: number;
+  platesPressed?: number;
+  specterSpooks?: number;
+  dukeSpooks?: number;
   veinsBroken?: number;
   gemsBroken?: number;
   cold?: number;
@@ -527,6 +536,15 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
     bambooCuts: 0,
     bambooRides: 0,
     mantisFlips: 0,
+    ghostTimer: 0,
+    ghostCool: 0,
+    possess: 0,
+    dukeDir: -1,
+    ghostShifts: 0,
+    possessions: 0,
+    platesPressed: 0,
+    specterSpooks: 0,
+    dukeSpooks: 0,
     veinsBroken: 0,
     gemsBroken: 0,
     cold: 0,
@@ -772,6 +790,15 @@ export function applyDelta(w: RealmView, d: StepDelta): void {
   w.bambooCuts = d.bambooCuts ?? 0;
   w.bambooRides = d.bambooRides ?? 0;
   w.mantisFlips = d.mantisFlips ?? 0;
+  w.ghostTimer = d.ghostTimer ?? 0;
+  w.ghostCool = d.ghostCool ?? 0;
+  w.possess = d.possess ?? 0;
+  w.dukeDir = d.dukeDir ?? -1;
+  w.ghostShifts = d.ghostShifts ?? 0;
+  w.possessions = d.possessions ?? 0;
+  w.platesPressed = d.platesPressed ?? 0;
+  w.specterSpooks = d.specterSpooks ?? 0;
+  w.dukeSpooks = d.dukeSpooks ?? 0;
   w.veinsBroken = d.veinsBroken ?? 0;
   w.gemsBroken = d.gemsBroken ?? 0;
   w.cold = d.cold ?? 0;

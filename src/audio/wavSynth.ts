@@ -1546,6 +1546,123 @@ export function synthesizeSfxWav(id: SfxId): Uint8Array {
         ],
         0.6
       );
+    case 'ghost_on':
+      // R-23: you slip out of your body: a hollow whoosh that wavers upwards
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.35, freqStart: 800, freqEnd: 3000, gain: 0.05, decay: true },
+          { wave: 'triangle', startSec: 0, durSec: 0.4, freqStart: midiFreq(60), freqEnd: midiFreq(79), gain: 0.16, decay: true },
+          { wave: 'pulse50', startSec: 0.1, durSec: 0.3, freqStart: midiFreq(72), freqEnd: midiFreq(84), gain: 0.03 },
+        ],
+        0.45
+      );
+    case 'ghost_off':
+      // R-23: back into your body: the whoosh falls with a soft thump
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.2, freqStart: 2800, freqEnd: 700, gain: 0.05, decay: true },
+          { wave: 'triangle', startSec: 0, durSec: 0.25, freqStart: midiFreq(76), freqEnd: midiFreq(55), gain: 0.16, decay: true },
+          { wave: 'triangle', startSec: 0.22, durSec: 0.08, freqStart: midiFreq(43), gain: 0.2, decay: true },
+        ],
+        0.34
+      );
+    case 'ghost_warn':
+      // R-23: the ghost form is fading: three wobbling chimes
+      return renderToneEvents(
+        [0, 1, 2].map((i) => ({ wave: 'pulse25' as WaveKind, startSec: i * 0.12, durSec: 0.1, freqStart: midiFreq(81 - i * 2), freqEnd: midiFreq(80 - i * 2), gain: 0.05, decay: true })),
+        0.38
+      );
+    case 'possess':
+      // R-23: you slip inside a critter: a swirl down and a metallic clank
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.25, freqStart: midiFreq(84), freqEnd: midiFreq(60), gain: 0.06 },
+          { wave: 'noise', startSec: 0, durSec: 0.25, freqStart: 4000, freqEnd: 1200, gain: 0.04, decay: true },
+          { wave: 'triangle', startSec: 0.22, durSec: 0.12, freqStart: midiFreq(55), freqEnd: midiFreq(50), gain: 0.24, decay: true },
+          { wave: 'pulse12', startSec: 0.22, durSec: 0.08, freqStart: midiFreq(91), gain: 0.04, decay: true },
+        ],
+        0.4
+      );
+    case 'unpossess':
+      // R-23: you pop back out of the critter
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.18, freqStart: midiFreq(55), freqEnd: midiFreq(79), gain: 0.18, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.12, freqStart: 1500, freqEnd: 5000, gain: 0.04, decay: true },
+        ],
+        0.22
+      );
+    case 'plate_clunk':
+      // R-23: a heavy iron plate sinks under the armor
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.2, freqStart: midiFreq(40), freqEnd: midiFreq(31), gain: 0.38, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.12, freqStart: 1200, freqEnd: 300, gain: 0.08, decay: true },
+          { wave: 'pulse12', startSec: 0.02, durSec: 0.1, freqStart: midiFreq(76), gain: 0.03, decay: true },
+        ],
+        0.25
+      );
+    case 'gate_raise':
+      // R-23: an iron portcullis rattles up on its chains
+      return renderToneEvents(
+        [
+          ...[0, 1, 2, 3, 4, 5].map((i) => ({ wave: 'pulse12' as WaveKind, startSec: i * 0.07, durSec: 0.05, freqStart: midiFreq(60 + i), gain: 0.05, decay: true })),
+          { wave: 'noise', startSec: 0, durSec: 0.45, freqStart: 900, freqEnd: 1500, gain: 0.04 },
+          { wave: 'triangle', startSec: 0.45, durSec: 0.12, freqStart: midiFreq(48), gain: 0.22, decay: true },
+        ],
+        0.6
+      );
+    case 'specter_poof':
+      // R-23: a sheet specter vanishes in a puff
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.2, freqStart: 2500, freqEnd: 6000, gain: 0.08, decay: true },
+          { wave: 'triangle', startSec: 0, durSec: 0.2, freqStart: midiFreq(72), freqEnd: midiFreq(96), gain: 0.12, decay: true },
+        ],
+        0.24
+      );
+    case 'duke_laugh':
+      // R-23: the Phantom Duke laughs: "ho, ho, ho" with a long wobble
+      return renderToneEvents(
+        [0, 1, 2].map((i) => ({ wave: 'pulse50' as WaveKind, startSec: i * 0.16, durSec: 0.13, freqStart: midiFreq(57 - i), freqEnd: midiFreq(52 - i), gain: 0.07, decay: true })),
+        0.55
+      );
+    case 'duke_swoop':
+      // R-23: the Duke swoops down with a ghostly howl
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.5, freqStart: midiFreq(79), freqEnd: midiFreq(62), gain: 0.14 },
+          { wave: 'noise', startSec: 0, durSec: 0.45, freqStart: 3000, freqEnd: 900, gain: 0.04, decay: true },
+        ],
+        0.55
+      );
+    case 'duke_spooked':
+      // R-23: a ghost frightens the Duke: a shriek that slides way up
+      return renderToneEvents(
+        [
+          { wave: 'pulse25', startSec: 0, durSec: 0.35, freqStart: midiFreq(72), freqEnd: midiFreq(96), gain: 0.07 },
+          { wave: 'pulse12', startSec: 0.05, durSec: 0.3, freqStart: midiFreq(79), freqEnd: midiFreq(100), gain: 0.04 },
+        ],
+        0.42
+      );
+    case 'duke_thud':
+      // R-23: the solid, frightened Duke hits the ballroom floor
+      return renderToneEvents(
+        [
+          { wave: 'triangle', startSec: 0, durSec: 0.28, freqStart: midiFreq(38), freqEnd: midiFreq(26), gain: 0.4, decay: true },
+          { wave: 'noise', startSec: 0, durSec: 0.2, freqStart: 1400, freqEnd: 400, gain: 0.1, decay: true },
+        ],
+        0.32
+      );
+    case 'ghost_flame':
+      // R-23: a wisp of cold green fire flickers out
+      return renderToneEvents(
+        [
+          { wave: 'noise', startSec: 0, durSec: 0.22, freqStart: 1200, freqEnd: 2600, gain: 0.05, decay: true },
+          { wave: 'pulse25', startSec: 0, durSec: 0.2, freqStart: midiFreq(67), freqEnd: midiFreq(74), gain: 0.04, decay: true },
+        ],
+        0.26
+      );
     case 'bamboo_water':
       // R-22: the watering can: a gurgle of water and a little splash
       return renderToneEvents(
