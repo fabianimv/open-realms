@@ -164,3 +164,199 @@ export async function saveSettings(settings: GameSettings): Promise<void> {
     // Ignore storage quota errors
   }
 }
+
+// ---------------------------------------------------------------------------
+// Save backup code: every realm's saved game, the progress (medals, records,
+// achievements, stats, Bestiary) and the settings packed into one text code.
+// Players send it to themselves and paste it back on another phone or after
+// reinstalling. Plain JS only (no native modules), so it ships by EAS Update.
+// ---------------------------------------------------------------------------
+
+export const BACKUP_PREFIX = 'OPENREALMS-SAVE-1:';
+
+export interface SaveBackup {
+  progress: SaveProgress;
+  settings: GameSettings;
+  /** Realm index → the engine's saved game text */
+  realms: Record<number, string>;
+}
+
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+function utf8Bytes(s: string): number[] {
+  const out: number[] = [];
+  for (const ch of s) {
+    const cp = ch.codePointAt(0)!;
+    if (cp < 0x80) out.push(cp);
+    else if (cp < 0x800) out.push(0xc0 | (cp >> 6), 0x80 | (cp & 63));
+    else if (cp < 0x10000) out.push(0xe0 | (cp >> 12), 0x80 | ((cp >> 6) & 63), 0x80 | (cp & 63));
+    else out.push(0xf0 | (cp >> 18), 0x80 | ((cp >> 12) & 63), 0x80 | ((cp >> 6) & 63), 0x80 | (cp & 63));
+  }
+  return out;
+}
+
+function utf8String(bytes: number[]): string {
+  let out = '';
+  for (let i = 0; i < bytes.length; ) {
+    const b = bytes[i];
+    let cp: number;
+    if (b < 0x80) {
+      cp = b;
+      i += 1;
+    } else if (b < 0xe0) {
+      cp = ((b & 31) << 6) | (bytes[i + 1] & 63);
+      i += 2;
+    } else if (b < 0xf0) {
+      cp = ((b & 15) << 12) | ((bytes[i + 1] & 63) << 6) | (bytes[i + 2] & 63);
+      i += 3;
+    } else {
+      cp = ((b & 7) << 18) | ((bytes[i + 1] & 63) << 12) | ((bytes[i + 2] & 63) << 6) | (bytes[i + 3] & 63);
+      i += 4;
+    }
+    out += String.fromCodePoint(cp);
+  }
+  return out;
+}
+
+function toBase64(bytes: number[]): string {
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 3) {
+    const n = (bytes[i] << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0);
+    out += B64[(n >> 18) & 63] + B64[(n >> 12) & 63];
+    out += i + 1 < bytes.length ? B64[(n >> 6) & 63] : '=';
+    out += i + 2 < bytes.length ? B64[n & 63] : '=';
+  }
+  return out;
+}
+
+function fromBase64(s: string): number[] | null {
+  const clean = s.replace(/=+$/, '');
+  const out: number[] = [];
+  let buf = 0;
+  let bits = 0;
+  for (const ch of clean) {
+    const v = B64.indexOf(ch);
+    if (v < 0) return null;
+    buf = (buf << 6) | v;
+    bits += 6;
+    if (bits >= 8) {
+      bits -= 8;
+      out.push((buf >> bits) & 0xff);
+    }
+  }
+  return out;
+}
+
+/** FNV-1a: catches a code that got cut or changed on the way */
+function checksum(s: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, '0');
+}
+
+export function encodeBackup(data: SaveBackup): string {
+  const json = JSON.stringify({ v: 1, progress: data.progress, settings: data.settings, realms: data.realms });
+  return `${BACKUP_PREFIX}${toBase64(utf8Bytes(json))}.${checksum(json)}`;
+}
+
+/** Reads a backup code; null if it is not one or it got damaged */
+export function decodeBackup(code: string): SaveBackup | null {
+  const compact = code.replace(/\s+/g, '');
+  const at = compact.indexOf(BACKUP_PREFIX);
+  if (at < 0) return null;
+  const body = compact.slice(at + BACKUP_PREFIX.length);
+  const dot = body.lastIndexOf('.');
+  if (dot < 0) return null;
+  const bytes = fromBase64(body.slice(0, dot));
+  if (!bytes) return null;
+  const json = utf8String(bytes);
+  if (checksum(json) !== body.slice(dot + 1).toLowerCase()) return null;
+  try {
+    const raw = JSON.parse(json) as { v?: number; progress?: Partial<SaveProgress>; settings?: Partial<GameSettings>; realms?: Record<string, unknown> };
+    if (raw.v !== 1 || !raw.progress || typeof raw.progress !== 'object') return null;
+    const realms: Record<number, string> = {};
+    for (const [k, v] of Object.entries(raw.realms ?? {})) {
+      const idx = Number(k);
+      if (Number.isInteger(idx) && idx >= 0 && idx < REALM_COUNT && typeof v === 'string' && v.length > 0) realms[idx] = v;
+    }
+    const settings = { ...DEFAULT_SETTINGS, ...(raw.settings ?? {}) };
+    if (typeof settings.outfit !== 'string') settings.outfit = DEFAULT_SETTINGS.outfit;
+    if (settings.language !== 'en' && settings.language !== 'es') settings.language = DEFAULT_SETTINGS.language;
+    return { progress: sanitizeProgress(raw.progress), settings, realms };
+  } catch {
+    return null;
+  }
+}
+
+/** Packs everything saved on this phone into a backup code */
+export async function exportBackup(): Promise<string> {
+  const [progress, settings] = await Promise.all([loadProgress(), loadSettings()]);
+  const realms: Record<number, string> = {};
+  for (let i = 0; i < REALM_COUNT; i++) {
+    const s = await loadRealmSave(i);
+    if (s) realms[i] = s;
+  }
+  return encodeBackup({ progress, settings, realms });
+}
+
+/**
+ * Joins two progress records keeping the best of each: medals, records,
+ * achievements, stats and Bestiary counts never go down, so restoring a
+ * backup never loses anything that was already on this phone.
+ */
+export function mergeProgress(a: SaveProgress, b: SaveProgress): SaveProgress {
+  const realms: SaveProgress['realms'] = {};
+  for (let i = 0; i < REALM_COUNT; i++) {
+    const x = a.realms[i] ?? emptyRecord();
+    const y = b.realms[i] ?? emptyRecord();
+    const times = [x.bestTimeFrames, y.bestTimeFrames].filter((t): t is number => typeof t === 'number');
+    realms[i] = {
+      cleared: x.cleared || y.cleared,
+      bestScore: Math.max(x.bestScore, y.bestScore),
+      bestTimeFrames: times.length ? Math.min(...times) : null,
+      bestExploredPct: Math.max(x.bestExploredPct, y.bestExploredPct),
+      bestRelics: Math.max(x.bestRelics, y.bestRelics),
+      bestSecrets: Math.max(x.bestSecrets ?? 0, y.bestSecrets ?? 0),
+      medal: Math.max(x.medal ?? 0, y.medal ?? 0),
+      ...(x.fury || y.fury ? { fury: true } : {}),
+    };
+  }
+  const stats = { ...a.stats };
+  for (const [k, v] of Object.entries(b.stats)) {
+    const key = k as keyof SaveProgress['stats'];
+    stats[key] = Math.max(stats[key] ?? 0, v ?? 0);
+  }
+  const bestiary: NonNullable<SaveProgress['bestiary']> = { ...(a.bestiary ?? {}) };
+  for (const [kind, e] of Object.entries(b.bestiary ?? {})) {
+    const prev = bestiary[kind];
+    bestiary[kind] = prev ? { kills: Math.max(prev.kills, e.kills), golden: Math.max(prev.golden, e.golden) } : e;
+  }
+  return {
+    highScore: Math.max(a.highScore, b.highScore),
+    totalOrbs: Math.max(a.totalOrbs, b.totalOrbs),
+    lastRealmIndex: b.lastRealmIndex,
+    realms,
+    achievements: Array.from(new Set([...a.achievements, ...b.achievements])),
+    stats,
+    bestiary,
+  };
+}
+
+/**
+ * Restores a backup code. The progress is joined with this phone's (nothing
+ * goes down), the settings come from the backup, and every realm saved in
+ * the backup replaces that realm's game in progress. Realms the backup does
+ * not have keep their game.
+ */
+export async function importBackup(code: string): Promise<SaveBackup | null> {
+  const data = decodeBackup(code);
+  if (!data) return null;
+  const merged = mergeProgress(await loadProgress(), data.progress);
+  await saveProgress(merged);
+  await saveSettings(data.settings);
+  for (const [k, v] of Object.entries(data.realms)) await saveRealmSave(Number(k), v);
+  return { ...data, progress: merged };
+}

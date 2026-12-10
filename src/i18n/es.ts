@@ -1935,4 +1935,18 @@ export const ES: Record<string, string> = {
   "The bamboo grows! Stand on a shoot and water it to ride it up • Y fells a stalk as a bridge": "¡El bambú crece! Párate sobre un brote y riégalo para subir en él • Y corta un tallo como puente",
   "Timber! A felled stalk lies down as a bridge. Water the stump and it grows back": "¡Árbol va! Un tallo cortado queda tendido como puente. Riega el tocón y vuelve a crecer",
   "Water a bamboo SHOOT or a stalk right in front of you (or the one under your feet)": "Riega un BROTE de bambú o un tallo justo frente a ti (o el que tienes bajo los pies)",
+  // Save backup code
+  "SAVE BACKUP": "RESPALDO DE PARTIDAS",
+  "Send this code to yourself (Notes, email or a chat). On a new phone, or after reinstalling, paste it here to get all your realms back.": "Envíate este código (Notas, correo o un chat). En un teléfono nuevo, o después de reinstalar, pégalo aquí para recuperar todos tus reinos.",
+  "📤 SHARE SAVE CODE": "📤 COMPARTIR CÓDIGO",
+  "📥 RESTORE FROM CODE": "📥 RESTAURAR CON CÓDIGO",
+  "Paste your save code here": "Pega aquí tu código de respaldo",
+  "✓ RESTORE": "✓ RESTAURAR",
+  "Restore saved games": "Restaurar partidas",
+  "The realms in this code replace the games you have on this phone. Medals, records, achievements and the Bestiary are joined, so nothing is lost.": "Los reinos de este código reemplazan las partidas que tienes en este teléfono. Las medallas, récords, logros y el Bestiario se combinan, así que no se pierde nada.",
+  "Restore": "Restaurar",
+  "Saved games restored!": "¡Partidas restauradas!",
+  "Your realms, medals and achievements are back.": "Tus reinos, medallas y logros están de vuelta.",
+  "That code does not work": "Ese código no funciona",
+  "Paste the whole code, from OPENREALMS-SAVE to the end.": "Pega el código completo, desde OPENREALMS-SAVE hasta el final.",
 };

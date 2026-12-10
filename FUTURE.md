@@ -38,7 +38,7 @@ The `slug` must match the EAS project that `projectId` points to. Changing only 
    4. Run `eas build -p ios --profile production` (or `preview`) and install the new build.
    5. The old installed app stays on the old project and stops getting updates. Delete it once the new one works.
 3. **Display name:** `"name": "Open Realms"` is already in `app.json`. It's the name under the icon. It only changes with a new build.
-4. **Bundle id (optional):** `com.fabianimv.openrealms` looks nicer, but it is a *different app* for iOS: a new App Store Connect / TestFlight record, and the saved games (AsyncStorage) of the old app don't carry over. Players never see the bundle id. **Recommendation: keep `com.fabianimv.superplomerobros`** unless the game goes to the App Store under the new name.
+4. **Bundle id (optional):** `com.fabianimv.openrealms` looks nicer, but it is a *different app* for iOS: a new App Store Connect / TestFlight record, and the saved games (AsyncStorage) of the old app don't carry over. Players never see the bundle id. **Recommendation: keep `com.fabianimv.superplomerobros`** unless the game goes to the App Store under the new name. If it changes, the **save backup code** (Settings on the title screen → Share save code, then Restore from code in the new app) carries every saved game over.
 5. **CI:** the `EXPO_TOKEN` secret belongs to the account, not the project, so `.github/workflows/eas-update.yml` keeps working without changes.
 
 If the native module gets renamed (see step 5 of part 2), do it in the same release as this build, so only one new install is needed.

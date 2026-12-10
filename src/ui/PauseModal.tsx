@@ -1,5 +1,5 @@
-import React from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import React, { useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MEDAL_ICON, MEDAL_NAME, medalChecks, realmMedal } from '../game/medals';
 import { REALM_METAS, type GameSettings, type RealmView } from '../game/types';
@@ -40,6 +40,10 @@ interface Props {
   onSelectRealm: (idx: number) => void;
   onUpdateSettings: (patch: Partial<GameSettings>) => void;
   onQuitToTitle: () => void;
+  /** Settings from the title screen: share a save backup code */
+  onShareBackup?: () => Promise<void>;
+  /** Settings from the title screen: restore a save backup code (false if the code is not valid) */
+  onRestoreBackup?: (code: string) => Promise<boolean>;
 }
 
 export const PauseModal: React.FC<Props> = ({
@@ -54,10 +58,15 @@ export const PauseModal: React.FC<Props> = ({
   onSelectRealm,
   onUpdateSettings,
   onQuitToTitle,
+  onShareBackup,
+  onRestoreBackup,
 }) => {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const lang = useLang();
+  const [restoreOpen, setRestoreOpen] = useState(false);
+  const [restoreCode, setRestoreCode] = useState('');
+  const [busy, setBusy] = useState(false);
   if (!visible) return null;
   const onOff = (on: boolean) => tr(on ? 'ON' : 'OFF');
 
@@ -213,6 +222,87 @@ export const PauseModal: React.FC<Props> = ({
     </>
   );
 
+  const runRestore = () => {
+    if (!onRestoreBackup || busy) return;
+    Alert.alert(
+      tr('Restore saved games'),
+      tr('The realms in this code replace the games you have on this phone. Medals, records, achievements and the Bestiary are joined, so nothing is lost.'),
+      [
+        { text: tr('Cancel'), style: 'cancel' },
+        {
+          text: tr('Restore'),
+          onPress: () => {
+            setBusy(true);
+            void onRestoreBackup(restoreCode).then((ok) => {
+              setBusy(false);
+              if (ok) {
+                setRestoreCode('');
+                setRestoreOpen(false);
+                Alert.alert(tr('Saved games restored!'), tr('Your realms, medals and achievements are back.'));
+              } else {
+                Alert.alert(tr('That code does not work'), tr('Paste the whole code, from OPENREALMS-SAVE to the end.'));
+              }
+            });
+          },
+        },
+      ]
+    );
+  };
+
+  const backup =
+    mode === 'settings' && onShareBackup && onRestoreBackup ? (
+      <>
+        <Text style={styles.sectionLabel}>{tr('SAVE BACKUP')}</Text>
+        <Text style={styles.backupHelp}>
+          {tr('Send this code to yourself (Notes, email or a chat). On a new phone, or after reinstalling, paste it here to get all your realms back.')}
+        </Text>
+        <View style={styles.settingsGrid}>
+          <Pressable
+            style={styles.toggle}
+            onPress={() => {
+              if (busy) return;
+              setBusy(true);
+              void onShareBackup().finally(() => setBusy(false));
+            }}
+          >
+            <Text style={styles.toggleTxt} numberOfLines={1} adjustsFontSizeToFit>
+              {tr('📤 SHARE SAVE CODE')}
+            </Text>
+          </Pressable>
+          <Pressable style={[styles.toggle, restoreOpen && styles.toggleOn]} onPress={() => setRestoreOpen(!restoreOpen)}>
+            <Text style={styles.toggleTxt} numberOfLines={1} adjustsFontSizeToFit>
+              {tr('📥 RESTORE FROM CODE')}
+            </Text>
+          </Pressable>
+        </View>
+        {restoreOpen ? (
+          <View style={styles.restoreBox}>
+            <TextInput
+              style={styles.restoreInput}
+              value={restoreCode}
+              onChangeText={setRestoreCode}
+              placeholder={tr('Paste your save code here')}
+              placeholderTextColor="#64748b"
+              multiline
+              autoCorrect={false}
+              autoCapitalize="none"
+              spellCheck={false}
+            />
+            <Pressable
+              style={[styles.btn, styles.btnPrimary, styles.restoreBtn, !restoreCode.trim() && styles.btnOff]}
+              disabled={!restoreCode.trim()}
+              onPress={runRestore}
+            >
+              <Text style={styles.btnTxt} numberOfLines={1} adjustsFontSizeToFit>
+                {tr('✓ RESTORE')}
+              </Text>
+            </Pressable>
+          </View>
+        ) : null}
+        {busy ? <ActivityIndicator style={styles.busy} color="#38bdf8" /> : null}
+      </>
+    ) : null;
+
   return (
     <View style={[styles.backdrop, { paddingHorizontal: padH, paddingVertical: padV }]}>
       <View style={[styles.card, wide ? styles.cardWide : null, { maxHeight: cardMaxH }]}>
@@ -221,6 +311,8 @@ export const PauseModal: React.FC<Props> = ({
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator
           bounces={false}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
         >
           <Text style={styles.title}>{tr(mode === 'pause' ? 'PAUSE' : 'SETTINGS')}</Text>
 
@@ -247,6 +339,7 @@ export const PauseModal: React.FC<Props> = ({
                 </>
               ) : null}
               {prefs}
+              {backup}
             </>
           )}
 
@@ -344,4 +437,22 @@ const styles = StyleSheet.create({
   toggleWide: { flexBasis: '100%' },
   toggleOn: { borderColor: '#38bdf8', backgroundColor: '#0c4a6e' },
   toggleTxt: { color: '#f8fafc', fontSize: 11, fontWeight: '800' },
+  backupHelp: { color: '#94a3b8', fontSize: 9.5, lineHeight: 13, marginBottom: 6 },
+  restoreBox: { marginTop: 8, flexDirection: 'row', gap: 8, alignItems: 'stretch' },
+  restoreBtn: { flexGrow: 0, flexBasis: 'auto', justifyContent: 'center', paddingHorizontal: 12 },
+  restoreInput: {
+    flex: 1,
+    minHeight: 64,
+    maxHeight: 110,
+    backgroundColor: '#020617',
+    borderWidth: 1,
+    borderColor: '#334155',
+    borderRadius: 8,
+    color: '#e2e8f0',
+    fontSize: 10,
+    padding: 8,
+    textAlignVertical: 'top',
+  },
+  btnOff: { opacity: 0.45 },
+  busy: { marginTop: 8 },
 });
