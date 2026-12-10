@@ -108,6 +108,9 @@ export const BEASTS: BeastInfo[] = [
   { kind: 'rattle_armor', name: 'Rattle Armor', realms: [22], tip: 'An empty suit of armour that clanks back and forth. Stomp it twice, or turn into a ghost (X) and possess it (Y): it is heavy enough to press iron plates and spikes cannot hurt it.' },
   { kind: 'belfry_bat', name: 'Belfry Bat', realms: [22], tip: 'It hangs from the ceiling and swoops when you pass below. Possess it as a ghost (Y) and hold A to fly up shafts no body can climb.' },
   { kind: 'sheet_specter', name: 'Sheet Specter', realms: [22], tip: 'A floating sheet that chases you and goes right through walls. It hurts flesh and bone, but it flees from a ghost: touch it in ghost form and it vanishes in a poof.' },
+  { kind: 'sun_scarab', name: 'Sun Scarab', realms: [23], tip: 'It rolls at you when you get close. Rewind it (X) and it turns back into a harmless egg; age it (Y) and it hardens into a fossil you can stand on for a while.' },
+  { kind: 'dust_mummy', name: 'Dust Mummy', realms: [23], tip: 'It shuffles along the halls and lunges when it sees you. Rewind it (X) into a little mummy that runs away, or age it (Y) and it crumbles into dust.' },
+  { kind: 'glyph_hawk', name: 'Glyph Hawk', realms: [23], tip: 'It circles above the courts and dives at you. Rewind it (X) into a chick, or age it (Y) until it is too old to fly. Age it once more and it turns to dust.' },
 ];
 
 export const GUARDIANS: GuardianInfo[] = [
@@ -134,6 +137,7 @@ export const GUARDIANS: GuardianInfo[] = [
   { kind: 'gingerbread_golem', name: 'GINGERBREAD GOLEM', realm: 20, sprite: 'b_golem0', tip: 'Its icing is hard as rock. Tilt the globe so a gift slides into it: it falls flat. Stomp its head, and jump over the shockwave of its stomps!' },
   { kind: 'jade_mantis', name: 'JADE MANTIS', realm: 21, sprite: 'b_mantis0', tip: 'Its jade armour shrugs off stomps, and its scythes fell any bamboo in its way. Lure it over a shoot and water it (X): it flips on its back. Then stomp its belly!' },
   { kind: 'phantom_duke', name: 'PHANTOM DUKE', realm: 22, sprite: 'b_duke0', tip: 'Your blows pass right through him, and he hides inside the haunted pillars of his ballroom. Turn into a ghost (X) and touch him: spooked, he falls to the floor. Back in your body, stomp him!' },
+  { kind: 'eon_sphinx', name: 'EON SPHINX', realm: 23, sprite: 'b_sphinx0', tip: 'Time cannot touch it, but it can touch the floor. Wait for it to prowl over the plank bridge, age the planks (Y) and it crashes into the pit. Stomp it while it is stuck, then rewind the bridge (X) to mend it.' },
 ];
 
 const BY_KIND = new Map<string, BeastInfo>(BEASTS.map((b) => [b.kind, b]));

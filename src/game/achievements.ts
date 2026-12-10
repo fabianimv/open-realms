@@ -111,6 +111,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'poseido', title: 'Borrowed Bodies', desc: 'Possess 20 suits of armor or bats' },
   { id: 'susto', title: 'Boo!', desc: 'Spook 10 sheet specters as a ghost in the Haunted Manor' },
   { id: 'duque', title: 'Last Waltz', desc: 'Defeat the Phantom Duke' },
+  { id: 'rebobinar', title: 'Rewind!', desc: 'Rewind 40 things or critters with the hourglass' },
+  { id: 'milenios', title: 'Ancient History', desc: 'Age 40 things or critters with the hourglass' },
+  { id: 'milenario', title: 'Old Growth', desc: 'Grow 10 ancient trees in the Temple of Ages' },
+  { id: 'esfinge', title: 'Riddle Solved', desc: 'Defeat the Eon Sphinx' },
   { id: 'prisma', title: 'Unstoppable Rainbow', desc: 'Run over 10 enemies with the Prism Star' },
   { id: 'fiebre_oro', title: 'Gold Rush', desc: 'Defeat 10 golden enemies' },
   { id: 'gladiador', title: 'Gladiator', desc: 'Beat a Combat Challenge' },
@@ -191,6 +195,8 @@ interface Snapshot {
   cuts: number;
   ghosts: number;
   possessions: number;
+  rewinds: number;
+  ages: number;
 }
 
 /** R-11: ¿el jugador está parado sobre un puente de luz encendido? */
@@ -268,6 +274,8 @@ function snap(w: RealmView): Snapshot {
     cuts: w.bambooCuts ?? 0,
     ghosts: w.ghostShifts ?? 0,
     possessions: w.possessions ?? 0,
+    rewinds: w.timeRewinds ?? 0,
+    ages: w.timeAges ?? 0,
   };
 }
 
@@ -363,6 +371,8 @@ export class AchievementTracker {
     add('cuts', now.cuts - b.cuts);
     add('ghosts', now.ghosts - b.ghosts);
     add('possessions', now.possessions - b.possessions);
+    add('rewinds', now.rewinds - b.rewinds);
+    add('ages', now.ages - b.ages);
     if (now.questDone && !b.questDone) add('quests', 1);
     if (now.bossDown && !b.bossDown) add('bosses', 1);
     this.base = now;
@@ -490,6 +500,10 @@ export class AchievementTracker {
       poseido: stats.possessions >= 20,
       susto: w.realm === 'manor' && w.specterSpooks >= 10,
       duque: w.realm === 'manor' && w.guardian?.defeated === true,
+      rebobinar: stats.rewinds >= 40,
+      milenios: stats.ages >= 40,
+      milenario: w.realm === 'temple' && w.ancientTrees >= 10,
+      esfinge: w.realm === 'temple' && w.guardian?.defeated === true,
       carbonero: stats.coal >= 4,
       arrollador: w.realm === 'railway' && w.cartRams >= 10,
       expreso: w.realm === 'railway' && w.guardian?.defeated === true,

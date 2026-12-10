@@ -264,6 +264,14 @@ interface StepDelta {
   platesPressed?: number;
   specterSpooks?: number;
   dukeSpooks?: number;
+  rewindCool?: number;
+  ageCool?: number;
+  sphinxDir?: number;
+  timeRewinds?: number;
+  timeAges?: number;
+  ancientTrees?: number;
+  crittersAged?: number;
+  sphinxFalls?: number;
   veinsBroken?: number;
   gemsBroken?: number;
   cold?: number;
@@ -545,6 +553,14 @@ function buildView(snap: Snapshot, backend: 'native' | 'js'): RealmView {
     platesPressed: 0,
     specterSpooks: 0,
     dukeSpooks: 0,
+    rewindCool: 0,
+    ageCool: 0,
+    sphinxDir: -1,
+    timeRewinds: 0,
+    timeAges: 0,
+    ancientTrees: 0,
+    crittersAged: 0,
+    sphinxFalls: 0,
     veinsBroken: 0,
     gemsBroken: 0,
     cold: 0,
@@ -799,6 +815,14 @@ export function applyDelta(w: RealmView, d: StepDelta): void {
   w.platesPressed = d.platesPressed ?? 0;
   w.specterSpooks = d.specterSpooks ?? 0;
   w.dukeSpooks = d.dukeSpooks ?? 0;
+  w.rewindCool = d.rewindCool ?? 0;
+  w.ageCool = d.ageCool ?? 0;
+  w.sphinxDir = d.sphinxDir ?? -1;
+  w.timeRewinds = d.timeRewinds ?? 0;
+  w.timeAges = d.timeAges ?? 0;
+  w.ancientTrees = d.ancientTrees ?? 0;
+  w.crittersAged = d.crittersAged ?? 0;
+  w.sphinxFalls = d.sphinxFalls ?? 0;
   w.veinsBroken = d.veinsBroken ?? 0;
   w.gemsBroken = d.gemsBroken ?? 0;
   w.cold = d.cold ?? 0;

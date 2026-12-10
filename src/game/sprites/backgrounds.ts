@@ -1137,6 +1137,60 @@ export function buildBackgrounds(): BgLayer[] {
     out.push({ name: 'bg_manor_far', pc: far });
     out.push({ name: 'bg_manor_fog', pc: cloudStrip(W, 56, 991, hex('#c7d2fe', 110), hex('#818cf8', 80)) });
   }
+  // R-24 Temple of Ages: golden dunes under a sunset, far pyramids, a line
+  // of palms around an oasis and a pale heat haze
+  {
+    const far = new PixelCanvas(W, 120);
+    const dunesFar = ridge(W, 120, 3.1, 64, 10, 2);
+    const dunes = ridge(W, 120, 5.9, 90, 7, 3);
+    fillRidge(far, dunesFar, hex('#e8a964'), hex('#d68f4f'));
+    // Three pyramids on the far dunes, lit from the left by the low sun
+    for (const [px, size] of [
+      [40, 30],
+      [78, 20],
+      [170, 36],
+    ] as Array<[number, number]>) {
+      const base = dunesFar[px] + 2;
+      for (let k = 0; k < size; k++) {
+        const y = base - k;
+        const half = size - k;
+        far.rect(px - half, y, half, 1, hex('#f3c27e'));
+        far.rect(px, y, half, 1, hex('#c47a3e'));
+      }
+      far.set(px, base - size, hex('#fde68a'));
+    }
+    // A far temple with columns
+    {
+      const tx = 122;
+      const base = dunesFar[tx] + 1;
+      far.rect(tx - 12, base - 14, 25, 2, hex('#d4935a'));
+      far.rect(tx - 10, base - 16, 21, 2, hex('#c47a3e'));
+      for (let k = -10; k <= 10; k += 4) far.rect(tx + k, base - 12, 2, 12, hex('#e2a96c'));
+    }
+    fillRidge(far, dunes, hex('#f0c27f'), hex('#dca361'));
+    // Ripples on the near dunes
+    for (let x = 0; x < W; x += 3) {
+      const y = dunes[x] + 4 + Math.floor(hash2(x, 1, 1011) * 8);
+      if (y < 120) far.rect(x, y, 2, 1, hex('#c98b4e'));
+    }
+    // Palms around a little oasis
+    for (let i = 0; i < 6; i++) {
+      const x = Math.floor((i / 6) * W + 20 + hash2(i, 7, 1013) * 18);
+      const base = dunes[Math.min(W - 1, x)] + 1;
+      const hgt = 14 + Math.floor(hash2(i, 8, 1013) * 8);
+      for (let k = 0; k < hgt; k++) far.set(x + Math.floor(k / 7), base - k, hex('#6b4423'));
+      const topX = x + Math.floor(hgt / 7);
+      const topY = base - hgt;
+      for (let j = 1; j < 7; j++) {
+        far.set(topX - j, topY + Math.floor(j / 2), hex('#2f7d4a'));
+        far.set(topX + j, topY + Math.floor(j / 2), hex('#2f7d4a'));
+        far.set(topX - Math.floor(j / 2), topY - Math.floor(j / 3), hex('#3f9b5c'));
+        far.set(topX + Math.floor(j / 2), topY - Math.floor(j / 3), hex('#3f9b5c'));
+      }
+    }
+    out.push({ name: 'bg_temple_far', pc: far });
+    out.push({ name: 'bg_temple_haze', pc: cloudStrip(W, 56, 1017, hex('#fff1d6', 120), hex('#fcd9a8', 90)) });
+  }
   // Estrellas (para cielos nocturnos)
   {
     const stars = new PixelCanvas(W, 128);

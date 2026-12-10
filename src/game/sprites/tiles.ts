@@ -2053,6 +2053,244 @@ export function buildTileArt(): TileArt[] {
       add('bg_wallpaper', pc);
     }
   }
+  // R-24 TEMPLE OF AGES: the temple's golden sandstone blocks (with a paved
+  // floor on top), ancient walls carved with glyphs, the rubble they crumble
+  // into, new and rotten planks, the sapling, trunk and crown of the trees
+  // you grow, a fossil block, the oasis's dry grass and the temple's back
+  // wall painted with a frieze
+  {
+    const TB = hex('#d9b26f');
+    const TB_D = hex('#a87b3c');
+    const TB_L = hex('#f0d39a');
+    for (let v = 0; v < 2; v++) {
+      const pc = canvas();
+      for (let y = 0; y < S; y++) {
+        for (let x = 0; x < S; x++) {
+          const row = y >> 3;
+          const seam = y % 8 === 7 || (x + (row % 2) * 8 + v * 4) % 16 === 0;
+          const n = hash2(x + v * 19, y, 701);
+          pc.set(x, y, seam ? TB_D : y % 8 === 0 ? TB_L : n > 0.92 ? shade(TB, 0.88) : TB);
+        }
+      }
+      if (v === 1) {
+        // A little carved eye
+        pc.rect(5, 3, 4, 1, TB_D);
+        pc.set(6, 4, TB_D);
+      }
+      add(`t_temple_block_${v}`, pc);
+    }
+    {
+      // Paved floor: worn flagstones over the blocks
+      const pc = canvas();
+      for (let y = 0; y < S; y++) {
+        for (let x = 0; x < S; x++) {
+          if (y < 4) {
+            const seam = y === 3 || x % 8 === 0;
+            pc.set(x, y, y === 0 ? hex('#fbe7bf') : seam ? TB_D : hex('#e8c98c'));
+          } else {
+            const seam = (y - 4) % 6 === 5 || (x + (((y - 4) / 6) | 0) * 8) % 16 === 4;
+            pc.set(x, y, seam ? TB_D : TB);
+          }
+        }
+      }
+      pc.set(5, 1, hex('#fff7e0'));
+      add('t_temple_floor', pc);
+    }
+    // RUIN: an ancient wall of big carved blocks, lapis and gold glyphs
+    {
+      const RU = hex('#c79a5a');
+      const RU_D = hex('#8a5d2b');
+      const RU_L = hex('#e6c48d');
+      const pc = canvas();
+      for (let y = 0; y < S; y++) {
+        for (let x = 0; x < S; x++) {
+          const seam = y === 0 || y === 15 || x === 0 || x === 15;
+          pc.set(x, y, seam ? RU_D : y === 1 || x === 1 ? RU_L : RU);
+        }
+      }
+      // Glyphs: an ankh-like loop, a wave and a sun
+      pc.rect(4, 3, 3, 1, hex('#1d4ed8'));
+      pc.set(4, 4, hex('#1d4ed8'));
+      pc.set(6, 4, hex('#1d4ed8'));
+      pc.rect(5, 5, 1, 4, hex('#1d4ed8'));
+      pc.rect(4, 6, 3, 1, hex('#1d4ed8'));
+      pc.line(9, 5, 12, 5, hex('#0f766e'));
+      pc.line(9, 7, 12, 7, hex('#0f766e'));
+      pc.disc(10.5, 11, 1.4, hex('#fbbf24'));
+      pc.set(4, 12, RU_D);
+      pc.set(5, 11, RU_D);
+      add('t_ruin', pc);
+    }
+    // RUBBLE: a heap of broken blocks; you walk through it
+    {
+      const pc = canvas();
+      const stones: Array<[number, number, number, number]> = [
+        [0, 11, 6, 5],
+        [5, 12, 6, 4],
+        [10, 10, 6, 6],
+        [2, 7, 5, 4],
+        [8, 6, 4, 4],
+        [12, 4, 3, 3],
+      ];
+      for (const [sx, sy, sw, sh] of stones) {
+        for (let y = sy; y < sy + sh; y++) {
+          for (let x = sx; x < Math.min(S, sx + sw); x++) {
+            const edge = y === sy || x === sx;
+            pc.set(x, y, edge ? hex('#e6c48d') : y === sy + sh - 1 || x === sx + sw - 1 ? hex('#8a5d2b') : hex('#c79a5a'));
+          }
+        }
+      }
+      pc.set(4, 13, hex('#1d4ed8'));
+      pc.set(9, 7, hex('#0f766e'));
+      pc.rect(0, 15, S, 1, hex('#6b4423'));
+      add('t_rubble', pc);
+      // Above the heap: a faint dotted outline of the block that stood there
+      const ghost = canvas();
+      for (let y = 0; y < S; y++) {
+        for (let x = 0; x < S; x++) {
+          const edge = x === 0 || y === 0 || x === S - 1 || y === S - 1;
+          if (edge) {
+            if ((x + y) % 3 === 0) ghost.set(x, y, hex('#f0d39a', 150));
+          } else if ((x * 5 + y * 3) % 11 === 0) ghost.set(x, y, hex('#e6c48d', 50));
+        }
+      }
+      // A falling pebble
+      ghost.set(7, 9, hex('#c79a5a', 170));
+      ghost.set(7, 10, hex('#8a5d2b', 170));
+      add('t_rubble_ghost', ghost);
+    }
+    // PLANKS: a sound bridge of cedar boards lashed with rope
+    {
+      const pc = canvas();
+      for (let x = 0; x < S; x++) {
+        for (let y = 0; y < 5; y++) pc.set(x, y, y === 0 ? hex('#d6a062') : y === 4 ? hex('#5c3a1a') : x % 5 === 4 ? hex('#6b4423') : hex('#a8723c'));
+      }
+      pc.set(2, 2, hex('#6b4423'));
+      pc.set(12, 1, hex('#6b4423'));
+      // Rope lashings
+      pc.rect(0, 5, 1, 3, hex('#d4c08a'));
+      pc.rect(15, 5, 1, 3, hex('#d4c08a'));
+      add('t_planks', pc);
+    }
+    // ROTTEN: the same boards gone grey, broken and full of holes
+    {
+      const pc = canvas();
+      const segs: Array<[number, number, number]> = [
+        [0, 4, 1],
+        [6, 3, 2],
+        [11, 4, 0],
+      ];
+      for (const [sx, sw, sag] of segs) {
+        for (let x = sx; x < sx + sw; x++) {
+          for (let y = sag; y < sag + 4; y++) pc.set(x, y, y === sag ? hex('#a8a29e') : y === sag + 3 ? hex('#44403c') : hex('#78716c'));
+        }
+      }
+      pc.line(4, 3, 5, 6, hex('#57534e'));
+      pc.line(10, 4, 10, 8, hex('#57534e'));
+      pc.set(1, 2, hex('#65a30d'));
+      pc.set(12, 1, hex('#4d7c0f'));
+      add('t_rotten', pc);
+    }
+    // SAPLING: a little palm shoot in a sandy mound
+    {
+      const pc = canvas();
+      pc.rect(3, 14, 10, 2, hex('#c9a36a'));
+      pc.rect(5, 13, 6, 1, hex('#ddb97f'));
+      pc.rect(7, 8, 2, 5, hex('#7c5a2e'));
+      pc.line(8, 8, 3, 6, hex('#22c55e'));
+      pc.line(8, 8, 13, 6, hex('#22c55e'));
+      pc.line(8, 8, 5, 4, hex('#16a34a'));
+      pc.line(8, 8, 11, 4, hex('#16a34a'));
+      pc.set(8, 6, hex('#86efac'));
+      add('t_sapling', pc);
+    }
+    // TRUNK: a ringed palm trunk
+    {
+      const pc = canvas();
+      for (let y = 0; y < S; y++) {
+        for (let x = 4; x < 12; x++) {
+          const ring = y % 4 === 3;
+          pc.set(x, y, x === 4 ? hex('#5c3a1a') : x === 11 ? hex('#4a2e14') : ring ? hex('#6b4423') : x < 7 ? hex('#a8723c') : hex('#8b5a2b'));
+        }
+      }
+      add('t_trunk', pc);
+    }
+    // CROWN: the palm's fronds you can stand on (left, middle and right)
+    for (const part of ['l', 'm', 'r']) {
+      const pc = canvas();
+      for (let x = 0; x < S; x++) {
+        const edge = (part === 'l' && x < 3) || (part === 'r' && x > 12);
+        const top = edge ? 3 : 0;
+        for (let y = top; y < 7; y++) {
+          const n = hash2(x + (part === 'm' ? 0 : part === 'l' ? 31 : 67), y, 711);
+          pc.set(x, y, y === top ? hex('#86efac') : y > 4 ? hex('#15803d') : n > 0.6 ? hex('#4ade80') : hex('#22c55e'));
+        }
+        // Fronds hanging down
+        if ((x + (part === 'l' ? 1 : part === 'r' ? 3 : 2)) % 4 === 0) {
+          const len = 3 + Math.floor(hash2(x, 0, 713) * 4);
+          for (let y = 7; y < 7 + len; y++) pc.set(x, y, y === 6 + len ? hex('#166534') : hex('#16a34a'));
+        }
+      }
+      if (part === 'm') {
+        // Dates under the fronds
+        pc.disc(6, 8, 1.2, hex('#b45309'));
+        pc.disc(9, 8.5, 1.2, hex('#92400e'));
+      }
+      add(`t_crown_${part}`, pc);
+    }
+    // FOSSIL: a scarab turned to stone, with its ridges in the rock
+    {
+      const pc = canvas();
+      speckle(pc, 721, hex('#a8a29e'), hex('#78716c'), hex('#d6d3d1'), 0.12, 0.1);
+      for (let y = 3; y < 13; y++) {
+        for (let x = 2; x < 14; x++) {
+          const dx = (x - 7.5) / 5.5;
+          const dy = (y - 8) / 4.5;
+          if (dx * dx + dy * dy <= 1) pc.set(x, y, y < 6 ? hex('#e7e5e4') : hex('#a8a29e'));
+        }
+      }
+      for (let i = 0; i < 4; i++) pc.line(4 + i * 2, 5, 4 + i * 2, 11, hex('#78716c'));
+      pc.disc(7.5, 3, 1.5, hex('#fbbf24'));
+      pc.rect(0, 0, S, 1, hex('#e7e5e4'));
+      add('t_fossil', pc);
+    }
+    // Dry oasis grass: golden tufts over sand
+    for (let v = 0; v < 2; v++) {
+      const pc = canvas();
+      speckle(pc, 731 + v, hex('#d9b26f'), hex('#b98a52'), hex('#f0d39a'), 0.12, 0.1);
+      for (let x = 0; x < S; x++) {
+        const depth = 2 + Math.floor(hash2(x, v, 733) * 3);
+        for (let y = 0; y < depth; y++) {
+          pc.set(x, y, y === 0 ? (hash2(x, 0, 735 + v) > 0.5 ? hex('#bef264') : hex('#84cc16')) : y === depth - 1 ? hex('#4d7c0f') : hex('#65a30d'));
+        }
+      }
+      pc.set(4 + v * 6, 1, hex('#ecfccb'));
+      add(`t_grass_oasis_${v}`, pc);
+    }
+    // The temple's back wall: dim sandstone blocks in the shade, and now and
+    // then a painted frieze of a lapis band with a sun and an eye
+    for (const frieze of [false, true]) {
+      const pc = canvas();
+      for (let y = 0; y < S; y++) {
+        for (let x = 0; x < S; x++) {
+          const seam = y % 8 === 7 || (x + (y >> 3) * 8) % 16 === 0;
+          const n = hash2(x, y, 741);
+          pc.set(x, y, seam ? hex('#4a3620') : n > 0.9 ? hex('#6b5133') : hex('#5f4729'));
+        }
+      }
+      if (frieze) {
+        pc.rect(0, 3, S, 1, hex('#1e3a8a'));
+        pc.rect(0, 12, S, 1, hex('#1e3a8a'));
+        for (let x = 0; x < S; x++) for (let y = 4; y < 12; y++) pc.set(x, y, hex('#6e5433'));
+        pc.disc(4, 7.5, 1.8, hex('#b7791f'));
+        pc.set(4, 7, hex('#d69e2e'));
+        pc.rect(9, 7, 4, 1, hex('#0f766e'));
+        pc.set(10, 8, hex('#0f766e'));
+        pc.set(11, 6, hex('#134e4a'));
+      }
+      add(frieze ? 'bg_templewall_frieze' : 'bg_templewall', pc);
+    }
+  }
   // CLOUD_SEA (2 cuadros) + superficie: mar de nubes espesas
   for (let f = 0; f < 2; f++) {
     const pc = canvas();
