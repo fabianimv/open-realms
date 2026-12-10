@@ -1080,6 +1080,63 @@ export function buildBackgrounds(): BgLayer[] {
     out.push({ name: 'bg_bamboo_far', pc: far });
     out.push({ name: 'bg_bamboo_mist', pc: cloudStrip(W, 56, 977, hex('#f0f7f3', 200), hex('#d5e6dc', 170)) });
   }
+  // R-23 Haunted Manor: dark rolling hills with bare crooked trees, a far
+  // hilltop with a lone spire and rows of graves, and wisps of fog
+  {
+    const far = new PixelCanvas(W, 120);
+    const hillsFar = ridge(W, 120, 2.7, 58, 16, 3);
+    const hills = ridge(W, 120, 6.3, 86, 8, 3);
+    fillRidge(far, hillsFar, hex('#2e2a4a'), hex('#38335a'));
+    // A lone church spire on the highest far hill
+    {
+      let tx = 0;
+      for (let x = 0; x < W; x++) if (hillsFar[x] < hillsFar[tx]) tx = x;
+      const ty = hillsFar[tx];
+      far.rect(tx - 3, ty - 12, 7, 12, hex('#25213d'));
+      for (let k = 0; k < 10; k++) far.rect(tx - Math.max(0, 3 - Math.floor(k / 3)), ty - 12 - k, Math.max(1, 7 - Math.floor(k / 3) * 2), 1, hex('#25213d'));
+      far.rect(tx, ty - 26, 1, 4, hex('#25213d'));
+      far.rect(tx - 1, ty - 25, 3, 1, hex('#25213d'));
+      far.set(tx, ty - 8, hex('#fde68a'));
+    }
+    // Fog between the hills
+    for (let x = 0; x < W; x++) {
+      for (let y = 70; y < 86; y++) {
+        const a = 1 - Math.abs(y - 78) / 8;
+        if (hash2(x >> 2, y, 981) < a * 0.8) far.set(x, y, hex('#a5b4fc', Math.round(70 * a)));
+      }
+    }
+    fillRidge(far, hills, hex('#1c1a30'), hex('#25223d'));
+    // Gravestones along the near hills
+    for (let i = 0; i < 18; i++) {
+      const x = Math.floor((i / 18) * W + hash2(i, 3, 983) * 10);
+      const base = hills[Math.min(W - 1, x)];
+      if (i % 3 === 0) {
+        far.rect(x, base - 5, 1, 5, hex('#3b3760'));
+        far.rect(x - 1, base - 4, 3, 1, hex('#3b3760'));
+      } else {
+        far.rect(x - 1, base - 3, 3, 3, hex('#3b3760'));
+        far.set(x, base - 4, hex('#3b3760'));
+      }
+    }
+    // Bare crooked trees
+    for (let i = 0; i < 7; i++) {
+      const x = Math.floor((i / 7) * W + 14 + hash2(i, 5, 987) * 20);
+      const base = hills[Math.min(W - 1, x)] + 1;
+      const hgt = 18 + Math.floor(hash2(i, 6, 987) * 14);
+      let tx = x;
+      for (let k = 0; k < hgt; k++) {
+        if (k % 6 === 5) tx += hash2(i, k, 989) > 0.5 ? 1 : -1;
+        far.set(tx, base - k, hex('#14121f'));
+        if (k < 4) far.set(tx + 1, base - k, hex('#14121f'));
+        if (k > 8 && k % 5 === 0) {
+          const d = (k / 5) % 2 === 0 ? 1 : -1;
+          for (let j = 1; j < 6; j++) far.set(tx + d * j, base - k - Math.floor(j / 2), hex('#14121f'));
+        }
+      }
+    }
+    out.push({ name: 'bg_manor_far', pc: far });
+    out.push({ name: 'bg_manor_fog', pc: cloudStrip(W, 56, 991, hex('#c7d2fe', 110), hex('#818cf8', 80)) });
+  }
   // Estrellas (para cielos nocturnos)
   {
     const stars = new PixelCanvas(W, 128);

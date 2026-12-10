@@ -56,11 +56,11 @@ function input(p: Partial<InputState> = {}): InputState {
 const SFX = new Set<string>(ALL_SFX);
 const BGM = new Set<string>(ALL_BGM);
 
-console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.29 (${jsEngine.version()}) ===`);
+console.log(`=== VERIFICACIÓN REINOS ABIERTOS 3.30 (${jsEngine.version()}) ===`);
 
 check(jsEngine.version().startsWith('reinos-abiertos-rust '), `el motor se llama reinos-abiertos-rust (${jsEngine.version()})`);
 
-check(REALM_COUNT === 22, '22 reinos');
+check(REALM_COUNT === 23, '23 reinos');
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
   const w = s.world;
@@ -1889,6 +1889,132 @@ for (let i = 0; i < REALM_COUNT; i++) {
   destroyRealmSession(s);
 }
 
+// R-23 Haunted Manor (3.30): X turns you into a ghost that drifts through
+// haunted walls; Y, as a ghost, possesses a rattle armor (heavy enough for
+// the iron plates that raise the gates) or a belfry bat (it flies while you
+// hold A). A ghost's touch frightens the Phantom Duke solid; then you stomp him
+{
+  const MANOR = 22;
+  const s = createRealmSession(MANOR, jsEngine);
+  const w = s.world;
+  check(w.realm === 'manor' && w.name === 'HAUNTED MANOR' && w.code === 'R-23', 'R-23: Haunted Manor');
+  const count = (t: number) => w.tiles.filter((v) => v === t).length;
+  check(count(T.HAUNTED) >= 40, `R-23: haunted walls (${count(T.HAUNTED)})`);
+  check(count(T.SPIRIT) >= 10, `R-23: ectoplasm ledges (${count(T.SPIRIT)})`);
+  check(count(T.HEAVY_PLATE) === 2 && count(T.IRON_GATE) === 20, `R-23: two heavy plates and their gates (${count(T.HEAVY_PLATE)}, ${count(T.IRON_GATE)})`);
+  for (let f = 0; f < 30; f++) stepRealmSession(s, input(), 12000, 4000);
+  check(w.guardian?.kind === 'phantom_duke' && w.guardian.name === 'PHANTOM DUKE', 'R-23: guardian Phantom Duke');
+  check(w.enemies.filter((e) => e.kind === 'rattle_armor').length >= 4, 'R-23: rattle armors');
+  check(w.enemies.filter((e) => e.kind === 'belfry_bat').length >= 5, 'R-23: belfry bats');
+  check(w.enemies.filter((e) => e.kind === 'sheet_specter').length >= 4, 'R-23: sheet specters');
+  check(w.music === 'manor' && BGM.has('manor'), `R-23: the Midnight Waltz plays (${w.music})`);
+  const tileAt = (c: number, r: number) => w.tiles[r * w.cols + c];
+  const put = (c: number, r: number) => Engine.pe_debug(s.handle, 5, (c << 16) | r);
+  const idle = (n: number) => {
+    const evs: GameEvent[] = [];
+    for (let f = 0; f < n; f++) evs.push(...stepRealmSession(s, input(), 700, 360));
+    return evs;
+  };
+  const press = (p: Partial<InputState>) => {
+    const evs = stepRealmSession(s, input(p), 700, 360);
+    evs.push(...idle(2));
+    return evs;
+  };
+  const walk = (right: boolean, n: number) => {
+    for (let f = 0; f < n; f++) stepRealmSession(s, input(right ? { right: true } : { left: true }), 700, 360);
+  };
+  const col = () => Math.floor((w.player.x + w.player.w / 2) / REALM_TILE);
+  const sfx = (evs: GameEvent[], id: string) => evs.some((e) => e.type === 'sfx' && e.id === id);
+  const nearest = (kind: string, c: number) => {
+    let best: (typeof w.enemies)[number] | undefined;
+    for (const e of w.enemies) if (e.kind === kind && (!best || Math.abs(e.x / REALM_TILE - c) < Math.abs(best.x / REALM_TILE - c))) best = e;
+    return best!;
+  };
+  // Your body bumps into the haunted front door; a ghost drifts right through
+  put(41, 72);
+  idle(4);
+  walk(true, 90);
+  check(col() < 45, `R-23: your body can't pass the haunted door (col ${col()})`);
+  put(41, 72);
+  idle(2);
+  let evs = press({ fire: true });
+  check(sfx(evs, 'ghost_on') && w.ghostTimer > 0 && w.ghostShifts === 1, `R-23: X turns you into a ghost (${w.ghostTimer})`);
+  walk(true, 90);
+  check(col() >= 48, `R-23: the ghost drifts through the haunted door (col ${col()})`);
+  evs = press({ fire: true });
+  check(sfx(evs, 'ghost_off') && w.ghostTimer === 0, 'R-23: X turns you back');
+  // Y, as a ghost, possesses a rattle armor; the armor presses the heavy plate
+  let a = nearest('rattle_armor', 64);
+  put(Math.floor((a.x + a.w / 2) / REALM_TILE), Math.round((a.y + a.h) / REALM_TILE));
+  Engine.pe_debug(s.handle, 17, 1);
+  a = nearest('rattle_armor', 64);
+  put(Math.floor((a.x + a.w / 2) / REALM_TILE), Math.round((a.y + a.h) / REALM_TILE));
+  evs = press({ spin: true });
+  check(sfx(evs, 'possess') && w.possess === 1 && w.possessions === 1 && w.ghostTimer === 0, `R-23: Y possesses the armor (${w.possess})`);
+  put(171, 72);
+  evs = idle(30);
+  check(tileAt(171, 72) === T.HEAVY_DOWN && sfx(evs, 'plate_clunk') && sfx(evs, 'gate_raise'), 'R-23: the armor presses the heavy plate');
+  let up = 0;
+  for (let r = 62; r <= 71; r++) if (tileAt(174, r) === T.GATE_UP) up++;
+  check(up === 10 && w.platesPressed === 1, `R-23: the iron gate rises (${up}/10)`);
+  evs = press({ spin: true });
+  check(sfx(evs, 'unpossess') && w.possess === 0, 'R-23: Y leaves the armor');
+  // Your body is too light for the other plate
+  put(181, 72);
+  idle(60);
+  check(tileAt(181, 72) === T.HEAVY_PLATE && tileAt(186, 70) === T.IRON_GATE, 'R-23: your body is too light for a heavy plate');
+  // A possessed bat flies up while you hold A
+  const b = nearest('belfry_bat', 201);
+  put(Math.floor((b.x + b.w / 2) / REALM_TILE), Math.floor((b.y + b.h) / REALM_TILE) + 1);
+  Engine.pe_debug(s.handle, 17, 2);
+  idle(1);
+  check(w.possess === 2, 'R-23: you possess a belfry bat');
+  const y0 = w.player.y;
+  for (let f = 0; f < 90; f++) stepRealmSession(s, input({ jump: true }), 700, 360);
+  check(w.player.y < y0 - 5 * REALM_TILE, `R-23: the bat flies up while you hold A (${Math.round((y0 - w.player.y) / REALM_TILE)} rows)`);
+  Engine.pe_debug(s.handle, 17, 0);
+  idle(1);
+  check(w.possess === 0 && w.ghostTimer === 0, 'R-23: debug 17 brings you back to your body');
+  // A ghost's touch makes a sheet specter vanish
+  put(70, 72);
+  idle(3);
+  Engine.pe_debug(s.handle, 17, 1);
+  let spooked = false;
+  for (let f = 0; f < 200 && !spooked; f++) {
+    const sp = nearest('sheet_specter', 76);
+    if (!sp) break;
+    put(Math.floor((sp.x + sp.w / 2) / REALM_TILE), Math.round((sp.y + sp.h) / REALM_TILE));
+    evs = idle(1);
+    spooked = w.specterSpooks >= 1;
+  }
+  check(spooked && sfx(evs, 'specter_poof'), `R-23: a ghost spooks a sheet specter away (${w.specterSpooks})`);
+  Engine.pe_debug(s.handle, 17, 0);
+  // The Phantom Duke: a ghost's touch frightens him solid, then you stomp him
+  Engine.pe_debug(s.handle, 3, 0);
+  put(244, 72);
+  idle(4);
+  Engine.pe_debug(s.handle, 17, 1);
+  let frightened = false;
+  for (let f = 0; f < 400 && !frightened; f++) {
+    const g = w.guardian!;
+    put(Math.floor((g.x + g.w / 2) / REALM_TILE), Math.min(72, Math.round((g.y + g.h * 0.75) / REALM_TILE)));
+    evs = idle(1);
+    frightened = w.guardian!.state === 3;
+  }
+  check(frightened && w.dukeSpooks >= 1 && sfx(evs, 'duke_spooked'), `R-23: a ghost spooks the Duke solid (${w.dukeSpooks})`);
+  const hp0 = w.guardian!.hp;
+  put(243, 72);
+  idle(2);
+  press({ fire: true });
+  check(w.ghostTimer === 0, 'R-23: back in your body to stomp him');
+  idle(40);
+  const g = w.guardian!;
+  put(Math.floor((g.x + g.w / 2) / REALM_TILE), Math.floor(g.y / REALM_TILE) - 2);
+  idle(30);
+  check(w.guardian!.hp < hp0, `R-23: you stomp the frightened Duke (${w.guardian!.hp}/${hp0})`);
+  destroyRealmSession(s);
+}
+
 // Pesca en todos los reinos
 for (let i = 0; i < REALM_COUNT; i++) {
   const s = createRealmSession(i, jsEngine);
@@ -2683,4 +2809,4 @@ if (failures > 0) {
   console.error(`\n✗ Fallaron ${failures} comprobaciones.`);
   process.exit(1);
 }
-console.log('\n✔ REINOS ABIERTOS 3.29: TODAS LAS PRUEBAS PASARON 🦀🌍');
+console.log('\n✔ REINOS ABIERTOS 3.30: TODAS LAS PRUEBAS PASARON 🦀🌍');

@@ -45,7 +45,8 @@ pub fn jump_mul(state: i8) -> f32 {
 impl RealmWorld {
     /// ¿La casilla `t` frena al jugador con su tamaño actual?
     pub fn player_blocks(&self, t: u8) -> bool {
-        is_solid(t) && !(t == tile::RATONERA && self.size_state < 0)
+        // R-23: a ghost drifts through haunted walls
+        is_solid(t) && !(t == tile::RATONERA && self.size_state < 0) && !(t == tile::HAUNTED && self.ghost_timer > 0)
     }
 
     pub fn player_solid(&self, c: i32, r: i32) -> bool {

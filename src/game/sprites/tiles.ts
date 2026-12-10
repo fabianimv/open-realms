@@ -1882,6 +1882,177 @@ export function buildTileArt(): TileArt[] {
       add(`t_grass_moss_${v}`, pc);
     }
   }
+  // R-23 HAUNTED MANOR: haunted walls (they shimmer, two frames), ectoplasm
+  // ledges (bright for a ghost, a faint outline for a body), the heavy iron
+  // plate, the iron portcullis, the manor's dark stone bricks with a floor of
+  // planks on top, the checkered ballroom floor and the graveyard's dead grass
+  {
+    const WALL = hex('#3b2f5c');
+    const WALL_D = hex('#241c3c');
+    const WALL_L = hex('#54457e');
+    const GLOW = hex('#6ee7b7');
+    const GLOW_L = hex('#d1fae5');
+    for (let f = 0; f < 2; f++) {
+      const pc = canvas();
+      for (let y = 0; y < S; y++) {
+        for (let x = 0; x < S; x++) {
+          const brick = y % 8 === 7 || (x + (y >> 3) * 8) % 16 === 0;
+          pc.set(x, y, brick ? WALL_D : hash2(x, y, 611) > 0.88 ? WALL_L : WALL);
+        }
+      }
+      // A ghostly swirl drifting across the stones
+      for (let i = 0; i < 12; i++) {
+        const a = i * 0.55 + f * 1.4;
+        const rr = 1.5 + i * 0.42;
+        const x = Math.round(7.5 + Math.cos(a) * rr);
+        const y = Math.round(7.5 + Math.sin(a) * rr);
+        if (x >= 0 && x < S && y >= 0 && y < S) pc.set(x, y, i > 8 ? GLOW_L : GLOW);
+      }
+      pc.set(2 + f * 9, 3, GLOW_L);
+      pc.set(12 - f * 8, 12, GLOW);
+      add(`t_haunted_${f}`, pc);
+    }
+    // Ectoplasm ledge: a slab of glowing green goo that drips
+    for (const on of [true, false]) {
+      const pc = canvas();
+      if (on) {
+        for (let x = 0; x < S; x++) {
+          pc.set(x, 0, GLOW_L);
+          for (let y = 1; y < 5; y++) pc.set(x, y, y === 4 ? hex('#34d399') : GLOW);
+          const drip = Math.floor(hash2(x, 0, 621) * 5);
+          if (x % 5 === 2) for (let y = 5; y < 5 + drip; y++) pc.set(x, y, hex('#34d399'));
+        }
+        pc.set(3, 2, GLOW_L);
+        pc.set(10, 1, hex('#ffffff'));
+      } else {
+        // For a body it's just a faint dotted outline
+        for (let x = 0; x < S; x += 2) {
+          pc.set(x, 0, hex('#5eead4'));
+          pc.set(x + 1, 4, hex('#2dd4bf'));
+        }
+      }
+      add(on ? 't_spirit' : 't_spirit_off', pc);
+    }
+    // Heavy plate: a thick iron slab over a frame with hazard stripes and
+    // an anvil sign (sunk and glowing when pressed)
+    for (const down of [false, true]) {
+      const pc = canvas();
+      for (let y = 6; y < S; y++) {
+        for (let x = 0; x < S; x++) pc.set(x, y, ((x + y) >> 2) % 2 === 0 ? hex('#facc15') : hex('#1c1917'));
+      }
+      pc.rect(0, 6, S, 1, hex('#44403c'));
+      const top = down ? 3 : 0;
+      pc.rect(1, top, S - 2, 6 - top, down ? hex('#52525b') : hex('#a1a1aa'));
+      pc.rect(1, top, S - 2, 1, down ? hex('#71717a') : hex('#e4e4e7'));
+      pc.rect(1, 5, S - 2, 1, hex('#3f3f46'));
+      // Anvil
+      pc.rect(5, top + 1, 6, 2, down ? hex('#fde047') : hex('#27272a'));
+      pc.rect(7, top + 3, 2, Math.max(1, 2 - top), down ? hex('#fde047') : hex('#27272a'));
+      for (const x of [2, S - 3]) pc.set(x, top + 2, hex('#f4f4f5'));
+      add(down ? 't_heavy_down' : 't_heavy_plate', pc);
+    }
+    // Iron portcullis: black bars with spiked tips; raised, only its frame
+    {
+      const pc = canvas();
+      pc.rect(0, 0, S, S, hex('#1c1917'));
+      for (let x = 1; x < S; x += 5) {
+        pc.rect(x, 0, 2, S, hex('#57534e'));
+        pc.set(x, 0, hex('#a8a29e'));
+        pc.set(x, S - 1, hex('#d6d3d1'));
+      }
+      pc.rect(0, 4, S, 1, hex('#44403c'));
+      pc.rect(0, 11, S, 1, hex('#44403c'));
+      add('t_iron_gate', pc);
+      const up = canvas();
+      up.rect(0, 0, 2, S, hex('#44403c'));
+      up.rect(S - 2, 0, 2, S, hex('#44403c'));
+      for (let y = 1; y < S; y += 4) {
+        up.set(0, y, hex('#78716c'));
+        up.set(S - 1, y + 2, hex('#78716c'));
+      }
+      add('t_gate_up', up);
+    }
+    // The manor's stone bricks, and planks where there is a floor on top
+    const MB = hex('#4b4560');
+    const MB_D = hex('#2e2a3d');
+    const MB_L = hex('#655e7e');
+    for (let v = 0; v < 2; v++) {
+      const pc = canvas();
+      for (let y = 0; y < S; y++) {
+        for (let x = 0; x < S; x++) {
+          const row = y >> 2;
+          const seam = y % 4 === 3 || (x + (row % 2) * 4 + v * 2) % 8 === 0;
+          const n = hash2(x + v * 17, y, 641);
+          pc.set(x, y, seam ? MB_D : y % 4 === 0 && n > 0.4 ? MB_L : n > 0.93 ? shade(MB, 0.85) : MB);
+        }
+      }
+      if (v === 1) {
+        // A little ivy
+        pc.set(3, 5, hex('#3f6212'));
+        pc.set(4, 6, hex('#4d7c0f'));
+        pc.set(3, 7, hex('#4d7c0f'));
+      }
+      add(`t_manor_brick_${v}`, pc);
+    }
+    {
+      const pc = canvas();
+      for (let y = 0; y < S; y++) {
+        for (let x = 0; x < S; x++) {
+          if (y < 5) {
+            const seam = y === 4 || (x + (y < 2 ? 0 : 6)) % 9 === 0;
+            pc.set(x, y, y === 0 ? hex('#a16207') : seam ? hex('#422006') : hex('#78350f'));
+          } else {
+            const seam = (y - 5) % 4 === 3 || (x + (((y - 5) >> 2) % 2) * 4) % 8 === 0;
+            pc.set(x, y, seam ? MB_D : MB);
+          }
+        }
+      }
+      pc.set(5, 2, hex('#92400e'));
+      pc.set(12, 1, hex('#422006'));
+      add('t_manor_floor', pc);
+    }
+    // Ballroom floor: black and white checkers with a polished shine
+    for (let v = 0; v < 2; v++) {
+      const pc = canvas();
+      for (let y = 0; y < S; y++) {
+        for (let x = 0; x < S; x++) {
+          const light = ((x >> 3) + (y >> 3) + v) % 2 === 0;
+          pc.set(x, y, light ? (y === 0 ? hex('#ffffff') : hex('#e2e8f0')) : y === 0 ? hex('#475569') : hex('#1e293b'));
+        }
+      }
+      pc.set(2, 1, hex('#ffffff'));
+      pc.set(11, 1, hex('#94a3b8'));
+      add(`t_ballroom_${v}`, pc);
+    }
+    // Dead grass of the graveyard: grey-brown tufts over dark earth
+    for (let v = 0; v < 2; v++) {
+      const pc = canvas();
+      speckle(pc, 651 + v, hex('#44403c'), hex('#292524'), hex('#57534e'), 0.12, 0.08);
+      for (let x = 0; x < S; x++) {
+        const depth = 2 + Math.floor(hash2(x, v, 653) * 3);
+        for (let y = 0; y < depth; y++) {
+          pc.set(x, y, y === 0 ? (hash2(x, 0, 655 + v) > 0.55 ? hex('#a8a29e') : hex('#78716c')) : y === depth - 1 ? hex('#3f3a36') : hex('#5c544c'));
+        }
+      }
+      pc.set(5 + v * 5, 1, hex('#d6d3d1'));
+      add(`t_grass_dead_${v}`, pc);
+    }
+    // Back wall inside the manor: wine-red damask wallpaper over panelling
+    {
+      const pc = canvas();
+      for (let y = 0; y < S; y++) {
+        for (let x = 0; x < S; x++) {
+          const d = Math.abs(x - 7.5) + Math.abs(y - 6.5) * 1.3;
+          const motif = d > 4.2 && d < 5.4;
+          pc.set(x, y, motif ? hex('#5b1a35') : (x + y) % 2 === 0 ? hex('#3a1025') : hex('#3f1229'));
+        }
+      }
+      pc.set(7, 6, hex('#7a2348'));
+      pc.set(8, 7, hex('#7a2348'));
+      pc.rect(0, 15, 16, 1, hex('#2a0b1b'));
+      add('bg_wallpaper', pc);
+    }
+  }
   // CLOUD_SEA (2 cuadros) + superficie: mar de nubes espesas
   for (let f = 0; f < 2; f++) {
     const pc = canvas();

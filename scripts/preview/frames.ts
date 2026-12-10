@@ -87,6 +87,12 @@ const plan: Array<{
   grow?: number[];
   /** 3.29 (R-22): while `until` runs, grows the shoot in one of these columns when the Mantis walks over it */
   growUnder?: number[];
+  /** 3.30 (R-23): your form before placing the player (pe_debug 17: 0 body, 1 ghost) */
+  form?: number;
+  /** 3.30 (R-23): after placing the player, possess the nearest armor or bat (pe_debug 17, 2) */
+  possess?: boolean;
+  /** 3.30 (R-23): during `until` the ghost follows the Duke; afterwards it steps aside and turns back */
+  chaseDuke?: boolean;
   /** 3.18: entrada para cada fotograma de `until` */
   auto?: (w: RealmView) => Partial<InputState>;
 }> = [
@@ -290,6 +296,14 @@ const plan: Array<{
   { realm: 21, name: 'frame_bamboo_teahouse', shrine: 4, frames: 40 },
   { realm: 21, name: 'frame_bamboo_boss', frames: 120, boss: true, pos: [276, 57] },
   { realm: 21, name: 'frame_bamboo_flip', frames: 70, boss: true, pos: [286, 57], growUnder: [282, 290], until: (w) => (w.guardian?.state ?? 0) === 3 },
+  { realm: 22, name: 'frame_manor_village', frames: 60, input: { right: true } },
+  { realm: 22, name: 'frame_manor_door', frames: 1, pos: [41, 72], form: 1, actions: [[{ right: true }, 36]] },
+  { realm: 22, name: 'frame_manor_hall', frames: 20, form: 1, pos: [65, 60] },
+  { realm: 22, name: 'frame_manor_armory', frames: 1, pos: [146, 72], form: 1, possess: true, actions: [[{ right: true }, 420], [{}, 20]] },
+  { realm: 22, name: 'frame_manor_belfry', frames: 1, pos: [200, 67], form: 1, possess: true, actions: [[{ jump: true }, 70]] },
+  { realm: 22, name: 'frame_manor_library', frames: 30, form: 1, pos: [227, 57] },
+  { realm: 22, name: 'frame_manor_boss', frames: 100, boss: true, pos: [256, 72] },
+  { realm: 22, name: 'frame_manor_spook', frames: 30, boss: true, pos: [245, 72], form: 1, chaseDuke: true, until: (w) => (w.guardian?.state ?? 0) === 3 },
   { realm: 19, name: 'frame_seasons_slip', frames: 12, boss: true, season: 3, pos: [270, 70], until: (w) => (w.guardian?.state ?? 0) === 3 },
   { realm: 17, name: 'frame_railway_village', frames: 60, input: { right: true } },
   { realm: 17, name: 'frame_railway_cart', frames: 1, pos: [38, 80], actions: [[{ right: true }, 1], [{}, 10], [{ spin: true }, 1], [{}, 16]] },
@@ -391,9 +405,14 @@ for (const p of plan) {
   if (p.walk) for (let f = 0; f < p.walk; f++) stepRealmSession(s, blank({ right: true }), VW, VH);
   if (p.tide != null) Engine.pe_debug(s.handle, 13, p.tide);
   if (p.season != null) Engine.pe_debug(s.handle, 14, p.season);
+  if (p.form != null) Engine.pe_debug(s.handle, 17, p.form);
   if (p.pos) {
     Engine.pe_debug(s.handle, 5, (p.pos[0] << 16) | p.pos[1]);
     for (let f = 0; f < 20; f++) stepRealmSession(s, blank(), VW, VH);
+  }
+  if (p.possess) {
+    if (p.pos) Engine.pe_debug(s.handle, 5, (p.pos[0] << 16) | p.pos[1]);
+    Engine.pe_debug(s.handle, 17, 2);
   }
   if (p.tilt != null) Engine.pe_debug(s.handle, 15, p.tilt);
   for (const c of p.grow ?? []) Engine.pe_debug(s.handle, 16, c);
@@ -419,11 +438,20 @@ for (const p of plan) {
   if (p.until) for (let f = 0; f < 900 && !p.until(s.world); f++) {
     s.world.player.invuln = 99;
     const g = s.world.guardian;
+    if (p.chaseDuke && g) Engine.pe_debug(s.handle, 5, (Math.floor((g.x + g.w / 2) / 32) << 16) | Math.min(72, Math.round((g.y + g.h * 0.75) / 32)));
     if (p.growUnder && g && g.state === 0 && f > 30) {
       const c = p.growUnder.find((col) => (col + 0.5) * 32 > g.x + 8 && (col + 0.5) * 32 < g.x + g.w - 8);
       if (c !== undefined) Engine.pe_debug(s.handle, 16, c);
     }
     stepRealmSession(s, blank(p.auto ? p.auto(s.world) : {}), VW, VH);
+  }
+  if (p.chaseDuke) {
+    const g = s.world.guardian!;
+    let side = Math.floor((g.x + g.w / 2) / 32) - 4;
+    if ([248, 249, 260, 261].includes(side)) side -= 2;
+    Engine.pe_debug(s.handle, 5, (side << 16) | 72);
+    for (let f = 0; f < 4; f++) stepRealmSession(s, blank(), VW, VH);
+    stepRealmSession(s, blank({ fire: true }), VW, VH);
   }
   if (p.fish) {
     const spot = s.world.fishingSpots[0];

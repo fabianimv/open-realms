@@ -38,7 +38,8 @@ impl RealmWorld {
             | RealmId::Tides
             | RealmId::Seasons
             | RealmId::Globe
-            | RealmId::Bamboo => tile::BUILT,
+            | RealmId::Bamboo
+            | RealmId::Manor => tile::BUILT,
             RealmId::Magnet => {
                 if self.player.polarity == 1 {
                     tile::MAGNET_BLUE
@@ -139,7 +140,8 @@ impl RealmWorld {
             | RealmId::Tides
             | RealmId::Seasons
             | RealmId::Globe
-            | RealmId::Bamboo => fxc::ORANGE,
+            | RealmId::Bamboo
+            | RealmId::Manor => fxc::ORANGE,
             RealmId::Magnet => {
                 if t == tile::MAGNET_RED {
                     fxc::RED
@@ -209,6 +211,9 @@ impl RealmWorld {
                 }
                 RealmId::Bamboo => {
                     "Tea crate! Bamboo can't grow through it • B (Dash) or ▼ in the air takes it back"
+                }
+                RealmId::Manor => {
+                    "Coffin crate! A ghost drifts right through it • B (Dash) or ▼ in the air takes it back"
                 }
             };
             self.show_hint(tip, 300);

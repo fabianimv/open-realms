@@ -107,6 +107,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'talador', title: 'Timber!', desc: 'Fell 15 stalks of bamboo' },
   { id: 'ascensor', title: 'Going Up', desc: 'Ride growing bamboo up 30 rows in the Bamboo Peaks' },
   { id: 'mantis', title: 'Toppled Jade', desc: 'Defeat the Jade Mantis' },
+  { id: 'fantasma', title: 'Out of Body', desc: 'Turn into a ghost 40 times' },
+  { id: 'poseido', title: 'Borrowed Bodies', desc: 'Possess 20 suits of armor or bats' },
+  { id: 'susto', title: 'Boo!', desc: 'Spook 10 sheet specters as a ghost in the Haunted Manor' },
+  { id: 'duque', title: 'Last Waltz', desc: 'Defeat the Phantom Duke' },
   { id: 'prisma', title: 'Unstoppable Rainbow', desc: 'Run over 10 enemies with the Prism Star' },
   { id: 'fiebre_oro', title: 'Gold Rush', desc: 'Defeat 10 golden enemies' },
   { id: 'gladiador', title: 'Gladiator', desc: 'Beat a Combat Challenge' },
@@ -185,6 +189,8 @@ interface Snapshot {
   gifts: number;
   waters: number;
   cuts: number;
+  ghosts: number;
+  possessions: number;
 }
 
 /** R-11: ¿el jugador está parado sobre un puente de luz encendido? */
@@ -260,6 +266,8 @@ function snap(w: RealmView): Snapshot {
     gifts: w.giftSlides ?? 0,
     waters: w.bambooWaters ?? 0,
     cuts: w.bambooCuts ?? 0,
+    ghosts: w.ghostShifts ?? 0,
+    possessions: w.possessions ?? 0,
   };
 }
 
@@ -353,6 +361,8 @@ export class AchievementTracker {
     add('gifts', now.gifts - b.gifts);
     add('waters', now.waters - b.waters);
     add('cuts', now.cuts - b.cuts);
+    add('ghosts', now.ghosts - b.ghosts);
+    add('possessions', now.possessions - b.possessions);
     if (now.questDone && !b.questDone) add('quests', 1);
     if (now.bossDown && !b.bossDown) add('bosses', 1);
     this.base = now;
@@ -476,6 +486,10 @@ export class AchievementTracker {
       talador: stats.cuts >= 15,
       ascensor: w.realm === 'bamboo' && w.bambooRides >= 30,
       mantis: w.realm === 'bamboo' && w.guardian?.defeated === true,
+      fantasma: stats.ghosts >= 40,
+      poseido: stats.possessions >= 20,
+      susto: w.realm === 'manor' && w.specterSpooks >= 10,
+      duque: w.realm === 'manor' && w.guardian?.defeated === true,
       carbonero: stats.coal >= 4,
       arrollador: w.realm === 'railway' && w.cartRams >= 10,
       expreso: w.realm === 'railway' && w.guardian?.defeated === true,

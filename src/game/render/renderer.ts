@@ -219,6 +219,7 @@ function tileFrameName(w: RealmView, t: number, c: number, r: number, frame: num
       // R-20: el pasto se dora en otoño y se cubre de nieve en invierno
       if (w.realm === 'seasons' && w.season >= 2) return `t_grass_${w.season === 2 ? 'autumn' : 'winter'}_${v % 2}`;
       if (w.realm === 'bamboo') return `t_grass_moss_${v % 2}`;
+      if (w.realm === 'manor') return `t_grass_dead_${v % 2}`;
       return `t_grass_${v % 2}`;
     case T.STONE:
       return w.realm === 'volcano' ? `t_basalt_${v % 2}` : `t_stone_${v % 2}`;
@@ -261,6 +262,8 @@ function tileFrameName(w: RealmView, t: number, c: number, r: number, frame: num
     case T.SAND:
       return 't_sand';
     case T.BRICK:
+      // R-23: the manor's dark stone, with floorboards where you can stand
+      if (w.realm === 'manor') return !isSolidTile(above) && above !== T.SPIKES ? 't_manor_floor' : `t_manor_brick_${(c * 3 + r * 5) % 11 === 0 ? 1 : 0}`;
       if (w.realm === 'volcano') return !isSolidTile(above) ? 't_ashbrick_1' : 't_ashbrick_0';
       return w.realm === 'roots' && !isSolidTile(above) ? 't_brick_1' : 't_brick_0';
     case T.GLASS:
@@ -272,7 +275,7 @@ function tileFrameName(w: RealmView, t: number, c: number, r: number, frame: num
     case T.ANCHOR:
       return 't_anchor';
     case T.MARBLE:
-      return `t_marble_${v % 2}`;
+      return w.realm === 'manor' ? 't_ballroom_0' : `t_marble_${v % 2}`;
     case T.CRUMBLE:
       return 't_crumble';
     case T.BRASS:
@@ -464,6 +467,19 @@ function tileFrameName(w: RealmView, t: number, c: number, r: number, frame: num
       return 't_shoot';
     case T.BRIDGE:
       return 't_bridge';
+    case T.HAUNTED:
+      return `t_haunted_${Math.floor(frame / 14 + c * 0.5 + r * 0.25) % 2}`;
+    case T.SPIRIT:
+      // Ectoplasm only holds up a ghost: for a body it's a faint outline
+      return w.ghostTimer > 0 ? 't_spirit' : 't_spirit_off';
+    case T.HEAVY_PLATE:
+      return 't_heavy_plate';
+    case T.HEAVY_DOWN:
+      return 't_heavy_down';
+    case T.IRON_GATE:
+      return 't_iron_gate';
+    case T.GATE_UP:
+      return 't_gate_up';
     case T.SOAP:
       return `t_soap_${v % 2}`;
     case T.VENT:
@@ -1172,6 +1188,46 @@ function drawBackground(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: numbe
     rect(c, 0, farY + 238, viewW, viewH, '#1e3a5f');
     return;
   }
+  if (w.realm === 'manor') {
+    const parY = Math.max(-220, Math.min(80, -(w.cameraY - 60 * TS) * 0.3));
+    if (w.cameraY > 84 * TS) {
+      skyBands(c, viewW, viewH, ['#120f1c', '#161222', '#1a1628', '#1e192e']);
+      return;
+    }
+    // A haunted night: deep violet sky, a huge pale moon with a bat crossing it
+    skyBands(c, viewW, viewH, ['#0f0a1f', '#160f2b', '#1d1438', '#261a46', '#302155', '#3b2963', '#4a3273']);
+    layer(c, a, 'bg_stars', w.cameraX, 0.02, 0, 256, viewW, SC, 0.7);
+    const mx = viewW * 0.7;
+    const my = 84 + parY * 0.15;
+    fill.setColor(col('#e9d5ff'));
+    fill.setAlphaf(0.14 + Math.sin(t * 0.025) * 0.04);
+    c.drawCircle(mx, my, 70, fill);
+    fill.setAlphaf(0.24);
+    c.drawCircle(mx, my, 52, fill);
+    fill.setAlphaf(1);
+    circle(c, mx, my, 40, '#f5f3ff');
+    circle(c, mx - 12, my - 9, 8, '#e4e0f5');
+    circle(c, mx + 14, my + 8, 10, '#e4e0f5');
+    circle(c, mx + 3, my - 20, 4, '#e4e0f5');
+    {
+      // A bat flaps across the moon now and then
+      const k = (t % 900) / 900;
+      if (k < 0.3) {
+        const bx = mx - 80 + k * 540;
+        const by = my - 10 + Math.sin(k * 40) * 6;
+        const up = Math.floor(t / 6) % 2 === 0;
+        stroke.setColor(col('#0f0a1f'));
+        stroke.setStrokeWidth(2);
+        c.drawLine(bx - 7, by + (up ? -4 : 2), bx, by, stroke);
+        c.drawLine(bx, by, bx + 7, by + (up ? -4 : 2), stroke);
+        circle(c, bx, by, 1.6, '#0f0a1f');
+      }
+    }
+    layer(c, a, 'bg_manor_fog', w.cameraX + t * 0.35, 0.05, 46 + parY * 0.2, 112, viewW, SC, 0.55);
+    layer(c, a, 'bg_manor_far', w.cameraX, 0.14, 126 + parY, 240, viewW);
+    rect(c, 0, 126 + parY + 236, viewW, viewH, '#1c1a30');
+    return;
+  }
   if (w.realm === 'bamboo') {
     const parY = Math.max(-220, Math.min(80, -(w.cameraY - 64 * TS) * 0.3));
     if (w.cameraY > 84 * TS) {
@@ -1697,6 +1753,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
   const fSoap = a.frames.get('bg_soapcave');
   const fForest = a.frames.get('bg_forestcave');
   const fAnthill = a.frames.get('bg_anthill');
+  const fPaper = a.frames.get('bg_wallpaper');
   // Pared de fondo de huecos cerrados, tapones abiertos y pozos (3.11.1)
   const wallMask = backdropMask(w);
   const fWall =
@@ -1732,6 +1789,12 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       // Los braseros y campanas son objetos: detrás se ve la pared
       const bgSolid = isSolidTile(tt) && tt !== T.BRAZIER && tt !== T.BELL;
       if (bgSolid || tt === T.WATER || tt === T.KELP || tt === T.INK_SEA || tt === T.LAVA) continue;
+      if (w.realm === 'manor') {
+        // R-23: damask wallpaper inside the manor; the crypt, the mausoleum
+        // and the caves are stone
+        if (r > w.surface[cc] || wallMask[r * w.cols + cc]) batch.add(cc >= 45 && cc <= 270 && r < 72 ? fPaper : fStone, cc * TS, r * TS);
+        continue;
+      }
       if (wallMask[r * w.cols + cc] && w.realm === 'dreams') {
         // R-16: dentro del castillo y la alcoba, madera; grutas y madrigueras, piedra
         batch.add(r <= 80 ? fWood : fStone, cc * TS, r * TS);
@@ -2167,7 +2230,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         break;
       case 'quest_item':
         batch.center(
-          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : w.realm === 'clock' ? 'o_quest_key' : w.realm === 'music' ? 'o_quest_baton' : w.realm === 'ice' ? 'o_quest_scarf' : w.realm === 'volcano' ? 'o_quest_hammer' : w.realm === 'mirror' ? 'o_quest_lens' : w.realm === 'bubble' ? 'o_quest_blower' : w.realm === 'lantern' ? 'o_quest_paper_lantern' : w.realm === 'garden' ? 'o_quest_watering_can' : w.realm === 'observatory' ? 'o_quest_star_chart' : w.realm === 'workshop' ? 'o_quest_crane_mold' : w.realm === 'dunes' ? 'o_quest_sand_compass' : w.realm === 'dreams' ? 'o_quest_teddy' : w.realm === 'fireworks' ? 'o_quest_sparkler' : w.realm === 'railway' ? 'o_quest_whistle' : w.realm === 'tides' ? 'o_quest_bottle' : w.realm === 'seasons' ? 'o_quest_leaf_kite' : w.realm === 'globe' ? 'o_quest_sled' : w.realm === 'bamboo' ? 'o_quest_kettle' : 'o_quest_gear',
+          w.realm === 'roots' ? 'o_quest_ball' : w.realm === 'ink' ? 'o_quest_spyglass' : w.realm === 'storm' ? 'o_quest_kite' : w.realm === 'clock' ? 'o_quest_key' : w.realm === 'music' ? 'o_quest_baton' : w.realm === 'ice' ? 'o_quest_scarf' : w.realm === 'volcano' ? 'o_quest_hammer' : w.realm === 'mirror' ? 'o_quest_lens' : w.realm === 'bubble' ? 'o_quest_blower' : w.realm === 'lantern' ? 'o_quest_paper_lantern' : w.realm === 'garden' ? 'o_quest_watering_can' : w.realm === 'observatory' ? 'o_quest_star_chart' : w.realm === 'workshop' ? 'o_quest_crane_mold' : w.realm === 'dunes' ? 'o_quest_sand_compass' : w.realm === 'dreams' ? 'o_quest_teddy' : w.realm === 'fireworks' ? 'o_quest_sparkler' : w.realm === 'railway' ? 'o_quest_whistle' : w.realm === 'tides' ? 'o_quest_bottle' : w.realm === 'seasons' ? 'o_quest_leaf_kite' : w.realm === 'globe' ? 'o_quest_sled' : w.realm === 'bamboo' ? 'o_quest_kettle' : w.realm === 'manor' ? 'o_quest_locket' : 'o_quest_gear',
           pk.x,
           pk.y + bob
         );
@@ -2456,6 +2519,18 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         // Sits swaying its tail, throws an acorn or lies dazed
         fr = e.state === 2 ? 3 : e.state === 1 ? 2 : flap(20);
         break;
+      case 'rattle_armor':
+        // Clanks along, charges with red eyes, or stands dazed (just left)
+        fr = e.state === 9 ? 3 : e.state === 1 ? (Math.floor(t / 5) % 3 === 0 ? 2 : flap(5)) : flap(10);
+        break;
+      case 'belfry_bat':
+        // Hangs upside down, flaps, or flutters dazed
+        fr = e.state === 9 ? (Math.floor(t / 10) % 2 === 0 ? 3 : 1) : e.state === 0 ? 0 : 1 + flap(4);
+        break;
+      case 'sheet_specter':
+        // Drifts, chases with its arms out, or flees from a ghost
+        fr = e.state === 2 ? 3 : e.state === 1 ? 2 : flap(14);
+        break;
       case 'orbiter':
         // Se enoja (y gira más rápido) cuando estás cerca
         fr = (e.state === 1 ? 2 : 0) + flap(e.state === 1 ? 4 : 8);
@@ -2512,6 +2587,7 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       e.kind === 'gumdrop' ||
       e.kind === 'mist_frog' ||
       e.kind === 'nut_monkey' ||
+      e.kind === 'rattle_armor' ||
       (e.kind === 'bumblebee' && e.state === 2)
     ) {
       batch.foot(name, cx, e.y + e.h + 2);
@@ -2941,6 +3017,24 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         fill.setAlphaf(1);
       }
     }
+    if (g.kind === 'phantom_duke') {
+      const gy = g.y + g.h / 2;
+      if (g.state === 3) {
+        // Solid with fright on the floor: stars and the time before he rises
+        for (let i = 0; i < 3; i++) {
+          const ang = t * 0.14 + i * 2.1;
+          diamond(c, gx + Math.cos(ang) * 20, g.y - 2 + Math.sin(ang) * 5, 3, '#fde047');
+        }
+        arc(c, gx, g.y - 16, 12, '#a78bfa', 3, Math.min(1, g.stun / 260) * 360);
+      } else {
+        // A cold ghostly glow; brighter when he is about to swoop
+        fill.setColor(col('#a7f3d0'));
+        fill.setAlphaf((g.state === 2 ? 0.06 : 0.12) + Math.sin(t * 0.12) * 0.03);
+        c.drawCircle(gx, gy, 40, fill);
+        fill.setAlphaf(1);
+        if (g.state === 1 && t % 10 < 6) text(c, font, '!', gx - 3, g.y - 10, '#c4b5fd', 0.9);
+      }
+    }
     if (g.kind === 'jade_mantis') {
       const dir = w.mantisDir < 0 ? -1 : 1;
       if (g.state === 3) {
@@ -3217,6 +3311,8 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
                                     ? `b_golem${g.state === 3 ? 3 : g.state === 1 ? 2 : g.state === 0 ? Math.floor(t / 16) % 2 : 0}${w.golemDir < 0 ? '_l' : ''}`
                                     : g.kind === 'jade_mantis'
                                     ? `b_mantis${g.state === 3 ? 4 : g.state === 2 ? 3 : g.state === 1 ? 2 : g.state === 0 ? Math.floor(t / 12) % 2 : 0}${w.mantisDir < 0 ? '_l' : ''}`
+                                    : g.kind === 'phantom_duke'
+                                    ? `b_duke${g.state === 3 ? 3 : g.state === 1 ? 2 : Math.floor(t / 16) % 2}${w.dukeDir < 0 ? '_l' : ''}`
                                     : 'b_leviathan0';
       if (g.kind === 'magnet_leviathan') {
         c.save();
@@ -3228,6 +3324,15 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         const polHex = g.polarity === 1 ? '#ef4444' : '#3b82f6';
         circle(c, gx, g.y + g.h / 2, 11, polHex);
         circle(c, gx - 3, g.y + g.h / 2 - 3, 4, '#ffffff');
+      } else if (g.kind === 'phantom_duke' && g.state !== 3) {
+        // R-23: the Duke is a ghost: see-through, and barely visible while
+        // he hides inside a haunted pillar
+        batch.flush(c);
+        ghostLayer.setAlphaf(g.state === 2 ? 0.28 : 0.78);
+        c.saveLayer(ghostLayer);
+        batch.foot(name, gx, g.y + g.h + 4 + Math.sin(t * 0.08) * 2);
+        batch.flush(c);
+        c.restore();
       } else if (g.kind === 'hourglass_scorpion' && g.state === 2) {
         // R-15: bajo la arena sólo se ve el montículo que avanza
         drawScorpionMound(c, gx, Math.floor((g.y - 4) / TS) * TS, t);
@@ -3494,6 +3599,31 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
         batch.foot(playerFrame(w), pcx, foot + 2 * k, SC * k);
         batch.flush(c);
         c.restore();
+      } else if (w.realm === 'manor' && w.possess > 0) {
+        // R-23: you move inside the critter you possess (its eyes glow green)
+        const l = p.facing < 0 ? '_l' : '';
+        if (w.possess === 1) {
+          const walking = p.onGround && Math.abs(p.vx) > 0.3;
+          batch.foot(`o_host_armor${walking ? Math.floor(t / 9) % 2 : 0}${l}`, pcx, foot + 2);
+        } else {
+          batch.center(`o_host_bat${Math.floor(t / (p.vy < 0 ? 3 : 7)) % 2}${l}`, pcx, p.y + p.h / 2);
+        }
+      } else if (w.realm === 'manor' && w.ghostTimer > 0) {
+        // R-23: a see-through, ghost-green Rumbo that bobs as he floats; he
+        // flickers when the ghost form is about to end
+        batch.flush(c);
+        const fading = w.ghostTimer < 90 && Math.floor(t / 4) % 2 === 0;
+        fill.setColor(col('#a7f3d0'));
+        fill.setAlphaf(0.2 + Math.sin(t * 0.15) * 0.05);
+        c.drawCircle(pcx, p.y + p.h / 2, 26, fill);
+        fill.setAlphaf(0.12);
+        c.drawCircle(pcx, p.y + p.h / 2, 36, fill);
+        fill.setAlphaf(1);
+        ghostTint.setAlphaf(fading ? 0.4 : 0.8);
+        c.saveLayer(ghostTint);
+        batch.foot(playerFrame(w), pcx, foot + 2 * k + Math.sin(t * 0.1) * 2, SC * k);
+        batch.flush(c);
+        c.restore();
       } else if (w.cartOn) {
         // R-18: de pie en la vagoneta, se te ve de la cintura para arriba
         batch.foot(playerFrame(w), pcx, foot - 8, SC * k);
@@ -3520,6 +3650,29 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
     if (p.swimming && p.oxygen < p.maxOxygen) {
       const n = Math.ceil((p.oxygen / p.maxOxygen) * 6);
       for (let i = 0; i < 6; i++) ring(c, pcx - 20 + i * 8, p.y - 10, 3, i < n ? '#d8f4ff' : '#334155', 1.5);
+    }
+  }
+
+  // R-23: as a ghost, the critter you could possess (Y) glows and says so
+  if (w.realm === 'manor' && w.ghostTimer > 0 && w.possess === 0) {
+    const pcx = w.player.x + w.player.w / 2;
+    const pcy = w.player.y + w.player.h / 2;
+    let best: (typeof w.enemies)[number] | null = null;
+    let bd = 64;
+    for (const e of w.enemies) {
+      if (e.kind !== 'rattle_armor' && e.kind !== 'belfry_bat') continue;
+      const d = Math.hypot(e.x + e.w / 2 - pcx, e.y + e.h / 2 - pcy);
+      if (d < bd) {
+        bd = d;
+        best = e;
+      }
+    }
+    if (best) {
+      const ex = best.x + best.w / 2;
+      const ey = best.y + best.h / 2;
+      ring(c, ex, ey, 20 + Math.sin(t * 0.2) * 3, '#a78bfa', 2);
+      const label = 'Y: POSSESS';
+      if (t % 30 < 24) text(c, font, label, ex - textWidth(font, label, 0.4) / 2, best.y - 10, '#c4b5fd', 0.4);
     }
   }
 
@@ -3599,6 +3752,24 @@ export function drawRealm(c: SkCanvas, w: RealmView, viewW: number, viewH: numbe
       circle(c, pr.x, pr.y, 6, '#ff7a12');
       circle(c, pr.x - 1, pr.y - 1, 3.2, '#ffd34d');
       circle(c, pr.x - 2, pr.y - 2, 1.2, '#ffffff');
+    } else if (pr.kind === 'ghost_flame') {
+      // A wisp of cold green fire thrown by the Phantom Duke (it drifts
+      // through walls, and it is the one thing that can burn a ghost)
+      const flick = Math.sin(t * 0.5 + pr.id) * 1.5;
+      fill.setColor(col('#34d399'));
+      fill.setAlphaf(0.3);
+      c.drawCircle(pr.x, pr.y, 12, fill);
+      fill.setAlphaf(1);
+      const flame = Skia.PathBuilder.Make();
+      flame.moveTo(pr.x + flick, pr.y - 13);
+      flame.quadTo(pr.x + 8, pr.y - 2, pr.x + 5, pr.y + 5);
+      flame.quadTo(pr.x, pr.y + 9, pr.x - 5, pr.y + 5);
+      flame.quadTo(pr.x - 8, pr.y - 2, pr.x + flick, pr.y - 13);
+      flame.close();
+      fill.setColor(col('#6ee7b7'));
+      fill.setAntiAlias(true);
+      c.drawPath(flame.build(), fill);
+      circle(c, pr.x, pr.y + 2, 3.4, '#ecfdf5');
     } else if (pr.kind === 'leaf_blade') {
       // A spinning bamboo leaf thrown by the Jade Mantis in its fury
       c.save();
@@ -4013,6 +4184,11 @@ const companion = { x: 0, y: 0, realm: '' as string, trail: [] as Array<{ x: num
 const golemStomp = { state: 0, start: 0 };
 /** R-22: when the Jade Mantis's slash began (for its crescent) */
 const mantisSlash = { state: 0, start: 0 };
+/** R-23: see-through layer for ghosts (you in ghost form and the Duke) */
+const ghostLayer = Skia.Paint();
+/** R-23: the same, tinted ghost-green */
+const ghostTint = Skia.Paint();
+ghostTint.setColorFilter(Skia.ColorFilter.MakeBlend(Skia.Color('#ccfbf1'), BlendMode.Modulate));
 /** R-21: how far the world leans now (eases toward the tilt) */
 const globeLean = { angle: 0, frame: -99 };
 
@@ -4149,6 +4325,13 @@ function drawFish(c: SkCanvas, batch: Batch, w: RealmView, viewW: number, viewH:
     y0 = 80 * TS;
     y1 = 89.5 * TS;
     n = 46;
+  } else if (w.realm === 'manor') {
+    // R-23: pale fish in the moonlit garden pond
+    x0 = 324.3 * TS;
+    x1 = 331.7 * TS;
+    y0 = 72.4 * TS;
+    y1 = 75.6 * TS;
+    n = 4;
   } else if (w.realm === 'bamboo') {
     // R-22: koi in the Tea House pond
     x0 = 186.3 * TS;
@@ -4454,6 +4637,26 @@ function drawAtmosphere(c: SkCanvas, w: RealmView, viewW: number, viewH: number)
       c.drawRect(Skia.XYWHRect(0, 0, viewW, viewH), fill);
       fill.setAlphaf(1);
     }
+    return;
+  }
+  if (w.realm === 'manor') {
+    if (w.ghostTimer > 0) {
+      // As a ghost the world looks cold and violet
+      fill.setColor(col('#4c1d95'));
+      fill.setAlphaf(w.ghostTimer < 90 && Math.floor(t / 6) % 2 === 0 ? 0.08 : 0.16);
+      c.drawRect(Skia.XYWHRect(0, 0, viewW, viewH), fill);
+      fill.setAlphaf(1);
+    }
+    // Pale wisps of ectoplasm drift slowly upwards
+    fill.setAntiAlias(true);
+    for (let i = 0; i < 12; i++) {
+      const x = ((i * 151 + Math.sin(t * 0.02 + i * 1.7) * 30 - w.cameraX * (0.25 + (i % 3) * 0.12)) % (viewW + 40) + viewW + 40) % (viewW + 40) - 20;
+      const y = ((i * 89 - t * (0.25 + (i % 4) * 0.08) - w.cameraY * 0.12) % (viewH + 20) + viewH + 20) % (viewH + 20) - 10;
+      fill.setColor(col(i % 3 === 0 ? '#c4b5fd' : '#a7f3d0'));
+      fill.setAlphaf(0.18 + 0.12 * Math.sin(t * 0.05 + i));
+      c.drawCircle(x, y, 2 + (i % 3), fill);
+    }
+    fill.setAlphaf(1);
     return;
   }
   if (w.realm === 'bamboo') {
@@ -4925,6 +5128,41 @@ function drawHud(c: SkCanvas, a: RenderAssets, w: RealmView, viewW: number, view
     if (w.seasonCool > 0) arc(c, sx0, 19, 10, '#94a3b8', 2, (1 - w.seasonCool / 24) * 360);
     const label = ['SPRING', 'SUMMER', 'AUTUMN', 'WINTER'][w.season & 3];
     text(c, font, label, tx + 28, 24, cols[w.season & 3], 0.36);
+  } else if (w.realm === 'manor') {
+    // A little ghost (X) with the time left as a ghost around it, and what
+    // you possess (Y): an armor's helm, a bat, or an empty swirl
+    const sx0 = tx + 12;
+    const on = w.ghostTimer > 0;
+    const body = on ? '#a7f3d0' : '#e2e8f0';
+    circle(c, sx0, 16, 5, body);
+    rect(c, sx0 - 5, 16, 10, 7, body);
+    for (let i = 0; i < 3; i++) rect(c, sx0 - 5 + i * 4, 23, 2, 2, body);
+    rect(c, sx0 - 3, 15, 2, 2, '#1e1b4b');
+    rect(c, sx0 + 1, 15, 2, 2, '#1e1b4b');
+    if (on) arc(c, sx0, 19, 10, w.ghostTimer < 90 && Math.floor(w.frame / 4) % 2 === 0 ? '#f87171' : '#a78bfa', 2.5, (w.ghostTimer / 480) * 360);
+    else if (w.ghostCool > 0) arc(c, sx0, 19, 10, '#94a3b8', 2, (1 - w.ghostCool / 30) * 360);
+    const kx = tx + 38;
+    if (w.possess === 1) {
+      rect(c, kx - 5, 12, 10, 10, '#94a3b8');
+      rect(c, kx - 5, 12, 10, 2, '#cbd5e1');
+      rect(c, kx - 3, 16, 6, 2, '#0f172a');
+      rect(c, kx - 2, 16, 1, 2, '#6ee7b7');
+      rect(c, kx + 1, 16, 1, 2, '#6ee7b7');
+      rect(c, kx - 2, 10, 4, 2, '#b91c1c');
+    } else if (w.possess === 2) {
+      const up = Math.floor(w.frame / 5) % 2 === 0;
+      stroke.setColor(col('#52525b'));
+      stroke.setStrokeWidth(2.5);
+      c.drawLine(kx - 9, up ? 12 : 21, kx, 18, stroke);
+      c.drawLine(kx, 18, kx + 9, up ? 12 : 21, stroke);
+      circle(c, kx, 18, 3.5, '#3f3f46');
+      rect(c, kx - 2, 16, 1, 1, '#6ee7b7');
+      rect(c, kx + 1, 16, 1, 1, '#6ee7b7');
+    } else {
+      arc(c, kx, 18, 6, on ? '#c4b5fd' : '#64748b', 2, 270);
+      circle(c, kx, 18, 1.8, on ? '#c4b5fd' : '#64748b');
+    }
+    text(c, font, w.possess === 1 ? 'ARMOR' : w.possess === 2 ? 'BAT' : on ? 'GHOST' : '', tx + 52, 24, w.possess > 0 ? '#6ee7b7' : '#c4b5fd', 0.36);
   } else if (w.realm === 'bamboo') {
     // Watering can (X) and sickle (Y), each with its cooldown around it
     const sx0 = tx + 12;
